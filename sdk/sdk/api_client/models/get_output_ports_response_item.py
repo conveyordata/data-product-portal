@@ -20,11 +20,11 @@ if TYPE_CHECKING:
     from ..models.tag import Tag
 
 
-T = TypeVar("T", bound="SearchOutputPortsResponseItem")
+T = TypeVar("T", bound="GetOutputPortsResponseItem")
 
 
 @_attrs_define
-class SearchOutputPortsResponseItem:
+class GetOutputPortsResponseItem:
     """
     Attributes:
         id (UUID):
@@ -44,7 +44,7 @@ class SearchOutputPortsResponseItem:
         abstract_data_product_count (int):
         technical_assets_count (int):
         data_product_name (str):
-        quality_status (DataQualityStatus | None | Unset):
+        data_quality_status (DataQualityStatus | None | Unset):
     """
 
     id: UUID
@@ -64,7 +64,7 @@ class SearchOutputPortsResponseItem:
     abstract_data_product_count: int
     technical_assets_count: int
     data_product_name: str
-    quality_status: DataQualityStatus | None | Unset = UNSET
+    data_quality_status: DataQualityStatus | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -117,13 +117,13 @@ class SearchOutputPortsResponseItem:
 
         data_product_name = self.data_product_name
 
-        quality_status: None | str | Unset
-        if isinstance(self.quality_status, Unset):
-            quality_status = UNSET
-        elif isinstance(self.quality_status, DataQualityStatus):
-            quality_status = self.quality_status.value
+        data_quality_status: None | str | Unset
+        if isinstance(self.data_quality_status, Unset):
+            data_quality_status = UNSET
+        elif isinstance(self.data_quality_status, DataQualityStatus):
+            data_quality_status = self.data_quality_status.value
         else:
-            quality_status = self.quality_status
+            data_quality_status = self.data_quality_status
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -148,8 +148,8 @@ class SearchOutputPortsResponseItem:
                 "data_product_name": data_product_name,
             }
         )
-        if quality_status is not UNSET:
-            field_dict["quality_status"] = quality_status
+        if data_quality_status is not UNSET:
+            field_dict["data_quality_status"] = data_quality_status
 
         return field_dict
 
@@ -232,7 +232,9 @@ class SearchOutputPortsResponseItem:
 
         data_product_name = d.pop("data_product_name")
 
-        def _parse_quality_status(data: object) -> DataQualityStatus | None | Unset:
+        def _parse_data_quality_status(
+            data: object,
+        ) -> DataQualityStatus | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -240,16 +242,18 @@ class SearchOutputPortsResponseItem:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                quality_status_type_0 = DataQualityStatus(data)
+                data_quality_status_type_0 = DataQualityStatus(data)
 
-                return quality_status_type_0
+                return data_quality_status_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             return cast(DataQualityStatus | None | Unset, data)
 
-        quality_status = _parse_quality_status(d.pop("quality_status", UNSET))
+        data_quality_status = _parse_data_quality_status(
+            d.pop("data_quality_status", UNSET)
+        )
 
-        search_output_ports_response_item = cls(
+        get_output_ports_response_item = cls(
             id=id,
             namespace=namespace,
             name=name,
@@ -267,11 +271,11 @@ class SearchOutputPortsResponseItem:
             abstract_data_product_count=abstract_data_product_count,
             technical_assets_count=technical_assets_count,
             data_product_name=data_product_name,
-            quality_status=quality_status,
+            data_quality_status=data_quality_status,
         )
 
-        search_output_ports_response_item.additional_properties = d
-        return search_output_ports_response_item
+        get_output_ports_response_item.additional_properties = d
+        return get_output_ports_response_item
 
     @property
     def additional_keys(self) -> list[str]:
