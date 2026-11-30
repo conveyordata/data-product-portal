@@ -11,9 +11,10 @@ import { Notifications } from '@/components/notifications/notifications';
 import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
-import { useAdminStatusWithReload } from './use-admin-status-with-reload';
+import { useReloadWhenAdminEnds } from './use-reload-when-admin-ends';
 
 const { Text } = Typography;
 const cognitoLogoutParams = AppConfig.getOidcCognitoLogoutParams();
@@ -28,7 +29,8 @@ export function UserMenu() {
     const {
         token: { colorErrorBorder, colorPrimary },
     } = theme.useToken();
-    const isAdmin = useAdminStatusWithReload();
+    const { data: isAdmin } = useIsAdminQuery();
+    useReloadWhenAdminEnds();
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 
     const handleLogout = async () => {

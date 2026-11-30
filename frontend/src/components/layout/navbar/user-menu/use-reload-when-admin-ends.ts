@@ -4,7 +4,7 @@ import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi
 
 const PAST_EXPIRY_RECHECK_MS = 60_000;
 
-export function useAdminStatusWithReload() {
+export function useReloadWhenAdminEnds() {
     const { data: isAdmin, fulfilledTimeStamp, refetch: recheckAdmin } = useIsAdminQuery();
     const wasAdmin = useRef(false);
 
@@ -27,6 +27,4 @@ export function useAdminStatusWithReload() {
 
         return () => clearTimeout(recheckAtExpiry);
     }, [isAdmin, fulfilledTimeStamp, recheckAdmin]);
-
-    return isAdmin;
 }

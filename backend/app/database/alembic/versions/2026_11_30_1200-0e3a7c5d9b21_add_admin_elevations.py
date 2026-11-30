@@ -17,6 +17,10 @@ down_revision: Union[str, None] = "4b6d2a8f1c35"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
+_PLATFORM_ADMINS = sa.text(
+    "SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'"
+)
+
 
 def upgrade() -> None:
     op.create_table(
@@ -74,46 +78,55 @@ def upgrade() -> None:
         ON CONFLICT (type, external_id) DO NOTHING
         """
     )
-    op.execute(
-        """
-        INSERT INTO groups (id, display_name)
-        SELECT id, 'Platform admins' FROM identities
-        WHERE type = 'group' AND external_id = 'portal-platform-admins'
-        ON CONFLICT (id) DO NOTHING
-        """
+    connection = op.get_bind()
+    ids = {
+        "platform_admins": connection.scalar(_PLATFORM_ADMINS),
+        "admin_role": connection.scalar(
+            sa.text("SELECT id FROM roles WHERE prototype = 3 AND scope = 'global'")
+        ),
+    }
+    connection.execute(
+        sa.text(
+            """
+            INSERT INTO groups (id, display_name)
+            VALUES (:platform_admins, 'Platform admins')
+            ON CONFLICT (id) DO NOTHING
+            """
+        ),
+        ids,
     )
-    op.execute(
-        """
-        INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
-        SELECT
-            gen_random_uuid(), (SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'), id,
-            'APPROVED', timezone('utc', now())
-        FROM roles WHERE name = 'Can become admin' AND scope = 'global'
-        """
+    connection.execute(
+        sa.text(
+            """
+            INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
+            SELECT gen_random_uuid(), :platform_admins, id, 'APPROVED', timezone('utc', now())
+            FROM roles WHERE name = 'Can become admin' AND scope = 'global'
+            """
+        ),
+        ids,
     )
-    op.execute(
-        """
-        INSERT INTO group_memberships (group_id, member_identity_id)
-        SELECT (SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'), id FROM users
-        WHERE email != 'systemaccount@noreply.com' AND (can_become_admin OR id IN (
-            SELECT identity_id FROM role_assignments_global
-            WHERE role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global') AND decision = 'APPROVED'
-            UNION
-            SELECT membership.member_identity_id FROM group_memberships AS membership
-            JOIN role_assignments_global AS assignment
-                ON assignment.identity_id = membership.group_id
-            WHERE assignment.role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global')
-                AND assignment.decision = 'APPROVED'
-        ))
-        """
+    connection.execute(
+        sa.text(
+            """
+            INSERT INTO group_memberships (group_id, member_identity_id)
+            SELECT :platform_admins, id FROM users
+            WHERE email != 'systemaccount@noreply.com' AND (can_become_admin OR id IN (
+                SELECT identity_id FROM role_assignments_global
+                WHERE role_id = :admin_role AND decision = 'APPROVED'
+                UNION
+                SELECT membership.member_identity_id FROM group_memberships AS membership
+                JOIN role_assignments_global AS assignment
+                    ON assignment.identity_id = membership.group_id
+                WHERE assignment.role_id = :admin_role AND assignment.decision = 'APPROVED'
+            ))
+            """
+        ),
+        ids,
     )
-    op.execute(
-        """
-        DELETE FROM role_assignments_global
-        WHERE role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global')
-        """
+    connection.execute(
+        sa.text("DELETE FROM role_assignments_global WHERE role_id = :admin_role"), ids
     )
-    op.execute("DELETE FROM roles WHERE prototype = 3 AND scope = 'global'")
+    connection.execute(sa.text("DELETE FROM roles WHERE id = :admin_role"), ids)
     op.drop_column("users", "admin_expiry")
     op.drop_column("users", "can_become_admin")
 
@@ -178,16 +191,16 @@ def downgrade() -> None:
         )
         """
     )
-    op.execute(
-        """
-        DELETE FROM role_assignments_global WHERE identity_id = (SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins')
-        """
+    connection = op.get_bind()
+    platform_admins = {"platform_admins": connection.scalar(_PLATFORM_ADMINS)}
+    connection.execute(
+        sa.text(
+            "DELETE FROM role_assignments_global WHERE identity_id = :platform_admins"
+        ),
+        platform_admins,
     )
-    op.execute(
-        """
-        DELETE FROM identities
-        WHERE type = 'group' AND external_id = 'portal-platform-admins'
-        """
+    connection.execute(
+        sa.text("DELETE FROM identities WHERE id = :platform_admins"), platform_admins
     )
     op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
     op.execute("DELETE FROM events WHERE name = 'admin_eligibility_granted'")

@@ -8,11 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.status import (
-    AdminStatus,
-    active_elevations,
-    forget_admins,
-)
+from app.authorization.admin.status import AdminStatus, active_elevations
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
@@ -29,9 +25,8 @@ from app.groups.model import Group, GroupMembership
 from app.shared.model import naive_utc_now, to_naive_utc
 from app.users.model import User
 
-PLATFORM_ADMINS = "portal-platform-admins"
+PLATFORM_ADMINS_EXTERNAL_ID = "portal-platform-admins"
 _CAN_BECOME_ADMIN = "Can become admin"
-_BECOME_ADMIN = AuthorizationAction.GLOBAL__BECOME_ADMIN
 _ADMIN_MAX_ELEVATION = timedelta(hours=1)
 _ELIGIBILITY_LOCK = "admin_eligibility"
 
@@ -42,7 +37,10 @@ class AdminService:
 
     def become_admin(self, user_id: UUID, expiry: datetime) -> None:
         if not CasbinPolicies().allows(
-            sub=str(user_id), dom="*", obj="*", act=_BECOME_ADMIN
+            sub=str(user_id),
+            dom="*",
+            obj="*",
+            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -56,7 +54,7 @@ class AdminService:
         ):
             elevation.revoked_at = naive_utc_now()
         self.db.flush()
-        forget_admins(self.db)
+        AdminStatus(self.db).forget()
 
     def ensure_may_change_eligibility(
         self,
@@ -73,7 +71,7 @@ class AdminService:
             return
         privileged = self._privileged_role_ids()
         if (
-            _BECOME_ADMIN in permissions
+            AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
             or not privileged.isdisjoint(role_ids)
             or self._holds_any_role(
                 list(group_ids),
@@ -96,7 +94,7 @@ class AdminService:
         if system_account is None:
             raise LookupError("The system account is missing")
         group = self.db.scalar(
-            select(Group).where(Group.external_id == PLATFORM_ADMINS)
+            select(Group).where(Group.external_id == PLATFORM_ADMINS_EXTERNAL_ID)
         )
         if group is None or not self._grants_eligibility(group.id):
             group = self._restore_platform_admins(group)
@@ -140,7 +138,9 @@ class AdminService:
 
     def _restore_platform_admins(self, group: Group | None) -> Group:
         if group is None:
-            group = Group(external_id=PLATFORM_ADMINS, display_name="Platform admins")
+            group = Group(
+                external_id=PLATFORM_ADMINS_EXTERNAL_ID, display_name="Platform admins"
+            )
             self.db.add(group)
         role = self.db.scalar(
             select(Role).where(
@@ -153,11 +153,14 @@ class AdminService:
                 scope=Scope.GLOBAL,
                 prototype=Prototype.CUSTOM,
                 description="Lets its holders become admin for at most one hour",
-                permissions=[_BECOME_ADMIN],
+                permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN],
             )
             self.db.add(role)
-        elif _BECOME_ADMIN not in role.permissions:
-            role.permissions = [*role.permissions, _BECOME_ADMIN]
+        elif AuthorizationAction.GLOBAL__BECOME_ADMIN not in role.permissions:
+            role.permissions = [
+                *role.permissions,
+                AuthorizationAction.GLOBAL__BECOME_ADMIN,
+            ]
         self.db.flush()
         assignment = self.db.scalar(
             select(GlobalRoleAssignment).where(
@@ -184,7 +187,11 @@ class AdminService:
     def _privileged_role_ids(self) -> set[UUID]:
         return set(
             self.db.scalars(
-                select(Role.id).where(Role.permissions.contains([_BECOME_ADMIN]))
+                select(Role.id).where(
+                    Role.permissions.contains(
+                        [AuthorizationAction.GLOBAL__BECOME_ADMIN]
+                    )
+                )
             )
         )
 

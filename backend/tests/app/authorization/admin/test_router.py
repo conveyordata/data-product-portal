@@ -23,7 +23,7 @@ ENDPOINT = "/api/v2/authz/role_assignments/global"
 
 
 class TestAdminRouter:
-    def test_become_admin(self, client: TestClient):
+    def test_become_admin__allows_admin_actions(self, client: TestClient):
         _eligible()
         ds = OutputPortFactory()
 
@@ -38,13 +38,12 @@ class TestAdminRouter:
         )
         assert response.status_code == status.HTTP_200_OK
 
-        # User became admin, can delete datasets now
         delete = client.delete(
             f"/api/v2/data_products/{ds.data_product_id}/output_ports/{ds.id}"
         )
         assert delete.status_code == status.HTTP_200_OK
 
-    def test_become_admin_not_allowed(self, client: TestClient):
+    def test_become_admin__refuses_without_the_permission(self, client: TestClient):
         UserFactory(external_id=settings.DEFAULT_USERNAME)
 
         response = client.post(
@@ -106,7 +105,9 @@ class TestAdminRouter:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         assert AdminStatus(session).is_admin(user.id) is False
 
-    def test_revoke_admin(self, client: TestClient):
+    def test_revoke_admin__succeeds_with_and_without_an_elevation(
+        self, client: TestClient
+    ):
         _eligible()
 
         response = client.post(

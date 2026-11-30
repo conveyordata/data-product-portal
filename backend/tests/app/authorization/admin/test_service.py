@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import column, func, select, table
 
 from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.service import PLATFORM_ADMINS, AdminService
+from app.authorization.admin.service import PLATFORM_ADMINS_EXTERNAL_ID, AdminService
 from app.authorization.admin.status import AdminStatus
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
@@ -130,7 +130,7 @@ class TestAdminService:
         self, session
     ):
         _system_account()
-        group = GroupFactory(external_id=PLATFORM_ADMINS)
+        group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
         role = RoleFactory(
             scope=Scope.GLOBAL,
             name="Can become admin",
@@ -146,7 +146,7 @@ class TestAdminService:
 
     def test_grant_eligibility__replaces_a_renamed_role(self, session):
         _system_account()
-        group = GroupFactory(external_id=PLATFORM_ADMINS)
+        group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
         renamed = RoleFactory(
             scope=Scope.GLOBAL,
             name="Renamed",
@@ -173,7 +173,7 @@ class TestAdminService:
 def _platform_admins(*, with_system_account: bool = True) -> None:
     if with_system_account:
         _system_account()
-    group = GroupFactory(external_id=PLATFORM_ADMINS)
+    group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
     role = RoleFactory(
         scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
     )
@@ -208,4 +208,6 @@ def _eligible_user():
 
 
 def _platform_admins_id(session):
-    return session.scalar(select(Group.id).where(Group.external_id == PLATFORM_ADMINS))
+    return session.scalar(
+        select(Group.id).where(Group.external_id == PLATFORM_ADMINS_EXTERNAL_ID)
+    )

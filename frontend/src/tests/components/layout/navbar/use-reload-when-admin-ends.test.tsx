@@ -1,11 +1,11 @@
 import { HttpResponse, http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useAdminStatusWithReload } from '@/components/layout/navbar/user-menu/use-admin-status-with-reload.ts';
+import { useReloadWhenAdminEnds } from '@/components/layout/navbar/user-menu/use-reload-when-admin-ends.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, waitFor } from '@/tests/test-utils.tsx';
 
 function AdminStatus() {
-    useAdminStatusWithReload();
+    useReloadWhenAdminEnds();
     return null;
 }
 
@@ -13,7 +13,7 @@ function inMs(ms: number) {
     return new Date(Date.now() + ms).toISOString().replace('Z', '');
 }
 
-describe('useAdminStatusWithReload', () => {
+describe('useReloadWhenAdminEnds', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();

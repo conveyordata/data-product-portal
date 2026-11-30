@@ -31,6 +31,9 @@ class AdminStatus:
             .limit(1)
         ).first()
 
+    def forget(self) -> None:
+        self.db.info.pop(_ADMIN_BY_USER, None)
+
 
 def active_elevations(user_id: UUID) -> Select[AdminElevation]:
     return select(AdminElevation).where(
@@ -41,5 +44,5 @@ def active_elevations(user_id: UUID) -> Select[AdminElevation]:
 
 
 @event.listens_for(Session, "after_transaction_end")
-def forget_admins(session: Session, *_: Any) -> None:
-    session.info.pop(_ADMIN_BY_USER, None)
+def _forget_admins(session: Session, *_: Any) -> None:
+    AdminStatus(session).forget()
