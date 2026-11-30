@@ -61,6 +61,12 @@ def upgrade() -> None:
         WHERE email != 'systemaccount@noreply.com' AND id IN (
             SELECT identity_id FROM role_assignments_global
             WHERE role_id = '00000000-0000-0000-0000-000000000000' AND decision = 'APPROVED'
+            UNION
+            SELECT membership.member_identity_id FROM group_memberships AS membership
+            JOIN role_assignments_global AS assignment
+                ON assignment.identity_id = membership.group_id
+            WHERE assignment.role_id = '00000000-0000-0000-0000-000000000000'
+                AND assignment.decision = 'APPROVED'
         )
         """
     )
@@ -101,6 +107,12 @@ def downgrade() -> None:
         WHERE email != 'systemaccount@noreply.com' AND id IN (
             SELECT identity_id FROM role_assignments_global
             WHERE role_id = '00000000-0000-0000-0000-000000000000' AND decision = 'APPROVED'
+            UNION
+            SELECT membership.member_identity_id FROM group_memberships AS membership
+            JOIN role_assignments_global AS assignment
+                ON assignment.identity_id = membership.group_id
+            WHERE assignment.role_id = '00000000-0000-0000-0000-000000000000'
+                AND assignment.decision = 'APPROVED'
         )
         """
     )

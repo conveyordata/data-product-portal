@@ -40,6 +40,10 @@ assignments = table(
     column("decision"),
 )
 elevations = table("admin_elevations", column("user_id"), column("expiry"))
+groups = table("groups", column("id"), column("display_name"))
+memberships = table(
+    "group_memberships", column("group_id"), column("member_identity_id")
+)
 
 pytestmark = pytest.mark.commits
 
@@ -48,6 +52,7 @@ def test_upgrade__moves_admins_to_elevations():
     now = datetime.now(UTC).replace(tzinfo=None)
     with before_migration(REVISION), engine.begin() as connection:
         active, assigned = _seed_admins(connection, now)
+        group_member = _seed_admin_group_member(connection)
 
     with engine.begin() as connection:
         rows = connection.execute(
@@ -58,6 +63,9 @@ def test_upgrade__moves_admins_to_elevations():
         assigned_can_become_admin = connection.scalar(
             select(users.c.can_become_admin).where(users.c.id == assigned)
         )
+        group_member_can_become_admin = connection.scalar(
+            select(users.c.can_become_admin).where(users.c.id == group_member)
+        )
 
     expiry = dict(rows)
     assert set(expiry) == {SYSTEM_ACCOUNT, "active@x.com", "far@x.com"}
@@ -65,12 +73,14 @@ def test_upgrade__moves_admins_to_elevations():
     assert expiry["active@x.com"] == now + timedelta(minutes=5)
     assert now < expiry["far@x.com"] <= now + timedelta(hours=1, minutes=1)
     assert assigned_can_become_admin is True
+    assert group_member_can_become_admin is True
 
 
 def test_downgrade__restores_admin_state():
     now = datetime.now(UTC).replace(tzinfo=None)
     with before_migration(REVISION), engine.begin() as connection:
         active, assigned = _seed_admins(connection, now)
+        group_member = _seed_admin_group_member(connection)
     with engine.begin() as connection:
         _give_system_account_another_global_role(connection)
 
@@ -89,10 +99,14 @@ def test_downgrade__restores_admin_state():
         assigned_can_become_admin = connection.scalar(
             select(users.c.can_become_admin).where(users.c.id == assigned)
         )
+        group_member_can_become_admin = connection.scalar(
+            select(users.c.can_become_admin).where(users.c.id == group_member)
+        )
 
     assert active_expiry == now + timedelta(minutes=5)
     assert system_account_decision == "APPROVED"
     assert assigned_can_become_admin is False
+    assert group_member_can_become_admin is False
 
 
 def _seed_admins(connection, now):
@@ -124,6 +138,24 @@ def _seed_admins(connection, now):
         )
     )
     return active, assigned
+
+
+def _seed_admin_group_member(connection):
+    group, member = uuid4(), uuid4()
+    connection.execute(
+        insert(identities).values(id=group, type="group", external_id=str(group))
+    )
+    connection.execute(insert(groups).values(id=group, display_name="Admins"))
+    _insert_user(connection, member, "group-member@x.com")
+    connection.execute(
+        insert(memberships).values(group_id=group, member_identity_id=member)
+    )
+    connection.execute(
+        insert(assignments).values(
+            id=uuid4(), identity_id=group, role_id=ADMIN_ROLE_ID, decision="APPROVED"
+        )
+    )
+    return member
 
 
 def _give_system_account_another_global_role(connection):

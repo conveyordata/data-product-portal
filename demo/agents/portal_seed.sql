@@ -16,9 +16,6 @@ declare
     jane_id uuid;
     john_id uuid;
 
-    -- ROLES
-    admin_role_id uuid;
-
     -- PLATFORMS
     postgresql_id uuid;
     postgresql_service_id uuid;
@@ -84,8 +81,7 @@ begin
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY [413], timezone('utc'::text, CURRENT_TIMESTAMP + INTERVAL '2 seconds'), NULL, NULL);
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at)
     VALUES
-        ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 3, 'Global admin role', ARRAY[]::integer[], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL)
-    RETURNING id INTO admin_role_id;
+        ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 3, 'Global admin role', ARRAY[]::integer[], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
 
     -- PLATFORMS
     SELECT id FROM public.platforms WHERE lower(name) = 'postgresql' INTO postgresql_id;
@@ -100,6 +96,12 @@ begin
     -- ENVIRONMENTS
     INSERT INTO public.environments ("name", context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('development', '', 'dev', true, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL, 1) returning id INTO environment_id_dev;
     INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, "config", created_on, updated_on, deleted_at) VALUES ('daa8e3e8-1485-4eb2-8b4b-575e8d10a570', environment_id_dev, postgresql_id, postgresql_service_id, '[{"identifier":"database", "host": "postgresql-demo", "port": "5432", "admin_user": "postgres", "admin_pwd": "abc123"}]', timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
+
+    -- ADMIN ELEVATIONS
+    -- Make john.scientist a permanent admin
+    INSERT INTO public.admin_elevations (id, user_id)
+    SELECT gen_random_uuid(), id FROM public.users WHERE email = 'john.scientist@pharma.com'
+    AND NOT EXISTS (SELECT 1 FROM public.admin_elevations WHERE user_id = users.id AND expiry IS NULL AND revoked_at IS NULL);
 
     -- No data products seeded here — the provisioner creates them via webhooks
 

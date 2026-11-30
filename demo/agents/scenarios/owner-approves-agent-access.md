@@ -57,6 +57,6 @@ The agent reads its semantic model, calculates the real average order value and 
 
 ## Notes
 
-- John can become admin, and while elevated he also sees the pending request. Approve as Jane to show that the owner decides.
+- John is admin, so he also sees the pending request. Approve as Jane to show that the owner decides.
 - Only the owner can approve: other users, such as Bob Johnson, are refused.
 - Agent answers vary slightly between runs. Rehearse once, then reset before presenting.

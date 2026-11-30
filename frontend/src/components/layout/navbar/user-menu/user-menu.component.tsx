@@ -85,7 +85,11 @@ export function UserMenu() {
     const items = [
         userItem(),
         switchUserItem,
-        AdminButton({ onAdminAction: () => window.location.reload(), isAdmin: isAdmin?.is_admin }),
+        AdminButton({
+            onAdminAction: () => window.location.reload(),
+            isAdmin: isAdmin?.is_admin,
+            isPermanentAdmin: isAdmin?.is_admin && !isAdmin.time,
+        }),
         signOutItem,
     ].filter(Boolean) as MenuItem[];
 

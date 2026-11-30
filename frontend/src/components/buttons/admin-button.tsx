@@ -13,9 +13,10 @@ import {
 type Props = {
     onAdminAction?: () => void;
     isAdmin?: boolean;
+    isPermanentAdmin?: boolean;
 };
 
-export function AdminButton({ onAdminAction, isAdmin }: Props): Required<MenuProps>['items'][number] {
+export function AdminButton({ onAdminAction, isAdmin, isPermanentAdmin }: Props): Required<MenuProps>['items'][number] {
     const { t } = useTranslation();
     const posthog = usePostHog();
     const [becomeAdmin] = useBecomeAdminMutation();
@@ -24,7 +25,7 @@ export function AdminButton({ onAdminAction, isAdmin }: Props): Required<MenuPro
 
     const canBecomeAdmin = currentUser?.can_become_admin ?? false;
 
-    if (!currentUser || !canBecomeAdmin) return null;
+    if (!currentUser || !canBecomeAdmin || isPermanentAdmin) return null;
 
     const handleAdminAction = async () => {
         if (isAdmin) {
