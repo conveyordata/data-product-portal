@@ -26,7 +26,7 @@ In principle should always be present on non GET endpoints and sensitive GET end
 * When acting on "the active" grant, request or assignment, check whether several can be active at once and handle all of them.
 * When a write changes role assignments or group membership, update the Casbin enforcer in that write, not only on reload. Mirror new `AuthorizationAction`s in `frontend/src/types/authorization/rbac-actions.ts`.
 * Who sees a Data Product, Exploration, Technical Asset or Output Port is decided in `app/database/visibility.py`, and who is an admin in `app/authorization/role_assignments/global_/admin.py`; don't read `session.info` or write visibility or admin predicates elsewhere.
-* Every write to roles, global role assignments or group members calls `AdminElevationService.ensure_may_change_eligibility`, so only an admin changes who may become admin.
+* Every write to roles, global role assignments or group members calls `AdminElevationService.ensure_may_change_eligibility`, so only an admin changes who may become admin. Two writes are deliberately exempt: deleting a user, and the `grant-eligibility` recovery command.
 
 ## SQLAlchemy
 *   SQLAlchemy: use `joined` lazy loading for 1:1 relationships; otherwise use `raise` and specify explicit eager loading.

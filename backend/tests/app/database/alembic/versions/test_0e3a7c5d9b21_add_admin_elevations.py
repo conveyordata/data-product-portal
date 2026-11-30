@@ -136,6 +136,47 @@ def test_upgrade__reuses_an_existing_can_become_admin_role():
     assert new_role is None
 
 
+def test_upgrade__finds_the_admin_role_by_prototype():
+    other_admin_role, holder = uuid4(), uuid4()
+    with before_migration(REVISION), engine.begin() as connection:
+        connection.execute(
+            delete(assignments).where(assignments.c.role_id == ADMIN_ROLE_ID)
+        )
+        connection.execute(delete(roles).where(roles.c.id == ADMIN_ROLE_ID))
+        connection.execute(
+            insert(roles).values(
+                id=other_admin_role,
+                name="Admin",
+                scope="global",
+                prototype=3,
+                description="",
+                permissions=[],
+            )
+        )
+        _insert_user(connection, holder, "holder@x.com")
+        connection.execute(
+            insert(assignments).values(
+                id=uuid4(),
+                identity_id=holder,
+                role_id=other_admin_role,
+                decision="APPROVED",
+            )
+        )
+
+    with engine.begin() as connection:
+        members = set(
+            connection.scalars(
+                select(memberships.c.member_identity_id).where(
+                    memberships.c.group_id == PLATFORM_ADMINS
+                )
+            )
+        )
+        remaining = connection.scalar(select(roles.c.id).where(roles.c.prototype == 3))
+
+    assert holder in members
+    assert remaining is None
+
+
 def test_downgrade__restores_admin_state():
     now = datetime.now(UTC).replace(tzinfo=None)
     with before_migration(REVISION), engine.begin() as connection:

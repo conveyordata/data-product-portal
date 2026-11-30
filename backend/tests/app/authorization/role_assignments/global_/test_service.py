@@ -1,7 +1,10 @@
 import pytest
 from sqlalchemy import select
 
-from app.authorization.role_assignments.global_.admin import PLATFORM_ADMINS_GROUP_ID
+from app.authorization.role_assignments.global_.admin import (
+    PLATFORM_ADMINS_GROUP_ID,
+    AdminElevationService,
+)
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
@@ -27,12 +30,7 @@ class TestRoleAssignmentService:
         RoleAssignmentService(session).grant_eligibility(user.email)
 
         assert group_has_member(session, PLATFORM_ADMINS_GROUP_ID, user.id)
-        assert CasbinPolicies().allows(
-            sub=str(user.id),
-            dom="*",
-            obj="*",
-            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
-        )
+        assert _may_become_admin(user)
         assert session.scalar(
             select(Event.name).where(Event.subject_id == user.id)
         ) == (EventType.ADMIN_ELIGIBILITY_GRANTED)
@@ -43,18 +41,38 @@ class TestRoleAssignmentService:
         with pytest.raises(LookupError):
             RoleAssignmentService(session).grant_eligibility("nobody@example.com")
 
-    def test_grant_eligibility__refuses_when_platform_admins_is_gone(self, session):
+    def test_grant_eligibility__restores_a_deleted_platform_admins(self, session):
         _system_account()
         user = UserFactory()
 
-        with pytest.raises(LookupError):
-            RoleAssignmentService(session).grant_eligibility(user.email)
+        RoleAssignmentService(session).grant_eligibility(user.email)
 
-    def test_grant_eligibility__refuses_when_platform_admins_grants_nothing(
+        assert group_has_member(session, PLATFORM_ADMINS_GROUP_ID, user.id)
+        assert AdminElevationService(session).grants_eligibility(
+            PLATFORM_ADMINS_GROUP_ID
+        )
+        assert _may_become_admin(user)
+
+    def test_grant_eligibility__restores_the_permission_on_platform_admins(
         self, session
     ):
         _system_account()
-        GroupFactory(id=PLATFORM_ADMINS_GROUP_ID)
+        group = GroupFactory(id=PLATFORM_ADMINS_GROUP_ID)
+        role = RoleFactory(
+            scope=Scope.GLOBAL,
+            name="Can become admin",
+            permissions=[AuthorizationAction.GLOBAL__CREATE_USER],
+        )
+        GlobalRoleAssignmentFactory(identity_id=group.id, role_id=role.id)
+        user = UserFactory()
+
+        RoleAssignmentService(session).grant_eligibility(user.email)
+
+        assert AuthorizationAction.GLOBAL__BECOME_ADMIN in role.permissions
+        assert _may_become_admin(user)
+
+    def test_grant_eligibility__refuses_without_system_account(self, session):
+        _platform_admins(with_system_account=False)
         user = UserFactory()
 
         with pytest.raises(LookupError):
@@ -63,8 +81,9 @@ class TestRoleAssignmentService:
         assert not group_has_member(session, PLATFORM_ADMINS_GROUP_ID, user.id)
 
 
-def _platform_admins() -> None:
-    _system_account()
+def _platform_admins(*, with_system_account: bool = True) -> None:
+    if with_system_account:
+        _system_account()
     group = GroupFactory(id=PLATFORM_ADMINS_GROUP_ID)
     role = RoleFactory(
         scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
@@ -75,3 +94,12 @@ def _platform_admins() -> None:
 def _system_account() -> None:
     user = UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
     AdminElevationFactory(user_id=user.id, expiry=None)
+
+
+def _may_become_admin(user) -> bool:
+    return CasbinPolicies().allows(
+        sub=str(user.id),
+        dom="*",
+        obj="*",
+        act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
+    )

@@ -4,10 +4,13 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.admin import (
+    CAN_BECOME_ADMIN_ROLE_ID,
     PLATFORM_ADMINS_GROUP_ID,
     AdminElevationService,
 )
@@ -20,7 +23,7 @@ from app.authorization.role_assignments.global_.schema import (
     UpdateGlobalRoleAssignment,
 )
 from app.authorization.roles.model import Role as RoleModel
-from app.authorization.roles.schema import Scope
+from app.authorization.roles.schema import Prototype, Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
 from app.core.authz.authorization import CasbinPolicies
@@ -29,10 +32,12 @@ from app.database.database import ensure_exists
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
-from app.groups.service import GroupService
+from app.groups.model import Group, GroupMembership
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
 from app.users.schema import User
+
+_CAN_BECOME_ADMIN = "Can become admin"
 
 
 class RoleAssignmentService:
@@ -134,21 +139,22 @@ class RoleAssignmentService:
         user = self.db.scalar(select(UserModel).where(UserModel.email == email))
         if user is None:
             raise LookupError(f"No user with email {email}")
-        if not AdminElevationService(self.db).grants_eligibility(
-            PLATFORM_ADMINS_GROUP_ID
-        ):
-            raise LookupError(
-                "The Platform admins group is gone or no longer lets its members "
-                "become admin"
-            )
-        system_account = self.db.scalars(
+        system_account = self.db.scalar(
             select(UserModel).where(
                 UserModel.external_id == SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
             )
-        ).one()
+        )
+        if system_account is None:
+            raise LookupError("The system account is missing")
+        if not AdminElevationService(self.db).grants_eligibility(
+            PLATFORM_ADMINS_GROUP_ID
+        ):
+            self._restore_platform_admins()
 
-        GroupService(self.db).add_members(
-            PLATFORM_ADMINS_GROUP_ID, [user.id], actor=system_account
+        self.db.execute(
+            insert(GroupMembership)
+            .values(group_id=PLATFORM_ADMINS_GROUP_ID, member_identity_id=user.id)
+            .on_conflict_do_nothing()
         )
         EventService(self.db).create_event(
             CreateEvent(
@@ -160,7 +166,55 @@ class RoleAssignmentService:
                 target_type=EventEntityType.IDENTITY,
             )
         )
+        self.db.flush()
+        CasbinSync(self.db).rebuild()
         logger.warning(f"{email} may now become admin, granted from the command line")
+
+    def _restore_platform_admins(self) -> None:
+        if self.db.get(Group, PLATFORM_ADMINS_GROUP_ID) is None:
+            self.db.add(
+                Group(
+                    id=PLATFORM_ADMINS_GROUP_ID,
+                    external_id=str(PLATFORM_ADMINS_GROUP_ID),
+                    display_name="Platform admins",
+                )
+            )
+        role = self.db.scalar(
+            select(RoleModel).where(
+                RoleModel.name == _CAN_BECOME_ADMIN, RoleModel.scope == Scope.GLOBAL
+            )
+        )
+        if role is None:
+            role = RoleModel(
+                id=CAN_BECOME_ADMIN_ROLE_ID,
+                name=_CAN_BECOME_ADMIN,
+                scope=Scope.GLOBAL,
+                prototype=Prototype.CUSTOM,
+                description="Lets its holders become admin for at most one hour",
+                permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN],
+            )
+            self.db.add(role)
+        elif AuthorizationAction.GLOBAL__BECOME_ADMIN not in role.permissions:
+            role.permissions = [
+                *role.permissions,
+                AuthorizationAction.GLOBAL__BECOME_ADMIN,
+            ]
+        self.db.flush()
+        assignment = self.db.scalar(
+            select(GlobalRoleAssignmentModel).where(
+                GlobalRoleAssignmentModel.identity_id == PLATFORM_ADMINS_GROUP_ID
+            )
+        )
+        if assignment is None:
+            assignment = GlobalRoleAssignmentModel(identity_id=PLATFORM_ADMINS_GROUP_ID)
+            self.db.add(assignment)
+        assignment.role_id = role.id
+        assignment.decision = DecisionStatus.APPROVED
+        assignment.decided_on = naive_utc_now()
+        self.db.flush()
+        logger.warning(
+            "Restored the Platform admins group and its Can become admin role"
+        )
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:
         role = self.db.get(RoleModel, role_id)

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
 
 PLATFORM_ADMINS_GROUP_ID = UUID("b04dc5cb-2859-4d84-b95b-5254f21b5d35")
+CAN_BECOME_ADMIN_ROLE_ID = UUID("0d1b70da-54a1-4bba-9008-2a843c5e68cf")
 _ADMIN_MAX_ELEVATION = timedelta(hours=1)
 _ADMIN_BY_USER = "admin_by_user"
 _ELIGIBILITY_LOCK = "admin_eligibility"

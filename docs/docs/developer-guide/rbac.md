@@ -135,7 +135,7 @@ If nobody who may become admin can still log in, there are two ways back:
   python -m app.db_tool grant-eligibility <email>
   ```
 
-  It adds the user with that email to the **Platform admins** group. It does not make them admin: they still have to elevate from the user menu. It refuses an unknown email, and stops when the Platform admins group is gone or no longer holds a role that carries **Become admin**.
+  It adds the user with that email to the **Platform admins** group. It does not make them admin: they still have to elevate from the user menu. It refuses an unknown email. When the Platform admins group, its **Can become admin** role or the **Become admin** permission on it was deleted, it recreates them first.
   Every use is logged and recorded as an event on the user. Running backends see the new member at their next policy reload, within `AUTHORIZER_AUTOLOAD_INTERVAL` seconds; if `AUTHORIZER_AUTOLOAD_ENABLED` is off, restart them.
 
 You can see what the RBAC settings page looks like below:

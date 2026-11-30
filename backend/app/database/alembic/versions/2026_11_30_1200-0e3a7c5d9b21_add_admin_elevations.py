@@ -97,12 +97,12 @@ def upgrade() -> None:
         SELECT 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', id FROM users
         WHERE email != 'systemaccount@noreply.com' AND (can_become_admin OR id IN (
             SELECT identity_id FROM role_assignments_global
-            WHERE role_id = '00000000-0000-0000-0000-000000000000' AND decision = 'APPROVED'
+            WHERE role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global') AND decision = 'APPROVED'
             UNION
             SELECT membership.member_identity_id FROM group_memberships AS membership
             JOIN role_assignments_global AS assignment
                 ON assignment.identity_id = membership.group_id
-            WHERE assignment.role_id = '00000000-0000-0000-0000-000000000000'
+            WHERE assignment.role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global')
                 AND assignment.decision = 'APPROVED'
         ))
         """
@@ -110,10 +110,10 @@ def upgrade() -> None:
     op.execute(
         """
         DELETE FROM role_assignments_global
-        WHERE role_id = '00000000-0000-0000-0000-000000000000'
+        WHERE role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global')
         """
     )
-    op.execute("DELETE FROM roles WHERE id = '00000000-0000-0000-0000-000000000000'")
+    op.execute("DELETE FROM roles WHERE prototype = 3 AND scope = 'global'")
     op.drop_column("users", "admin_expiry")
     op.drop_column("users", "can_become_admin")
 
