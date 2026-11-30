@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from sqlalchemy import insert, select
+from sqlalchemy import column, func, insert, select, table
 
 from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.role_assignments.global_.model import AdminElevation
@@ -74,3 +74,16 @@ class TestAdminElevationService:
             session.execute(insert(AdminElevation).values(id=uuid4(), user_id=user.id))
 
         assert service.is_admin(user.id) is True
+
+    def test_ensure_may_change_eligibility__holds_the_eligibility_lock(self, session):
+        AdminElevationService(session).ensure_may_change_eligibility(uuid4())
+
+        locks = table("pg_locks", column("locktype"), column("pid"))
+        assert session.scalar(
+            select(func.count())
+            .select_from(locks)
+            .where(
+                locks.c.locktype == "advisory",
+                locks.c.pid == func.pg_backend_pid(),
+            )
+        )

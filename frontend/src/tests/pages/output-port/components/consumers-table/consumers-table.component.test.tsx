@@ -24,7 +24,6 @@ const requester = {
     first_name: 'John',
     last_name: 'Doe',
     has_seen_tour: true,
-    can_become_admin: false,
 };
 
 function dateInDays(days: number): string {

@@ -133,6 +133,7 @@ class TestMachineUserService:
         group_service = GroupService(session)
 
         group_service.add_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[machine_user.id],
         )

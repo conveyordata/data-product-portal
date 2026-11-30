@@ -439,6 +439,8 @@ func (s AuthorizationAction) Validate() error {
 		return nil
 	case 115:
 		return nil
+	case 116:
+		return nil
 	case 301:
 		return nil
 	case 302:
@@ -5757,8 +5759,6 @@ func (s Prototype) Validate() error {
 	case 1:
 		return nil
 	case 2:
-		return nil
-	case 3:
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)

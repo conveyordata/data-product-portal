@@ -317,7 +317,6 @@ export type UserIdentity = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
   type: "user";
 };
 export type IdentityGet =
@@ -347,6 +346,7 @@ export type AuthorizationAction =
   | 113
   | 114
   | 115
+  | 116
   | 301
   | 302
   | 303
@@ -381,7 +381,7 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type Prototype = 0 | 1 | 2 | 3;
+export type Prototype = 0 | 1 | 2;
 export type Role = {
   name: string;
   scope: Scope;
@@ -398,7 +398,6 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
 };
 export type GlobalRoleAssignmentResponse = {
   id: string;

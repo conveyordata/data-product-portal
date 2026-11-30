@@ -25,7 +25,6 @@ class UserIdentity:
         first_name (str):
         last_name (str):
         has_seen_tour (bool):
-        can_become_admin (bool):
         type_ (Literal['user']):
     """
 
@@ -35,7 +34,6 @@ class UserIdentity:
     first_name: str
     last_name: str
     has_seen_tour: bool
-    can_become_admin: bool
     type_: Literal["user"]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -52,8 +50,6 @@ class UserIdentity:
 
         has_seen_tour = self.has_seen_tour
 
-        can_become_admin = self.can_become_admin
-
         type_ = self.type_
 
         field_dict: dict[str, Any] = {}
@@ -66,7 +62,6 @@ class UserIdentity:
                 "first_name": first_name,
                 "last_name": last_name,
                 "has_seen_tour": has_seen_tour,
-                "can_become_admin": can_become_admin,
                 "type": type_,
             }
         )
@@ -88,8 +83,6 @@ class UserIdentity:
 
         has_seen_tour = d.pop("has_seen_tour")
 
-        can_become_admin = d.pop("can_become_admin")
-
         type_ = cast(Literal["user"], d.pop("type"))
         if type_ != "user":
             raise ValueError(f"type must match const 'user', got '{type_}'")
@@ -101,7 +94,6 @@ class UserIdentity:
             first_name=first_name,
             last_name=last_name,
             has_seen_tour=has_seen_tour,
-            can_become_admin=can_become_admin,
             type_=type_,
         )
 

@@ -404,9 +404,9 @@ INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES (
 
 INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('bob.johnson@pharma.com', '{{ bob_id }}'::uuid, 'Bob', 'Johnson', NULL);
 
-INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', '{{ jane_id }}'::uuid, TRUE, 'Jane', 'Researcher', NULL);
+INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', '{{ jane_id }}'::uuid, 'Jane', 'Researcher', NULL);
 
-INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', '{{ john_id }}'::uuid, TRUE, 'John', 'Scientist', NULL, TRUE);
+INSERT INTO public.users (email, id, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', '{{ john_id }}'::uuid, 'John', 'Scientist', NULL, TRUE);
 
 INSERT INTO data_product_lifecycles (id, name, value, color, is_default) SELECT
     '{{ data_product_lifecycle_id }}'::uuid,
@@ -449,6 +449,17 @@ INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, 
 INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, updated_on) VALUES ('{{ analytics_group_id }}'::uuid, '{{ jane_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
 
 INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, updated_on) VALUES ('{{ analytics_group_id }}'::uuid, '{{ reporting_machine_user_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
+
+-- PLATFORM ADMINS: members may become admin
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('0d1b70da-54a1-4bba-9008-2a843c5e68cf', 'Can become admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY[116], timezone('utc'::text, current_timestamp), NULL, NULL) ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.identities (id, type, external_id) VALUES ('b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'group', 'b04dc5cb-2859-4d84-b95b-5254f21b5d35') ON CONFLICT DO NOTHING;
+INSERT INTO public.groups (id, display_name) VALUES ('b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'Platform admins') ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) VALUES (gen_random_uuid(), 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', '0d1b70da-54a1-4bba-9008-2a843c5e68cf', 'APPROVED', timezone('utc'::text, current_timestamp));
+INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT
+    'b04dc5cb-2859-4d84-b95b-5254f21b5d35',
+    id
+FROM public.users
+WHERE email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
 
 -- Customer segmentation id
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_segmentation_id }}'::uuid, 'active', '{}', 'Customer Segmentation', 'customer_segmentation', 'data_products', 'Groups customers based on demographics, behavior, and purchase patterns.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);

@@ -9,7 +9,6 @@ export const Prototype = {
     CUSTOM: 0 as ApiPrototype,
     EVERYONE: 1 as ApiPrototype,
     OWNER: 2 as ApiPrototype,
-    ADMIN: 3 as ApiPrototype,
 } as const;
 
 export type Prototype = (typeof Prototype)[keyof typeof Prototype];

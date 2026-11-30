@@ -62,7 +62,6 @@ const mockInputPorts: InputPort[] = [
                 first_name: 'Alice',
                 last_name: 'Smith',
                 has_seen_tour: true,
-                can_become_admin: false,
             },
         },
         output_port: {

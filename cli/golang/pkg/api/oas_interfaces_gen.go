@@ -645,10 +645,6 @@ type SearchDataProductsRes interface {
 	searchDataProductsRes()
 }
 
-type SetCanBecomeAdminRes interface {
-	setCanBecomeAdminRes()
-}
-
 type SetValueForDataProductRes interface {
 	setValueForDataProductRes()
 }

@@ -23,7 +23,6 @@ from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
-from app.users.model import ensure_user_exists
 
 router = APIRouter(prefix="/v2/authz/role_assignments/global")
 
@@ -36,7 +35,6 @@ def become_admin(
     db: DbSession,
     user: AuthenticatedUser,
 ):
-    user = ensure_user_exists(user.id, db)
     RoleAssignmentService(db).become_admin(user, request.expiry)
 
 
@@ -80,9 +78,10 @@ def create_global_role_assignment(
 def delete_global_role_assignment(
     id: UUID,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> DeleteGlobalRoleAssignmentResponse:
     service = RoleAssignmentService(db)
-    assignment = service.delete_assignment(id)
+    assignment = service.delete_assignment(id, actor=user)
 
     if assignment.decision is DecisionStatus.APPROVED:
         GlobalAuthAssignment(assignment).remove()

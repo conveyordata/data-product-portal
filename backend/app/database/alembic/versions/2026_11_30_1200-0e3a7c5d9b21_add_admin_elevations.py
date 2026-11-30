@@ -1,4 +1,4 @@
-"""add admin elevations
+"""add admin elevations and make admin eligibility a permission
 
 Revision ID: 0e3a7c5d9b21
 Revises: 4b6d2a8f1c35
@@ -57,8 +57,45 @@ def upgrade() -> None:
     )
     op.execute(
         """
-        UPDATE users SET can_become_admin = TRUE
-        WHERE email != 'systemaccount@noreply.com' AND id IN (
+        INSERT INTO roles (id, name, scope, prototype, description, permissions)
+        VALUES (
+            '0d1b70da-54a1-4bba-9008-2a843c5e68cf', 'Can become admin', 'global', 0,
+            'Lets its holders become admin for at most one hour', ARRAY[116]
+        )
+        ON CONFLICT (name, scope) DO UPDATE
+        SET permissions = array_append(roles.permissions, 116)
+        WHERE NOT 116 = ANY(roles.permissions)
+        """
+    )
+    op.execute(
+        """
+        INSERT INTO identities (id, type, external_id)
+        VALUES (
+            'b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'group',
+            'b04dc5cb-2859-4d84-b95b-5254f21b5d35'
+        )
+        """
+    )
+    op.execute(
+        """
+        INSERT INTO groups (id, display_name)
+        VALUES ('b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'Platform admins')
+        """
+    )
+    op.execute(
+        """
+        INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
+        SELECT
+            gen_random_uuid(), 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', id,
+            'APPROVED', timezone('utc', now())
+        FROM roles WHERE name = 'Can become admin' AND scope = 'global'
+        """
+    )
+    op.execute(
+        """
+        INSERT INTO group_memberships (group_id, member_identity_id)
+        SELECT 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', id FROM users
+        WHERE email != 'systemaccount@noreply.com' AND (can_become_admin OR id IN (
             SELECT identity_id FROM role_assignments_global
             WHERE role_id = '00000000-0000-0000-0000-000000000000' AND decision = 'APPROVED'
             UNION
@@ -67,16 +104,30 @@ def upgrade() -> None:
                 ON assignment.identity_id = membership.group_id
             WHERE assignment.role_id = '00000000-0000-0000-0000-000000000000'
                 AND assignment.decision = 'APPROVED'
-        )
+        ))
         """
     )
+    op.execute(
+        """
+        DELETE FROM role_assignments_global
+        WHERE role_id = '00000000-0000-0000-0000-000000000000'
+        """
+    )
+    op.execute("DELETE FROM roles WHERE id = '00000000-0000-0000-0000-000000000000'")
     op.drop_column("users", "admin_expiry")
+    op.drop_column("users", "can_become_admin")
 
 
 def downgrade() -> None:
     op.add_column(
         "users",
         sa.Column("admin_expiry", sa.DateTime(timezone=False), nullable=True),
+    )
+    op.add_column(
+        "users",
+        sa.Column(
+            "can_become_admin", sa.Boolean, nullable=False, server_default=sa.false()
+        ),
     )
     op.execute(
         """
@@ -87,6 +138,32 @@ def downgrade() -> None:
             GROUP BY user_id
         ) AS elevation
         WHERE users.id = elevation.user_id
+        """
+    )
+    op.execute(
+        """
+        UPDATE users SET can_become_admin = TRUE
+        WHERE email != 'systemaccount@noreply.com' AND id IN (
+            SELECT assignment.identity_id FROM role_assignments_global AS assignment
+            JOIN roles ON roles.id = assignment.role_id
+            WHERE 116 = ANY(roles.permissions) AND assignment.decision = 'APPROVED'
+            UNION
+            SELECT membership.member_identity_id FROM group_memberships AS membership
+            JOIN role_assignments_global AS assignment
+                ON assignment.identity_id = membership.group_id
+            JOIN roles ON roles.id = assignment.role_id
+            WHERE 116 = ANY(roles.permissions) AND assignment.decision = 'APPROVED'
+        )
+        """
+    )
+    op.execute(
+        """
+        INSERT INTO roles (id, name, scope, prototype, description, permissions)
+        VALUES (
+            '00000000-0000-0000-0000-000000000000', 'Admin', 'global', 3,
+            'Global admin role', ARRAY[]::integer[]
+        )
+        ON CONFLICT (id) DO NOTHING
         """
     )
     op.execute(
@@ -103,18 +180,16 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        UPDATE users SET can_become_admin = FALSE
-        WHERE email != 'systemaccount@noreply.com' AND id IN (
-            SELECT identity_id FROM role_assignments_global
-            WHERE role_id = '00000000-0000-0000-0000-000000000000' AND decision = 'APPROVED'
-            UNION
-            SELECT membership.member_identity_id FROM group_memberships AS membership
-            JOIN role_assignments_global AS assignment
-                ON assignment.identity_id = membership.group_id
-            WHERE assignment.role_id = '00000000-0000-0000-0000-000000000000'
-                AND assignment.decision = 'APPROVED'
-        )
+        DELETE FROM role_assignments_global
+        WHERE role_id = '0d1b70da-54a1-4bba-9008-2a843c5e68cf'
+            OR identity_id = 'b04dc5cb-2859-4d84-b95b-5254f21b5d35'
         """
     )
+    op.execute("DELETE FROM roles WHERE id = '0d1b70da-54a1-4bba-9008-2a843c5e68cf'")
+    op.execute(
+        "DELETE FROM identities WHERE id = 'b04dc5cb-2859-4d84-b95b-5254f21b5d35'"
+    )
+    op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
+    op.execute("DELETE FROM events WHERE name = 'admin_eligibility_granted'")
     op.drop_index("ix_admin_elevations_user_id", table_name="admin_elevations")
     op.drop_table("admin_elevations")

@@ -33,7 +33,6 @@ from .azure_environment_platform_configuration import (
 )
 from .become_admin import BecomeAdmin
 from .bitol_contract_request import BitolContractRequest
-from .can_become_admin_update import CanBecomeAdminUpdate
 from .cancel_input_port_for_data_product_response import (
     CancelInputPortForDataProductResponse,
 )
@@ -500,7 +499,6 @@ __all__ = (
     "AzureEnvironmentPlatformConfiguration",
     "BecomeAdmin",
     "BitolContractRequest",
-    "CanBecomeAdminUpdate",
     "CancelInputPortForDataProductResponse",
     "CancelInputPortForExplorationResponse",
     "CloudEventDataProductEnvironmentAddedEvent",

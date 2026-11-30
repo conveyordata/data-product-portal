@@ -6646,45 +6646,6 @@
         }
       }
     },
-    "/api/v2/users/set_can_become_admin": {
-      "put": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Set Can Become Admin",
-        "operationId": "set_can_become_admin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CanBecomeAdminUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/users/current": {
       "get": {
         "tags": [
@@ -11105,6 +11066,7 @@
           113,
           114,
           115,
+          116,
           301,
           302,
           303,
@@ -11215,24 +11177,6 @@
         "type": "object",
         "title": "BitolContractRequest",
         "description": "Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).\nOnly the `schema` section is extracted; all other fields are ignored."
-      },
-      "CanBecomeAdminUpdate": {
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "title": "User Id"
-          },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          }
-        },
-        "type": "object",
-        "required": [
-          "user_id",
-          "can_become_admin"
-        ],
-        "title": "CanBecomeAdminUpdate"
       },
       "CancelInputPortForDataProductResponse": {
         "properties": {
@@ -18359,8 +18303,7 @@
         "enum": [
           0,
           1,
-          2,
-          3
+          2
         ],
         "title": "Prototype"
       },
@@ -20490,10 +20433,6 @@
           "has_seen_tour": {
             "type": "boolean",
             "title": "Has Seen Tour"
-          },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
           }
         },
         "type": "object",
@@ -20503,8 +20442,7 @@
           "external_id",
           "first_name",
           "last_name",
-          "has_seen_tour",
-          "can_become_admin"
+          "has_seen_tour"
         ],
         "title": "User"
       },
@@ -20579,10 +20517,6 @@
             "type": "boolean",
             "title": "Has Seen Tour"
           },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          },
           "type": {
             "type": "string",
             "const": "user",
@@ -20597,7 +20531,6 @@
           "first_name",
           "last_name",
           "has_seen_tour",
-          "can_become_admin",
           "type"
         ],
         "title": "UserIdentity"
@@ -20678,10 +20611,6 @@
             "type": "boolean",
             "title": "Has Seen Tour"
           },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          },
           "global_role": {
             "anyOf": [
               {
@@ -20701,7 +20630,6 @@
           "first_name",
           "last_name",
           "has_seen_tour",
-          "can_become_admin",
           "global_role"
         ],
         "title": "UsersGet"

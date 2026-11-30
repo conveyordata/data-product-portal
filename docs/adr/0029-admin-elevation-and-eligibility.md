@@ -69,13 +69,17 @@ Elevation:
 
 Eligibility:
 
-* A new action `GLOBAL__BECOME_ADMIN` (116) guards `become_admin` through `Authorization.enforce`. It reaches a user through their direct global role or a group's global role.
+* A new action `GLOBAL__BECOME_ADMIN` (116) guards `become_admin`. It reaches a user through their direct global role or a group's global role. Only global roles may carry it. The check asks Casbin alone, not `Authorization.enforce`, whose admin fallback would let an elevated user without the permission keep renewing.
 * A role that carries `GLOBAL__BECOME_ADMIN` is a privileged role. These writes require the actor to be an elevated admin, checked in the database:
   * creating, editing or deleting a privileged role, and adding or removing `GLOBAL__BECOME_ADMIN` on any role, the Everyone role included;
   * creating, changing, deciding or deleting an assignment of a privileged role;
   * changing the members of, or deleting, a group that holds a privileged role.
-* The frontend shows privileged roles and groups read-only to non-admins.
-* The migration creates a custom role "Can become admin" carrying `GLOBAL__BECOME_ADMIN` and a group "Platform admins" holding it, and adds every user with `can_become_admin`. It then drops `users.can_become_admin` and deletes the Admin role, `Prototype.ADMIN`, the `"admin"` role-id alias and every branch that checks for them. `PUT /users/set_can_become_admin` is removed.
+
+  Every write to roles, global role assignments or group members takes a transaction-scoped advisory lock before the check, so concurrent writes on any replica run one after the other and the check sees what the other committed.
+
+  Deleting a user is not guarded: it only takes access away, and offboarding must not need an admin.
+* The frontend shows privileged roles, and assignments of them, read-only to non-admins. It has no screens yet that change group members.
+* The migration creates a custom role "Can become admin" carrying `GLOBAL__BECOME_ADMIN`, or adds the permission to an existing global role with that name, and a group "Platform admins" holding it, and adds every user with `can_become_admin`. It then drops `users.can_become_admin` and deletes the Admin role, `Prototype.ADMIN`, the `"admin"` role-id alias and every branch that checks for them. `PUT /users/set_can_become_admin` is removed.
 * There is no rule that at least one user stays eligible. Recovery goes through the system account or `python -m app.db_tool grant-eligibility <email>`. That command adds a user to "Platform admins" without elevating them, refuses unknown emails and identities that are not users, fails if the group no longer exists, and writes an event. It needs shell access to the backend container, which already gives database access, so it grants nothing new. It must never be reachable over the network.
 
 ADR-0022 is amended: Casbin enforces role permissions; time- or state-dependent grants (consumer access and admin elevation) are decided by the database inside `has_access`. ADR-0022 also says Casbin rebuilds all its rules from the database when it reloads. It does not: autoload re-reads the Casbin table, and `CasbinSync.rebuild` runs only at startup and after seeding.

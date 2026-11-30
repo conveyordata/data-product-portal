@@ -11,6 +11,7 @@ from app.authorization.roles.schema import (
     UpdateRole,
 )
 from app.authorization.roles.service import RoleService
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
@@ -37,8 +38,9 @@ router = APIRouter(tags=["Authorization - Roles"], prefix="/v2/authz/roles")
 def create_role(
     request: CreateRole,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> Role:
-    role: Role = RoleService(db).create_role(request)
+    role: Role = RoleService(db).create_role(request, actor=user)
     AuthRole(role).sync()
     return role
 
@@ -57,8 +59,8 @@ def create_role(
         ),
     ],
 )
-def remove_role(id: UUID, db: DbSession) -> None:
-    role: Role = RoleService(db).delete_role(id)
+def remove_role(id: UUID, db: DbSession, user: AuthenticatedUser) -> None:
+    role: Role = RoleService(db).delete_role(id, actor=user)
     AuthRole(role).remove()
 
 
@@ -82,8 +84,9 @@ def update_role(
     id: UUID,
     request: UpdateRole,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> Role:
-    role: Role = RoleService(db).update_role(id, request)
+    role: Role = RoleService(db).update_role(id, request, actor=user)
     AuthRole(role).sync()
     return role
 

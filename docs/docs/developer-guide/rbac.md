@@ -73,7 +73,7 @@ Role assignments link identities to roles within a specific scope. Global and Da
 - **Data Product roles** are assigned when adding team members to a data product
 - **Output Port roles** are assigned when granting access to output ports
 - Identities can have different roles in different scopes simultaneously
-- Each identity can have only **one global role** at a time (excluding temporary admin privileges)
+- Each identity can have only **one global role** at a time
 
 #### Group Role Assignments
 
@@ -88,9 +88,9 @@ Groups cannot contain other groups.
 
 To access and configure RBAC settings, you need temporary admin privileges:
 
-1. **Verify Admin Eligibility**: Your user account must have the `can_become_admin` flag set to `true` in the database
-   - If you don't have database access, contact an existing administrator
-   - Administrators can grant this permission through the People page
+1. **Verify Admin Eligibility**: Your global role, or the role of one of your groups, must carry the **Become admin** permission
+   - The **Platform admins** group holds the **Can become admin** role, which carries it
+   - Ask an admin to add you to that group or to give you such a role. The portal has no screen for group members: an admin adds you through the API (`POST /api/v2/groups/{id}/members`) or the SDK's `add_group_members`, or assigns you **Can become admin** on the People page, which replaces your current global role
 
 2. **Activate Temporary Admin Privileges**:
    - Click your user menu in the top-right corner of the portal
@@ -114,10 +114,29 @@ All actions performed while in admin mode are still audited under your user acco
 Use admin privileges judiciously and revoke them when finished.
 :::
 
-:::warning
-At least one user must have the `can_become_admin` permission enabled.
-The system prevents removing this permission from the last eligible user.
-:::
+Only users can become admin. A group holding **Become admin** passes it on to its users, but never becomes admin itself, and machine users never do.
+
+### Who May Become Admin
+
+Only an admin can change who may become admin. Anyone else gets a 403 when they:
+- give **Become admin** to a role, or change or delete a role that carries it
+- assign, change, approve or remove a global role assignment of such a role
+- add, replace or remove members of a group that holds such a role, or delete that group
+
+The roles table and the People page show these roles as read-only unless you are admin.
+
+### Recovering Admin Access
+
+If nobody who may become admin can still log in, there are two ways back:
+- Call the API with the `PORTAL_API_KEY`. That logs in as the system account, which is always admin, so it can assign a role carrying **Become admin**.
+- Run the recovery command on a machine with access to the portal's database:
+
+  ```bash
+  python -m app.db_tool grant-eligibility <email>
+  ```
+
+  It adds the user with that email to the **Platform admins** group. It does not make them admin: they still have to elevate from the user menu. It refuses an unknown email, and stops when the Platform admins group is gone or no longer holds a role that carries **Become admin**.
+  Every use is logged and recorded as an event on the user. Running backends see the new member at their next policy reload, within `AUTHORIZER_AUTOLOAD_INTERVAL` seconds; if `AUTHORIZER_AUTOLOAD_ENABLED` is off, restart them.
 
 You can see what the RBAC settings page looks like below:
 ![An overview of the RBAC settings for the Data Product scope](./img/rbac.png)
@@ -158,7 +177,7 @@ Global roles for users, groups and machine users are assigned by administrators 
 3. Select the desired role from the dropdown in the **Global Role** column
 4. The assignment takes effect immediately
 
-Only users can be granted the ability to elevate to temporary admin by checking the **"Can become admin"** checkbox.
+A role that carries **Become admin** can only be assigned or removed by an admin, see [Who May Become Admin](#who-may-become-admin).
 
 ### Data Product Role Assignment
 
@@ -188,7 +207,7 @@ Output port access is managed separately from data product membership:
 
 A platform administrator needs to configure the entire portal:
 
-1. Ensure their user has `can_become_admin` set to true
+1. Ensure they are in the **Platform admins** group, or hold another role that carries **Become admin**
 2. Gain temporary admin privileges through the user menu
 3. Access **Settings** to configure platform-wide options
 4. Manage global roles through the **People** page

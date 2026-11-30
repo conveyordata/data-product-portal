@@ -2,13 +2,13 @@ import { CrownOutlined } from '@ant-design/icons';
 import { usePostHog } from '@posthog/react';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
 import { PosthogEvents } from '@/constants/posthog.constants';
-import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useBecomeAdminMutation,
     useRevokeAdminMutation,
 } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
+import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
 type Props = {
     onAdminAction?: () => void;
@@ -21,11 +21,9 @@ export function AdminButton({ onAdminAction, isAdmin, isPermanentAdmin }: Props)
     const posthog = usePostHog();
     const [becomeAdmin] = useBecomeAdminMutation();
     const [revokeAdmin] = useRevokeAdminMutation();
-    const currentUser = useSelector(selectCurrentUser);
+    const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
 
-    const canBecomeAdmin = currentUser?.can_become_admin ?? false;
-
-    if (!currentUser || !canBecomeAdmin || isPermanentAdmin) return null;
+    if (!(isAdmin || eligibility?.allowed) || isPermanentAdmin) return null;
 
     const handleAdminAction = async () => {
         if (isAdmin) {

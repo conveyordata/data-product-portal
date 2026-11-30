@@ -43,7 +43,6 @@ def _fake_exploration(
             last_name="De Haes",
             external_id="bla",
             has_seen_tour=False,
-            can_become_admin=False,
         ),
         status=status,
         finalizers=finalizers if finalizers is not None else [],

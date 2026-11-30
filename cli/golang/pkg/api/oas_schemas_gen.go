@@ -941,6 +941,7 @@ const (
 	AuthorizationAction113 AuthorizationAction = 113
 	AuthorizationAction114 AuthorizationAction = 114
 	AuthorizationAction115 AuthorizationAction = 115
+	AuthorizationAction116 AuthorizationAction = 116
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -995,6 +996,7 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction113,
 		AuthorizationAction114,
 		AuthorizationAction115,
+		AuthorizationAction116,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -1066,32 +1068,6 @@ func (s *BitolContractRequest) GetSchema() []SchemaObjectRequest {
 // SetSchema sets the value of Schema.
 func (s *BitolContractRequest) SetSchema(val []SchemaObjectRequest) {
 	s.Schema = val
-}
-
-// Ref: #/components/schemas/CanBecomeAdminUpdate
-type CanBecomeAdminUpdate struct {
-	UserID         string `json:"user_id"`
-	CanBecomeAdmin bool   `json:"can_become_admin"`
-}
-
-// GetUserID returns the value of UserID.
-func (s *CanBecomeAdminUpdate) GetUserID() string {
-	return s.UserID
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// SetUserID sets the value of UserID.
-func (s *CanBecomeAdminUpdate) SetUserID(val string) {
-	s.UserID = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
 }
 
 type CancelInputPortForDataProductBadRequestApplicationJSON jx.Raw
@@ -7644,7 +7620,6 @@ func (*HTTPValidationError) revokeInputPortForExplorationRes()            {}
 func (*HTTPValidationError) revokeOutputPortAsInputPortRes()              {}
 func (*HTTPValidationError) sanitizeResourceNameRes()                     {}
 func (*HTTPValidationError) searchDataProductsRes()                       {}
-func (*HTTPValidationError) setCanBecomeAdminRes()                        {}
 func (*HTTPValidationError) setValueForDataProductRes()                   {}
 func (*HTTPValidationError) setValueForOutputPortRes()                    {}
 func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()       {}
@@ -13606,7 +13581,6 @@ const (
 	Prototype0 Prototype = 0
 	Prototype1 Prototype = 1
 	Prototype2 Prototype = 2
-	Prototype3 Prototype = 3
 )
 
 // AllValues returns all Prototype values.
@@ -13615,7 +13589,6 @@ func (Prototype) AllValues() []Prototype {
 		Prototype0,
 		Prototype1,
 		Prototype2,
-		Prototype3,
 	}
 }
 
@@ -15421,10 +15394,6 @@ func NewIntSelectOptionValue(v int) SelectOptionValue {
 	return s
 }
 
-type SetCanBecomeAdminOKApplicationJSON jx.Raw
-
-func (*SetCanBecomeAdminOKApplicationJSON) setCanBecomeAdminRes() {}
-
 type SetValueForDataProductOKApplicationJSON jx.Raw
 
 func (*SetValueForDataProductOKApplicationJSON) setValueForDataProductRes() {}
@@ -16863,13 +16832,12 @@ func (*UpdateThemeSettingsOKApplicationJSON) updateThemeSettingsRes() {}
 
 // Ref: #/components/schemas/User
 type User struct {
-	ID             uuid.UUID `json:"id"`
-	Email          string    `json:"email"`
-	ExternalID     string    `json:"external_id"`
-	FirstName      string    `json:"first_name"`
-	LastName       string    `json:"last_name"`
-	HasSeenTour    bool      `json:"has_seen_tour"`
-	CanBecomeAdmin bool      `json:"can_become_admin"`
+	ID          uuid.UUID `json:"id"`
+	Email       string    `json:"email"`
+	ExternalID  string    `json:"external_id"`
+	FirstName   string    `json:"first_name"`
+	LastName    string    `json:"last_name"`
+	HasSeenTour bool      `json:"has_seen_tour"`
 }
 
 // GetID returns the value of ID.
@@ -16902,11 +16870,6 @@ func (s *User) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *User) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
 // SetID sets the value of ID.
 func (s *User) SetID(val uuid.UUID) {
 	s.ID = val
@@ -16935,11 +16898,6 @@ func (s *User) SetLastName(val string) {
 // SetHasSeenTour sets the value of HasSeenTour.
 func (s *User) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *User) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
 }
 
 func (*User) getCurrentUserRes() {}
@@ -17011,14 +16969,13 @@ func (*UserCreateResponse) createUserRes() {}
 
 // Ref: #/components/schemas/UserIdentity
 type UserIdentity struct {
-	ID             uuid.UUID `json:"id"`
-	Email          string    `json:"email"`
-	ExternalID     string    `json:"external_id"`
-	FirstName      string    `json:"first_name"`
-	LastName       string    `json:"last_name"`
-	HasSeenTour    bool      `json:"has_seen_tour"`
-	CanBecomeAdmin bool      `json:"can_become_admin"`
-	Type           string    `json:"type"`
+	ID          uuid.UUID `json:"id"`
+	Email       string    `json:"email"`
+	ExternalID  string    `json:"external_id"`
+	FirstName   string    `json:"first_name"`
+	LastName    string    `json:"last_name"`
+	HasSeenTour bool      `json:"has_seen_tour"`
+	Type        string    `json:"type"`
 }
 
 // GetID returns the value of ID.
@@ -17049,11 +17006,6 @@ func (s *UserIdentity) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *UserIdentity) GetHasSeenTour() bool {
 	return s.HasSeenTour
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UserIdentity) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
 }
 
 // GetType returns the value of Type.
@@ -17091,11 +17043,6 @@ func (s *UserIdentity) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UserIdentity) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
 // SetType sets the value of Type.
 func (s *UserIdentity) SetType(val string) {
 	s.Type = val
@@ -17103,14 +17050,13 @@ func (s *UserIdentity) SetType(val string) {
 
 // Ref: #/components/schemas/UsersGet
 type UsersGet struct {
-	ID             uuid.UUID                       `json:"id"`
-	Email          string                          `json:"email"`
-	ExternalID     string                          `json:"external_id"`
-	FirstName      string                          `json:"first_name"`
-	LastName       string                          `json:"last_name"`
-	HasSeenTour    bool                            `json:"has_seen_tour"`
-	CanBecomeAdmin bool                            `json:"can_become_admin"`
-	GlobalRole     NilGlobalRoleAssignmentResponse `json:"global_role"`
+	ID          uuid.UUID                       `json:"id"`
+	Email       string                          `json:"email"`
+	ExternalID  string                          `json:"external_id"`
+	FirstName   string                          `json:"first_name"`
+	LastName    string                          `json:"last_name"`
+	HasSeenTour bool                            `json:"has_seen_tour"`
+	GlobalRole  NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
 // GetID returns the value of ID.
@@ -17141,11 +17087,6 @@ func (s *UsersGet) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *UsersGet) GetHasSeenTour() bool {
 	return s.HasSeenTour
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UsersGet) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
 }
 
 // GetGlobalRole returns the value of GlobalRole.
@@ -17181,11 +17122,6 @@ func (s *UsersGet) SetLastName(val string) {
 // SetHasSeenTour sets the value of HasSeenTour.
 func (s *UsersGet) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UsersGet) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
 }
 
 // SetGlobalRole sets the value of GlobalRole.

@@ -7,7 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import AdminElevationService
+from app.authorization.role_assignments.global_.admin import (
+    PLATFORM_ADMINS_GROUP_ID,
+    AdminElevationService,
+)
 from app.authorization.role_assignments.global_.model import (
     GlobalRoleAssignment as GlobalRoleAssignmentModel,
 )
@@ -17,8 +20,16 @@ from app.authorization.role_assignments.global_.schema import (
     UpdateGlobalRoleAssignment,
 )
 from app.authorization.roles.model import Role as RoleModel
-from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.roles.schema import Scope
+from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
+from app.core.authz.actions import AuthorizationAction
+from app.core.authz.authorization import CasbinPolicies
+from app.core.logging import logger
 from app.database.database import ensure_exists
+from app.events.enums import EventEntityType, EventType
+from app.events.schema import CreateEvent
+from app.events.service import EventService
+from app.groups.service import GroupService
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
 from app.users.schema import User
@@ -53,7 +64,9 @@ class RoleAssignmentService:
         self, request: RoleAssignmentRequest, *, actor: User
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
-        self.ensure_is_not_admin(request.role_id)
+        AdminElevationService(self.db).ensure_may_change_eligibility(
+            actor.id, role_ids=[request.role_id]
+        )
         role_assignment = GlobalRoleAssignmentModel(
             identity_id=request.identity_id,
             role_id=request.role_id,
@@ -64,8 +77,11 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
-    def delete_assignment(self, id_: UUID) -> GlobalRoleAssignment:
+    def delete_assignment(self, id_: UUID, *, actor: User) -> GlobalRoleAssignment:
         assignment = self.get_assignment(id_)
+        AdminElevationService(self.db).ensure_may_change_eligibility(
+            actor.id, role_ids=[assignment.role_id]
+        )
 
         self.db.delete(assignment)
         self.db.flush()
@@ -75,14 +91,17 @@ class RoleAssignmentService:
         self, request: UpdateGlobalRoleAssignment, *, actor: User
     ) -> GlobalRoleAssignment:
         assignment = self.get_assignment(request.id)
+        role_ids = [assignment.role_id]
+        if request.role_id is not None:
+            role_ids.append(request.role_id)
+        AdminElevationService(self.db).ensure_may_change_eligibility(
+            actor.id, role_ids=role_ids
+        )
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_global_scope(role_id)
-            self.ensure_is_not_admin(role_id)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
-            if decision is DecisionStatus.APPROVED:
-                self.ensure_is_not_admin(assignment.role_id)
             assignment.decision = decision
             assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
@@ -98,16 +117,50 @@ class RoleAssignmentService:
                 detail="This assignment was already decided",
             )
 
-    def become_admin(self, user: UserModel, expiry: datetime) -> None:
-        self.ensure_can_become_admin(user)
-        AdminElevationService(self.db).elevate(user.id, expiry)
-
-    def ensure_can_become_admin(self, user: UserModel) -> None:
-        if not user.can_become_admin:
+    def become_admin(self, user: User, expiry: datetime) -> None:
+        if not CasbinPolicies().allows(
+            sub=str(user.id),
+            dom="*",
+            obj="*",
+            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="User is not allowed to elevate to admin",
             )
+        AdminElevationService(self.db).elevate(user.id, expiry)
+
+    def grant_eligibility(self, email: str) -> None:
+        user = self.db.scalar(select(UserModel).where(UserModel.email == email))
+        if user is None:
+            raise LookupError(f"No user with email {email}")
+        if not AdminElevationService(self.db).grants_eligibility(
+            PLATFORM_ADMINS_GROUP_ID
+        ):
+            raise LookupError(
+                "The Platform admins group is gone or no longer lets its members "
+                "become admin"
+            )
+        system_account = self.db.scalars(
+            select(UserModel).where(
+                UserModel.external_id == SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
+            )
+        ).one()
+
+        GroupService(self.db).add_members(
+            PLATFORM_ADMINS_GROUP_ID, [user.id], actor=system_account
+        )
+        EventService(self.db).create_event(
+            CreateEvent(
+                name=EventType.ADMIN_ELIGIBILITY_GRANTED,
+                actor_id=system_account.id,
+                subject_id=user.id,
+                subject_type=EventEntityType.USER,
+                target_id=PLATFORM_ADMINS_GROUP_ID,
+                target_type=EventEntityType.IDENTITY,
+            )
+        )
+        logger.warning(f"{email} may now become admin, granted from the command line")
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:
         role = self.db.get(RoleModel, role_id)
@@ -115,12 +168,4 @@ class RoleAssignmentService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Role not found for this scope",
-            )
-
-    def ensure_is_not_admin(self, role_id: UUID) -> None:
-        role = self.db.get(RoleModel, role_id)
-        if role and role.prototype == Prototype.ADMIN:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                "Admin role assignments are no longer allowed",
             )

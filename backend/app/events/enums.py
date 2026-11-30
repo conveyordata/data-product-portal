@@ -66,3 +66,5 @@ class EventType(str, Enum):
 
     ANNOUNCEMENT_CREATED = "announcement_created"
     ANNOUNCEMENT_REMOVED = "announcement_removed"
+
+    ADMIN_ELIGIBILITY_GRANTED = "admin_eligibility_granted"

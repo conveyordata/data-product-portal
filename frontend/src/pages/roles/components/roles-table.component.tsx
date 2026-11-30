@@ -8,13 +8,15 @@ import {
     Space,
     Table,
     type TableColumnType,
+    Tooltip,
     Typography,
 } from 'antd';
 import type { TFunction } from 'i18next';
-import { type ReactElement, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
 import { RoleDetailsMenu } from '@/pages/roles/components/role-details-menu.component';
+import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type Role,
     useGetRolesQuery,
@@ -22,6 +24,7 @@ import {
 } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { Prototype, Scope } from '@/types/roles';
+import { isPrivilegedRole, privilegedLockReason } from '@/utils/global-role.helper.ts';
 import styles from './roles-table.module.scss';
 
 const { Text } = Typography;
@@ -55,12 +58,6 @@ function prototypePrecedence(role_a: Role, role_b: Role) {
     if (a === b) {
         return 0;
     }
-    if (a === Prototype.ADMIN) {
-        return -1;
-    }
-    if (b === Prototype.ADMIN) {
-        return 1;
-    }
     if (a === Prototype.EVERYONE) {
         return -1;
     }
@@ -86,6 +83,8 @@ export function RolesTable({ scope }: RolesTableProps) {
     const { data: { roles: rawRoles = [] } = {}, isFetching: isFetchingRoles } = useGetRolesQuery(scope);
     const isFetching = isFetchingGlobalRoles || isFetchingRoles;
     const [updateRole, { isLoading }] = useUpdateRoleMutation();
+    const { data: admin } = useIsAdminQuery();
+    const isAdmin = admin?.is_admin ?? false;
     const { t } = useTranslation();
 
     const roles = useMemo(() => {
@@ -142,22 +141,25 @@ export function RolesTable({ scope }: RolesTableProps) {
                 throw new Error('Role not found');
             }
 
-            let checkbox: ReactElement;
-            if (role.prototype === Prototype.ADMIN) {
-                // Admin permissions cannot be changed
-                checkbox = <Checkbox checked={true} disabled />;
-            } else {
-                checkbox = (
-                    <Checkbox
-                        checked={value}
-                        onChange={(e: CheckboxChangeEvent) =>
-                            handleCheckboxChange(record as PermissionInstance, id, e.target.checked)
-                        }
-                    />
-                );
-            }
+            const lockedReason = privilegedLockReason(
+                t,
+                isAdmin,
+                isPrivilegedRole(role) || record.id === AuthorizationAction.GLOBAL__BECOME_ADMIN,
+            );
 
-            return <Flex justify="center">{checkbox}</Flex>;
+            return (
+                <Flex justify="center">
+                    <Tooltip title={lockedReason}>
+                        <Checkbox
+                            checked={value}
+                            disabled={!!lockedReason}
+                            onChange={(e: CheckboxChangeEvent) =>
+                                handleCheckboxChange(record as PermissionInstance, id, e.target.checked)
+                            }
+                        />
+                    </Tooltip>
+                </Flex>
+            );
         }
     };
 
@@ -236,6 +238,14 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                     id: AuthorizationAction.GLOBAL__UPDATE_CONFIGURATION,
                     name: t('Manage configuration'),
                     description: t('Allows modifying the configuration options of this installation'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__BECOME_ADMIN,
+                    name: t('Become admin'),
+                    description: t(
+                        'Allows becoming admin for at most one hour. Only an admin can grant or remove this permission.',
+                    ),
                 },
                 {
                     type: 'Group',

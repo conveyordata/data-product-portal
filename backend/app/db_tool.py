@@ -8,8 +8,16 @@ from app.core.helpers.local import add_additional_env_vars
 
 add_additional_env_vars()
 
+from app.authorization.role_assignments.global_.service import (  # noqa: E402
+    RoleAssignmentService,
+)
 from app.core.logging import logger  # noqa: E402
-from app.database.database import engine, get_password, get_url  # noqa: E402
+from app.database.database import (  # noqa: E402
+    db_session,
+    engine,
+    get_password,
+    get_url,
+)
 from app.plugins.migrations import (  # noqa: E402
     check_latest_migration_core,
     create_core_revision,
@@ -73,6 +81,22 @@ def check_latest_migration_cmd():
     except Exception:
         logger.exception("Migration check failed")
         exit(1)
+
+
+@app.command(name="grant-eligibility")
+def grant_eligibility_cmd(
+    email: str = typer.Argument(..., help="Email of the user to make eligible."),
+):
+    """
+    Add a user to Platform admins so they can become admin. Only for recovering
+    admin access when no eligible user is left; it does not make them admin.
+    """
+    try:
+        with db_session() as db:
+            RoleAssignmentService(db).grant_eligibility(email)
+    except LookupError as error:
+        logger.error(str(error))
+        raise typer.Exit(1)
 
 
 @app.command()
