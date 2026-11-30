@@ -129,7 +129,7 @@ class TestCasbinSync:
         }
 
     def test_rebuild__writes_no_admin_rules(self, policies: CasbinPolicies, session):
-        AdminElevationFactory(user_id=UserFactory().id, until=None)
+        AdminElevationFactory(user_id=UserFactory().id, expiry=None)
         admin_group = GroupFactory()
         GlobalRoleAssignmentFactory(identity_id=admin_group.id, role_id=ADMIN_UUID)
         group_member = UserFactory()

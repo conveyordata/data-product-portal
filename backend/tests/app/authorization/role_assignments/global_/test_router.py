@@ -6,7 +6,7 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import is_admin
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
 from app.identities.type import IdentityType
@@ -154,7 +154,7 @@ class TestGlobalRoleAssignmentsRouter:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert is_admin(session, user.id) is False
+        assert AdminElevationService(session).is_admin(user.id) is False
 
     def test_become_admin__rejects_expiry_over_one_hour(
         self, client: TestClient, session
@@ -167,7 +167,7 @@ class TestGlobalRoleAssignmentsRouter:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert is_admin(session, user.id) is False
+        assert AdminElevationService(session).is_admin(user.id) is False
 
     def test_revoke_admin(self, client: TestClient):
         UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
@@ -189,7 +189,7 @@ class TestGlobalRoleAssignmentsRouter:
 
     def test_create_assignment_admin(self, client: TestClient):
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        RoleFactory.admin()
+        admin = RoleFactory.admin()
         authz_role = RoleFactory(
             scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
         )
@@ -200,7 +200,7 @@ class TestGlobalRoleAssignmentsRouter:
             f"{ENDPOINT}",
             json={
                 "identity_id": str(user.id),
-                "role_id": "admin",
+                "role_id": str(admin.id),
             },
         )
         # Create admin assignment is no longer allowed
@@ -380,7 +380,7 @@ class TestGlobalRoleAssignmentsRouter:
         GlobalRoleAssignmentFactory(identity_id=me.id, role_id=authz_role.id)
         user: User = UserFactory()
         role: Role = RoleFactory(scope=Scope.GLOBAL)
-        RoleFactory.admin()
+        admin = RoleFactory.admin()
 
         assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
             identity_id=user.id,
@@ -388,7 +388,7 @@ class TestGlobalRoleAssignmentsRouter:
         )
 
         response = client.put(
-            f"{ENDPOINT}/{assignment.id}/role", json={"role_id": "admin"}
+            f"{ENDPOINT}/{assignment.id}/role", json={"role_id": str(admin.id)}
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 

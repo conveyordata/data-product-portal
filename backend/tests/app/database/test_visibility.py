@@ -10,9 +10,7 @@ from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.model import AbstractDataProduct
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
@@ -63,7 +61,7 @@ def _group_owner_identity(user):
 
 def _system_account_user():
     user = UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
-    AdminElevationFactory(user_id=user.id, until=None)
+    AdminElevationFactory(user_id=user.id, expiry=None)
     return user
 
 
@@ -95,7 +93,7 @@ def test_acting_as__hidden_data_product_not_visible_for_inactive_admin(session):
 
 def test_acting_as__hidden_data_product_not_visible_for_expired_admin(session):
     data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    admin = _elevated_user(until=datetime(2000, 1, 1))
+    admin = _elevated_user(expiry=datetime(2000, 1, 1))
 
     with as_user(session, admin.id):
         loaded = session.get(DataProduct, data_product.id)
@@ -832,16 +830,16 @@ def _system_account(data_product):
 
 
 def _admin(data_product):
-    user = UserFactory(can_become_admin=True)
-    GlobalRoleAssignmentService(object_session(user)).become_admin(
-        user, datetime.now(UTC) + timedelta(minutes=10)
+    user = UserFactory()
+    AdminElevationService(object_session(user)).elevate(
+        user.id, datetime.now(UTC) + timedelta(minutes=10)
     )
     return user
 
 
 def _revoked_admin(data_product):
     user = _admin(data_product)
-    GlobalRoleAssignmentService(object_session(user)).revoke_admin(user)
+    AdminElevationService(object_session(user)).revoke(user.id)
     return user
 
 

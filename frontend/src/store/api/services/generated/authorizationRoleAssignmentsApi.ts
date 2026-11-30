@@ -412,7 +412,7 @@ export type GlobalRoleAssignmentResponse = {
 };
 export type CreateGlobalRoleAssignment = {
   identity_id: string;
-  role_id: string | "admin";
+  role_id: string;
 };
 export type ListGlobalRoleAssignmentsResponse = {
   role_assignments: GlobalRoleAssignmentResponse[];
@@ -424,7 +424,7 @@ export type DecideGlobalRoleAssignment = {
   decision: DecisionStatus;
 };
 export type ModifyGlobalRoleAssignment = {
-  role_id: string | "admin";
+  role_id: string;
 };
 export type DeleteDataProductRoleAssignmentResponse = {
   id: string;

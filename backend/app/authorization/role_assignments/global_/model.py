@@ -48,5 +48,5 @@ class AdminElevation(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     started_at = Column(UTCDateTime(), nullable=False, server_default=utcnow())
-    until = Column(UTCDateTime(), nullable=True)
+    expiry = Column(UTCDateTime(), nullable=True)
     revoked_at = Column(UTCDateTime(), nullable=True)

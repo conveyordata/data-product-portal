@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import is_admin
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.schema import (
     CreateOutputPortRoleAssignment,
@@ -188,7 +188,9 @@ def create_output_port_role_assignment(
     )
 
     approvers: Sequence[User] = ()
-    if not (caller_is_admin := is_admin(db, authenticated_user.id)):
+    if not (
+        caller_is_admin := AdminElevationService(db).is_admin(authenticated_user.id)
+    ):
         approvers = service.users_with_authz_action(
             dataset_id=role_assignment.output_port_id,
             action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,

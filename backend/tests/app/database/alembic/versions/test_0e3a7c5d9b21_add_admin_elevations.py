@@ -39,7 +39,7 @@ assignments = table(
     column("role_id"),
     column("decision"),
 )
-elevations = table("admin_elevations", column("user_id"), column("until"))
+elevations = table("admin_elevations", column("user_id"), column("expiry"))
 
 pytestmark = pytest.mark.commits
 
@@ -51,7 +51,7 @@ def test_upgrade__moves_admins_to_elevations():
 
     with engine.begin() as connection:
         rows = connection.execute(
-            select(users.c.email, elevations.c.until).join_from(
+            select(users.c.email, elevations.c.expiry).join_from(
                 elevations, users, users.c.id == elevations.c.user_id
             )
         ).all()
@@ -59,11 +59,11 @@ def test_upgrade__moves_admins_to_elevations():
             select(users.c.can_become_admin).where(users.c.id == assigned)
         )
 
-    until = dict(rows)
-    assert set(until) == {SYSTEM_ACCOUNT, "active@x.com", "far@x.com"}
-    assert until[SYSTEM_ACCOUNT] is None
-    assert until["active@x.com"] == now + timedelta(minutes=5)
-    assert now < until["far@x.com"] <= now + timedelta(hours=1, minutes=1)
+    expiry = dict(rows)
+    assert set(expiry) == {SYSTEM_ACCOUNT, "active@x.com", "far@x.com"}
+    assert expiry[SYSTEM_ACCOUNT] is None
+    assert expiry["active@x.com"] == now + timedelta(minutes=5)
+    assert now < expiry["far@x.com"] <= now + timedelta(hours=1, minutes=1)
     assert assigned_can_become_admin is True
 
 

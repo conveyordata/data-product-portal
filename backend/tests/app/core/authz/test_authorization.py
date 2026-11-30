@@ -91,7 +91,7 @@ class TestHasAccess:
     @pytest.mark.parametrize(
         "elevation",
         [
-            {"until": datetime.now(UTC) - timedelta(seconds=1)},
+            {"expiry": datetime.now(UTC) - timedelta(seconds=1)},
             {"revoked_at": datetime.now(UTC)},
         ],
         ids=["expired", "revoked"],

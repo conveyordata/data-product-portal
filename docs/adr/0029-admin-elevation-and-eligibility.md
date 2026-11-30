@@ -58,13 +58,13 @@ Admin status has a clock in it. A copy of it in Casbin drifts unless something k
 
 Elevation:
 
-* A new table `admin_elevations (id, user_id, started_at, until, revoked_at)` is the only record of admin status. `user_id` references `users.id` with `ON DELETE CASCADE`. Only users can be admin; groups and machine users cannot.
-* An elevation is active when `revoked_at` is null and `until` is null or in the future. The system account holds the only row without `until`. API-key calls log in as the system account and stay admin.
-* Rows are never updated except to set `revoked_at`. Extending an elevation ends the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
-* `become_admin` rejects an expiry more than `ADMIN_MAX_ELEVATION` (1 hour) away.
-* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `admin.py` whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when an elevation is written.
+* A new table `admin_elevations (id, user_id, started_at, expiry, revoked_at)` is the only record of admin status. `user_id` references `users.id` with `ON DELETE CASCADE`. Only users can be admin; groups and machine users cannot.
+* An elevation is active when `revoked_at` is null and `expiry` is null or in the future. The system account holds the only row without `expiry`. API-key calls log in as the system account and stay admin.
+* Rows are never updated except to set `revoked_at`. Extending an elevation revokes the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
+* `become_admin` rejects an expiry more than 1 hour away.
+* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `admin.py` whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when `AdminElevationService` elevates or revokes, and at the end of the transaction. Writes that bypass the service are not seen until the transaction ends.
 * `g3(r.sub, "*")` is removed from `rbac_model.conf`, together with `sync_admin_role`, the `assign/revoke/has_admin_role` policies, the expiry background task, the frontend's revoke loop and the `users.admin_expiry` column. Live elevations are copied into `admin_elevations` by the migration, and users who still held the Admin role become eligible to elevate instead.
-* Losing eligibility does not end a running elevation; it lasts at most one hour. Users cannot end another user's elevation.
+* Losing eligibility does not revoke a running elevation; it lasts at most one hour. Users cannot revoke another user's elevation.
 * `GET /authz/admin` keeps its `{is_admin, time}` shape.
 
 Eligibility:

@@ -11968,16 +11968,8 @@
             "title": "Identity Id"
           },
           "role_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "string",
-                "const": "admin"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Role Id"
           }
         },
@@ -16874,16 +16866,8 @@
       "ModifyGlobalRoleAssignment": {
         "properties": {
           "role_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "string",
-                "const": "admin"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Role Id"
           }
         },

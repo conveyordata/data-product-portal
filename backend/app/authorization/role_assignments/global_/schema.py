@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, Optional, Sequence, Union
+from typing import Optional, Sequence
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -16,7 +16,7 @@ from app.users.schema import User
 
 class CreateGlobalRoleAssignment(BaseModel):
     identity_id: UUID
-    role_id: Union[UUID, Literal["admin"]]
+    role_id: UUID
 
 
 class BecomeAdmin(BaseModel):
@@ -28,7 +28,7 @@ class DecideGlobalRoleAssignment(BaseModel):
 
 
 class ModifyGlobalRoleAssignment(BaseModel):
-    role_id: Union[UUID, Literal["admin"]]
+    role_id: UUID
 
 
 class RoleAssignmentRequest(BaseModel):

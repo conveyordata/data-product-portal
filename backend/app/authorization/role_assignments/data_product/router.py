@@ -28,7 +28,7 @@ from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import is_admin
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
@@ -195,7 +195,7 @@ def create_data_product_role_assignment(
     )
 
     approvers: Sequence[User] = ()
-    if not (caller_is_admin := is_admin(db, user.id)):
+    if not (caller_is_admin := AdminElevationService(db).is_admin(user.id)):
         approvers = service.users_with_authz_action(
             data_product_id=role_assignment.data_product_id,
             action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,

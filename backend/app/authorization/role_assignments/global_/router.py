@@ -1,10 +1,11 @@
-from typing import Annotated, Literal, Union, cast
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.schema import (
     BecomeAdmin,
@@ -18,7 +19,6 @@ from app.authorization.role_assignments.global_.schema import (
     UpdateGlobalRoleAssignment,
 )
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
-from app.authorization.roles import ADMIN_UUID
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
@@ -47,8 +47,7 @@ def revoke_admin(
     db: DbSession,
     user: AuthenticatedUser,
 ):
-    user = ensure_user_exists(user.id, db)
-    RoleAssignmentService(db).revoke_admin(user)
+    AdminElevationService(db).revoke(user.id)
 
 
 @router.post(
@@ -64,9 +63,8 @@ def create_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
-    role_id = _resolve_role_id(request.role_id)
     return RoleAssignmentService(db).create_assignment(
-        RoleAssignmentRequest(identity_id=request.identity_id, role_id=role_id),
+        RoleAssignmentRequest(identity_id=request.identity_id, role_id=request.role_id),
         actor=user,
     )
 
@@ -89,12 +87,6 @@ def delete_global_role_assignment(
     if assignment.decision is DecisionStatus.APPROVED:
         GlobalAuthAssignment(assignment).remove()
     return DeleteGlobalRoleAssignmentResponse(id=assignment.id)
-
-
-def _resolve_role_id(role_id: Union[UUID, Literal["admin"]]) -> UUID:
-    if role_id == "admin":
-        return ADMIN_UUID
-    return cast("UUID", role_id)
 
 
 @router.get("")
@@ -155,9 +147,8 @@ def modify_global_role_assignment(
     service = RoleAssignmentService(db)
     original_role = service.get_assignment(id).role_id
 
-    role_id = _resolve_role_id(request.role_id)
     assignment = service.update_assignment(
-        UpdateGlobalRoleAssignment(id=id, role_id=role_id), actor=user
+        UpdateGlobalRoleAssignment(id=id, role_id=request.role_id), actor=user
     )
 
     if assignment.decision is DecisionStatus.APPROVED:

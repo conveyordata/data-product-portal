@@ -34,14 +34,14 @@ def upgrade() -> None:
             nullable=False,
             server_default=utcnow(),
         ),
-        sa.Column("until", sa.DateTime(timezone=False), nullable=True),
+        sa.Column("expiry", sa.DateTime(timezone=False), nullable=True),
         sa.Column("revoked_at", sa.DateTime(timezone=False), nullable=True),
     )
     op.create_index("ix_admin_elevations_user_id", "admin_elevations", ["user_id"])
 
     op.execute(
         """
-        INSERT INTO admin_elevations (id, user_id, until)
+        INSERT INTO admin_elevations (id, user_id, expiry)
         SELECT gen_random_uuid(), id, LEAST(admin_expiry, timezone('utc', now()) + interval '1 hour')
         FROM users
         WHERE admin_expiry > timezone('utc', now())
@@ -49,7 +49,7 @@ def upgrade() -> None:
     )
     op.execute(
         """
-        INSERT INTO admin_elevations (id, user_id, until)
+        INSERT INTO admin_elevations (id, user_id, expiry)
         SELECT gen_random_uuid(), id, NULL
         FROM users
         WHERE email = 'systemaccount@noreply.com'
@@ -74,10 +74,10 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        UPDATE users SET admin_expiry = elevation.until
+        UPDATE users SET admin_expiry = elevation.expiry
         FROM (
-            SELECT user_id, max(until) AS until FROM admin_elevations
-            WHERE revoked_at IS NULL AND until > timezone('utc', now())
+            SELECT user_id, max(expiry) AS expiry FROM admin_elevations
+            WHERE revoked_at IS NULL AND expiry > timezone('utc', now())
             GROUP BY user_id
         ) AS elevation
         WHERE users.id = elevation.user_id
@@ -88,7 +88,7 @@ def downgrade() -> None:
         INSERT INTO role_assignments_global (id, identity_id, role_id, decision)
         SELECT gen_random_uuid(), user_id, '00000000-0000-0000-0000-000000000000', 'APPROVED'
         FROM admin_elevations
-        WHERE until IS NULL AND revoked_at IS NULL AND NOT EXISTS (
+        WHERE expiry IS NULL AND revoked_at IS NULL AND NOT EXISTS (
             SELECT 1 FROM role_assignments_global
             WHERE identity_id = admin_elevations.user_id
             AND role_id = '00000000-0000-0000-0000-000000000000'

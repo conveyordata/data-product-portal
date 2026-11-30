@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional, Sequence
 from uuid import UUID
 
@@ -7,10 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import active_elevations
-from app.authorization.role_assignments.global_.model import (
-    AdminElevation,
-)
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.role_assignments.global_.model import (
     GlobalRoleAssignment as GlobalRoleAssignmentModel,
 )
@@ -22,11 +19,9 @@ from app.authorization.role_assignments.global_.schema import (
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Prototype, Scope
 from app.database.database import ensure_exists
-from app.shared.model import naive_utc_now, to_naive_utc
+from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
 from app.users.schema import User
-
-ADMIN_MAX_ELEVATION = timedelta(hours=1)
 
 
 class RoleAssignmentService:
@@ -105,30 +100,7 @@ class RoleAssignmentService:
 
     def become_admin(self, user: UserModel, expiry: datetime) -> None:
         self.ensure_can_become_admin(user)
-        now = naive_utc_now()
-        if to_naive_utc(expiry) <= now:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Admin expiry must be in the future",
-            )
-        if to_naive_utc(expiry) > now + ADMIN_MAX_ELEVATION:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Admin expiry must be at most 1 hour away",
-            )
-        self.db.execute(
-            select(UserModel.id).where(UserModel.id == user.id).with_for_update()
-        )
-        self.revoke_admin(user)
-        self.db.add(AdminElevation(user_id=user.id, until=expiry))
-        self.db.flush()
-
-    def revoke_admin(self, user: UserModel) -> None:
-        for elevation in self.db.scalars(
-            active_elevations(user.id).where(AdminElevation.until.is_not(None))
-        ):
-            elevation.revoked_at = naive_utc_now()
-        self.db.flush()
+        AdminElevationService(self.db).elevate(user.id, expiry)
 
     def ensure_can_become_admin(self, user: UserModel) -> None:
         if not user.can_become_admin:

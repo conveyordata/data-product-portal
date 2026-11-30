@@ -1,6 +1,6 @@
 import { LogoutOutlined, UserOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Badge, Dropdown, Flex, type MenuProps, Typography, theme } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useSelector } from 'react-redux';
@@ -11,13 +11,11 @@ import { Notifications } from '@/components/notifications/notifications';
 import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
+import { useAdminStatusWithReload } from './use-admin-status-with-reload';
 
 const { Text } = Typography;
-
-const PAST_EXPIRY_RELOAD_MS = 60_000;
 const cognitoLogoutParams = AppConfig.getOidcCognitoLogoutParams();
 const isAuthDisabled = !AppConfig.isOidcEnabled();
 
@@ -30,22 +28,8 @@ export function UserMenu() {
     const {
         token: { colorErrorBorder, colorPrimary },
     } = theme.useToken();
-    const { data: isAdmin } = useIsAdminQuery();
+    const isAdmin = useAdminStatusWithReload();
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
-
-    useEffect(() => {
-        if (!isAdmin?.is_admin || !isAdmin?.time) {
-            return;
-        }
-
-        const msUntilAdminExpiry = new Date(`${isAdmin.time}Z`).getTime() - Date.now();
-        const reloadAtExpiry = setTimeout(
-            () => window.location.reload(),
-            msUntilAdminExpiry > 0 ? msUntilAdminExpiry : PAST_EXPIRY_RELOAD_MS,
-        );
-
-        return () => clearTimeout(reloadAtExpiry);
-    }, [isAdmin]);
 
     const handleLogout = async () => {
         if (isAuthDisabled) {

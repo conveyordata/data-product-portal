@@ -9,4 +9,4 @@ class AdminElevationFactory(factory.alchemy.SQLAlchemyModelFactory):
     class Meta:
         model = AdminElevation
 
-    until = factory.LazyFunction(lambda: datetime.now(UTC) + timedelta(minutes=30))
+    expiry = factory.LazyFunction(lambda: datetime.now(UTC) + timedelta(minutes=30))

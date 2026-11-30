@@ -77,6 +77,10 @@ type CreateExplorationRes interface {
 	createExplorationRes()
 }
 
+type CreateGlobalRoleAssignmentRes interface {
+	createGlobalRoleAssignmentRes()
+}
+
 type CreateGroupRes interface {
 	createGroupRes()
 }
@@ -471,6 +475,10 @@ type MigrateDomainRes interface {
 
 type ModifyDataProductRoleAssignmentRes interface {
 	modifyDataProductRoleAssignmentRes()
+}
+
+type ModifyGlobalRoleAssignmentRes interface {
+	modifyGlobalRoleAssignmentRes()
 }
 
 type ModifyOutputPortRoleAssignmentRes interface {

@@ -1466,6 +1466,32 @@ func (s *CreateExplorationResponse) SetFinalizers(val []string) {
 
 func (*CreateExplorationResponse) createExplorationRes() {}
 
+// Ref: #/components/schemas/CreateGlobalRoleAssignment
+type CreateGlobalRoleAssignment struct {
+	IdentityID uuid.UUID `json:"identity_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+}
+
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *CreateGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *CreateGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
 type CreateGroupBadRequestApplicationJSON jx.Raw
 
 func (*CreateGroupBadRequestApplicationJSON) createGroupRes() {}
@@ -7044,7 +7070,9 @@ func (s *GlobalRoleAssignmentResponse) SetDecidedBy(val NilUser) {
 	s.DecidedBy = val
 }
 
+func (*GlobalRoleAssignmentResponse) createGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) decideGlobalRoleAssignmentRes() {}
+func (*GlobalRoleAssignmentResponse) modifyGlobalRoleAssignmentRes() {}
 
 type GrantOutputPortAccessOKApplicationJSON jx.Raw
 
@@ -7474,6 +7502,7 @@ func (*HTTPValidationError) createDataProductSettingRes()                 {}
 func (*HTTPValidationError) createDataProductTypeRes()                    {}
 func (*HTTPValidationError) createDomainRes()                             {}
 func (*HTTPValidationError) createExplorationRes()                        {}
+func (*HTTPValidationError) createGlobalRoleAssignmentRes()               {}
 func (*HTTPValidationError) createGroupRes()                              {}
 func (*HTTPValidationError) createGroupsBatchRes()                        {}
 func (*HTTPValidationError) createMachineUserRes()                        {}
@@ -7573,6 +7602,7 @@ func (*HTTPValidationError) markTourAsSeenRes()                           {}
 func (*HTTPValidationError) migrateDataProductTypeRes()                   {}
 func (*HTTPValidationError) migrateDomainRes()                            {}
 func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
+func (*HTTPValidationError) modifyGlobalRoleAssignmentRes()               {}
 func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
 func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
 func (*HTTPValidationError) removeAllUserNotificationsRes()               {}
@@ -8636,6 +8666,21 @@ func (s *ModifyDataProductRoleAssignment) GetRoleID() uuid.UUID {
 
 // SetRoleID sets the value of RoleID.
 func (s *ModifyDataProductRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+// Ref: #/components/schemas/ModifyGlobalRoleAssignment
+type ModifyGlobalRoleAssignment struct {
+	RoleID uuid.UUID `json:"role_id"`
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
 }
 

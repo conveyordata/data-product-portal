@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.role_assignments.global_.admin import current_elevation
+from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.schema_response import AccessResponse, IsAdminResponse
 from app.authorization.service import AuthorizationService
 from app.core.auth.auth import AuthenticatedUser
@@ -53,8 +53,8 @@ def is_admin(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> IsAdminResponse:
-    elevation = current_elevation(db, user.id)
+    elevation = AdminElevationService(db).current(user.id)
     return IsAdminResponse(
         is_admin=elevation is not None,
-        time=elevation.until.isoformat() if elevation and elevation.until else None,
+        time=elevation.expiry.isoformat() if elevation and elevation.expiry else None,
     )

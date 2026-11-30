@@ -19,11 +19,11 @@ def test_utc_date_time__stores_aware_values_as_utc_whatever_the_session_time_zon
 
     elevation = AdminElevationFactory(
         user_id=user.id,
-        until=datetime(2099, 1, 1, 2, 0, tzinfo=timezone(timedelta(hours=2))),
+        expiry=datetime(2099, 1, 1, 2, 0, tzinfo=timezone(timedelta(hours=2))),
     )
     session.refresh(elevation)
 
-    assert elevation.until == datetime(2099, 1, 1, 0, 0)
+    assert elevation.expiry == datetime(2099, 1, 1, 0, 0)
 
 
 def test_app__current_time_is_always_utc():
