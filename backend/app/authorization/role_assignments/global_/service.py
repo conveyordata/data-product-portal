@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, Sequence
 from uuid import UUID
 
@@ -23,6 +23,8 @@ from app.database.database import ensure_exists
 from app.shared.model import naive_utc_now, to_naive_utc
 from app.users.model import User as UserModel
 from app.users.schema import User
+
+ADMIN_MAX_ELEVATION = timedelta(hours=1)
 
 
 class RoleAssignmentService:
@@ -79,8 +81,11 @@ class RoleAssignmentService:
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_global_scope(role_id)
+            self.ensure_is_not_admin(role_id)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
+            if decision is DecisionStatus.APPROVED:
+                self.ensure_is_not_admin(assignment.role_id)
             assignment.decision = decision
             assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
@@ -98,10 +103,16 @@ class RoleAssignmentService:
 
     def become_admin(self, user: UserModel, expiry: datetime) -> None:
         self.ensure_can_become_admin(user)
-        if to_naive_utc(expiry) <= naive_utc_now():
+        now = naive_utc_now()
+        if to_naive_utc(expiry) <= now:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Admin expiry must be in the future",
+            )
+        if to_naive_utc(expiry) > now + ADMIN_MAX_ELEVATION:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Admin expiry must be at most 1 hour away",
             )
         user.admin_expiry = expiry
         self.db.flush()
