@@ -11,9 +11,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  POETRY_VERSION: '2.4.1'
-
 jobs:
   prep-version:
     runs-on: ubuntu-latest
@@ -236,11 +233,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          version: ${{ env.POETRY_VERSION }}
+        uses: ./.github/actions/install-poetry
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5.4.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: 'sdk/.python-version'
           cache: 'poetry'
@@ -266,11 +261,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          version: ${{ env.POETRY_VERSION }}
+        uses: ./.github/actions/install-poetry
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5.4.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: 'backend/.python-version'
           cache: 'poetry'
@@ -298,11 +291,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          version: ${{ env.POETRY_VERSION }}
+        uses: ./.github/actions/install-poetry
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v5.4.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: 'backend/.python-version'
       - name: Build plugins
