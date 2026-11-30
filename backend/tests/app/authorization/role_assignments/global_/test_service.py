@@ -9,17 +9,19 @@ from tests.factories import GlobalRoleAssignmentFactory, UserFactory
 class TestRoleAssignmentService:
     def test_become_admin__stores_expiry_in_utc(self, session):
         user = UserFactory(can_become_admin=True)
-        expiry = datetime(2099, 1, 1, 2, 0, tzinfo=timezone(timedelta(hours=2)))
+        expiry = datetime.now(timezone(timedelta(hours=2))).replace(
+            microsecond=0
+        ) + timedelta(minutes=10)
 
         RoleAssignmentService(session).become_admin(user, expiry)
         session.refresh(user)
 
-        assert user.admin_expiry == datetime(2099, 1, 1, 0, 0)
+        assert user.admin_expiry == expiry.astimezone(timezone.utc).replace(tzinfo=None)
 
     def test_revoke_admin__ends_temporary_admin(self, session):
         user = UserFactory(can_become_admin=True)
         service = RoleAssignmentService(session)
-        service.become_admin(user, datetime(2099, 1, 1))
+        service.become_admin(user, datetime.now(timezone.utc) + timedelta(minutes=10))
 
         service.revoke_admin(user)
 

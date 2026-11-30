@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -829,7 +829,7 @@ def _system_account(data_product):
 def _admin(data_product):
     user = UserFactory(can_become_admin=True)
     GlobalRoleAssignmentService(object_session(user)).become_admin(
-        user, datetime(2099, 1, 1)
+        user, datetime.now(UTC) + timedelta(minutes=10)
     )
     return user
 

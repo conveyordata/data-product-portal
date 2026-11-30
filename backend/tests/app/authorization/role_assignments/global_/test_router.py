@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -124,7 +124,7 @@ class TestGlobalRoleAssignmentsRouter:
 
         response = client.post(
             f"{ENDPOINT}/become_admin",
-            json={"expiry": "2099-12-31T23:59:59Z"},
+            json={"expiry": _in_minutes(10)},
         )
         assert response.status_code == status.HTTP_200_OK
 
@@ -154,6 +154,17 @@ class TestGlobalRoleAssignmentsRouter:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
 
+    def test_become_admin__rejects_expiry_over_one_hour(self, client: TestClient):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
+
+        response = client.post(
+            f"{ENDPOINT}/become_admin",
+            json={"expiry": _in_minutes(61)},
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
+
     def test_revoke_admin(self, client: TestClient):
         UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
 
@@ -163,7 +174,7 @@ class TestGlobalRoleAssignmentsRouter:
         assert response.status_code == status.HTTP_200_OK
         response = client.post(
             f"{ENDPOINT}/become_admin",
-            json={"expiry": "2099-12-31T23:59:59Z"},
+            json={"expiry": _in_minutes(10)},
         )
         assert response.status_code == status.HTTP_200_OK
 
@@ -240,6 +251,30 @@ class TestGlobalRoleAssignmentsRouter:
         data = response.json()
         assert data["id"] == str(assignment.id)
         assert data["decision"] == DecisionStatus.APPROVED
+
+    def test_decide_global_role_assignment__rejects_approving_admin(
+        self, client: TestClient
+    ):
+        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        authz_role = RoleFactory(
+            scope=Scope.GLOBAL,
+            permissions=[AuthorizationAction.GLOBAL__CREATE_USER],
+        )
+        GlobalRoleAssignmentFactory(identity_id=me.id, role_id=authz_role.id)
+        user: User = UserFactory()
+        assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=RoleFactory.admin().id,
+            decision=DecisionStatus.PENDING,
+        )
+
+        response = client.post(
+            f"{ENDPOINT}/{assignment.id}/decide",
+            json={"decision": DecisionStatus.APPROVED},
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
 
     def test_decide_assignment_already_decided(self, client: TestClient):
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -333,7 +368,7 @@ class TestGlobalRoleAssignmentsRouter:
         data = response.json()
         assert data["role"]["id"] == str(role.id)
 
-    def test_modify_assigned_role_to_admin(self, client: TestClient):
+    def test_modify_global_role_assignment__rejects_admin(self, client: TestClient):
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(
             scope=Scope.GLOBAL,
@@ -342,7 +377,7 @@ class TestGlobalRoleAssignmentsRouter:
         GlobalRoleAssignmentFactory(identity_id=me.id, role_id=authz_role.id)
         user: User = UserFactory()
         role: Role = RoleFactory(scope=Scope.GLOBAL)
-        admin: Role = RoleFactory.admin()
+        RoleFactory.admin()
 
         assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
             identity_id=user.id,
@@ -352,9 +387,8 @@ class TestGlobalRoleAssignmentsRouter:
         response = client.put(
             f"{ENDPOINT}/{assignment.id}/role", json={"role_id": "admin"}
         )
-        assert response.status_code == status.HTTP_200_OK
-        data = response.json()
-        assert data["role"]["id"] == str(admin.id)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
 
     def test_delete_assignment__keeps_casbin_admin_of_temporary_admin(
         self, client: TestClient
@@ -403,3 +437,7 @@ class TestGlobalRoleAssignmentsRouter:
 
         response = client.delete(f"{ENDPOINT}/{assignment_2.id}")
         assert response.status_code == status.HTTP_200_OK  # No longer an issue
+
+
+def _in_minutes(minutes: int) -> str:
+    return (datetime.now(UTC) + timedelta(minutes=minutes)).isoformat()

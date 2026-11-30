@@ -1,0 +1,129 @@
+# Admin elevation is decided at request time; eligibility is a privileged permission
+
+**Status:** Proposed
+
+Supersedes the Confirmation section of [ADR-0008](0008-admin-toggle.md) and the admin parts of "The database decides, Casbin enforces routes" in [ADR-0022](0022-data-product-visibility.md).
+
+## Context and Problem Statement
+
+[ADR-0008](0008-admin-toggle.md) lets users elevate themselves to admin for a limited time. The implementation stores admin status in two shapes:
+
+* A permanent admin is an approved global role assignment of the Admin role (`ADMIN_UUID`). Only the system account should hold one.
+* A temporary admin is a user with `users.admin_expiry` in the future. Who may elevate is the boolean `users.can_become_admin`.
+
+`app/authorization/role_assignments/global_/admin.py` unions the two for SQL readers (visibility, approvers, notifications). Route checks ask Casbin, which holds a copy of every admin as `g3 <id> *`. Every write must call `sync_admin_role` after a flush, and a background task strips expired admins from Casbin every 60 seconds.
+
+This shape has caused these problems:
+
+* Casbin and the database disagree after an elevation expires, until the background task runs and every worker reloads (up to about two minutes). If the task fails, the elevation never ends in Casbin.
+* A group holding the Admin role makes its members admin in Casbin, while `admin.py` does not look through group membership. Routes let those members through; visibility, approvers and notifications treat them as regular users.
+* `create_assignment` refused the Admin role, but changing an existing assignment to `"admin"` or approving a pending Admin assignment did not, so anyone with `GLOBAL__CREATE_USER` could still make an identity a permanent admin.
+* `become_admin` accepted any future expiry. The 10-minute limit only existed in the frontend.
+
+The two points above are fixed in the same release, ahead of this redesign.
+* Eligibility cannot be given to a group or a role, does not show in the Roles UI, and is guarded by the unrelated `GLOBAL__CREATE_USER`. A customer needs a group whose members may become admin.
+* `ADMIN_UUID` and the `"*"` admin rule are special-cased in about eight places.
+
+## Decision Drivers
+
+* One source of truth for "is this user admin right now", used by routes and SQL readers alike.
+* An elevation ends at its expiry on every worker, without a background task.
+* Eligibility can be granted to a group.
+* Holding a management permission (roles, assignments, groups) must not be enough to make yourself eligible.
+* Elevation stays temporary, in the Portal and audited as the user, as ADR-0008 decided.
+* Operators can recover admin access when nobody is eligible.
+
+## Considered Options
+
+Where admin status lives:
+
+* **Option 1: Keep a Casbin copy, confirmed against the database on use** — one admin table; `has_access` confirms the `g3 <id> *` rule against it before honouring it.
+* **Option 2: Admin grants stored in Casbin's rule table** — a `p2 = sub, until` policy read by a custom matcher function and by SQL on the same table.
+* **Option 3: Decide admin at request time in the database** — no admin rule in Casbin; `has_access` asks the database after Casbin denies.
+
+How eligibility is expressed:
+
+* **Option A: Per-user flag** — keep `users.can_become_admin`.
+* **Option B: Flag on identities** — users and groups can carry the flag.
+* **Option C: Permission on global roles, with privileged-role protection** — `GLOBAL__BECOME_ADMIN` carried by roles, reaching users directly or through groups; changes that affect it need an elevated admin.
+* **Option D: One designated admins group** — a setting names the group whose members may elevate.
+
+## Decision Outcome
+
+**Chosen options:** *Option 3: Decide admin at request time in the database* and *Option C: Permission on global roles, with privileged-role protection*.
+
+Admin status has a clock in it. A copy of it in Casbin drifts unless something keeps syncing it, so the copy is removed instead of guarded. Eligibility rarely changes and has no clock, so it fits Casbin's role model, which already passes a group's global role on to its members. Requiring an elevated admin for every change that affects eligibility stops management permissions from becoming a path to admin.
+
+### Confirmation
+
+Elevation:
+
+* A new table `admin_elevations (id, user_id, started_at, until, revoked_at)` is the only record of admin status. `user_id` references `users.id` with `ON DELETE CASCADE`. Only users can be admin; groups and machine users cannot.
+* An elevation is active when `revoked_at` is null and `until` is null or in the future. The system account holds the only row without `until`. API-key calls log in as the system account and stay admin.
+* Rows are never updated except to set `revoked_at`. Extending an elevation ends the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
+* `become_admin` rejects an expiry more than `ADMIN_MAX_ELEVATION` (1 hour) away.
+* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `admin.py` whether the user is admin, at most once per request session, then falls back to the existing consumer-access check.
+* `g3(r.sub, "*")` is removed from `rbac_model.conf`, together with `sync_admin_role`, the `assign/revoke/has_admin_role` policies, the expiry background task, the frontend's revoke loop and the `users.admin_expiry` column. Live elevations are copied into `admin_elevations` by the migration.
+* Losing eligibility does not end a running elevation; it lasts at most one hour. Users cannot end another user's elevation.
+* `GET /authz/admin` keeps its `{is_admin, time}` shape.
+
+Eligibility:
+
+* A new action `GLOBAL__BECOME_ADMIN` (116) guards `become_admin` through `Authorization.enforce`. It reaches a user through their direct global role or a group's global role.
+* A role that carries `GLOBAL__BECOME_ADMIN` is a privileged role. These writes require the actor to be an elevated admin, checked in the database:
+  * creating, editing or deleting a privileged role, and adding or removing `GLOBAL__BECOME_ADMIN` on any role, the Everyone role included;
+  * creating, changing, deciding or deleting an assignment of a privileged role;
+  * changing the members of, or deleting, a group that holds a privileged role.
+* The frontend shows privileged roles and groups read-only to non-admins.
+* The migration creates a custom role "Can become admin" carrying `GLOBAL__BECOME_ADMIN` and a group "Platform admins" holding it, and adds every user with `can_become_admin`. It then drops `users.can_become_admin` and deletes the Admin role, `Prototype.ADMIN`, the `"admin"` role-id alias and every branch that checks for them. `PUT /users/set_can_become_admin` is removed.
+* There is no rule that at least one user stays eligible. Recovery goes through the system account or `python -m app.db_tool grant-eligibility <email>`. That command adds a user to "Platform admins" without elevating them, refuses unknown emails and identities that are not users, fails if the group no longer exists, and writes an event. It needs shell access to the backend container, which already gives database access, so it grants nothing new. It must never be reachable over the network.
+
+ADR-0022 is amended: Casbin enforces role permissions; time- or state-dependent grants (consumer access and admin elevation) are decided by the database inside `has_access`. ADR-0022 also says Casbin rebuilds all its rules from the database when it reloads. It does not: autoload re-reads the Casbin table, and `CasbinSync.rebuild` runs only at startup and after seeding.
+
+Breaking changes: the `User` responses lose `can_become_admin` and `admin_expiry`, `set_can_become_admin` is removed, and role assignments no longer accept `"admin"`. The generated frontend client, SDK and CLI change with them.
+
+## Pros and Cons of the Options
+
+### Option 1: Keep a Casbin copy, confirmed against the database on use
+
+* **Good, because** only identities holding the admin rule pay a database lookup.
+* **Bad, because** two writers still hold one fact, and `sync_admin_role` survives.
+* **Bad, because** a check that runs between flush and commit can revoke a fresh grant.
+* **Bad, because** the system account pays a lookup on every API-key call.
+
+### Option 2: Admin grants stored in Casbin's rule table
+
+* **Good, because** one store answers both the matcher and SQL, and a custom matcher function keeps expiry after a reload.
+* **Bad, because** the rule table becomes partly authoritative while the code treats it as a cache: `replace_all` ends in `save_policy()`, which deletes and rewrites the table.
+* **Bad, because** the matcher function reads the enforcer's private model, and cached decisions can allow a route up to 30 seconds past expiry.
+* **Neutral, because** Casbin's own time-bound role links were probed and fail open after a policy reload, so they are not an alternative.
+
+### Option 3: Decide admin at request time in the database
+
+* **Good, because** there is no copy to sync: no background task, no drift, no special admin branches in assignment code.
+* **Good, because** one predicate in `admin.py` answers routes, SQL visibility and the UI.
+* **Good, because** it extends the existing consumer-access precedent inside `has_access`.
+* **Bad, because** a request that Casbin denies costs one indexed query, once per request.
+* **Bad, because** any future code that calls `CasbinPolicies().allows` directly would not see admins. Today nothing outside `authorization.py` does.
+
+### Option A: Per-user flag
+
+* **Good, because** it has one writer, and a last-eligible-user check stays trivial.
+* **Bad, because** it cannot be granted to a group, which a customer requires.
+
+### Option B: Flag on identities
+
+* **Good, because** groups can carry it without involving Casbin.
+* **Bad, because** it adds a second authorization concept next to roles that the Roles UI does not show.
+
+### Option C: Permission on global roles, with privileged-role protection
+
+* **Good, because** it reuses roles, groups and Casbin's group inheritance, and shows in the Roles UI.
+* **Good, because** non-admins cannot make themselves eligible, including through groups or the Everyone role.
+* **Bad, because** a removal of eligibility reaches other workers only after their next Casbin reload (roughly 30 to 60 seconds); in that window the user can still elevate.
+* **Bad, because** the migration must create a role and a group.
+
+### Option D: One designated admins group
+
+* **Good, because** it is the simplest way to support a group.
+* **Bad, because** it supports exactly one group, configured outside the data model.
