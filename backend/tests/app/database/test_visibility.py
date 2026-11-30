@@ -13,7 +13,6 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.service import (
     RoleAssignmentService as GlobalRoleAssignmentService,
 )
-from app.authorization.roles import ADMIN_UUID
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
@@ -31,11 +30,11 @@ from app.database.visibility import (
 )
 from app.settings import settings
 from tests.factories import (
+    AdminElevationFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
     ExplorationFactory,
-    GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
     InputPortFactory,
@@ -64,13 +63,19 @@ def _group_owner_identity(user):
 
 def _system_account_user():
     user = UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
-    GlobalRoleAssignmentFactory(identity_id=user.id, role_id=ADMIN_UUID)
+    AdminElevationFactory(user_id=user.id, until=None)
+    return user
+
+
+def _elevated_user(**elevation):
+    user = UserFactory()
+    AdminElevationFactory(user_id=user.id, **elevation)
     return user
 
 
 def test_acting_as__hidden_data_product_visible_for_currently_activated_admin(session):
     data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    admin = UserFactory(admin_expiry=datetime(2099, 1, 1))
+    admin = _elevated_user()
 
     with as_user(session, admin.id):
         loaded = session.get(DataProduct, data_product.id)
@@ -80,7 +85,7 @@ def test_acting_as__hidden_data_product_visible_for_currently_activated_admin(se
 
 def test_acting_as__hidden_data_product_not_visible_for_inactive_admin(session):
     data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    admin = UserFactory(admin_expiry=None)
+    admin = UserFactory()
 
     with as_user(session, admin.id):
         loaded = session.get(DataProduct, data_product.id)
@@ -90,7 +95,7 @@ def test_acting_as__hidden_data_product_not_visible_for_inactive_admin(session):
 
 def test_acting_as__hidden_data_product_not_visible_for_expired_admin(session):
     data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    admin = UserFactory(admin_expiry=datetime(2000, 1, 1))
+    admin = _elevated_user(until=datetime(2000, 1, 1))
 
     with as_user(session, admin.id):
         loaded = session.get(DataProduct, data_product.id)
@@ -252,7 +257,7 @@ def test_acting_as__hidden_data_product_column_query_without_current_user_is_not
 
 def test_acting_as__hidden_data_product_column_query_visible_for_admin_user(session):
     data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    admin = UserFactory(admin_expiry=datetime(2099, 1, 1))
+    admin = _elevated_user()
 
     with as_user(session, admin.id):
         visible_id = session.scalar(
@@ -306,7 +311,7 @@ def test_acting_as__invite_only_output_port_visible_for_currently_activated_admi
     session,
 ):
     output_port = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
-    admin = UserFactory(admin_expiry=datetime(2099, 1, 1))
+    admin = _elevated_user()
     output_port_id = output_port.id
     session.expunge(output_port)
 
@@ -589,7 +594,7 @@ def test_acting_as__invite_only_output_port_column_query_visible_for_admin_user(
     session,
 ):
     output_port = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
-    admin = UserFactory(admin_expiry=datetime(2099, 1, 1))
+    admin = _elevated_user()
     output_port_id = output_port.id
     session.expunge(output_port)
 
@@ -639,7 +644,7 @@ def test_acting_as__technical_asset_of_hidden_data_product_visible_for_member(
 @pytest.mark.parametrize(
     "make_user",
     [
-        lambda: UserFactory(admin_expiry=datetime(2099, 1, 1)),
+        lambda: _elevated_user(),
         _system_account_user,
     ],
 )

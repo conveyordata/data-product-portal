@@ -31,8 +31,6 @@ We can advise companies to reserve a special user for this or to provide a non-a
 
 ### Confirmation
 
-Proposed to be superseded by [ADR-0029](0029-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
-
 Description how this will be reflected in the application.
 
 Users will log in with normal access rights as any other user. They might have the right to elevate towards admin rights.
@@ -42,6 +40,8 @@ The admin role will be granted temporarily to the user.
 RBAC changes are therefor minimal.
 
 Future improvement: Add a default role to the global roles that allows for platform configuration. A Platform Admin role that can be permanently assigned, but that does not have blanket permissions like this admin role.
+
+Proposed to be superseded by [ADR-0029](0029-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
 
 ## Pros and Cons of the Options
 

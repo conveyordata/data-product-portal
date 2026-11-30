@@ -88,7 +88,6 @@ def delete_global_role_assignment(
 
     if assignment.decision is DecisionStatus.APPROVED:
         GlobalAuthAssignment(assignment).remove()
-        service.sync_admin_role(assignment.identity_id)
     return DeleteGlobalRoleAssignmentResponse(id=assignment.id)
 
 
@@ -163,6 +162,5 @@ def modify_global_role_assignment(
 
     if assignment.decision is DecisionStatus.APPROVED:
         GlobalAuthAssignment(assignment, previous_role_id=original_role).swap()
-        service.sync_admin_role(assignment.identity_id)
 
     return assignment

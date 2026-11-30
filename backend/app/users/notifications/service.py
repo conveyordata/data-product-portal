@@ -12,9 +12,7 @@ from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
+from app.authorization.role_assignments.global_.admin import is_admin
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -75,9 +73,7 @@ class NotificationService:
                 detail=f"Notification {id} not found",
             )
 
-        is_admin = GlobalRoleAssignmentService(self.db).is_admin(user.id)
-        is_owner = notification.user_id == user.id
-        if not (is_admin or is_owner):
+        if not (is_admin(self.db, user.id) or notification.user_id == user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Notification does not belong to authenticated user",

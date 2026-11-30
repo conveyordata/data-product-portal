@@ -7,7 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import is_user_admin
+from app.authorization.role_assignments.global_.admin import active_elevations
+from app.authorization.role_assignments.global_.model import (
+    AdminElevation,
+)
 from app.authorization.role_assignments.global_.model import (
     GlobalRoleAssignment as GlobalRoleAssignmentModel,
 )
@@ -18,7 +21,6 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Prototype, Scope
-from app.core.authz import CasbinPolicies
 from app.database.database import ensure_exists
 from app.shared.model import naive_utc_now, to_naive_utc
 from app.users.model import User as UserModel
@@ -114,24 +116,19 @@ class RoleAssignmentService:
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Admin expiry must be at most 1 hour away",
             )
-        user.admin_expiry = expiry
+        self.db.execute(
+            select(UserModel.id).where(UserModel.id == user.id).with_for_update()
+        )
+        self.revoke_admin(user)
+        self.db.add(AdminElevation(user_id=user.id, until=expiry))
         self.db.flush()
-        self.sync_admin_role(user.id)
 
     def revoke_admin(self, user: UserModel) -> None:
-        user.admin_expiry = None
+        for elevation in self.db.scalars(
+            active_elevations(user.id).where(AdminElevation.until.is_not(None))
+        ):
+            elevation.revoked_at = naive_utc_now()
         self.db.flush()
-        self.sync_admin_role(user.id)
-
-    def is_admin(self, user_id: UUID) -> bool:
-        return bool(self.db.scalar(select(is_user_admin(user_id))))
-
-    def sync_admin_role(self, user_id: UUID) -> None:
-        policies = CasbinPolicies()
-        if self.is_admin(user_id):
-            policies.assign_admin_role(user_id=str(user_id))
-        else:
-            policies.revoke_admin_role(user_id=str(user_id))
 
     def ensure_can_become_admin(self, user: UserModel) -> None:
         if not user.can_become_admin:

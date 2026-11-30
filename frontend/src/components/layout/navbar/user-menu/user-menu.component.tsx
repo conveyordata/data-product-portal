@@ -12,14 +12,16 @@ import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
-import { useRevokeAdminMutation } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
 
+const { Text } = Typography;
+
+const PAST_EXPIRY_RELOAD_MS = 60_000;
 const cognitoLogoutParams = AppConfig.getOidcCognitoLogoutParams();
 const isAuthDisabled = !AppConfig.isOidcEnabled();
+
 type MenuItem = Required<MenuProps>['items'][number];
-const { Text } = Typography;
 
 export function UserMenu() {
     const { t } = useTranslation();
@@ -28,7 +30,6 @@ export function UserMenu() {
     const {
         token: { colorErrorBorder, colorPrimary },
     } = theme.useToken();
-    const [revokeAdmin] = useRevokeAdminMutation();
     const { data: isAdmin } = useIsAdminQuery();
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 
@@ -37,25 +38,14 @@ export function UserMenu() {
             return;
         }
 
-        const reload_when_admin_expires = async () => {
-            const expiry = new Date(`${isAdmin.time}Z`).getTime();
-            const now = Date.now();
-            const diff = expiry - now;
+        const msUntilAdminExpiry = new Date(`${isAdmin.time}Z`).getTime() - Date.now();
+        const reloadAtExpiry = setTimeout(
+            () => window.location.reload(),
+            msUntilAdminExpiry > 0 ? msUntilAdminExpiry : PAST_EXPIRY_RELOAD_MS,
+        );
 
-            if (diff <= 0) {
-                if (user) {
-                    await revokeAdmin().unwrap();
-                }
-                window.location.reload();
-                return;
-            }
-        };
-
-        reload_when_admin_expires();
-        const interval = setInterval(reload_when_admin_expires, 1000);
-
-        return () => clearInterval(interval);
-    }, [isAdmin, user, revokeAdmin]);
+        return () => clearTimeout(reloadAtExpiry);
+    }, [isAdmin]);
 
     const handleLogout = async () => {
         if (isAuthDisabled) {

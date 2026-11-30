@@ -16818,14 +16818,13 @@ func (*UpdateThemeSettingsOKApplicationJSON) updateThemeSettingsRes() {}
 
 // Ref: #/components/schemas/User
 type User struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
+	ID             uuid.UUID `json:"id"`
+	Email          string    `json:"email"`
+	ExternalID     string    `json:"external_id"`
+	FirstName      string    `json:"first_name"`
+	LastName       string    `json:"last_name"`
+	HasSeenTour    bool      `json:"has_seen_tour"`
+	CanBecomeAdmin bool      `json:"can_become_admin"`
 }
 
 // GetID returns the value of ID.
@@ -16863,11 +16862,6 @@ func (s *User) GetCanBecomeAdmin() bool {
 	return s.CanBecomeAdmin
 }
 
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *User) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
-}
-
 // SetID sets the value of ID.
 func (s *User) SetID(val uuid.UUID) {
 	s.ID = val
@@ -16901,11 +16895,6 @@ func (s *User) SetHasSeenTour(val bool) {
 // SetCanBecomeAdmin sets the value of CanBecomeAdmin.
 func (s *User) SetCanBecomeAdmin(val bool) {
 	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *User) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
 }
 
 func (*User) getCurrentUserRes() {}
@@ -16977,15 +16966,14 @@ func (*UserCreateResponse) createUserRes() {}
 
 // Ref: #/components/schemas/UserIdentity
 type UserIdentity struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
-	Type           string         `json:"type"`
+	ID             uuid.UUID `json:"id"`
+	Email          string    `json:"email"`
+	ExternalID     string    `json:"external_id"`
+	FirstName      string    `json:"first_name"`
+	LastName       string    `json:"last_name"`
+	HasSeenTour    bool      `json:"has_seen_tour"`
+	CanBecomeAdmin bool      `json:"can_become_admin"`
+	Type           string    `json:"type"`
 }
 
 // GetID returns the value of ID.
@@ -17021,11 +17009,6 @@ func (s *UserIdentity) GetHasSeenTour() bool {
 // GetCanBecomeAdmin returns the value of CanBecomeAdmin.
 func (s *UserIdentity) GetCanBecomeAdmin() bool {
 	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UserIdentity) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
 }
 
 // GetType returns the value of Type.
@@ -17068,11 +17051,6 @@ func (s *UserIdentity) SetCanBecomeAdmin(val bool) {
 	s.CanBecomeAdmin = val
 }
 
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UserIdentity) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
-}
-
 // SetType sets the value of Type.
 func (s *UserIdentity) SetType(val string) {
 	s.Type = val
@@ -17087,7 +17065,6 @@ type UsersGet struct {
 	LastName       string                          `json:"last_name"`
 	HasSeenTour    bool                            `json:"has_seen_tour"`
 	CanBecomeAdmin bool                            `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime                  `json:"admin_expiry"`
 	GlobalRole     NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
@@ -17124,11 +17101,6 @@ func (s *UsersGet) GetHasSeenTour() bool {
 // GetCanBecomeAdmin returns the value of CanBecomeAdmin.
 func (s *UsersGet) GetCanBecomeAdmin() bool {
 	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UsersGet) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
 }
 
 // GetGlobalRole returns the value of GlobalRole.
@@ -17169,11 +17141,6 @@ func (s *UsersGet) SetHasSeenTour(val bool) {
 // SetCanBecomeAdmin sets the value of CanBecomeAdmin.
 func (s *UsersGet) SetCanBecomeAdmin(val bool) {
 	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UsersGet) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
 }
 
 // SetGlobalRole sets the value of GlobalRole.

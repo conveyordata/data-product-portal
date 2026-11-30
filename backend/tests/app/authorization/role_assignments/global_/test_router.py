@@ -6,9 +6,9 @@ from fastapi import status
 from fastapi.testclient import TestClient
 
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.global_.admin import is_admin
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import CasbinPolicies
 from app.identities.type import IdentityType
 from app.settings import settings
 from tests.factories import (
@@ -143,7 +143,9 @@ class TestGlobalRoleAssignmentsRouter:
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_become_admin__rejects_expiry_in_the_past(self, client: TestClient):
+    def test_become_admin__rejects_expiry_in_the_past(
+        self, client: TestClient, session
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
 
         response = client.post(
@@ -152,9 +154,11 @@ class TestGlobalRoleAssignmentsRouter:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
+        assert is_admin(session, user.id) is False
 
-    def test_become_admin__rejects_expiry_over_one_hour(self, client: TestClient):
+    def test_become_admin__rejects_expiry_over_one_hour(
+        self, client: TestClient, session
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
 
         response = client.post(
@@ -163,7 +167,7 @@ class TestGlobalRoleAssignmentsRouter:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
+        assert is_admin(session, user.id) is False
 
     def test_revoke_admin(self, client: TestClient):
         UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
@@ -274,7 +278,6 @@ class TestGlobalRoleAssignmentsRouter:
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
 
     def test_decide_assignment_already_decided(self, client: TestClient):
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -388,28 +391,6 @@ class TestGlobalRoleAssignmentsRouter:
             f"{ENDPOINT}/{assignment.id}/role", json={"role_id": "admin"}
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
-
-    def test_delete_assignment__keeps_casbin_admin_of_temporary_admin(
-        self, client: TestClient
-    ):
-        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        GlobalRoleAssignmentFactory(
-            identity_id=me.id,
-            role_id=RoleFactory(
-                scope=Scope.GLOBAL,
-                permissions=[AuthorizationAction.GLOBAL__DELETE_USER],
-            ).id,
-        )
-        user = UserFactory(admin_expiry=datetime(2099, 1, 1))
-        assignment = GlobalRoleAssignmentFactory(
-            identity_id=user.id, role_id=RoleFactory.admin().id
-        )
-
-        response = client.delete(f"{ENDPOINT}/{assignment.id}")
-
-        assert response.status_code == status.HTTP_200_OK
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is True
 
     def test_delete_last_admin_assignment(self, client: TestClient):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

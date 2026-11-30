@@ -38,3 +38,15 @@ class GlobalRoleAssignment(Base, BaseORM):
     decided_on = Column(UTCDateTime())
     decided_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     decided_by: Mapped["User"] = relationship(foreign_keys=[decided_by_id])
+
+
+class AdminElevation(Base):
+    __tablename__ = "admin_elevations"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True, default=uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    started_at = Column(UTCDateTime(), nullable=False, server_default=utcnow())
+    until = Column(UTCDateTime(), nullable=True)
+    revoked_at = Column(UTCDateTime(), nullable=True)

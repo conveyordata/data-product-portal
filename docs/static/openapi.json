@@ -20510,18 +20510,6 @@
           "can_become_admin": {
             "type": "boolean",
             "title": "Can Become Admin"
-          },
-          "admin_expiry": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Expiry"
           }
         },
         "type": "object",
@@ -20610,18 +20598,6 @@
           "can_become_admin": {
             "type": "boolean",
             "title": "Can Become Admin"
-          },
-          "admin_expiry": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Expiry"
           },
           "type": {
             "type": "string",
@@ -20721,18 +20697,6 @@
           "can_become_admin": {
             "type": "boolean",
             "title": "Can Become Admin"
-          },
-          "admin_expiry": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Expiry"
           },
           "global_role": {
             "anyOf": [

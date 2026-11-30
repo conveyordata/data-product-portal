@@ -17,12 +17,12 @@ This shape has caused these problems:
 
 * Casbin and the database disagree after an elevation expires, until the background task runs and every worker reloads (up to about two minutes). If the task fails, the elevation never ends in Casbin.
 * A group holding the Admin role makes its members admin in Casbin, while `admin.py` does not look through group membership. Routes let those members through; visibility, approvers and notifications treat them as regular users.
+* Eligibility cannot be given to a group or a role, does not show in the Roles UI, and is guarded by the unrelated `GLOBAL__CREATE_USER`. A customer needs a group whose members may become admin.
+* `ADMIN_UUID` and the `"*"` admin rule are special-cased in about eight places.
 * `create_assignment` refused the Admin role, but changing an existing assignment to `"admin"` or approving a pending Admin assignment did not, so anyone with `GLOBAL__CREATE_USER` could still make an identity a permanent admin.
 * `become_admin` accepted any future expiry. The 10-minute limit only existed in the frontend.
 
-The two points above are fixed in the same release, ahead of this redesign.
-* Eligibility cannot be given to a group or a role, does not show in the Roles UI, and is guarded by the unrelated `GLOBAL__CREATE_USER`. A customer needs a group whose members may become admin.
-* `ADMIN_UUID` and the `"*"` admin rule are special-cased in about eight places.
+The last two problems are fixed in the same release, ahead of this redesign.
 
 ## Decision Drivers
 
@@ -62,8 +62,8 @@ Elevation:
 * An elevation is active when `revoked_at` is null and `until` is null or in the future. The system account holds the only row without `until`. API-key calls log in as the system account and stay admin.
 * Rows are never updated except to set `revoked_at`. Extending an elevation ends the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
 * `become_admin` rejects an expiry more than `ADMIN_MAX_ELEVATION` (1 hour) away.
-* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `admin.py` whether the user is admin, at most once per request session, then falls back to the existing consumer-access check.
-* `g3(r.sub, "*")` is removed from `rbac_model.conf`, together with `sync_admin_role`, the `assign/revoke/has_admin_role` policies, the expiry background task, the frontend's revoke loop and the `users.admin_expiry` column. Live elevations are copied into `admin_elevations` by the migration.
+* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `admin.py` whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when an elevation is written.
+* `g3(r.sub, "*")` is removed from `rbac_model.conf`, together with `sync_admin_role`, the `assign/revoke/has_admin_role` policies, the expiry background task, the frontend's revoke loop and the `users.admin_expiry` column. Live elevations are copied into `admin_elevations` by the migration, and users who still held the Admin role become eligible to elevate instead.
 * Losing eligibility does not end a running elevation; it lasts at most one hour. Users cannot end another user's elevation.
 * `GET /authz/admin` keeps its `{is_admin, time}` shape.
 

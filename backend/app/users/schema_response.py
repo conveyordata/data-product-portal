@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Literal, Optional, Sequence, Union
 from uuid import UUID
 
@@ -29,7 +28,6 @@ class BaseUserGet(ORMModel):
     last_name: str
     has_seen_tour: bool
     can_become_admin: bool
-    admin_expiry: Optional[datetime] = None
 
 
 class UserGet(BaseUserGet):

@@ -14,6 +14,7 @@ from opentelemetry import trace
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from app.authorization.role_assignments.global_.admin import is_admin
 from app.core.auth.auth import AuthenticatedUser
 from app.database import database
 from app.database.deps import DbSession
@@ -55,10 +56,16 @@ class Authorization:
     ) -> bool:
         if CasbinPolicies().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
             return True
+        try:
+            user_id = UUID(sub)
+        except ValueError:
+            return False
+        if is_admin(self.db, user_id):
+            return True
         if act != AuthorizationAction.HIDDEN__OUTPUT_PORT__READ:
             return False
         try:
-            output_port_id, user_id = UUID(obj), UUID(sub)
+            output_port_id = UUID(obj)
         except ValueError:
             return False
         return is_member_of_consuming_data_product(self.db, output_port_id, user_id)
@@ -302,18 +309,6 @@ class CasbinPolicies(metaclass=Singleton):
         """Determines whether this global role is assigned to the chosen user."""
         enforcer: SyncedEnforcer = self._enforcer
         return enforcer.has_named_grouping_policy("g3", str(user_id), str(role_id))
-
-    def assign_admin_role(self, *, user_id: ID) -> bool:
-        """Creates an entry in the casbin table, assigning the user the admin role."""
-        return self.assign_global_role(user_id=user_id, role_id="*")
-
-    def revoke_admin_role(self, *, user_id: ID) -> bool:
-        """Deletes the entry in the casbin table, assigning the user the admin role."""
-        return self.revoke_global_role(user_id=user_id, role_id="*")
-
-    def has_admin_role(self, *, user_id: ID) -> bool:
-        """Determines whether the admin role is assigned to the chosen user."""
-        return self.has_global_role(user_id=user_id, role_id="*")
 
     def clear_assignments_for_user(self, *, user_id: ID) -> bool:
         """Removes all role assignments for a user inside the casbin table.

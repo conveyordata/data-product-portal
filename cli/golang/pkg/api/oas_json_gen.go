@@ -23609,12 +23609,6 @@ func (s IdentityGet) encodeFields(e *jx.Encoder) {
 				e.FieldStart("can_become_admin")
 				e.Bool(s.CanBecomeAdmin)
 			}
-			{
-				if s.AdminExpiry.Set {
-					e.FieldStart("admin_expiry")
-					s.AdminExpiry.Encode(e, json.EncodeDateTime)
-				}
-			}
 		}
 	case GroupIdentityIdentityGet:
 		e.FieldStart("type")
@@ -45514,15 +45508,9 @@ func (s *User) encodeFields(e *jx.Encoder) {
 		e.FieldStart("can_become_admin")
 		e.Bool(s.CanBecomeAdmin)
 	}
-	{
-		if s.AdminExpiry.Set {
-			e.FieldStart("admin_expiry")
-			s.AdminExpiry.Encode(e, json.EncodeDateTime)
-		}
-	}
 }
 
-var jsonFieldsNameOfUser = [8]string{
+var jsonFieldsNameOfUser = [7]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
@@ -45530,7 +45518,6 @@ var jsonFieldsNameOfUser = [8]string{
 	4: "last_name",
 	5: "has_seen_tour",
 	6: "can_become_admin",
-	7: "admin_expiry",
 }
 
 // Decode decodes User from json.
@@ -45625,16 +45612,6 @@ func (s *User) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"can_become_admin\"")
-			}
-		case "admin_expiry":
-			if err := func() error {
-				s.AdminExpiry.Reset()
-				if err := s.AdminExpiry.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin_expiry\"")
 			}
 		default:
 			return d.Skip()
@@ -45973,18 +45950,12 @@ func (s *UserIdentity) encodeFields(e *jx.Encoder) {
 		e.Bool(s.CanBecomeAdmin)
 	}
 	{
-		if s.AdminExpiry.Set {
-			e.FieldStart("admin_expiry")
-			s.AdminExpiry.Encode(e, json.EncodeDateTime)
-		}
-	}
-	{
 		e.FieldStart("type")
 		e.Str("user")
 	}
 }
 
-var jsonFieldsNameOfUserIdentity = [9]string{
+var jsonFieldsNameOfUserIdentity = [8]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
@@ -45992,8 +45963,7 @@ var jsonFieldsNameOfUserIdentity = [9]string{
 	4: "last_name",
 	5: "has_seen_tour",
 	6: "can_become_admin",
-	7: "admin_expiry",
-	8: "type",
+	7: "type",
 }
 
 // Decode decodes UserIdentity from json.
@@ -46001,7 +45971,7 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode UserIdentity to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -46089,18 +46059,8 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"can_become_admin\"")
 			}
-		case "admin_expiry":
-			if err := func() error {
-				s.AdminExpiry.Reset()
-				if err := s.AdminExpiry.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin_expiry\"")
-			}
 		case "type":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -46120,9 +46080,8 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b01111111,
-		0b00000001,
+	for i, mask := range [1]uint8{
+		0b11111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -46206,18 +46165,12 @@ func (s *UsersGet) encodeFields(e *jx.Encoder) {
 		e.Bool(s.CanBecomeAdmin)
 	}
 	{
-		if s.AdminExpiry.Set {
-			e.FieldStart("admin_expiry")
-			s.AdminExpiry.Encode(e, json.EncodeDateTime)
-		}
-	}
-	{
 		e.FieldStart("global_role")
 		s.GlobalRole.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfUsersGet = [9]string{
+var jsonFieldsNameOfUsersGet = [8]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
@@ -46225,8 +46178,7 @@ var jsonFieldsNameOfUsersGet = [9]string{
 	4: "last_name",
 	5: "has_seen_tour",
 	6: "can_become_admin",
-	7: "admin_expiry",
-	8: "global_role",
+	7: "global_role",
 }
 
 // Decode decodes UsersGet from json.
@@ -46234,7 +46186,7 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode UsersGet to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -46322,18 +46274,8 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"can_become_admin\"")
 			}
-		case "admin_expiry":
-			if err := func() error {
-				s.AdminExpiry.Reset()
-				if err := s.AdminExpiry.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin_expiry\"")
-			}
 		case "global_role":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				if err := s.GlobalRole.Decode(d); err != nil {
 					return err
@@ -46351,9 +46293,8 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b01111111,
-		0b00000001,
+	for i, mask := range [1]uint8{
+		0b11111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

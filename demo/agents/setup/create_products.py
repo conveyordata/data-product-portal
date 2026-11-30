@@ -10,7 +10,7 @@ Run this after `docker compose up -d` and all services are healthy.
 import sys
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -19,7 +19,6 @@ import requests
 
 PORTAL_URL = "http://localhost:5050"
 
-# john.scientist is the admin user seeded in portal_seed.sql
 OWNER_ID = "b72fca38-17ff-4259-a075-5aaa5973343c"
 JANE_ID = "d9f3aae2-391e-46c1-aec6-a7ae1114a7da"
 
@@ -44,6 +43,14 @@ def wait_for_portal(max_retries=30, delay=2):
         time.sleep(delay)
     print("Portal did not become ready in time.")
     return False
+
+
+def become_admin():
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=30)
+    requests.post(
+        f"{PORTAL_URL}/api/v2/authz/role_assignments/global/become_admin",
+        json={"expiry": expiry.isoformat()},
+    ).raise_for_status()
 
 
 # ---------------------------------------------------------------------------
@@ -1059,6 +1066,7 @@ def provision_product(product: dict):
 def main():
     if not wait_for_portal():
         sys.exit(1)
+    become_admin()
 
     for product in PRODUCTS:
         try:
