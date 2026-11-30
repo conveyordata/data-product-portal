@@ -3,7 +3,7 @@ import { usePostHog } from '@posthog/react';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { PosthogEvents } from '@/constants/posthog.constants';
-import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useCheckAccessQuery, useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useBecomeAdminMutation,
     useRevokeAdminMutation,
@@ -12,16 +12,17 @@ import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
 type Props = {
     onAdminAction?: () => void;
-    isAdmin?: boolean;
-    isPermanentAdmin?: boolean;
 };
 
-export function AdminButton({ onAdminAction, isAdmin, isPermanentAdmin }: Props): Required<MenuProps>['items'][number] {
+export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['items'][number] {
     const { t } = useTranslation();
     const posthog = usePostHog();
     const [becomeAdmin] = useBecomeAdminMutation();
     const [revokeAdmin] = useRevokeAdminMutation();
     const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
+    const { data: admin } = useIsAdminQuery();
+    const isAdmin = admin?.is_admin;
+    const isPermanentAdmin = isAdmin && !admin?.time;
 
     if (!(isAdmin || eligibility?.allowed) || isPermanentAdmin) return null;
 

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from uuid import uuid4
 
 import pytest
@@ -8,9 +8,9 @@ from sqlalchemy.orm import object_session
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.model import AbstractDataProduct
+from app.authorization.admin.service import AdminService
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
@@ -831,15 +831,13 @@ def _system_account(data_product):
 
 def _admin(data_product):
     user = UserFactory()
-    AdminElevationService(object_session(user)).elevate(
-        user.id, datetime.now(UTC) + timedelta(minutes=10)
-    )
+    AdminElevationFactory(user_id=user.id)
     return user
 
 
 def _revoked_admin(data_product):
     user = _admin(data_product)
-    AdminElevationService(object_session(user)).revoke(user.id)
+    AdminService(object_session(user)).revoke(user.id)
     return user
 
 

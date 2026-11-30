@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
+from app.authorization.admin.status import AdminStatus
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -74,8 +74,7 @@ class NotificationService:
             )
 
         if not (
-            AdminElevationService(self.db).is_admin(user.id)
-            or notification.user_id == user.id
+            AdminStatus(self.db).is_admin(user.id) or notification.user_id == user.id
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

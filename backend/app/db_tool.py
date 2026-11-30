@@ -8,9 +8,7 @@ from app.core.helpers.local import add_additional_env_vars
 
 add_additional_env_vars()
 
-from app.authorization.role_assignments.global_.service import (  # noqa: E402
-    RoleAssignmentService,
-)
+from app.authorization.admin.service import AdminService  # noqa: E402
 from app.core.logging import logger  # noqa: E402
 from app.database.database import (  # noqa: E402
     db_session,
@@ -93,7 +91,7 @@ def grant_eligibility_cmd(
     """
     try:
         with db_session() as db:
-            RoleAssignmentService(db).grant_eligibility(email)
+            AdminService(db).grant_eligibility(email)
     except LookupError as error:
         logger.error(str(error))
         raise typer.Exit(1)

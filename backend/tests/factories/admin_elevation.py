@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import factory
 
-from app.authorization.role_assignments.global_.model import AdminElevation
+from app.authorization.admin.model import AdminElevation
 
 
 class AdminElevationFactory(factory.alchemy.SQLAlchemyModelFactory):

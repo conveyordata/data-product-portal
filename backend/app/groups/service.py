@@ -6,7 +6,7 @@ from sqlalchemy import asc, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from app.authorization.role_assignments.global_.admin import AdminElevationService
+from app.authorization.admin.service import AdminService
 from app.core.authz import CasbinPolicies
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
@@ -56,7 +56,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        AdminElevationService(self.db).ensure_may_change_eligibility(
+        AdminService(self.db).ensure_may_change_eligibility(
             actor.id, group_ids=[group_id]
         )
 
@@ -79,7 +79,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        AdminElevationService(self.db).ensure_may_change_eligibility(
+        AdminService(self.db).ensure_may_change_eligibility(
             actor.id, group_ids=[group_id]
         )
 
@@ -101,7 +101,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        AdminElevationService(self.db).ensure_may_change_eligibility(
+        AdminService(self.db).ensure_may_change_eligibility(
             actor.id, group_ids=[group_id]
         )
 
@@ -131,7 +131,7 @@ class GroupService:
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
         group = ensure_group_exists(group_id, self.db)
-        AdminElevationService(self.db).ensure_may_change_eligibility(
+        AdminService(self.db).ensure_may_change_eligibility(
             actor.id, group_ids=[group.id]
         )
         memberships = self.list_memberships(group.id)
@@ -147,9 +147,7 @@ class GroupService:
         self.db.flush()
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
-        AdminElevationService(self.db).ensure_may_change_eligibility(
-            actor.id, group_ids=ids
-        )
+        AdminService(self.db).ensure_may_change_eligibility(actor.id, group_ids=ids)
         groups = self.db.scalars(
             select(Group)
             .where(Group.id.in_(ids))

@@ -26,4 +26,23 @@ describe('AdminButton', () => {
             expect(screen.queryByText('Gain temporary admin privileges')).not.toBeInTheDocument();
         }
     });
+
+    it.each([
+        { time: '2099-01-01T00:00:00', label: 'Remove admin privileges', shown: true },
+        { time: null, label: 'Remove admin privileges', shown: false },
+    ])('lets a temporary admin revoke, but not a permanent one ($time)', async ({ time, label, shown }) => {
+        server.use(
+            http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({ allowed: false })),
+            http.get('*/api/v2/authz/admin', () => HttpResponse.json({ is_admin: true, time })),
+        );
+
+        renderWithProviders(<AdminMenuItem />);
+
+        if (shown) {
+            expect(await screen.findByText(label)).toBeInTheDocument();
+        } else {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(screen.queryByText(label)).not.toBeInTheDocument();
+        }
+    });
 });

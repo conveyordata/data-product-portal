@@ -9,11 +9,11 @@ from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.model import AbstractDataProduct
 from app.abstract_data_product.type import AbstractDataProductType
+from app.authorization.admin.status import user_is_admin_clause
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import user_is_admin_clause
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )

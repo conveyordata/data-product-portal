@@ -14,7 +14,7 @@ from opentelemetry import trace
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.authorization.role_assignments.global_.admin import AdminElevationService
+from app.authorization.admin.status import AdminStatus
 from app.core.auth.auth import AuthenticatedUser
 from app.database import database
 from app.database.deps import DbSession
@@ -60,7 +60,7 @@ class Authorization:
             user_id = UUID(sub)
         except ValueError:
             return False
-        if AdminElevationService(self.db).is_admin(user_id):
+        if AdminStatus(self.db).is_admin(user_id):
             return True
         if act != AuthorizationAction.HIDDEN__OUTPUT_PORT__READ:
             return False

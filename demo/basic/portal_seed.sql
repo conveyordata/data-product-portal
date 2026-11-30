@@ -121,11 +121,11 @@ begin
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY [413], timezone('utc'::text, CURRENT_TIMESTAMP + INTERVAL '2 seconds'), NULL, NULL);
 
     -- PLATFORM ADMINS: members may become admin
-    INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('0d1b70da-54a1-4bba-9008-2a843c5e68cf', 'Can become admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY [116], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) ON CONFLICT (id) DO NOTHING;
-    INSERT INTO public.identities (id, type, external_id) VALUES ('b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'group', 'b04dc5cb-2859-4d84-b95b-5254f21b5d35') ON CONFLICT DO NOTHING;
-    INSERT INTO public.groups (id, display_name) VALUES ('b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'Platform admins') ON CONFLICT (id) DO NOTHING;
-    INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) VALUES (gen_random_uuid(), 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', '0d1b70da-54a1-4bba-9008-2a843c5e68cf', 'APPROVED', timezone('utc'::text, CURRENT_TIMESTAMP));
-    INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', id FROM public.users WHERE email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
+    INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Can become admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY [116], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) ON CONFLICT (name, scope) DO NOTHING;
+    INSERT INTO public.identities (id, type, external_id) VALUES (gen_random_uuid(), 'group', 'portal-platform-admins') ON CONFLICT (type, external_id) DO NOTHING;
+    INSERT INTO public.groups (id, display_name) SELECT id , 'Platform admins' FROM public.identities WHERE type = 'group' AND external_id = 'portal-platform-admins' ON CONFLICT (id) DO NOTHING;
+    INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) VALUES (gen_random_uuid(), (SELECT id FROM public.identities WHERE type = 'group' AND external_id = 'portal-platform-admins'), (SELECT id FROM public.roles WHERE name = 'Can become admin' AND scope = 'global'), 'APPROVED', timezone('utc'::text, CURRENT_TIMESTAMP));
+    INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT (SELECT id FROM public.identities WHERE type = 'group' AND external_id = 'portal-platform-admins'), id FROM public.users WHERE email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
 
     -- PLATFORMS
     SELECT id FROM public.platforms WHERE lower(name) = 'postgresql' INTO postgresql_id;

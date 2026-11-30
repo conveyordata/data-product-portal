@@ -5,10 +5,8 @@ from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.schema import (
-    BecomeAdmin,
     CreateGlobalRoleAssignment,
     DecideGlobalRoleAssignment,
     DeleteGlobalRoleAssignmentResponse,
@@ -25,27 +23,6 @@ from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
 
 router = APIRouter(prefix="/v2/authz/role_assignments/global")
-
-
-@router.post(
-    "/become_admin",
-)
-def become_admin(
-    request: BecomeAdmin,
-    db: DbSession,
-    user: AuthenticatedUser,
-):
-    RoleAssignmentService(db).become_admin(user, request.expiry)
-
-
-@router.post(
-    "/revoke_admin",
-)
-def revoke_admin(
-    db: DbSession,
-    user: AuthenticatedUser,
-):
-    AdminElevationService(db).revoke(user.id)
 
 
 @router.post(

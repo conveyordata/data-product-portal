@@ -19,10 +19,6 @@ class CreateGlobalRoleAssignment(BaseModel):
     role_id: UUID
 
 
-class BecomeAdmin(BaseModel):
-    expiry: datetime
-
-
 class DecideGlobalRoleAssignment(BaseModel):
     decision: DecisionStatus
 

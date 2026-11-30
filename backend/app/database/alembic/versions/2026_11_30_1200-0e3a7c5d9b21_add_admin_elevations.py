@@ -59,7 +59,7 @@ def upgrade() -> None:
         """
         INSERT INTO roles (id, name, scope, prototype, description, permissions)
         VALUES (
-            '0d1b70da-54a1-4bba-9008-2a843c5e68cf', 'Can become admin', 'global', 0,
+            gen_random_uuid(), 'Can become admin', 'global', 0,
             'Lets its holders become admin for at most one hour', ARRAY[116]
         )
         ON CONFLICT (name, scope) DO UPDATE
@@ -70,23 +70,23 @@ def upgrade() -> None:
     op.execute(
         """
         INSERT INTO identities (id, type, external_id)
-        VALUES (
-            'b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'group',
-            'b04dc5cb-2859-4d84-b95b-5254f21b5d35'
-        )
+        VALUES (gen_random_uuid(), 'group', 'portal-platform-admins')
+        ON CONFLICT (type, external_id) DO NOTHING
         """
     )
     op.execute(
         """
         INSERT INTO groups (id, display_name)
-        VALUES ('b04dc5cb-2859-4d84-b95b-5254f21b5d35', 'Platform admins')
+        SELECT id, 'Platform admins' FROM identities
+        WHERE type = 'group' AND external_id = 'portal-platform-admins'
+        ON CONFLICT (id) DO NOTHING
         """
     )
     op.execute(
         """
         INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
         SELECT
-            gen_random_uuid(), 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', id,
+            gen_random_uuid(), (SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'), id,
             'APPROVED', timezone('utc', now())
         FROM roles WHERE name = 'Can become admin' AND scope = 'global'
         """
@@ -94,7 +94,7 @@ def upgrade() -> None:
     op.execute(
         """
         INSERT INTO group_memberships (group_id, member_identity_id)
-        SELECT 'b04dc5cb-2859-4d84-b95b-5254f21b5d35', id FROM users
+        SELECT (SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'), id FROM users
         WHERE email != 'systemaccount@noreply.com' AND (can_become_admin OR id IN (
             SELECT identity_id FROM role_assignments_global
             WHERE role_id IN (SELECT id FROM roles WHERE prototype = 3 AND scope = 'global') AND decision = 'APPROVED'
@@ -180,14 +180,14 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        DELETE FROM role_assignments_global
-        WHERE role_id = '0d1b70da-54a1-4bba-9008-2a843c5e68cf'
-            OR identity_id = 'b04dc5cb-2859-4d84-b95b-5254f21b5d35'
+        DELETE FROM role_assignments_global WHERE identity_id = (SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins')
         """
     )
-    op.execute("DELETE FROM roles WHERE id = '0d1b70da-54a1-4bba-9008-2a843c5e68cf'")
     op.execute(
-        "DELETE FROM identities WHERE id = 'b04dc5cb-2859-4d84-b95b-5254f21b5d35'"
+        """
+        DELETE FROM identities
+        WHERE type = 'group' AND external_id = 'portal-platform-admins'
+        """
     )
     op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
     op.execute("DELETE FROM events WHERE name = 'admin_eligibility_granted'")

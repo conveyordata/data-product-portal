@@ -11,8 +11,6 @@ from tests.migration_util import before_migration
 REVISION = "0e3a7c5d9b21"
 SYSTEM_ACCOUNT = "systemaccount@noreply.com"
 ADMIN_ROLE_ID = UUID(int=0)
-CAN_BECOME_ADMIN = UUID("0d1b70da-54a1-4bba-9008-2a843c5e68cf")
-PLATFORM_ADMINS = UUID("b04dc5cb-2859-4d84-b95b-5254f21b5d35")
 BECOME_ADMIN = 116
 
 identities = table("identities", column("id"), column("type"), column("external_id"))
@@ -46,6 +44,20 @@ elevations = table("admin_elevations", column("user_id"), column("expiry"))
 groups = table("groups", column("id"), column("display_name"))
 memberships = table(
     "group_memberships", column("group_id"), column("member_identity_id")
+)
+
+PLATFORM_ADMINS = (
+    select(identities.c.id)
+    .where(
+        identities.c.type == "group",
+        identities.c.external_id == "portal-platform-admins",
+    )
+    .scalar_subquery()
+)
+CAN_BECOME_ADMIN = (
+    select(roles.c.id)
+    .where(roles.c.name == "Can become admin", roles.c.scope == "global")
+    .scalar_subquery()
 )
 
 pytestmark = pytest.mark.commits
@@ -82,8 +94,9 @@ def test_upgrade__moves_admins_to_elevations_and_platform_admins():
                 )
             )
         )
+        can_become_admin = connection.scalar(select(CAN_BECOME_ADMIN))
         permissions = connection.scalar(
-            select(roles.c.permissions).where(roles.c.id == CAN_BECOME_ADMIN)
+            select(roles.c.permissions).where(roles.c.id == can_become_admin)
         )
         admin_role = connection.scalar(
             select(roles.c.id).where(roles.c.id == ADMIN_ROLE_ID)
@@ -97,7 +110,7 @@ def test_upgrade__moves_admins_to_elevations_and_platform_admins():
     assert {assigned, group_member, flagged} <= members
     assert other not in members
     assert system_account not in members
-    assert group_roles == {CAN_BECOME_ADMIN}
+    assert group_roles == {can_become_admin}
     assert permissions == [BECOME_ADMIN]
     assert admin_role is None
 
@@ -127,13 +140,11 @@ def test_upgrade__reuses_an_existing_can_become_admin_role():
                 )
             )
         )
-        new_role = connection.scalar(
-            select(roles.c.id).where(roles.c.id == CAN_BECOME_ADMIN)
-        )
+        can_become_admin = connection.scalar(select(CAN_BECOME_ADMIN))
 
     assert permissions == [101, BECOME_ADMIN]
     assert group_roles == {existing}
-    assert new_role is None
+    assert can_become_admin == existing
 
 
 def test_upgrade__finds_the_admin_role_by_prototype():

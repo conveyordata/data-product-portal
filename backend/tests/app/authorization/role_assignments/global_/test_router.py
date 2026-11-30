@@ -1,24 +1,18 @@
-from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import AdminElevationService
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
 from app.identities.type import IdentityType
 from app.settings import settings
 from tests.factories import (
-    AdminElevationFactory,
     GlobalRoleAssignmentFactory,
     GroupFactory,
-    GroupMembershipFactory,
     MachineUserFactory,
-    OutputPortFactory,
     RoleFactory,
     UserFactory,
 )
@@ -115,107 +109,6 @@ class TestGlobalRoleAssignmentsRouter:
         assert response_identity["external_id"] == identity.external_id
         assert response_identity[detail_field] == str(getattr(identity, detail_field))
         assert assignment["role"]["id"] == str(role.id)
-
-    def test_become_admin(self, client: TestClient):
-        _eligible()
-        ds = OutputPortFactory()
-
-        delete = client.delete(
-            f"/api/v2/data_products/{ds.data_product_id}/output_ports/{ds.id}"
-        )
-        assert delete.status_code == status.HTTP_403_FORBIDDEN
-
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": _in_minutes(10)},
-        )
-        assert response.status_code == status.HTTP_200_OK
-
-        # User became admin, can delete datasets now
-        delete = client.delete(
-            f"/api/v2/data_products/{ds.data_product_id}/output_ports/{ds.id}"
-        )
-        assert delete.status_code == status.HTTP_200_OK
-
-    def test_become_admin_not_allowed(self, client: TestClient):
-        UserFactory(external_id=settings.DEFAULT_USERNAME)
-
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": _in_minutes(10)},
-        )
-        assert response.status_code == status.HTTP_403_FORBIDDEN
-
-    def test_become_admin__eligible_through_group(self, client: TestClient, session):
-        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        group = GroupFactory()
-        GroupMembershipFactory(group=group, member=me)
-        GlobalRoleAssignmentFactory(identity_id=group.id, role_id=_privileged_role().id)
-        CasbinSync(session).rebuild()
-
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": _in_minutes(10)},
-        )
-
-        assert response.status_code == status.HTTP_200_OK
-
-    def test_become_admin__elevated_user_without_permission_cannot_renew(
-        self, client: TestClient
-    ):
-        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        AdminElevationFactory(user_id=me.id)
-
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": _in_minutes(10)},
-        )
-
-        assert response.status_code == status.HTTP_403_FORBIDDEN
-
-    def test_become_admin__rejects_expiry_in_the_past(
-        self, client: TestClient, session
-    ):
-        user = _eligible()
-
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": "2024-12-31T23:59:59Z"},
-        )
-
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert AdminElevationService(session).is_admin(user.id) is False
-
-    def test_become_admin__rejects_expiry_over_one_hour(
-        self, client: TestClient, session
-    ):
-        user = _eligible()
-
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": _in_minutes(61)},
-        )
-
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert AdminElevationService(session).is_admin(user.id) is False
-
-    def test_revoke_admin(self, client: TestClient):
-        _eligible()
-
-        response = client.post(
-            f"{ENDPOINT}/revoke_admin",
-        )
-        assert response.status_code == status.HTTP_200_OK
-        response = client.post(
-            f"{ENDPOINT}/become_admin",
-            json={"expiry": _in_minutes(10)},
-        )
-        assert response.status_code == status.HTTP_200_OK
-
-        response = client.post(
-            f"{ENDPOINT}/revoke_admin",
-        )
-        assert response.status_code == status.HTTP_200_OK
 
     def test_create_assignment__non_admin_cannot_grant_eligibility(
         self, client: TestClient
@@ -422,20 +315,10 @@ class TestGlobalRoleAssignmentsRouter:
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
-def _in_minutes(minutes: int) -> str:
-    return (datetime.now(UTC) + timedelta(minutes=minutes)).isoformat()
-
-
 def _privileged_role() -> Role:
     return RoleFactory(
         scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
     )
-
-
-def _eligible() -> "User":
-    me = UserFactory(external_id=settings.DEFAULT_USERNAME)
-    GlobalRoleAssignmentFactory(identity_id=me.id, role_id=_privileged_role().id)
-    return me
 
 
 def _user_manager(permission: AuthorizationAction) -> None:
