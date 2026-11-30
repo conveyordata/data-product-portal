@@ -36,11 +36,7 @@ safe-outputs:
     private-key: ${{ secrets.APP_PRIVATE_KEY }}
 steps:
   - name: Install Poetry
-    uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-    with:
-      version: '2.4.1'
-      virtualenvs-create: true
-      virtualenvs-in-project: true
+    uses: ./.github/actions/install-poetry
   - name: Install Task
     uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
   - name: Install backend dependencies
