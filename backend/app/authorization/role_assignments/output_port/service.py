@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment as DatasetRoleAssignmentModel,
 )
@@ -101,6 +102,8 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
+        if result.decision == DecisionStatus.APPROVED:
+            DatasetAuthAssignment(result).remove()
         return result
 
     def update_assignment(
@@ -108,6 +111,7 @@ class RoleAssignmentService:
     ) -> DatasetRoleAssignmentModel:
         assignment = self.get_assignment(request.id)
         self._guard_against_illegal_owner_removal(assignment)
+        previous_role_id = assignment.role_id
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_dataset_scope(role_id)
@@ -119,6 +123,13 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
+        if assignment.decision == DecisionStatus.APPROVED:
+            if assignment.role_id == previous_role_id:
+                DatasetAuthAssignment(assignment).add()
+            else:
+                DatasetAuthAssignment(
+                    assignment, previous_role_id=previous_role_id
+                ).swap()
         return assignment
 
     def _guard_against_illegal_owner_removal(

@@ -7,12 +7,7 @@ from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.schema_response import (
-    AdminElevationResponse,
-    ElevationStatus,
-)
-from app.authorization.admin.status import AdminStatus, active_elevations
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
@@ -52,24 +47,6 @@ class AdminService:
                 detail="User is not allowed to elevate to admin",
             )
         self._elevate(user_id, expiry)
-
-    def get_elevation(self, user_id: UUID) -> AdminElevationResponse:
-        elevation = AdminStatus(self.db).current(user_id)
-        if elevation is None:
-            return AdminElevationResponse(elevation=ElevationStatus.NONE)
-        if elevation.expiry is None:
-            return AdminElevationResponse(elevation=ElevationStatus.PERMANENT)
-        return AdminElevationResponse(
-            elevation=ElevationStatus.TEMPORARY, expiry=elevation.expiry
-        )
-
-    def revoke(self, user_id: UUID) -> None:
-        for elevation in self.db.scalars(
-            active_elevations(user_id).where(AdminElevation.expiry.is_not(None))
-        ):
-            elevation.revoked_at = naive_utc_now()
-        self.db.flush()
-        AdminStatus(self.db).forget()
 
     def ensure_may_grant_role(
         self,
@@ -151,7 +128,7 @@ class AdminService:
         group_ids: Iterable[UUID] = (),
         permissions: Iterable[int] = (),
     ) -> None:
-        if AdminStatus(self.db).is_admin(actor_id):
+        if AdminElevations(self.db).is_admin(actor_id):
             return
         privileged = self._privileged_role_ids()
         if (
@@ -181,10 +158,7 @@ class AdminService:
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Admin expiry must be at most 1 hour away",
             )
-        self.db.execute(select(User.id).where(User.id == user_id).with_for_update())
-        self.revoke(user_id)
-        self.db.add(AdminElevation(user_id=user_id, expiry=naive_expiry))
-        self.db.flush()
+        AdminElevations(self.db).start(user_id, naive_expiry)
 
     def _restore_platform_admins(self, group: Group | None) -> Group:
         if group is None:

@@ -8,7 +8,7 @@ from sqlalchemy.orm import object_session
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.model import AbstractDataProduct
-from app.authorization.admin.service import AdminService
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
@@ -837,7 +837,7 @@ def _admin(data_product):
 
 def _revoked_admin(data_product):
     user = _admin(data_product)
-    AdminService(object_session(user)).revoke(user.id)
+    AdminElevations(object_session(user)).revoke(user.id)
     return user
 
 

@@ -62,7 +62,7 @@ Elevation:
 * An elevation is active when `revoked_at` is null and `expiry` is null or in the future. The system account holds the only row without `expiry`; the demo seeds add one for John so demos keep a permanent admin. API-key calls log in as the system account and stay admin.
 * Rows are never updated except to set `revoked_at`. Extending an elevation revokes the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
 * `become_admin` rejects an expiry more than 1 hour away.
-* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `AdminStatus` (`app/authorization/admin/status.py`) whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when `AdminService` (`app/authorization/admin/service.py`) elevates or revokes, and at the end of the transaction. Writes that bypass the service are not seen until the transaction ends. Becoming admin, revoking, recovery and the eligibility guard all live in `AdminService`.
+* `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `AdminElevations` (`app/authorization/admin/elevations.py`) whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when `AdminElevations` starts or revokes an elevation, and at the end of the transaction. Writes that bypass it are not seen until the transaction ends. `AdminElevations` owns the elevation rows: reading the current elevation, starting one and revoking. `AdminService` (`app/authorization/admin/service.py`) decides who may become admin and for how long, and holds recovery and the eligibility guard.
 * `g3(r.sub, "*")` is removed from `rbac_model.conf`, together with `sync_admin_role`, the `assign/revoke/has_admin_role` policies, the expiry background task, the frontend's revoke loop and the `users.admin_expiry` column. Live elevations are copied into `admin_elevations` by the migration, and users who still held the Admin role, directly or through a group, become eligible to elevate instead.
 * Losing eligibility does not revoke a running elevation; it lasts at most one hour. Users cannot revoke another user's elevation.
 * `/authz/admin` is the user's own admin elevation: `GET` returns `elevation` (`none`, `temporary` or `permanent`) and `expiry`, `POST` becomes admin and `DELETE` revokes. All three live in `app/authorization/admin/router.py`.
@@ -105,7 +105,7 @@ Breaking changes: the `User` responses lose `can_become_admin` and `admin_expiry
 ### Option 3: Decide admin at request time in the database
 
 * **Good, because** there is no copy to sync: no background task, no drift, no special admin branches in assignment code.
-* **Good, because** one predicate in `app/authorization/admin/status.py` answers routes, SQL visibility and the UI.
+* **Good, because** one predicate in `app/authorization/admin/elevations.py` answers routes, SQL visibility and the UI.
 * **Good, because** it extends the existing consumer-access precedent inside `has_access`.
 * **Bad, because** a request that Casbin denies costs one indexed query, once per request.
 * **Bad, because** any future code that calls `CasbinPolicies().allows` directly would not see admins. Today only `AdminService.become_admin` does, on purpose: being admin must not let someone renew their own elevation, so it asks Casbin for the Become admin permission alone.

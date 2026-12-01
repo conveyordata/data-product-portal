@@ -10,11 +10,8 @@ from fastapi import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.admin.status import AdminStatus
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.data_product import email
-from app.authorization.role_assignments.data_product.auth import (
-    DataProductAuthAssignment,
-)
 from app.authorization.role_assignments.data_product.schema import (
     CreateDataProductRoleAssignment,
     DataProductRoleAssignmentResponse,
@@ -64,9 +61,6 @@ def delete_data_product_role_assignment(
     user: AuthenticatedUser,
 ) -> DeleteDataProductRoleAssignmentResponse:
     assignment = RoleAssignmentService(db=db).delete_assignment(id)
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        DataProductAuthAssignment(assignment).remove()
 
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -195,14 +189,14 @@ def create_data_product_role_assignment(
     )
 
     approvers: Sequence[User] = ()
-    if not (caller_is_admin := AdminStatus(db).is_admin(user.id)):
+    if not (caller_is_admin := AdminElevations(db).is_admin(user.id)):
         approvers = service.users_with_authz_action(
             data_product_id=role_assignment.data_product_id,
             action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
         )
 
     if caller_is_admin or user.id in (approver.id for approver in approvers):
-        assignment = service.update_assignment(
+        service.update_assignment(
             UpdateDataProductRoleAssignment(
                 id=role_assignment.id,
                 role_id=role_assignment.role_id,
@@ -210,7 +204,6 @@ def create_data_product_role_assignment(
             ),
             actor=user,
         )
-        DataProductAuthAssignment(assignment).add()
     else:
         background_tasks.add_task(
             email.send_role_assignment_request_email,
@@ -244,8 +237,6 @@ def decide_data_product_role_assignment(
     assignment = service.update_assignment(
         UpdateDataProductRoleAssignment(id=id, decision=request.decision), actor=user
     )
-    if assignment.decision is DecisionStatus.APPROVED:
-        DataProductAuthAssignment(assignment).add()
 
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -289,14 +280,9 @@ def modify_data_product_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> DataProductRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    original_role = service.get_assignment(id).role_id
-
-    assignment = service.update_assignment(
+    assignment = RoleAssignmentService(db).update_assignment(
         UpdateDataProductRoleAssignment(id=id, role_id=body.role_id), actor=user
     )
-    if assignment.decision is DecisionStatus.APPROVED:
-        DataProductAuthAssignment(assignment, previous_role_id=original_role).swap()
 
     event_id = EventService(db).create_event(
         CreateEvent(

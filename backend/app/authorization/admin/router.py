@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.schema_request import BecomeAdmin
 from app.authorization.admin.schema_response import AdminElevationResponse
 from app.authorization.admin.service import AdminService
@@ -14,7 +15,7 @@ def get_admin_elevation(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> AdminElevationResponse:
-    return AdminService(db).get_elevation(user.id)
+    return AdminElevations(db).current(user.id)
 
 
 @router.post("")
@@ -31,4 +32,4 @@ def revoke_admin(
     db: DbSession,
     user: AuthenticatedUser,
 ):
-    AdminService(db).revoke(user.id)
+    AdminElevations(db).revoke(user.id)

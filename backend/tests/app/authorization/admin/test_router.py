@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.authorization.admin.status import AdminStatus
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
@@ -90,7 +90,7 @@ class TestAdminRouter:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert AdminStatus(session).is_admin(user.id) is False
+        assert AdminElevations(session).is_admin(user.id) is False
 
     def test_become_admin__rejects_expiry_over_one_hour(
         self, client: TestClient, session
@@ -103,7 +103,7 @@ class TestAdminRouter:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-        assert AdminStatus(session).is_admin(user.id) is False
+        assert AdminElevations(session).is_admin(user.id) is False
 
     def test_revoke_admin__succeeds_with_and_without_an_elevation(
         self, client: TestClient

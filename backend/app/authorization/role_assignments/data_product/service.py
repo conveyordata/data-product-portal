@@ -7,6 +7,9 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
+from app.authorization.role_assignments.data_product.auth import (
+    DataProductAuthAssignment,
+)
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment as DataProductRoleAssignmentModel,
 )
@@ -122,6 +125,8 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
+        if result.decision == DecisionStatus.APPROVED:
+            DataProductAuthAssignment(result).remove()
         return result
 
     def update_assignment(
@@ -129,6 +134,7 @@ class RoleAssignmentService:
     ) -> DataProductRoleAssignment:
         assignment = self.get_assignment(request.id)
         self._guard_against_illegal_owner_removal(assignment)
+        previous_role_id = assignment.role_id
 
         target_role_id = request.role_id or assignment.role_id
         if target_role_id is not None and (
@@ -146,6 +152,13 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
+        if assignment.decision == DecisionStatus.APPROVED:
+            if assignment.role_id == previous_role_id:
+                DataProductAuthAssignment(assignment).add()
+            else:
+                DataProductAuthAssignment(
+                    assignment, previous_role_id=previous_role_id
+                ).swap()
         return assignment
 
     def ensure_can_decide(self, id_: UUID, decision: DecisionStatus) -> None:

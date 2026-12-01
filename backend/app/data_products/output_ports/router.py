@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
-from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.schema import (
     UpdateOutputPortRoleAssignment,
 )
@@ -81,7 +80,6 @@ def _assign_owner_role_assignments(
             ),
             actor=actor,
         )
-        DatasetAuthAssignment(assignment).add()
         event_service.create_event(
             CreateEvent(
                 name=EventType.DATASET_ROLE_ASSIGNMENT_CREATED,

@@ -1,0 +1,74 @@
+from datetime import datetime, timedelta
+from uuid import uuid4
+
+from sqlalchemy import insert, select
+
+from app.authorization.admin.elevations import AdminElevations
+from app.authorization.admin.model import AdminElevation
+from app.authorization.admin.schema_response import ElevationStatus
+from app.shared.model import naive_utc_now
+from tests.factories import AdminElevationFactory, UserFactory
+
+
+class TestAdminElevations:
+    def test_is_admin__forgets_its_answer_when_a_transaction_ends(self, session):
+        user = UserFactory()
+        elevations = AdminElevations(session)
+        assert elevations.is_admin(user.id) is False
+
+        with session.begin_nested():
+            session.execute(insert(AdminElevation).values(id=uuid4(), user_id=user.id))
+
+        assert elevations.is_admin(user.id) is True
+
+    def test_current__prefers_a_permanent_elevation(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+        AdminElevationFactory(user_id=user.id, expiry=None)
+
+        assert AdminElevations(session).current(user.id).elevation == (
+            ElevationStatus.PERMANENT
+        )
+
+    def test_start__revokes_the_previous_elevation(self, session):
+        user = UserFactory()
+        elevations = AdminElevations(session)
+        elevations.start(user.id, _in_minutes(10))
+
+        elevations.start(user.id, _in_minutes(20))
+
+        revoked_at = session.scalars(
+            select(AdminElevation.revoked_at).where(AdminElevation.user_id == user.id)
+        ).all()
+        assert sorted(value is None for value in revoked_at) == [False, True]
+
+    def test_start__is_seen_after_an_earlier_check(self, session):
+        user = UserFactory()
+        elevations = AdminElevations(session)
+        assert elevations.is_admin(user.id) is False
+
+        elevations.start(user.id, _in_minutes(10))
+
+        assert elevations.is_admin(user.id) is True
+
+    def test_revoke__ends_temporary_admin(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+        elevations = AdminElevations(session)
+        assert elevations.is_admin(user.id) is True
+
+        elevations.revoke(user.id)
+
+        assert elevations.is_admin(user.id) is False
+
+    def test_revoke__keeps_permanent_elevation(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id, expiry=None)
+
+        AdminElevations(session).revoke(user.id)
+
+        assert AdminElevations(session).is_admin(user.id) is True
+
+
+def _in_minutes(minutes: int) -> datetime:
+    return naive_utc_now() + timedelta(minutes=minutes)

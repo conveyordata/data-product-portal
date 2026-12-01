@@ -172,7 +172,7 @@ class TestDataProductRoleAssignmentsRouter:
         ],
     )
     @patch(
-        "app.authorization.role_assignments.data_product.router.DataProductAuthAssignment"
+        "app.authorization.role_assignments.data_product.service.DataProductAuthAssignment"
     )
     def test_create_assignment__identity(
         self,
@@ -268,7 +268,7 @@ class TestDataProductRoleAssignmentsRouter:
         assert response.status_code == 403
 
     @patch(
-        "app.authorization.role_assignments.data_product.router.DataProductAuthAssignment"
+        "app.authorization.role_assignments.data_product.service.DataProductAuthAssignment"
     )
     def test_create_assignment_generates_webhook_v2_event(
         self, mock_auth, client, capture_events

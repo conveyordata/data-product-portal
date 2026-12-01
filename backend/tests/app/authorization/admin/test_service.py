@@ -5,9 +5,9 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import column, func, select, table
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.service import PLATFORM_ADMINS_EXTERNAL_ID, AdminService
-from app.authorization.admin.status import AdminStatus
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz import CasbinPolicies
@@ -46,46 +46,7 @@ class TestAdminService:
             AdminService(session).become_admin(user.id, _in_minutes(10))
 
         assert error.value.status_code == 403
-        assert AdminStatus(session).is_admin(user.id) is False
-
-    def test_become_admin__revokes_the_previous_elevation(self, session):
-        user = _eligible_user()
-        service = AdminService(session)
-        service.become_admin(user.id, _in_minutes(10))
-
-        service.become_admin(user.id, _in_minutes(20))
-
-        revoked = session.scalars(
-            select(AdminElevation.revoked_at).where(AdminElevation.user_id == user.id)
-        ).all()
-        assert sorted(revoked is None for revoked in revoked) == [False, True]
-
-    def test_become_admin__is_seen_after_an_earlier_check(self, session):
-        user = _eligible_user()
-        status = AdminStatus(session)
-        assert status.is_admin(user.id) is False
-
-        AdminService(session).become_admin(user.id, _in_minutes(10))
-
-        assert status.is_admin(user.id) is True
-
-    def test_revoke__ends_temporary_admin(self, session):
-        user = _eligible_user()
-        service = AdminService(session)
-        service.become_admin(user.id, _in_minutes(10))
-        assert AdminStatus(session).is_admin(user.id) is True
-
-        service.revoke(user.id)
-
-        assert AdminStatus(session).is_admin(user.id) is False
-
-    def test_revoke__keeps_permanent_elevation(self, session):
-        user = UserFactory()
-        AdminElevationFactory(user_id=user.id, expiry=None)
-
-        AdminService(session).revoke(user.id)
-
-        assert AdminStatus(session).is_admin(user.id) is True
+        assert AdminElevations(session).is_admin(user.id) is False
 
     def test_ensure_may_change_groups__holds_the_eligibility_lock(self, session):
         AdminService(session).ensure_may_change_groups(uuid4(), [])
