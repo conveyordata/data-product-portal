@@ -2,7 +2,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.authorization.roles.auth import AuthRole
 from app.authorization.roles.schema import (
     CreateRole,
     GetRolesResponse,
@@ -40,9 +39,7 @@ def create_role(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> Role:
-    role: Role = RoleService(db).create_role(request, actor=user)
-    AuthRole(role).sync()
-    return role
+    return RoleService(db).create_role(request, actor=user)
 
 
 @router.delete(
@@ -60,8 +57,7 @@ def create_role(
     ],
 )
 def remove_role(id: UUID, db: DbSession, user: AuthenticatedUser) -> None:
-    role: Role = RoleService(db).delete_role(id, actor=user)
-    AuthRole(role).remove()
+    RoleService(db).delete_role(id, actor=user)
 
 
 @router.put(
@@ -86,9 +82,7 @@ def update_role(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> Role:
-    role: Role = RoleService(db).update_role(id, request, actor=user)
-    AuthRole(role).sync()
-    return role
+    return RoleService(db).update_role(id, request, actor=user)
 
 
 @router.get("/{scope}")

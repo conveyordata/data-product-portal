@@ -29,7 +29,7 @@ CANNOT_CHANGE_ELIGIBILITY = {
 
 
 class TestEligibilityRoutes:
-    def test_ensure_may_change_eligibility__covers_every_write_route(self):
+    def test_admin_guards__covers_every_write_route(self):
         write_routes = {
             f"{method.upper()} {path}"
             for path, operations in app.openapi()["paths"].items()
@@ -40,7 +40,7 @@ class TestEligibilityRoutes:
 
         assert write_routes == GUARDED | CANNOT_CHANGE_ELIGIBILITY, (
             "A write route was added or removed. If it can change who may become "
-            "admin, call AdminService.ensure_may_change_eligibility in its service, "
+            "admin, call the matching AdminService.ensure_may_* guard in its service, "
             "add a test that a non-admin gets a 403, and list it in GUARDED; "
             "otherwise list it in CANNOT_CHANGE_ELIGIBILITY."
         )

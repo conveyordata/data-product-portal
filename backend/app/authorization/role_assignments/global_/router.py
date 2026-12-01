@@ -4,8 +4,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.schema import (
     CreateGlobalRoleAssignment,
     DecideGlobalRoleAssignment,
@@ -57,11 +55,7 @@ def delete_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> DeleteGlobalRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    assignment = service.delete_assignment(id, actor=user)
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        GlobalAuthAssignment(assignment).remove()
+    assignment = RoleAssignmentService(db).delete_assignment(id, actor=user)
     return DeleteGlobalRoleAssignmentResponse(id=assignment.id)
 
 
@@ -96,14 +90,9 @@ def decide_global_role_assignment(
     service = RoleAssignmentService(db)
     service.ensure_can_decide(id, request.decision)
 
-    assignment = service.update_assignment(
+    return service.update_assignment(
         UpdateGlobalRoleAssignment(id=id, decision=request.decision), actor=user
     )
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        GlobalAuthAssignment(assignment).add()
-
-    return assignment
 
 
 @router.put(
@@ -120,14 +109,6 @@ def modify_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    original_role = service.get_assignment(id).role_id
-
-    assignment = service.update_assignment(
+    return RoleAssignmentService(db).update_assignment(
         UpdateGlobalRoleAssignment(id=id, role_id=request.role_id), actor=user
     )
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        GlobalAuthAssignment(assignment, previous_role_id=original_role).swap()
-
-    return assignment

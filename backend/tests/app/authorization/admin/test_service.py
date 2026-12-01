@@ -87,8 +87,8 @@ class TestAdminService:
 
         assert AdminStatus(session).is_admin(user.id) is True
 
-    def test_ensure_may_change_eligibility__holds_the_eligibility_lock(self, session):
-        AdminService(session).ensure_may_change_eligibility(uuid4())
+    def test_ensure_may_change_groups__holds_the_eligibility_lock(self, session):
+        AdminService(session).ensure_may_change_groups(uuid4(), [])
 
         locks = table("pg_locks", column("locktype"), column("pid"))
         assert session.scalar(

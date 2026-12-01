@@ -22,6 +22,7 @@ from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
 from app.core.authz.authorization import CasbinPolicies
 from app.core.logging import logger
+from app.database.database import ensure_exists
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
@@ -70,33 +71,38 @@ class AdminService:
         self.db.flush()
         AdminStatus(self.db).forget()
 
-    def ensure_may_change_eligibility(
+    def ensure_may_grant_role(
         self,
         actor_id: UUID,
         *,
-        role_ids: Iterable[UUID] = (),
-        group_ids: Iterable[UUID] = (),
+        role_id: UUID | None = None,
         permissions: Iterable[int] = (),
     ) -> None:
-        self.db.execute(
-            select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
+        self._lock()
+        self._ensure_may_change(
+            actor_id,
+            role_ids=[role_id] if role_id else (),
+            permissions=permissions,
         )
-        if AdminStatus(self.db).is_admin(actor_id):
-            return
-        privileged = self._privileged_role_ids()
-        if (
-            AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
-            or not privileged.isdisjoint(role_ids)
-            or self._holds_any_role(
-                list(group_ids),
-                privileged,
-                (DecisionStatus.APPROVED, DecisionStatus.PENDING),
-            )
-        ):
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
-                "Only an admin can change who may become admin",
-            )
+
+    def ensure_may_change_assignment(
+        self, actor_id: UUID, assignment_id: UUID, *, new_role_id: UUID | None = None
+    ) -> GlobalRoleAssignment:
+        self._lock()
+        assignment = ensure_exists(
+            assignment_id, self.db, GlobalRoleAssignment, populate_existing=True
+        )
+        role_ids = [assignment.role_id]
+        if new_role_id is not None:
+            role_ids.append(new_role_id)
+        self._ensure_may_change(actor_id, role_ids=role_ids)
+        return assignment
+
+    def ensure_may_change_groups(
+        self, actor_id: UUID, group_ids: Iterable[UUID]
+    ) -> None:
+        self._lock()
+        self._ensure_may_change(actor_id, group_ids=group_ids)
 
     def grant_eligibility(self, email: str) -> None:
         user = self.db.scalar(select(User).where(User.email == email))
@@ -131,6 +137,36 @@ class AdminService:
         self.db.flush()
         CasbinSync(self.db).rebuild()
         logger.warning(f"{email} may now become admin, granted from the command line")
+
+    def _lock(self) -> None:
+        self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
+        )
+
+    def _ensure_may_change(
+        self,
+        actor_id: UUID,
+        *,
+        role_ids: Iterable[UUID] = (),
+        group_ids: Iterable[UUID] = (),
+        permissions: Iterable[int] = (),
+    ) -> None:
+        if AdminStatus(self.db).is_admin(actor_id):
+            return
+        privileged = self._privileged_role_ids()
+        if (
+            AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
+            or not privileged.isdisjoint(role_ids)
+            or self._holds_any_role(
+                list(group_ids),
+                privileged,
+                (DecisionStatus.APPROVED, DecisionStatus.PENDING),
+            )
+        ):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Only an admin can change who may become admin",
+            )
 
     def _elevate(self, user_id: UUID, expiry: datetime) -> None:
         now = naive_utc_now()

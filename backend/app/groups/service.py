@@ -56,9 +56,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        AdminService(self.db).ensure_may_change_eligibility(
-            actor.id, group_ids=[group_id]
-        )
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
@@ -79,9 +77,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        AdminService(self.db).ensure_may_change_eligibility(
-            actor.id, group_ids=[group_id]
-        )
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
 
         self._lock_group(group_id)
 
@@ -101,9 +97,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        AdminService(self.db).ensure_may_change_eligibility(
-            actor.id, group_ids=[group_id]
-        )
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
@@ -130,10 +124,8 @@ class GroupService:
         self._remove_members_auth(group_id, removed_ids)
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
         group = ensure_group_exists(group_id, self.db)
-        AdminService(self.db).ensure_may_change_eligibility(
-            actor.id, group_ids=[group.id]
-        )
         memberships = self.list_memberships(group.id)
 
         # Remove assignments where the group itself is the subject.
@@ -147,7 +139,7 @@ class GroupService:
         self.db.flush()
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
-        AdminService(self.db).ensure_may_change_eligibility(actor.id, group_ids=ids)
+        AdminService(self.db).ensure_may_change_groups(actor.id, ids)
         groups = self.db.scalars(
             select(Group)
             .where(Group.id.in_(ids))
