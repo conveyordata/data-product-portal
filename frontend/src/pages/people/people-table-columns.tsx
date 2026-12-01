@@ -1,6 +1,7 @@
-import { Checkbox, Flex, Select, type TableColumnsType, Tooltip } from 'antd';
+import { Button, Checkbox, Flex, Popconfirm, Select, type TableColumnsType, Tooltip } from 'antd';
 import type { TFunction } from 'i18next';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import type { GlobalRoleAssignmentResponse } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { DecisionStatus, type GlobalRoleAssignment, Prototype } from '@/types/roles';
@@ -47,6 +48,11 @@ export const getPeopleTableColumns = ({
     onChange,
     changeCheckbox,
     isSaving,
+    currentUserId,
+    canDeactivateUser,
+    canReactivateUser,
+    onDeactivate,
+    onReactivate,
 }: {
     t: TFunction;
     identities: Identity[];
@@ -57,6 +63,11 @@ export const getPeopleTableColumns = ({
     onChange: (identity_id: string, value: string, original: GlobalRoleAssignment | null) => void;
     changeCheckbox: (user_id: string, can_become_admin: boolean) => void;
     isSaving: boolean;
+    currentUserId?: string;
+    canDeactivateUser: boolean;
+    canReactivateUser: boolean;
+    onDeactivate: (user_id: string) => void;
+    onReactivate: (user_id: string) => void;
 }): TableColumnsType<Identity> => {
     const sorter = new Sorter<Identity>();
     const assignmentsByIdentity = new Map(assignments.map((assignment) => [assignment.identity.id, assignment]));
@@ -78,7 +89,12 @@ export const getPeopleTableColumns = ({
             dataIndex: 'name',
             ellipsis: { showTitle: false },
             render: (_, record) => {
-                return <TableCellItem text={getIdentityDisplayName(record)} />;
+                return (
+                    <Flex gap="small" align="center">
+                        <TableCellItem text={getIdentityDisplayName(record)} />
+                        {record.type === 'user' && <DeactivatedTag user={record} />}
+                    </Flex>
+                );
             },
             sorter: { compare: sorter.stringSorter(getIdentityDisplayName), multiple: 1 },
             defaultSortOrder: 'ascend',
@@ -157,6 +173,52 @@ export const getPeopleTableColumns = ({
                         />
                     </Flex>
                 );
+            },
+        });
+    }
+
+    if (canDeactivateUser || canReactivateUser) {
+        columns.push({
+            title: t('Actions'),
+            key: 'actions',
+            width: 130,
+            render: (_, identity) => {
+                if (identity.type !== 'user' || identity.id === currentUserId) return null;
+                const name = getIdentityDisplayName(identity);
+                if (identity.deactivated_at) {
+                    return canReactivateUser ? (
+                        <Popconfirm
+                            title={t('Reactivate {{name}}', { name })}
+                            description={t('{{name}} can sign in again with the roles they had before.', { name })}
+                            onConfirm={() => onReactivate(identity.id)}
+                            okText={t('Reactivate user')}
+                            cancelText={t('Cancel')}
+                            placement="leftTop"
+                        >
+                            <Button type="link" disabled={isSaving}>
+                                {t('Reactivate')}
+                            </Button>
+                        </Popconfirm>
+                    ) : null;
+                }
+                return canDeactivateUser ? (
+                    <Popconfirm
+                        title={t('Deactivate {{name}}', { name })}
+                        description={t(
+                            '{{name}} can no longer sign in. Their roles and history are kept, and you can reactivate them later.',
+                            { name },
+                        )}
+                        onConfirm={() => onDeactivate(identity.id)}
+                        okText={t('Deactivate user')}
+                        okButtonProps={{ danger: true }}
+                        cancelText={t('Cancel')}
+                        placement="leftTop"
+                    >
+                        <Button type="link" disabled={isSaving}>
+                            {t('Deactivate')}
+                        </Button>
+                    </Popconfirm>
+                ) : null;
             },
         });
     }

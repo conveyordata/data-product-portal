@@ -6507,6 +6507,26 @@
         ],
         "summary": "Get Users",
         "operationId": "get_users",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only active (true) or only deactivated (false) users",
+              "title": "Active"
+            },
+            "description": "Only active (true) or only deactivated (false) users"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6537,14 +6557,14 @@
         "summary": "Create User",
         "operationId": "create_user",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UserCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -6912,6 +6932,57 @@
         ],
         "summary": "Remove User",
         "operationId": "remove_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "User not found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/users/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Reactivate User",
+        "operationId": "reactivate_user",
         "parameters": [
           {
             "name": "id",
@@ -20522,6 +20593,18 @@
               }
             ],
             "title": "Admin Expiry"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
           }
         },
         "type": "object",
@@ -20622,6 +20705,18 @@
               }
             ],
             "title": "Admin Expiry"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
           },
           "type": {
             "type": "string",
@@ -20733,6 +20828,18 @@
               }
             ],
             "title": "Admin Expiry"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
           },
           "global_role": {
             "anyOf": [

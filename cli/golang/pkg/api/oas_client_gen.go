@@ -665,7 +665,7 @@ type Invoker interface {
 	// Get Users.
 	//
 	// GET /api/v2/users
-	GetUsers(ctx context.Context) (GetUsersRes, error)
+	GetUsers(ctx context.Context, params GetUsersParams) (GetUsersRes, error)
 	// GetVersion invokes get_version operation.
 	//
 	// Get Version.
@@ -762,6 +762,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/data_products/{data_product_id}/output_ports/{id}/data_quality_summary/{summary_id}
 	OverwriteOutputPortDataQualitySummary(ctx context.Context, request *OutputPortDataQualitySummary, params OverwriteOutputPortDataQualitySummaryParams) (OverwriteOutputPortDataQualitySummaryRes, error)
+	// ReactivateUser invokes reactivate_user operation.
+	//
+	// Reactivate User.
+	//
+	// POST /api/v2/users/{id}/reactivate
+	ReactivateUser(ctx context.Context, params ReactivateUserParams) (ReactivateUserRes, error)
 	// RemoveAllUserNotifications invokes remove_all_user_notifications operation.
 	//
 	// Remove All User Notifications.
@@ -7780,17 +7786,37 @@ func (c *Client) sendGetUserNotifications(ctx context.Context) (res GetUserNotif
 // Get Users.
 //
 // GET /api/v2/users
-func (c *Client) GetUsers(ctx context.Context) (GetUsersRes, error) {
-	res, err := c.sendGetUsers(ctx)
+func (c *Client) GetUsers(ctx context.Context, params GetUsersParams) (GetUsersRes, error) {
+	res, err := c.sendGetUsers(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendGetUsers(ctx context.Context) (res GetUsersRes, err error) {
+func (c *Client) sendGetUsers(ctx context.Context, params GetUsersParams) (res GetUsersRes, err error) {
 
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/api/v2/users"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "active" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "active",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Active.Get(); ok {
+				return e.EncodeValue(conv.BoolToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
@@ -9017,6 +9043,68 @@ func (c *Client) sendOverwriteOutputPortDataQualitySummary(ctx context.Context, 
 	}()
 
 	result, err := decodeOverwriteOutputPortDataQualitySummaryResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ReactivateUser invokes reactivate_user operation.
+//
+// Reactivate User.
+//
+// POST /api/v2/users/{id}/reactivate
+func (c *Client) ReactivateUser(ctx context.Context, params ReactivateUserParams) (ReactivateUserRes, error) {
+	res, err := c.sendReactivateUser(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendReactivateUser(ctx context.Context, params ReactivateUserParams) (res ReactivateUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/users/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/reactivate"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeReactivateUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -47,6 +47,7 @@ class User(Identity):
     has_seen_tour = Column(Boolean, default=False, nullable=False)
     can_become_admin = Column(Boolean, default=False, nullable=False)
     admin_expiry = Column(UTCDateTime(), nullable=True)
+    deactivated_at = Column(UTCDateTime(), nullable=True)
 
     notifications: Mapped[list["Notification"]] = relationship(
         back_populates="user",

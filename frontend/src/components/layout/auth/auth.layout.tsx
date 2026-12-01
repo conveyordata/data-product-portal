@@ -1,5 +1,7 @@
 import { usePostHog } from '@posthog/react';
-import { useCallback, useEffect } from 'react';
+import { Button, Result } from 'antd';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useSelector } from 'react-redux';
 import { Outlet, useLocation, useNavigate } from 'react-router';
@@ -13,7 +15,9 @@ const isOidcEnabled = AppConfig.isOidcEnabled();
 const oidcCognitoParams = AppConfig.getOidcCognitoLogoutParams();
 
 export const AuthLayout = () => {
+    const { t } = useTranslation();
     const posthog = usePostHog();
+    const [isDeactivated, setIsDeactivated] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const dispatch = useAppDispatch();
@@ -36,6 +40,10 @@ export const AuthLayout = () => {
                 dispatch(setCredentials({ user: authorizedUser }));
             }
         } catch (e) {
+            if ((e as { status?: unknown }).status === 403) {
+                setIsDeactivated(true);
+                return;
+            }
             console.error('Failed to authorize user', e);
         }
     }, [getCurrentUser, dispatch]);
@@ -117,6 +125,26 @@ export const AuthLayout = () => {
             posthog.reset();
         }
     }, [isSettingUserCredentialsInStore, userId, posthog]);
+
+    if (isDeactivated) {
+        return (
+            <Result
+                status="403"
+                title={t('Your account is deactivated')}
+                subTitle={t('Contact a Portal admin to get access again.')}
+                extra={
+                    isOidcEnabled && (
+                        <Button
+                            type="primary"
+                            onClick={() => signoutRedirect({ extraQueryParams: { ...oidcCognitoParams } })}
+                        >
+                            {t('Sign out')}
+                        </Button>
+                    )
+                }
+            />
+        );
+    }
 
     if (activeNavigator) {
         switch (activeNavigator) {

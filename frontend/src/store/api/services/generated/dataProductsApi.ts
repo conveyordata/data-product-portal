@@ -478,6 +478,7 @@ export type User = {
   has_seen_tour: boolean;
   can_become_admin: boolean;
   admin_expiry?: string | null;
+  deactivated_at?: string | null;
 };
 export type AccessMode = {
   id: string;
@@ -588,6 +589,7 @@ export type UserIdentity = {
   has_seen_tour: boolean;
   can_become_admin: boolean;
   admin_expiry?: string | null;
+  deactivated_at?: string | null;
   type: "user";
 };
 export type IdentityGet =

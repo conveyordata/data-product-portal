@@ -31,6 +31,7 @@ class UserIdentity:
         can_become_admin (bool):
         type_ (Literal['user']):
         admin_expiry (datetime.datetime | None | Unset):
+        deactivated_at (datetime.datetime | None | Unset):
     """
 
     id: UUID
@@ -42,6 +43,7 @@ class UserIdentity:
     can_become_admin: bool
     type_: Literal["user"]
     admin_expiry: datetime.datetime | None | Unset = UNSET
+    deactivated_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -69,6 +71,14 @@ class UserIdentity:
         else:
             admin_expiry = self.admin_expiry
 
+        deactivated_at: None | str | Unset
+        if isinstance(self.deactivated_at, Unset):
+            deactivated_at = UNSET
+        elif isinstance(self.deactivated_at, datetime.datetime):
+            deactivated_at = self.deactivated_at.isoformat()
+        else:
+            deactivated_at = self.deactivated_at
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -85,6 +95,8 @@ class UserIdentity:
         )
         if admin_expiry is not UNSET:
             field_dict["admin_expiry"] = admin_expiry
+        if deactivated_at is not UNSET:
+            field_dict["deactivated_at"] = deactivated_at
 
         return field_dict
 
@@ -126,6 +138,23 @@ class UserIdentity:
 
         admin_expiry = _parse_admin_expiry(d.pop("admin_expiry", UNSET))
 
+        def _parse_deactivated_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                deactivated_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return deactivated_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        deactivated_at = _parse_deactivated_at(d.pop("deactivated_at", UNSET))
+
         user_identity = cls(
             id=id,
             email=email,
@@ -136,6 +165,7 @@ class UserIdentity:
             can_become_admin=can_become_admin,
             type_=type_,
             admin_expiry=admin_expiry,
+            deactivated_at=deactivated_at,
         )
 
         user_identity.additional_properties = d

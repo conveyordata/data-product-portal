@@ -129,6 +129,7 @@ const (
 	ModifyDataProductRoleAssignmentOperation                   OperationName = "ModifyDataProductRoleAssignment"
 	ModifyOutputPortRoleAssignmentOperation                    OperationName = "ModifyOutputPortRoleAssignment"
 	OverwriteOutputPortDataQualitySummaryOperation             OperationName = "OverwriteOutputPortDataQualitySummary"
+	ReactivateUserOperation                                    OperationName = "ReactivateUser"
 	RemoveAllUserNotificationsOperation                        OperationName = "RemoveAllUserNotifications"
 	RemoveDataProductOperation                                 OperationName = "RemoveDataProduct"
 	RemoveDataProductFinalizerOperation                        OperationName = "RemoveDataProductFinalizer"

@@ -1,9 +1,11 @@
 import asyncio
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import jwt as pyjwt
 import pytest
+from fastapi import HTTPException
 
 from app.mcp.deps import (
     MCP_USER_ID_STATE_KEY,
@@ -87,3 +89,19 @@ class TestMcpUserIdClaim:
             pytest.raises(ValueError, match="missing 'oid'"),
         ):
             asyncio.run(get_mcp_authenticated_user(db=session))
+
+    def test_get_mcp_authenticated_user__deactivated_user_is_refused(
+        self, user_id_claim, session, fastmcp_context
+    ):
+        UserFactory(
+            external_id="object-id-1", deactivated_at=datetime.now(tz=timezone.utc)
+        )
+        token = mcp_access_token(ENTRA_ID_TOKEN)
+
+        with (
+            patch("app.mcp.deps.get_access_token", return_value=token),
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            asyncio.run(get_mcp_authenticated_user(db=session))
+
+        assert exc_info.value.status_code == 403

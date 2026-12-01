@@ -13,6 +13,9 @@ export const usersTags = {
     removeUser: {
         invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.LIST }],
     },
+    reactivateUser: {
+        invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.LIST }],
+    },
     setCanBecomeAdmin: {
         invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.LIST }],
     },

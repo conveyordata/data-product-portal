@@ -4,7 +4,6 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.core.authz import CasbinPolicies
 from app.users.model import User
 from app.users.service import UserService
 from tests.factories import (
@@ -161,16 +160,17 @@ class TestUserService:
         assert created_user is not None
         assert created_user.first_name == "First"
 
-    def test_remove_users_batch__removes_matching_users(self, session):
+    def test_remove_users_batch__deactivates_matching_users(self, session):
         first = UserFactory()
         second = UserFactory()
         retained = UserFactory()
 
-        UserService(session).remove_users_batch([first.id, second.id])
+        UserService(session).remove_users_batch([first.id, second.id], UserFactory())
 
-        assert session.get(User, first.id) is None
-        assert session.get(User, second.id) is None
-        assert session.get(User, retained.id) is not None
+        session.expire_all()
+        assert session.get(User, first.id).deactivated_at is not None
+        assert session.get(User, second.id).deactivated_at is not None
+        assert session.get(User, retained.id).deactivated_at is None
 
     def test_remove_users_batch__ignores_unknown_and_wrong_identity_type_ids(
         self, session
@@ -178,56 +178,10 @@ class TestUserService:
         user = UserFactory()
         group = GroupFactory()
 
-        UserService(session).remove_users_batch([user.id, group.id, uuid4()])
+        UserService(session).remove_users_batch(
+            [user.id, group.id, uuid4()], UserFactory()
+        )
 
-        assert session.get(User, user.id) is None
+        session.expire_all()
+        assert session.get(User, user.id).deactivated_at is not None
         assert group in session
-
-    @pytest.mark.seeds_casbin
-    def test_remove_users_batch__clears_only_deleted_users_authorization(
-        self,
-        policies: CasbinPolicies,
-        session,
-    ):
-        removed = UserFactory()
-        retained = UserFactory()
-
-        policies.assign_resource_role(
-            user_id=removed.id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        policies.assign_domain_role(
-            user_id=removed.id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        policies.assign_global_role(
-            user_id=removed.id,
-            role_id="global-role",
-        )
-        policies.assign_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
-
-        UserService(session).remove_users_batch([removed.id])
-
-        assert not policies.has_resource_role(
-            user_id=removed.id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        assert not policies.has_domain_role(
-            user_id=removed.id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        assert not policies.has_global_role(
-            user_id=removed.id,
-            role_id="global-role",
-        )
-        assert policies.has_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )

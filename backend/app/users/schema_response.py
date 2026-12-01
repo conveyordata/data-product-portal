@@ -30,6 +30,7 @@ class BaseUserGet(ORMModel):
     has_seen_tour: bool
     can_become_admin: bool
     admin_expiry: Optional[datetime] = None
+    deactivated_at: Optional[datetime] = None
 
 
 class UserGet(BaseUserGet):

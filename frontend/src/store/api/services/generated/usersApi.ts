@@ -2,7 +2,12 @@ import { api } from "@/store/api/services/generated/authorizationRolesApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
     getUsers: build.query<GetUsersApiResponse, GetUsersApiArg>({
-      query: () => ({ url: `/api/v2/users` }),
+      query: (queryArg) => ({
+        url: `/api/v2/users`,
+        params: {
+          active: queryArg,
+        },
+      }),
     }),
     createUser: build.mutation<CreateUserApiResponse, CreateUserApiArg>({
       query: (queryArg) => ({
@@ -85,13 +90,24 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    reactivateUser: build.mutation<
+      ReactivateUserApiResponse,
+      ReactivateUserApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/users/${queryArg}/reactivate`,
+        method: "POST",
+      }),
+    }),
   }),
   overrideExisting: false,
 });
 export { injectedRtkApi as api };
 export type GetUsersApiResponse =
   /** status 200 Successful Response */ GetUsersResponse;
-export type GetUsersApiArg = void;
+export type GetUsersApiArg =
+  | /** Only active (true) or only deactivated (false) users */ (boolean | null)
+  | undefined;
 export type CreateUserApiResponse =
   /** status 200 User successfully created */ UserCreateResponse;
 export type CreateUserApiArg = UserCreate;
@@ -124,6 +140,9 @@ export type GetUserGroupsApiResponse =
 export type GetUserGroupsApiArg = string;
 export type RemoveUserApiResponse = /** status 200 Successful Response */ any;
 export type RemoveUserApiArg = string;
+export type ReactivateUserApiResponse =
+  /** status 200 Successful Response */ any;
+export type ReactivateUserApiArg = string;
 export type GroupIdentity = {
   id: string;
   external_id: string;
@@ -145,6 +164,7 @@ export type UserIdentity = {
   has_seen_tour: boolean;
   can_become_admin: boolean;
   admin_expiry?: string | null;
+  deactivated_at?: string | null;
   type: "user";
 };
 export type IdentityGet =
@@ -227,6 +247,7 @@ export type User = {
   has_seen_tour: boolean;
   can_become_admin: boolean;
   admin_expiry?: string | null;
+  deactivated_at?: string | null;
 };
 export type GlobalRoleAssignmentResponse = {
   id: string;
@@ -247,6 +268,7 @@ export type UsersGet = {
   has_seen_tour: boolean;
   can_become_admin: boolean;
   admin_expiry?: string | null;
+  deactivated_at?: string | null;
   global_role: GlobalRoleAssignmentResponse | null;
 };
 export type GetUsersResponse = {
@@ -489,4 +511,5 @@ export const {
   useGetUserGroupsQuery,
   useLazyGetUserGroupsQuery,
   useRemoveUserMutation,
+  useReactivateUserMutation,
 } = injectedRtkApi;

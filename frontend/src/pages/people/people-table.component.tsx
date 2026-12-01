@@ -3,9 +3,11 @@ import { Col, Row, Typography } from 'antd';
 import { parseAsString, useQueryState } from 'nuqs';
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 import { EmptyState, hasFailed } from '@/components/empty-state/empty-state.component.tsx';
 import { IdentitySelector } from '@/components/identity-selector/identity-selector.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
+import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useCreateGlobalRoleAssignmentMutation,
@@ -15,7 +17,11 @@ import {
     useModifyGlobalRoleAssignmentMutation,
 } from '@/store/api/services/generated/authorizationRoleAssignmentsApi';
 import { useGetRolesQuery } from '@/store/api/services/generated/authorizationRolesApi.ts';
-import { useSetCanBecomeAdminMutation } from '@/store/api/services/generated/usersApi.ts';
+import {
+    useReactivateUserMutation,
+    useRemoveUserMutation,
+    useSetCanBecomeAdminMutation,
+} from '@/store/api/services/generated/usersApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { DecisionStatus, type GlobalRoleAssignment, Prototype, Scope } from '@/types/roles';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -47,7 +53,12 @@ export function PeoplePage() {
     const [decideGlobalRoleAssignment, { isLoading: isDeciding }] = useDecideGlobalRoleAssignmentMutation();
     const [deleteGlobalRoleAssignment, { isLoading: isDeleting }] = useDeleteGlobalRoleAssignmentMutation();
     const [canBecomeAdmin, { isLoading: isChangingAdmin }] = useSetCanBecomeAdminMutation();
+    const [removeUser, { isLoading: isDeactivating }] = useRemoveUserMutation();
+    const [reactivateUser, { isLoading: isReactivating }] = useReactivateUserMutation();
+    const currentUser = useSelector(selectCurrentUser);
     const isSaving =
+        isDeactivating ||
+        isReactivating ||
         isCreating ||
         isUpdating ||
         isDeciding ||
@@ -130,6 +141,7 @@ export function PeoplePage() {
                 ) : (
                     <div data-testid="people-table">
                         <IdentitySelector
+                            includeDeactivatedUsers
                             search={{ value: searchTerm, onChange: setSearchTerm, span: 10 }}
                             columns={(identities, identitiesDisabled) =>
                                 getPeopleTableColumns({
@@ -142,6 +154,25 @@ export function PeoplePage() {
                                         (role) => role.prototype !== Prototype.ADMIN,
                                     ),
                                     onChange: onChangeGlobalRole,
+                                    currentUserId: currentUser?.id,
+                                    canDeactivateUser: deleteAccess?.allowed ?? false,
+                                    canReactivateUser: access?.allowed ?? false,
+                                    onDeactivate: async (user_id) => {
+                                        try {
+                                            await removeUser(user_id).unwrap();
+                                            dispatchMessage({ content: t('User deactivated'), type: 'success' });
+                                        } catch {
+                                            dispatchMessage({ content: t('Could not deactivate user'), type: 'error' });
+                                        }
+                                    },
+                                    onReactivate: async (user_id) => {
+                                        try {
+                                            await reactivateUser(user_id).unwrap();
+                                            dispatchMessage({ content: t('User reactivated'), type: 'success' });
+                                        } catch {
+                                            dispatchMessage({ content: t('Could not reactivate user'), type: 'error' });
+                                        }
+                                    },
                                     isSaving: isSaving || identitiesDisabled,
                                     changeCheckbox: async (user_id, can_become_admin) => {
                                         try {

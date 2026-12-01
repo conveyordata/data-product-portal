@@ -54,7 +54,7 @@ export const DataProductFormItems = <T extends DataProductCreate>({
     const { data: { environments } = {}, isFetching: isFetchingEnvironments } = useGetEnvironmentsQuery();
     const { data: dataProductTypes = undefined, isFetching: isFetchingDataProductTypes } =
         useGetDataProductsTypesQuery();
-    const usersQuery = useGetUsersQuery(undefined, { skip: mode !== 'create' });
+    const usersQuery = useGetUsersQuery(true, { skip: mode !== 'create' });
     const { isFetching: isFetchingUsers } = usersQuery;
     const owners = useGetDataProductOwners(currentDataProduct?.id);
     const { data: { tags: availableTags = [] } = {}, isFetching: isFetchingTags } = useGetTagsQuery();

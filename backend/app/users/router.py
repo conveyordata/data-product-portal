@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -29,8 +29,12 @@ router = APIRouter(tags=["Users"], prefix="/v2/users")
 @router.get("")
 def get_users(
     db: DbSession,
+    active: Annotated[
+        Optional[bool],
+        Query(description="Only active (true) or only deactivated (false) users"),
+    ] = None,
 ) -> GetUsersResponse:
-    return GetUsersResponse(users=UserService(db).get_users())
+    return GetUsersResponse(users=UserService(db).get_users(active))
 
 
 @router.post(
@@ -74,8 +78,9 @@ def create_users_batch(
 def remove_users_batch(
     request: IdentityBatchDeleteRequest,
     db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
-    UserService(db).remove_users_batch(request.ids)
+    UserService(db).remove_users_batch(request.ids, authenticated_user)
 
 
 @router.put(
@@ -159,5 +164,21 @@ def get_user_groups(
         Depends(Authorization.enforce(Action.GLOBAL__DELETE_USER, EmptyResolver)),
     ],
 )
-def remove_user(id: UUID, db: DbSession) -> None:
-    return UserService(db).remove_user(id)
+def remove_user(id: UUID, db: DbSession, authenticated_user: AuthenticatedUser) -> None:
+    UserService(db).remove_user(id, authenticated_user)
+
+
+@router.post(
+    "/{id}/reactivate",
+    responses={
+        404: {
+            "description": "User not found",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        }
+    },
+    dependencies=[
+        Depends(Authorization.enforce(Action.GLOBAL__CREATE_USER, EmptyResolver)),
+    ],
+)
+def reactivate_user(id: UUID, db: DbSession) -> None:
+    UserService(db).reactivate_user(id)

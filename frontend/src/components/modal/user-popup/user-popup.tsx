@@ -31,7 +31,7 @@ const handleUserListFilter = (users: UsersGet[], searchTerm: string) => {
 
 export function UserPopup({ onClose, isOpen, roles, item, isLoading, userIdsToHide }: Props) {
     const { t } = useTranslation();
-    const usersQuery = useGetUsersQuery();
+    const usersQuery = useGetUsersQuery(true);
     const { data: { users = [] } = {}, isFetching: isFetchingUsers } = usersQuery;
 
     const [searchTerm, setSearchTerm] = useState<string>('');

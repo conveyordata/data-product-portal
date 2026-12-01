@@ -20,6 +20,7 @@ from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz import CasbinPolicies
 from app.database.database import ensure_exists
+from app.identities.service import ensure_identity_not_deactivated
 from app.shared.model import naive_utc_now, to_naive_utc
 from app.users.model import User as UserModel
 from app.users.schema import User
@@ -55,6 +56,7 @@ class RoleAssignmentService:
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
         self.ensure_is_not_admin(request.role_id)
+        ensure_identity_not_deactivated(request.identity_id, self.db)
         role_assignment = GlobalRoleAssignmentModel(
             identity_id=request.identity_id,
             role_id=request.role_id,
@@ -79,6 +81,7 @@ class RoleAssignmentService:
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_global_scope(role_id)
+            ensure_identity_not_deactivated(assignment.identity_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             assignment.decision = decision

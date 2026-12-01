@@ -18,6 +18,15 @@ from app.users.schema_request import UserCreate
 SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
 
 
+def ensure_active(user: UserModel) -> UserModel:
+    if user.deactivated_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User is deactivated, contact a Portal admin",
+        )
+    return user
+
+
 def update_db_user(
     oidc_user: OIDCIdentity, token: JWTToken, db: Session, link_by_email: bool = True
 ) -> User:
@@ -28,6 +37,7 @@ def update_db_user(
             select(UserModel).where(UserModel.email == oidc_user.email)
         )
     if db_user:
+        ensure_active(db_user)
         if email_owner:
             logger.warning(
                 f"Kept the email of user {db_user.id}: the new one belongs to another user"
@@ -43,7 +53,7 @@ def update_db_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="This email belongs to another account",
             )
-        db_user = email_owner
+        db_user = ensure_active(email_owner)
         db_user.external_id = token.sub
         db_user.first_name = oidc_user.given_name
         db_user.last_name = oidc_user.family_name
@@ -190,7 +200,7 @@ if settings.OIDC_ENABLED:
         ).one_or_none()
         if not result:
             return authorize_user(token, db)
-        return result
+        return ensure_active(result)
 
 else:
 
@@ -242,7 +252,7 @@ else:
         ).one_or_none()
         if not user:
             return authorize_user(token, db)
-        return user
+        return ensure_active(user)
 
     def api_key_authenticated(
         api_key: Annotated[bool, Depends(secured_api_key)],

@@ -7575,6 +7575,7 @@ func (*HTTPValidationError) migrateDomainRes()                            {}
 func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
 func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
 func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
+func (*HTTPValidationError) reactivateUserRes()                           {}
 func (*HTTPValidationError) removeAllUserNotificationsRes()               {}
 func (*HTTPValidationError) removeDataProductFinalizerRes()               {}
 func (*HTTPValidationError) removeDataProductLifecycleRes()               {}
@@ -13623,6 +13624,14 @@ func (s *QueryStatsGranularity) UnmarshalText(data []byte) error {
 	}
 }
 
+type ReactivateUserNotFoundApplicationJSON jx.Raw
+
+func (*ReactivateUserNotFoundApplicationJSON) reactivateUserRes() {}
+
+type ReactivateUserOKApplicationJSON jx.Raw
+
+func (*ReactivateUserOKApplicationJSON) reactivateUserRes() {}
+
 type RemoveAllUserNotificationsOKApplicationJSON jx.Raw
 
 func (*RemoveAllUserNotificationsOKApplicationJSON) removeAllUserNotificationsRes() {}
@@ -16826,6 +16835,7 @@ type User struct {
 	HasSeenTour    bool           `json:"has_seen_tour"`
 	CanBecomeAdmin bool           `json:"can_become_admin"`
 	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
+	DeactivatedAt  OptNilDateTime `json:"deactivated_at"`
 }
 
 // GetID returns the value of ID.
@@ -16868,6 +16878,11 @@ func (s *User) GetAdminExpiry() OptNilDateTime {
 	return s.AdminExpiry
 }
 
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *User) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
+}
+
 // SetID sets the value of ID.
 func (s *User) SetID(val uuid.UUID) {
 	s.ID = val
@@ -16906,6 +16921,11 @@ func (s *User) SetCanBecomeAdmin(val bool) {
 // SetAdminExpiry sets the value of AdminExpiry.
 func (s *User) SetAdminExpiry(val OptNilDateTime) {
 	s.AdminExpiry = val
+}
+
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *User) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 func (*User) getCurrentUserRes() {}
@@ -16985,6 +17005,7 @@ type UserIdentity struct {
 	HasSeenTour    bool           `json:"has_seen_tour"`
 	CanBecomeAdmin bool           `json:"can_become_admin"`
 	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
+	DeactivatedAt  OptNilDateTime `json:"deactivated_at"`
 	Type           string         `json:"type"`
 }
 
@@ -17026,6 +17047,11 @@ func (s *UserIdentity) GetCanBecomeAdmin() bool {
 // GetAdminExpiry returns the value of AdminExpiry.
 func (s *UserIdentity) GetAdminExpiry() OptNilDateTime {
 	return s.AdminExpiry
+}
+
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UserIdentity) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetType returns the value of Type.
@@ -17073,6 +17099,11 @@ func (s *UserIdentity) SetAdminExpiry(val OptNilDateTime) {
 	s.AdminExpiry = val
 }
 
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UserIdentity) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
+}
+
 // SetType sets the value of Type.
 func (s *UserIdentity) SetType(val string) {
 	s.Type = val
@@ -17088,6 +17119,7 @@ type UsersGet struct {
 	HasSeenTour    bool                            `json:"has_seen_tour"`
 	CanBecomeAdmin bool                            `json:"can_become_admin"`
 	AdminExpiry    OptNilDateTime                  `json:"admin_expiry"`
+	DeactivatedAt  OptNilDateTime                  `json:"deactivated_at"`
 	GlobalRole     NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
@@ -17129,6 +17161,11 @@ func (s *UsersGet) GetCanBecomeAdmin() bool {
 // GetAdminExpiry returns the value of AdminExpiry.
 func (s *UsersGet) GetAdminExpiry() OptNilDateTime {
 	return s.AdminExpiry
+}
+
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UsersGet) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetGlobalRole returns the value of GlobalRole.
@@ -17174,6 +17211,11 @@ func (s *UsersGet) SetCanBecomeAdmin(val bool) {
 // SetAdminExpiry sets the value of AdminExpiry.
 func (s *UsersGet) SetAdminExpiry(val OptNilDateTime) {
 	s.AdminExpiry = val
+}
+
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UsersGet) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 // SetGlobalRole sets the value of GlobalRole.

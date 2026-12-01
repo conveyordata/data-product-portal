@@ -160,6 +160,22 @@ Global roles for users, groups and machine users are assigned by administrators 
 
 Only users can be granted the ability to elevate to temporary admin by checking the **"Can become admin"** checkbox.
 
+### Deactivating Users
+
+Users are deactivated, not deleted, so the history of who requested, decided and owned what stays readable ([ADR-0029](https://github.com/conveyordata/data-product-portal/blob/main/docs/adr/0029-deactivate-and-anonymise-identities.md)).
+
+1. Navigate to **People**
+2. Click **Deactivate** on the user's row and confirm
+
+A deactivated user keeps showing up in teams, requests, history and notifications, with a **Deactivated** tag next to their name. A deactivated user:
+- can no longer sign in or use an existing token, also when they come back with a new identity provider subject but the same email. They see a message to contact a Portal admin.
+- keeps their role assignments, requests and ownership. Their pending requests stay open for the approver to decide.
+- can't be added to a team, made an owner or given a global role, and doesn't receive notifications or emails.
+
+Click **Reactivate** on the row to give the user back exactly the access they had. Deactivating needs `GLOBAL__DELETE_USER` and reactivating needs `GLOBAL__CREATE_USER`. You can't deactivate yourself.
+
+Through the API, `DELETE /api/v2/users/{id}` and `DELETE /api/v2/users/batch` deactivate users, `POST /api/v2/users/{id}/reactivate` reactivates one, and `GET /api/v2/users?active=true` lists only active users. Groups and machine users are still deleted.
+
 ### Data Product Role Assignment
 
 Data product team members are assigned roles when added to the product:
