@@ -96,6 +96,8 @@ Read `AGENTS.md`, `CONTEXT.md` and the `AGENTS.md` of every area you look at. Lo
 
 ## 3. Find bugs
 
+Never handle a security vulnerability: anything that lets someone see, change or delete data or access they should not have, bypass authentication or authorization, inject code or queries, or leak secrets or personal data. This repository, its pull requests and its run logs are public, and `SECURITY.md` forbids public reports. When you suspect one, stop looking into it right away: write no test, run no command against it, and mention it nowhere, not in the bug list, the pull request, a `noop`, a comment or a file. The team runs security reviews privately.
+
 A bug is code that does the wrong thing for a realistic input or state. Kinds of bug to look for, examples, not a complete list:
 
 1. The same value stored or compared in two forms: an enum by name against by value, local time against UTC, an id against a name.
