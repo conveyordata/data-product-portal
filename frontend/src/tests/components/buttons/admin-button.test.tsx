@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { AdminButton } from '@/components/buttons/admin-button.tsx';
-import { useCheckAccessQuery, useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
@@ -14,7 +14,7 @@ const HIDDEN = 'hidden';
 function AdminMenuItem() {
     const item = AdminButton({});
     const access = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
-    const admin = useIsAdminQuery();
+    const admin = useGetAdminElevationQuery();
     if (!access.isSuccess || !admin.isSuccess) return null;
     return <span>{item && 'label' in item ? (item.label as ReactNode) : HIDDEN}</span>;
 }

@@ -8,6 +8,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.model import AdminElevation
+from app.authorization.admin.schema_response import (
+    AdminElevationResponse,
+    ElevationStatus,
+)
 from app.authorization.admin.status import AdminStatus, active_elevations
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -47,6 +51,16 @@ class AdminService:
                 detail="User is not allowed to elevate to admin",
             )
         self._elevate(user_id, expiry)
+
+    def get_elevation(self, user_id: UUID) -> AdminElevationResponse:
+        elevation = AdminStatus(self.db).current(user_id)
+        if elevation is None:
+            return AdminElevationResponse(elevation=ElevationStatus.NONE)
+        if elevation.expiry is None:
+            return AdminElevationResponse(elevation=ElevationStatus.PERMANENT)
+        return AdminElevationResponse(
+            elevation=ElevationStatus.TEMPORARY, expiry=elevation.expiry
+        )
 
     def revoke(self, user_id: UUID) -> None:
         for elevation in self.db.scalars(

@@ -3,11 +3,12 @@ import { usePostHog } from '@posthog/react';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { PosthogEvents } from '@/constants/posthog.constants';
-import { useCheckAccessQuery, useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useBecomeAdminMutation,
+    useCheckAccessQuery,
+    useGetAdminElevationQuery,
     useRevokeAdminMutation,
-} from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
+} from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
@@ -21,7 +22,7 @@ export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['item
     const [becomeAdmin] = useBecomeAdminMutation();
     const [revokeAdmin] = useRevokeAdminMutation();
     const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
-    const { data: admin } = useIsAdminQuery();
+    const { data: admin } = useGetAdminElevationQuery();
     const isTemporaryAdmin = admin?.elevation === ElevationStatus.Temporary;
 
     if (admin?.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility?.allowed)) return null;

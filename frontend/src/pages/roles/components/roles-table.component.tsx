@@ -16,7 +16,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
 import { RoleDetailsMenu } from '@/pages/roles/components/role-details-menu.component';
-import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type Role,
     useGetRolesQuery,
@@ -83,7 +83,7 @@ export function RolesTable({ scope }: RolesTableProps) {
     const { data: { roles: rawRoles = [] } = {}, isFetching: isFetchingRoles } = useGetRolesQuery(scope);
     const isFetching = isFetchingGlobalRoles || isFetchingRoles;
     const [updateRole, { isLoading }] = useUpdateRoleMutation();
-    const { data: admin } = useIsAdminQuery();
+    const { data: admin } = useGetAdminElevationQuery();
     const isAdmin = isElevated(admin);
     const { t } = useTranslation();
 

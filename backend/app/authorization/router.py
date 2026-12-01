@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.schema_response import AccessResponse, AdminElevationResponse
+from app.authorization.schema_response import AccessResponse
 from app.authorization.service import AuthorizationService
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action
@@ -43,13 +43,3 @@ def check_access(
         user_id=user.id, action=action, resource=resource, domain=domain
     )
     return AccessResponse(allowed=allowed)
-
-
-@router.get(
-    "/admin",
-)
-def is_admin(
-    db: DbSession,
-    user: AuthenticatedUser,
-) -> AdminElevationResponse:
-    return AuthorizationService(db).admin_elevation(user.id)

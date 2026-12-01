@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { isElevated } from '@/utils/admin.helper.ts';
 
 const PAST_EXPIRY_RECHECK_MS = 60_000;
 
 export function useReloadWhenAdminEnds() {
-    const { data: admin, fulfilledTimeStamp, refetch: recheckAdmin } = useIsAdminQuery();
+    const { data: admin, fulfilledTimeStamp, refetch: recheckAdmin } = useGetAdminElevationQuery();
     const wasAdmin = useRef(false);
 
     useEffect(() => {

@@ -65,7 +65,7 @@ Elevation:
 * `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `AdminStatus` (`app/authorization/admin/status.py`) whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when `AdminService` (`app/authorization/admin/service.py`) elevates or revokes, and at the end of the transaction. Writes that bypass the service are not seen until the transaction ends. Becoming admin, revoking, recovery and the eligibility guard all live in `AdminService`.
 * `g3(r.sub, "*")` is removed from `rbac_model.conf`, together with `sync_admin_role`, the `assign/revoke/has_admin_role` policies, the expiry background task, the frontend's revoke loop and the `users.admin_expiry` column. Live elevations are copied into `admin_elevations` by the migration, and users who still held the Admin role, directly or through a group, become eligible to elevate instead.
 * Losing eligibility does not revoke a running elevation; it lasts at most one hour. Users cannot revoke another user's elevation.
-* `GET /authz/admin` keeps its `{is_admin, time}` shape.
+* `/authz/admin` is the user's own admin elevation: `GET` returns `elevation` (`none`, `temporary` or `permanent`) and `expiry`, `POST` becomes admin and `DELETE` revokes. All three live in `app/authorization/admin/router.py`.
 
 Eligibility:
 
@@ -84,7 +84,7 @@ Eligibility:
 
 ADR-0022 is amended: Casbin enforces role permissions; time- or state-dependent grants (consumer access and admin elevation) are decided by the database inside `has_access`. ADR-0022 also says Casbin rebuilds all its rules from the database when it reloads. It does not: autoload re-reads the Casbin table, and `CasbinSync.rebuild` runs only at startup and after seeding.
 
-Breaking changes: the `User` responses lose `can_become_admin` and `admin_expiry`, `set_can_become_admin` is removed, and role assignments no longer accept `"admin"`. The generated frontend client, SDK and CLI change with them.
+Breaking changes: the `User` responses lose `can_become_admin` and `admin_expiry`, `set_can_become_admin` is removed, role assignments no longer accept `"admin"`, `GET /authz/admin` returns `elevation` and `expiry` instead of `is_admin` and `time`, and becoming admin and revoking move from `/authz/role_assignments/global/become_admin` and `/revoke_admin` to `POST` and `DELETE /authz/admin`. The generated frontend client, SDK and CLI change with them.
 
 ## Pros and Cons of the Options
 

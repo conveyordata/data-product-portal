@@ -19,7 +19,7 @@ from tests.factories import (
     UserFactory,
 )
 
-ENDPOINT = "/api/v2/authz/role_assignments/global"
+ENDPOINT = "/api/v2/authz/admin"
 
 
 class TestAdminRouter:
@@ -33,7 +33,7 @@ class TestAdminRouter:
         assert delete.status_code == status.HTTP_403_FORBIDDEN
 
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": _in_minutes(10)},
         )
         assert response.status_code == status.HTTP_200_OK
@@ -47,7 +47,7 @@ class TestAdminRouter:
         UserFactory(external_id=settings.DEFAULT_USERNAME)
 
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": _in_minutes(10)},
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -60,7 +60,7 @@ class TestAdminRouter:
         CasbinSync(session).rebuild()
 
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": _in_minutes(10)},
         )
 
@@ -73,7 +73,7 @@ class TestAdminRouter:
         AdminElevationFactory(user_id=me.id)
 
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": _in_minutes(10)},
         )
 
@@ -85,7 +85,7 @@ class TestAdminRouter:
         user = _eligible()
 
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": "2024-12-31T23:59:59Z"},
         )
 
@@ -98,7 +98,7 @@ class TestAdminRouter:
         user = _eligible()
 
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": _in_minutes(61)},
         )
 
@@ -110,20 +110,38 @@ class TestAdminRouter:
     ):
         _eligible()
 
-        response = client.post(
-            f"{ENDPOINT}/revoke_admin",
-        )
+        response = client.delete(ENDPOINT)
         assert response.status_code == status.HTTP_200_OK
         response = client.post(
-            f"{ENDPOINT}/become_admin",
+            ENDPOINT,
             json={"expiry": _in_minutes(10)},
         )
         assert response.status_code == status.HTTP_200_OK
 
-        response = client.post(
-            f"{ENDPOINT}/revoke_admin",
-        )
+        response = client.delete(ENDPOINT)
         assert response.status_code == status.HTTP_200_OK
+
+    def test_get_admin_elevation__none(self, client: TestClient):
+        response = client.get(ENDPOINT)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {"elevation": "none", "expiry": None}
+
+    def test_get_admin_elevation__temporary(self, client: TestClient, admin):
+        response = client.get(ENDPOINT)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["elevation"] == "temporary"
+        assert datetime.fromisoformat(response.json()["expiry"]).tzinfo is None
+
+    def test_get_admin_elevation__permanent_wins_over_temporary(
+        self, client: TestClient, admin
+    ):
+        AdminElevationFactory(user_id=admin.id, expiry=None)
+
+        response = client.get(ENDPOINT)
+
+        assert response.json() == {"elevation": "permanent", "expiry": None}
 
 
 def _in_minutes(minutes: int) -> str:

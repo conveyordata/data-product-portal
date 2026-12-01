@@ -706,7 +706,7 @@ func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
 	s.Expiry = val
 }
 
-func (*AdminElevationResponse) isAdminRes() {}
+func (*AdminElevationResponse) getAdminElevationRes() {}
 
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
@@ -7585,6 +7585,7 @@ func (*HTTPValidationError) denyOutputPortAsInputPortRes()                {}
 func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()         {}
 func (*HTTPValidationError) getAWSCredentialsRes()                        {}
 func (*HTTPValidationError) getAccessModesRes()                           {}
+func (*HTTPValidationError) getAdminElevationRes()                        {}
 func (*HTTPValidationError) getAllAccessDurationsRes()                    {}
 func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
 func (*HTTPValidationError) getAllPlatformsRes()                          {}
@@ -7646,7 +7647,6 @@ func (*HTTPValidationError) getUsersRes()                                 {}
 func (*HTTPValidationError) grantOutputPortAccessRes()                    {}
 func (*HTTPValidationError) ingestOutputPortContractRes()                 {}
 func (*HTTPValidationError) ingestOutputPortContractYamlRes()             {}
-func (*HTTPValidationError) isAdminRes()                                  {}
 func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()           {}
 func (*HTTPValidationError) listDataProductRoleAssignmentsRes()           {}
 func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                {}

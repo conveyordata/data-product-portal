@@ -11,7 +11,7 @@ import { Notifications } from '@/components/notifications/notifications';
 import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
@@ -30,7 +30,7 @@ export function UserMenu() {
     const {
         token: { colorErrorBorder, colorPrimary },
     } = theme.useToken();
-    const { data: admin } = useIsAdminQuery();
+    const { data: admin } = useGetAdminElevationQuery();
     useReloadWhenAdminEnds();
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 

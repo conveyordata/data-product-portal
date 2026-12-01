@@ -197,6 +197,10 @@ type GetAccessModesRes interface {
 	getAccessModesRes()
 }
 
+type GetAdminElevationRes interface {
+	getAdminElevationRes()
+}
+
 type GetAllAccessDurationsRes interface {
 	getAllAccessDurationsRes()
 }
@@ -439,10 +443,6 @@ type IngestOutputPortContractRes interface {
 
 type IngestOutputPortContractYamlRes interface {
 	ingestOutputPortContractYamlRes()
-}
-
-type IsAdminRes interface {
-	isAdminRes()
 }
 
 type LinkOutputPortToTechnicalAssetRes interface {

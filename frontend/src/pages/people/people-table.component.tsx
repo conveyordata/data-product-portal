@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, hasFailed } from '@/components/empty-state/empty-state.component.tsx';
 import { IdentitySelector } from '@/components/identity-selector/identity-selector.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
-import { useCheckAccessQuery, useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useCreateGlobalRoleAssignmentMutation,
     useDecideGlobalRoleAssignmentMutation,
@@ -41,7 +41,7 @@ export function PeoplePage() {
     const assignmentsQuery = useListGlobalRoleAssignmentsQuery({});
     const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_USER });
     const { data: deleteAccess } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__DELETE_USER });
-    const { data: admin } = useIsAdminQuery();
+    const { data: admin } = useGetAdminElevationQuery();
     const [searchTerm, setSearchTerm] = useQueryState('search', parseAsString.withDefault(''));
     const [createGlobalRoleAssignment, { isLoading: isCreating }] = useCreateGlobalRoleAssignmentMutation();
     const [updateGlobalRoleAssignment, { isLoading: isUpdating }] = useModifyGlobalRoleAssignmentMutation();

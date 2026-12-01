@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DeleteRoleModal } from '@/pages/roles/components/delete-role-modal.component';
 import { ModifyRoleModal } from '@/pages/roles/components/modify-role-modal.component';
-import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { Prototype } from '@/types/roles';
 import { isElevated, isPrivilegedRole, privilegedLockReason } from '@/utils/admin.helper.ts';
@@ -17,7 +17,7 @@ export function RoleDetailsMenu({ role }: Props) {
     const [modifyModalOpen, setModifyModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-    const { data: admin } = useIsAdminQuery();
+    const { data: admin } = useGetAdminElevationQuery();
 
     const lockedReason = privilegedLockReason(t, isElevated(admin), isPrivilegedRole(role));
     const locked = !!lockedReason;

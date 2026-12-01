@@ -74,37 +74,6 @@
         }
       }
     },
-    "/api/v2/authz/admin": {
-      "get": {
-        "tags": [
-          "Authorization"
-        ],
-        "summary": "Is Admin",
-        "operationId": "is_admin",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminElevationResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/search/data_products": {
       "get": {
         "tags": [
@@ -7107,10 +7076,39 @@
         }
       }
     },
-    "/api/v2/authz/role_assignments/global/become_admin": {
+    "/api/v2/authz/admin": {
+      "get": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Get Admin Elevation",
+        "operationId": "get_admin_elevation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminElevationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
-          "Authorization - Role assignments"
+          "Authorization"
         ],
         "summary": "Become Admin",
         "operationId": "become_admin",
@@ -7144,12 +7142,10 @@
             }
           }
         }
-      }
-    },
-    "/api/v2/authz/role_assignments/global/revoke_admin": {
-      "post": {
+      },
+      "delete": {
         "tags": [
-          "Authorization - Role assignments"
+          "Authorization"
         ],
         "summary": "Revoke Admin",
         "operationId": "revoke_admin",
