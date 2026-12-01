@@ -6,6 +6,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.authorization.admin.elevations import AdminElevations
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    sync_approved_role,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.model import (
@@ -95,6 +100,27 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
+    def approve_if_actor_may(
+        self, assignment: DatasetRoleAssignmentModel, *, actor: User
+    ) -> bool:
+        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
+            approver.id
+            for approver in self.users_with_authz_action(
+                dataset_id=assignment.output_port_id,
+                action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
+            )
+        }:
+            return False
+        self.update_assignment(
+            UpdateOutputPortRoleAssignment(
+                id=assignment.id,
+                role_id=assignment.role_id,
+                decision=DecisionStatus.APPROVED,
+            ),
+            actor=actor,
+        )
+        return True
+
     def delete_assignment(self, id_: UUID) -> RoleAssignmentOld:
         assignment = self.get_assignment(id_)
         self._guard_against_illegal_owner_removal(assignment)
@@ -109,16 +135,15 @@ class RoleAssignmentService:
     def update_assignment(
         self, request: UpdateOutputPortRoleAssignment, *, actor: User
     ) -> DatasetRoleAssignmentModel:
-        self.db.execute(
-            select(DatasetRoleAssignmentModel.id)
-            .where(DatasetRoleAssignmentModel.id == request.id)
-            .with_for_update()
-        )
         assignment = ensure_exists(
-            request.id, self.db, DatasetRoleAssignmentModel, populate_existing=True
+            request.id,
+            self.db,
+            DatasetRoleAssignmentModel,
+            with_for_update={"of": DatasetRoleAssignmentModel},
+            populate_existing=True,
         )
         if request.decision is not None:
-            self._ensure_can_decide(assignment, request.decision)
+            ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
         previous_role_id = assignment.role_id
 
@@ -132,13 +157,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        if assignment.decision == DecisionStatus.APPROVED:
-            if assignment.role_id == previous_role_id:
-                DatasetAuthAssignment(assignment).add()
-            else:
-                DatasetAuthAssignment(
-                    assignment, previous_role_id=previous_role_id
-                ).swap()
+        sync_approved_role(DatasetAuthAssignment, assignment, previous_role_id)
         return assignment
 
     def _guard_against_illegal_owner_removal(
@@ -209,17 +228,3 @@ class RoleAssignmentService:
             .unique()
             .all()
         )
-
-    def _ensure_can_decide(
-        self, original: DatasetRoleAssignmentModel, decision: DecisionStatus
-    ) -> None:
-        if original.decision not in (DecisionStatus.PENDING, decision):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="This assignment was already decided",
-            )
-        if decision == DecisionStatus.APPROVED and original.role_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Cannot approve a request that does not have a role assignment",
-            )

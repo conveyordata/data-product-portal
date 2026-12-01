@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, Select, event, or_, select
 from sqlalchemy.orm import Session
 
@@ -10,9 +11,10 @@ from app.authorization.admin.schema_response import (
     AdminElevationResponse,
     ElevationStatus,
 )
-from app.shared.model import naive_utc_now, utcnow
+from app.shared.model import naive_utc_now, to_naive_utc, utcnow
 from app.users.model import User
 
+ADMIN_MAX_ELEVATION = timedelta(hours=1)
 _ADMIN_BY_USER = "admin_by_user"
 
 
@@ -45,8 +47,9 @@ class AdminElevations:
         )
 
     def start(self, user_id: UUID, expiry: datetime) -> None:
+        naive_expiry = _ensure_valid_expiry(expiry)
         self.revoke(user_id)
-        self.db.add(AdminElevation(user_id=user_id, expiry=expiry))
+        self.db.add(AdminElevation(user_id=user_id, expiry=naive_expiry))
         self.db.flush()
 
     def revoke(self, user_id: UUID) -> None:
@@ -57,6 +60,22 @@ class AdminElevations:
             elevation.revoked_at = naive_utc_now()
         self.db.flush()
         _forget_admins(self.db)
+
+
+def _ensure_valid_expiry(expiry: datetime) -> datetime:
+    now = naive_utc_now()
+    naive_expiry = to_naive_utc(expiry)
+    if naive_expiry <= now:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Admin expiry must be in the future",
+        )
+    if naive_expiry > now + ADMIN_MAX_ELEVATION:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Admin expiry must be at most 1 hour away",
+        )
+    return naive_expiry
 
 
 def _active_elevations(user_id: UUID) -> Select[AdminElevation]:

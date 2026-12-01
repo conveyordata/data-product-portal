@@ -1,19 +1,23 @@
 import { LogoutOutlined, UserOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Badge, Dropdown, Flex, type MenuProps, Typography, theme } from 'antd';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useSelector } from 'react-redux';
 
-import { AdminButton } from '@/components/buttons/admin-button.tsx';
 import { CartButton } from '@/components/cart/cart-button.component.tsx';
 import { Notifications } from '@/components/notifications/notifications';
 import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
+import { useAdminMenuItem } from '@/hooks/use-admin-menu-item.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import {
+    type AdminElevationResponse,
+    useGetAdminElevationQuery,
+} from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
-import { parseUTCString } from '@/utils/date.helper.ts';
+import { temporaryExpiry } from '@/utils/admin.helper.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
 import { useReloadWhenAdminEnds } from './use-reload-when-admin-ends';
@@ -33,6 +37,7 @@ export function UserMenu() {
     } = theme.useToken();
     const { data: admin } = useGetAdminElevationQuery();
     useReloadWhenAdminEnds();
+    const adminItem = useAdminMenuItem({ onAdminAction: () => window.location.reload() });
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 
     const handleLogout = async () => {
@@ -86,12 +91,7 @@ export function UserMenu() {
         onClick: handleLogout,
     };
 
-    const items = [
-        userItem(),
-        switchUserItem,
-        AdminButton({ onAdminAction: () => window.location.reload() }),
-        signOutItem,
-    ].filter(Boolean) as MenuItem[];
+    const items = [userItem(), switchUserItem, adminItem, signOutItem].filter(Boolean) as MenuItem[];
 
     return (
         <Flex gap="medium" align="center">
@@ -107,17 +107,7 @@ export function UserMenu() {
                 >
                     {
                         <Badge
-                            count={
-                                admin?.elevation === ElevationStatus.Permanent
-                                    ? t('Permanent Admin')
-                                    : admin?.elevation === ElevationStatus.Temporary && admin.expiry
-                                      ? t('Admin powers until ') +
-                                        parseUTCString(admin.expiry).toLocaleTimeString(undefined, {
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                        })
-                                      : 0
-                            }
+                            count={adminBadge(t, admin)}
                             showZero={false}
                             color={colorPrimary}
                             style={{ fontSize: 10 }}
@@ -136,4 +126,17 @@ export function UserMenu() {
             />
         </Flex>
     );
+}
+
+function adminBadge(t: TFunction, admin: AdminElevationResponse | undefined): string | undefined {
+    if (admin?.elevation === ElevationStatus.Permanent) {
+        return t('Permanent Admin');
+    }
+    const expiry = temporaryExpiry(admin);
+    if (!expiry) {
+        return undefined;
+    }
+    return t('Admin powers until {{time}}', {
+        time: expiry.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+    });
 }

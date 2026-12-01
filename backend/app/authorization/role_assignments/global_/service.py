@@ -6,6 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.service import AdminService
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    sync_approved_role,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.model import (
@@ -80,19 +84,13 @@ class RoleAssignmentService:
             self.ensure_is_global_scope(role_id)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
-            self._ensure_can_decide(assignment, decision)
+            ensure_can_decide(assignment, decision)
             assignment.decision = decision
             assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
 
         self.db.flush()
-        if assignment.decision == DecisionStatus.APPROVED:
-            if assignment.role_id == previous_role_id:
-                GlobalAuthAssignment(assignment).add()
-            else:
-                GlobalAuthAssignment(
-                    assignment, previous_role_id=previous_role_id
-                ).swap()
+        sync_approved_role(GlobalAuthAssignment, assignment, previous_role_id)
         return assignment
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:
@@ -101,13 +99,4 @@ class RoleAssignmentService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Role not found for this scope",
-            )
-
-    def _ensure_can_decide(
-        self, assignment: GlobalRoleAssignment, decision: DecisionStatus
-    ) -> None:
-        if assignment.decision not in (DecisionStatus.PENDING, decision):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="This assignment was already decided",
             )

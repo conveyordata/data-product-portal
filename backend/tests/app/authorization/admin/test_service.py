@@ -18,7 +18,7 @@ from app.events.enums import EventType
 from app.events.model import Event
 from app.groups.model import GroupMembership
 from tests import engine
-from tests.admin_util import eligible_user, in_minutes, privileged_role
+from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
     GroupFactory,
@@ -30,27 +30,6 @@ from tests.groups_util import group_has_member
 
 
 class TestAdminService:
-    def test_become_admin__stores_expiry_in_utc(self, session):
-        user = eligible_user()
-        expiry = datetime.now(timezone(timedelta(hours=2))).replace(
-            microsecond=0
-        ) + timedelta(minutes=10)
-
-        AdminService(session).become_admin(user.id, expiry)
-
-        assert session.scalar(
-            select(AdminElevation.expiry).where(AdminElevation.user_id == user.id)
-        ) == expiry.astimezone(timezone.utc).replace(tzinfo=None)
-
-    def test_become_admin__refuses_a_user_who_may_not_become_admin(self, session):
-        user = UserFactory()
-
-        with pytest.raises(HTTPException) as error:
-            AdminService(session).become_admin(user.id, in_minutes(10))
-
-        assert error.value.status_code == 403
-        assert AdminElevations(session).is_admin(user.id) is False
-
     def test_ensure_may_assign_role__reads_admin_status_after_the_lock(self, session):
         actor, role = UserFactory(), privileged_role()
         AdminElevationFactory(user_id=actor.id)

@@ -1,0 +1,44 @@
+from typing import Callable, Optional, Union
+from uuid import UUID
+
+from fastapi import HTTPException, status
+
+from app.authorization.role_assignments.auth import AuthAssignment
+from app.authorization.role_assignments.data_product.model import (
+    DataProductRoleAssignment,
+)
+from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
+from app.authorization.role_assignments.output_port.model import (
+    DatasetRoleAssignment,
+)
+
+RoleAssignment = Union[
+    DataProductRoleAssignment, DatasetRoleAssignment, GlobalRoleAssignment
+]
+
+
+def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> None:
+    if assignment.decision not in (DecisionStatus.PENDING, decision):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="This assignment was already decided",
+        )
+    if decision == DecisionStatus.APPROVED and assignment.role_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Cannot approve a request that does not have a role assignment",
+        )
+
+
+def sync_approved_role(
+    auth: Callable[..., AuthAssignment],
+    assignment: RoleAssignment,
+    previous_role_id: Optional[UUID],
+) -> None:
+    if assignment.decision != DecisionStatus.APPROVED:
+        return
+    if assignment.role_id == previous_role_id:
+        auth(assignment).add()
+    else:
+        auth(assignment, previous_role_id=previous_role_id).swap()

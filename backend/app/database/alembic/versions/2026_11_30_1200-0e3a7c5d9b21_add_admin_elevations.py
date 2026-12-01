@@ -1,7 +1,7 @@
 """add admin elevations and make admin eligibility a permission
 
 Revision ID: 0e3a7c5d9b21
-Revises: 4b6d2a8f1c35
+Revises: 85e93623eb33
 Create Date: 2026-11-30 12:00:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 from app.shared.model import utcnow
 
 revision: str = "0e3a7c5d9b21"
-down_revision: Union[str, None] = "4b6d2a8f1c35"
+down_revision: Union[str, None] = "85e93623eb33"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -51,7 +51,7 @@ def upgrade() -> None:
         INSERT INTO admin_elevations (id, user_id, expiry)
         SELECT gen_random_uuid(), id, NULL
         FROM users
-        WHERE email = 'systemaccount@noreply.com'
+        WHERE id IN (SELECT id FROM identities WHERE external_id = 'systemaccount_bot')
         """
     )
     connection = op.get_bind()
@@ -112,7 +112,8 @@ def upgrade() -> None:
             """
             INSERT INTO group_memberships (group_id, member_identity_id)
             SELECT :platform_admins, id FROM users
-            WHERE email != 'systemaccount@noreply.com' AND (can_become_admin OR id IN (
+            WHERE id NOT IN (SELECT id FROM identities WHERE external_id = 'systemaccount_bot')
+            AND (can_become_admin OR id IN (
                 SELECT identity_id FROM role_assignments_global
                 WHERE role_id = :admin_role AND decision = 'APPROVED'
                 UNION
@@ -148,7 +149,8 @@ def downgrade() -> None:
     op.execute(
         """
         UPDATE users SET can_become_admin = TRUE
-        WHERE email != 'systemaccount@noreply.com' AND (EXISTS (
+        WHERE id NOT IN (SELECT id FROM identities WHERE external_id = 'systemaccount_bot')
+        AND (EXISTS (
             SELECT 1 FROM roles
             WHERE prototype = 1 AND scope = 'global' AND 116 = ANY(permissions)
         ) OR id IN (

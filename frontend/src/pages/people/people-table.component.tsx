@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, hasFailed } from '@/components/empty-state/empty-state.component.tsx';
 import { IdentitySelector } from '@/components/identity-selector/identity-selector.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
-import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { usePrivilegedLock } from '@/hooks/use-privileged-lock.ts';
+import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useCreateGlobalRoleAssignmentMutation,
     useDecideGlobalRoleAssignmentMutation,
@@ -17,7 +18,6 @@ import {
 import { useGetRolesQuery } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { DecisionStatus, type GlobalRoleAssignment, Scope } from '@/types/roles';
-import { isElevated } from '@/utils/admin.helper.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import styles from './people-table.module.scss';
 import { getPeopleTableColumns } from './people-table-columns';
@@ -41,7 +41,7 @@ export function PeoplePage() {
     const assignmentsQuery = useListGlobalRoleAssignmentsQuery({});
     const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_USER });
     const { data: deleteAccess } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__DELETE_USER });
-    const { data: admin } = useGetAdminElevationQuery();
+    const lockedReasonFor = usePrivilegedLock();
     const [searchTerm, setSearchTerm] = useQueryState('search', parseAsString.withDefault(''));
     const [createGlobalRoleAssignment, { isLoading: isCreating }] = useCreateGlobalRoleAssignmentMutation();
     const [updateGlobalRoleAssignment, { isLoading: isUpdating }] = useModifyGlobalRoleAssignmentMutation();
@@ -133,7 +133,7 @@ export function PeoplePage() {
                                     canAssignRole: access?.allowed ?? false,
                                     canDeleteRole: deleteAccess?.allowed ?? false,
                                     allRoles: rolesQuery.currentData?.roles ?? [],
-                                    isAdmin: isElevated(admin),
+                                    lockedReasonFor,
                                     onChange: onChangeGlobalRole,
                                     isSaving: isSaving || identitiesDisabled,
                                 })

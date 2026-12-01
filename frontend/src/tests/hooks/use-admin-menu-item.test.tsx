@@ -1,10 +1,10 @@
+import { Menu, type MenuProps } from 'antd';
 import { delay, HttpResponse, http } from 'msw';
-import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
-import { AdminButton } from '@/components/buttons/admin-button.tsx';
+import { describe, expect, it, vi } from 'vitest';
+import { useAdminMenuItem } from '@/hooks/use-admin-menu-item.tsx';
 import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { server } from '@/tests/mocks/server.ts';
-import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
@@ -12,8 +12,10 @@ const BECOME = 'Gain temporary admin privileges';
 const REVOKE = 'Remove admin privileges';
 const HIDDEN = 'hidden';
 
-function AdminMenuItem() {
-    const item = AdminButton({});
+type MenuItem = Required<MenuProps>['items'][number];
+
+function AdminMenuItem({ onAdminAction }: { onAdminAction?: () => void }) {
+    const item = useAdminMenuItem({ onAdminAction });
     const access = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const admin = useGetAdminElevationQuery();
     if (!access.isSuccess || !admin.isSuccess) return null;
@@ -21,14 +23,14 @@ function AdminMenuItem() {
 }
 
 function AdminMenuItemOnceEligibilityIsKnown() {
-    const item = AdminButton({});
+    const item = useAdminMenuItem();
     const access = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     if (!access.isSuccess) return null;
     return <Label item={item} />;
 }
 
-function Label({ item }: { item: ReturnType<typeof AdminButton> }) {
-    return <span>{item && 'label' in item ? (item.label as ReactNode) : HIDDEN}</span>;
+function Label({ item }: { item: MenuItem }) {
+    return item ? <Menu items={[item]} /> : <span>{HIDDEN}</span>;
 }
 
 function mockAdmin({ allowed, elevation }: { allowed: boolean; elevation: ElevationStatus }) {
@@ -43,7 +45,7 @@ function mockAdmin({ allowed, elevation }: { allowed: boolean; elevation: Elevat
     );
 }
 
-describe('AdminButton', () => {
+describe('useAdminMenuItem', () => {
     it.each([
         { allowed: true, expected: BECOME },
         { allowed: false, expected: HIDDEN },
@@ -78,5 +80,23 @@ describe('AdminButton', () => {
         renderWithProviders(<AdminMenuItemOnceEligibilityIsKnown />);
 
         expect(await screen.findByText(HIDDEN)).toBeInTheDocument();
+    });
+
+    it('stays on the page when becoming admin fails', async () => {
+        const onAdminAction = vi.fn();
+        let posted = false;
+        mockAdmin({ allowed: true, elevation: ElevationStatus.None });
+        server.use(
+            http.post('*/api/v2/authz/admin', () => {
+                posted = true;
+                return HttpResponse.json({ detail: 'Forbidden' }, { status: 403 });
+            }),
+        );
+
+        renderWithProviders(<AdminMenuItem onAdminAction={onAdminAction} />);
+        await userEvent.click(await screen.findByText(BECOME));
+
+        await waitFor(() => expect(posted).toBe(true));
+        expect(onAdminAction).not.toHaveBeenCalled();
     });
 });

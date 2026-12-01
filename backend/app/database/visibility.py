@@ -6,7 +6,6 @@ from sqlalchemy import ColumnElement, Select, event, false, or_, select, true
 from sqlalchemy.orm import (
     ORMExecuteState,
     Session,
-    SessionTransaction,
     with_loader_criteria,
 )
 
@@ -31,10 +30,10 @@ from app.database.database import (
     SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER,
     UNFILTERED,
 )
+from app.database.session_state import TransactionFlag, is_marked, mark
 from app.groups.model import GroupMembership
 
 _CURRENT_USER = "current_user_id"
-_USER_ACTED = "user_acted_in_transaction"
 _OPEN_ACCESS_FUNCTIONS = (
     OutputPortAccessFunction.UNRESTRICTED,
     OutputPortAccessFunction.RESTRICTED,
@@ -47,7 +46,7 @@ def acting_as(session: Session, user_id: Optional[UUID]) -> Iterator[Session]:
     previous = session.info.get(_CURRENT_USER)
     session.info[_CURRENT_USER] = user_id
     if user_id is not None:
-        session.info[_USER_ACTED] = True
+        mark(session, TransactionFlag.USER_ACTED)
     try:
         yield session
     finally:
@@ -173,13 +172,7 @@ def _current_user(db: Session) -> Optional[UUID]:
 
 
 def user_acted_in_transaction(db: Session) -> bool:
-    return _current_user(db) is not None or bool(db.info.get(_USER_ACTED))
-
-
-@event.listens_for(Session, "after_transaction_end")
-def _forget_user_acted(session: Session, transaction: SessionTransaction) -> None:
-    if transaction.parent is None:
-        session.info.pop(_USER_ACTED, None)
+    return _current_user(db) is not None or is_marked(db, TransactionFlag.USER_ACTED)
 
 
 def _data_product_visible(data_product, user_id: UUID) -> ColumnElement[bool]:

@@ -2,12 +2,12 @@ import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { Button, Flex, Tooltip } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePrivilegedLock } from '@/hooks/use-privileged-lock.ts';
 import { DeleteRoleModal } from '@/pages/roles/components/delete-role-modal.component';
 import { ModifyRoleModal } from '@/pages/roles/components/modify-role-modal.component';
-import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { Prototype } from '@/types/roles';
-import { isElevated, isPrivilegedRole, privilegedLockReason } from '@/utils/admin.helper.ts';
+import { isPrivilegedRole } from '@/utils/admin.helper.ts';
 
 type Props = {
     role: Role;
@@ -17,9 +17,8 @@ export function RoleDetailsMenu({ role }: Props) {
     const [modifyModalOpen, setModifyModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-    const { data: admin } = useGetAdminElevationQuery();
-
-    const lockedReason = privilegedLockReason(t, isElevated(admin), isPrivilegedRole(role));
+    const lockedReasonFor = usePrivilegedLock();
+    const lockedReason = lockedReasonFor(isPrivilegedRole(role));
     const locked = !!lockedReason;
     const mandatory = role.prototype !== Prototype.CUSTOM;
 

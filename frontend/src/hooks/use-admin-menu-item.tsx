@@ -12,11 +12,11 @@ import {
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
-type Props = {
-    onAdminAction?: () => void;
-};
+const ELEVATION_MS = 10 * 60_000;
 
-export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['items'][number] {
+type MenuItem = Required<MenuProps>['items'][number];
+
+export function useAdminMenuItem({ onAdminAction }: { onAdminAction?: () => void } = {}): MenuItem {
     const { t } = useTranslation();
     const posthog = usePostHog();
     const [becomeAdmin] = useBecomeAdminMutation();
@@ -29,21 +29,15 @@ export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['item
     if (admin.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility.allowed)) return null;
 
     const handleAdminAction = async () => {
-        if (isTemporaryAdmin) {
-            posthog.capture(PosthogEvents.ADMIN_PRIVILEGES_REVOKED);
-            // Revoke admin access
-            await revokeAdmin().unwrap();
-
+        posthog.capture(
+            isTemporaryAdmin ? PosthogEvents.ADMIN_PRIVILEGES_REVOKED : PosthogEvents.ADMIN_PRIVILEGES_GRANTED,
+        );
+        const result = isTemporaryAdmin
+            ? await revokeAdmin()
+            : await becomeAdmin({ expiry: new Date(Date.now() + ELEVATION_MS).toISOString() });
+        if (!('error' in result)) {
             onAdminAction?.();
-            return;
         }
-        posthog.capture(PosthogEvents.ADMIN_PRIVILEGES_GRANTED);
-        const expiry = new Date();
-        expiry.setMinutes(expiry.getMinutes() + 10); // expire 10 minutes from now
-        await becomeAdmin({
-            expiry: expiry.toISOString(),
-        }).unwrap();
-        onAdminAction?.();
     };
 
     return {

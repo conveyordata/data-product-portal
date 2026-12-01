@@ -1,10 +1,9 @@
-from typing import Annotated, Sequence
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.output_port.schema import (
     CreateOutputPortRoleAssignment,
@@ -30,7 +29,6 @@ from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
 from app.users.notifications.service import NotificationService
-from app.users.schema import User
 
 router = APIRouter(prefix="/v2/authz/role_assignments/output_port")
 
@@ -184,24 +182,7 @@ def create_output_port_role_assignment(
         )
     )
 
-    approvers: Sequence[User] = ()
-    if not (caller_is_admin := AdminElevations(db).is_admin(authenticated_user.id)):
-        approvers = service.users_with_authz_action(
-            dataset_id=role_assignment.output_port_id,
-            action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
-        )
-
-    if caller_is_admin or authenticated_user.id in (
-        approver.id for approver in approvers
-    ):
-        service.update_assignment(
-            UpdateOutputPortRoleAssignment(
-                id=role_assignment.id,
-                role_id=role_assignment.role_id,
-                decision=DecisionStatus.APPROVED,
-            ),
-            actor=authenticated_user,
-        )
+    service.approve_if_actor_may(role_assignment, actor=authenticated_user)
 
     return convert_to_role_assignment(role_assignment)
 

@@ -26,6 +26,7 @@ from app.authorization.role_assignments.output_port.service import (
 )
 from app.authorization.roles.schema import Scope
 from tests.factories import (
+    AdminElevationFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
@@ -33,6 +34,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import row_lock_modes
 
 
 @dataclass(frozen=True)
@@ -152,6 +154,45 @@ class TestResourceRoleAssignmentService:
             )
 
         assert error.value.status_code == 422
+
+    def test_update_assignment__locks_the_assignment(self, session, kind):
+        assignment = _assignment(kind, DecisionStatus.DENIED)
+
+        with pytest.raises(HTTPException):
+            kind.service(session).update_assignment(
+                kind.update(id=assignment.id, decision=DecisionStatus.APPROVED),
+                actor=UserFactory(),
+            )
+
+        assert "For Update" in row_lock_modes(
+            session, kind.model.__table__, assignment.id
+        )
+
+    def test_approve_if_actor_may__approves_for_an_admin(self, session, kind):
+        assignment = _assignment(kind, DecisionStatus.PENDING)
+        admin = UserFactory()
+        AdminElevationFactory(user_id=admin.id)
+
+        approved = kind.service(session).approve_if_actor_may(assignment, actor=admin)
+
+        assert approved is True
+        assert (
+            kind.service(session).get_assignment(assignment.id).decision
+            == DecisionStatus.APPROVED
+        )
+
+    def test_approve_if_actor_may__leaves_others_pending(self, session, kind):
+        assignment = _assignment(kind, DecisionStatus.PENDING)
+
+        approved = kind.service(session).approve_if_actor_may(
+            assignment, actor=UserFactory()
+        )
+
+        assert approved is False
+        assert (
+            kind.service(session).get_assignment(assignment.id).decision
+            == DecisionStatus.PENDING
+        )
 
     def test_delete_assignment__removes_the_rule(self, session, policies, kind):
         assignment = _assignment(kind, DecisionStatus.APPROVED)

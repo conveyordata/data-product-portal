@@ -10,6 +10,7 @@ from tests.migration_util import before_migration
 
 REVISION = "0e3a7c5d9b21"
 SYSTEM_ACCOUNT = "systemaccount@noreply.com"
+SYSTEM_ACCOUNT_EXTERNAL_ID = "systemaccount_bot"
 ADMIN_ROLE_ID = UUID(int=0)
 BECOME_ADMIN = 116
 
@@ -111,6 +112,26 @@ def test_upgrade__moves_admins_to_elevations_and_platform_admins():
     assert group_roles == {can_become_admin}
     assert permissions == [BECOME_ADMIN]
     assert admin_role is None
+
+
+def test_upgrade__finds_the_system_account_by_external_id():
+    now = datetime.now(UTC).replace(tzinfo=None)
+    with before_migration(REVISION), engine.begin() as connection:
+        _seed_admins(connection, now)
+        connection.execute(
+            users.update()
+            .where(users.c.email == SYSTEM_ACCOUNT)
+            .values(email="renamed@x.com")
+        )
+
+    with engine.begin() as connection:
+        permanent = connection.scalars(
+            select(identities.c.external_id)
+            .join_from(elevations, identities, identities.c.id == elevations.c.user_id)
+            .where(elevations.c.expiry.is_(None))
+        ).all()
+
+    assert permanent == [SYSTEM_ACCOUNT_EXTERNAL_ID]
 
 
 def test_upgrade__refuses_an_existing_can_become_admin_role():
@@ -399,7 +420,13 @@ def _seed_admins(connection, now):
         .on_conflict_do_nothing(index_elements=["id"])
     )
     if not connection.scalar(select(users.c.id).where(users.c.email == SYSTEM_ACCOUNT)):
-        _insert_user(connection, uuid4(), SYSTEM_ACCOUNT, eligible=True)
+        _insert_user(
+            connection,
+            uuid4(),
+            SYSTEM_ACCOUNT,
+            eligible=True,
+            external_id=SYSTEM_ACCOUNT_EXTERNAL_ID,
+        )
     _insert_user(connection, active, "active@x.com", now + timedelta(minutes=5))
     _insert_user(connection, uuid4(), "expired@x.com", now - timedelta(minutes=5))
     _insert_user(connection, uuid4(), "far@x.com", now + timedelta(days=30))
@@ -480,9 +507,13 @@ def _give_system_account_another_global_role(connection):
     )
 
 
-def _insert_user(connection, user_id, email, admin_expiry=None, *, eligible=False):
+def _insert_user(
+    connection, user_id, email, admin_expiry=None, *, eligible=False, external_id=None
+):
     connection.execute(
-        insert(identities).values(id=user_id, type="user", external_id=email)
+        insert(identities).values(
+            id=user_id, type="user", external_id=external_id or email
+        )
     )
     connection.execute(
         insert(users).values(

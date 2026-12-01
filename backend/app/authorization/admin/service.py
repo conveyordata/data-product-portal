@@ -1,12 +1,12 @@
-from datetime import datetime, timedelta
 from typing import Any, Iterable
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy import event, exists, func, select
-from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction
+from sqlalchemy.orm import ORMExecuteState, Session
 
 from app.authorization.admin.elevations import (
+    ADMIN_MAX_ELEVATION,
     AdminElevations,
     user_is_admin_clause,
 )
@@ -15,20 +15,18 @@ from app.authorization.role_assignments.global_.model import GlobalRoleAssignmen
 from app.authorization.roles.model import Role
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import CasbinPolicies
 from app.core.logging import logger
 from app.database.database import ensure_exists
+from app.database.session_state import TransactionFlag, is_marked, mark
 from app.database.visibility import user_acted_in_transaction
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
 from app.groups.model import GroupMembership
-from app.shared.model import naive_utc_now, to_naive_utc
+from app.shared.model import naive_utc_now
 from app.users.model import User
 
-_ADMIN_MAX_ELEVATION = timedelta(hours=1)
 _ELIGIBILITY_LOCK = "admin_eligibility"
-_ELIGIBILITY_GUARDED = "eligibility_guarded"
 _GUARDED_MODELS = (Role, GlobalRoleAssignment, GroupMembership)
 _GUARDED_TABLES = {model.__tablename__ for model in _GUARDED_MODELS}
 
@@ -41,25 +39,12 @@ class AdminService:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def become_admin(self, user_id: UUID, expiry: datetime) -> None:
-        if not CasbinPolicies().allows(
-            sub=str(user_id),
-            dom="*",
-            obj="*",
-            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="User is not allowed to elevate to admin",
-            )
-        self._elevate(user_id, expiry)
-
     def ensure_may_change_role(
         self,
         actor_id: UUID,
         *,
         role_id: UUID | None = None,
-        permissions: Iterable[int] = (),
+        permissions: Iterable[AuthorizationAction] = (),
     ) -> None:
         self._lock()
         self._ensure_may_change(
@@ -100,7 +85,7 @@ class AdminService:
         )
         if system_account is None:
             raise LookupError("The system account is missing")
-        AdminElevations(self.db).start(user.id, naive_utc_now() + _ADMIN_MAX_ELEVATION)
+        AdminElevations(self.db).start(user.id, naive_utc_now() + ADMIN_MAX_ELEVATION)
         EventService(self.db).create_event(
             CreateEvent(
                 name=EventType.ADMIN_ACCESS_RECOVERED,
@@ -117,7 +102,7 @@ class AdminService:
         self.db.execute(
             select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
         )
-        self.db.info[_ELIGIBILITY_GUARDED] = True
+        mark(self.db, TransactionFlag.ELIGIBILITY_GUARDED)
 
     def _ensure_may_change(
         self,
@@ -125,7 +110,7 @@ class AdminService:
         *,
         role_ids: Iterable[UUID] = (),
         group_ids: Iterable[UUID] = (),
-        permissions: Iterable[int] = (),
+        permissions: Iterable[AuthorizationAction] = (),
     ) -> None:
         if self.db.scalar(select(user_is_admin_clause(actor_id))):
             return
@@ -139,21 +124,6 @@ class AdminService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only an admin can change who may become admin",
             )
-
-    def _elevate(self, user_id: UUID, expiry: datetime) -> None:
-        now = naive_utc_now()
-        naive_expiry = to_naive_utc(expiry)
-        if naive_expiry <= now:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Admin expiry must be in the future",
-            )
-        if naive_expiry > now + _ADMIN_MAX_ELEVATION:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Admin expiry must be at most 1 hour away",
-            )
-        AdminElevations(self.db).start(user_id, naive_expiry)
 
     def _privileged_role_ids(self) -> set[UUID]:
         return set(
@@ -200,15 +170,9 @@ def _require_guard_for_statement(state: ORMExecuteState) -> None:
         _require_guard(state.session)
 
 
-@event.listens_for(Session, "after_transaction_end")
-def _forget_guard(session: Session, transaction: SessionTransaction) -> None:
-    if transaction.parent is None:
-        session.info.pop(_ELIGIBILITY_GUARDED, None)
-
-
 def _require_guard(session: Session) -> None:
-    if user_acted_in_transaction(session) and not session.info.get(
-        _ELIGIBILITY_GUARDED
+    if user_acted_in_transaction(session) and not is_marked(
+        session, TransactionFlag.ELIGIBILITY_GUARDED
     ):
         raise EligibilityGuardSkipped(
             "Call an AdminService guard before changing roles, global role "

@@ -60,6 +60,8 @@ class Authorization:
             user_id = UUID(sub)
         except ValueError:
             return False
+        if act == AuthorizationAction.GLOBAL__BECOME_ADMIN:
+            return False
         if AdminElevations(self.db).is_admin(user_id):
             return True
         if act != AuthorizationAction.HIDDEN__OUTPUT_PORT__READ:

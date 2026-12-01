@@ -1,5 +1,8 @@
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+import pytest
+from fastapi import HTTPException
 from sqlalchemy import insert, select
 
 from app.authorization.admin.elevations import AdminElevations
@@ -42,6 +45,35 @@ class TestAdminElevations:
             select(AdminElevation.revoked_at).where(AdminElevation.user_id == user.id)
         ).all()
         assert sorted(value is None for value in revoked_at) == [False, True]
+
+    def test_start__stores_expiry_in_utc(self, session):
+        user = UserFactory()
+        expiry = datetime.now(timezone(timedelta(hours=2))).replace(
+            microsecond=0
+        ) + timedelta(minutes=10)
+
+        AdminElevations(session).start(user.id, expiry)
+
+        assert session.scalar(
+            select(AdminElevation.expiry).where(AdminElevation.user_id == user.id)
+        ) == expiry.astimezone(timezone.utc).replace(tzinfo=None)
+
+    def test_start__refuses_more_than_an_hour(self, session):
+        user = UserFactory()
+
+        with pytest.raises(HTTPException) as error:
+            AdminElevations(session).start(user.id, in_minutes(61))
+
+        assert error.value.status_code == 422
+        assert AdminElevations(session).is_admin(user.id) is False
+
+    def test_start__refuses_an_expiry_in_the_past(self, session):
+        user = UserFactory()
+
+        with pytest.raises(HTTPException) as error:
+            AdminElevations(session).start(user.id, in_minutes(-1))
+
+        assert error.value.status_code == 422
 
     def test_start__is_seen_after_an_earlier_check(self, session):
         user = UserFactory()
