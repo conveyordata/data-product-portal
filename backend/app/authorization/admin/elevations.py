@@ -1,9 +1,8 @@
 from datetime import datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, event, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, SessionTransaction
 
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.schema_response import (
@@ -14,6 +13,7 @@ from app.shared.model import naive_utc_now, utcnow
 from app.users.model import User
 
 _ADMIN_BY_USER = "admin_by_user"
+_ELIGIBILITY_GUARDED = "eligibility_guarded"
 
 
 def user_is_admin_clause(user_id: UUID) -> ColumnElement[bool]:
@@ -70,6 +70,16 @@ def active_elevations(user_id: UUID) -> Select[AdminElevation]:
     )
 
 
+def mark_eligibility_guarded(db: Session) -> None:
+    db.info[_ELIGIBILITY_GUARDED] = True
+
+
+def eligibility_guarded(db: Session) -> bool:
+    return bool(db.info.get(_ELIGIBILITY_GUARDED))
+
+
 @event.listens_for(Session, "after_transaction_end")
-def _forget_admins(session: Session, *_: Any) -> None:
+def _forget_session_state(session: Session, transaction: SessionTransaction) -> None:
     AdminElevations(session)._forget()
+    if transaction.parent is None:
+        session.info.pop(_ELIGIBILITY_GUARDED, None)

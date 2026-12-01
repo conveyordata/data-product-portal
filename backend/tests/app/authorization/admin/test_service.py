@@ -3,18 +3,19 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import column, func, select, table
+from sqlalchemy import column, func, insert, select, table, update
 
-from app.authorization.admin.elevations import AdminElevations
+from app.authorization.admin.elevations import AdminElevations, eligibility_guarded
 from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.service import PLATFORM_ADMINS_EXTERNAL_ID, AdminService
+from app.authorization.admin.service import AdminService, EligibilityGuardSkipped
+from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
-from app.core.authz import CasbinPolicies
 from app.core.authz.actions import AuthorizationAction
+from app.database.visibility import acting_as
 from app.events.enums import EventType
 from app.events.model import Event
-from app.groups.model import Group
+from app.groups.model import GroupMembership
 from tests.factories import (
     AdminElevationFactory,
     GlobalRoleAssignmentFactory,
@@ -61,115 +62,110 @@ class TestAdminService:
             )
         )
 
-    def test_grant_eligibility__adds_user_to_platform_admins(self, session):
-        _platform_admins()
+    def test_ensure_may_change_groups__allows_the_write_it_guards(self, session):
+        group, user = GroupFactory(), UserFactory()
+
+        with acting_as(session, user.id):
+            AdminService(session).ensure_may_change_groups(user.id, [group.id])
+            session.add(GroupMembership(group_id=group.id, member_identity_id=user.id))
+            session.flush()
+
+        assert group_has_member(session, group.id, user.id)
+
+    def test_ensure_may_change_groups__marks_only_the_current_transaction(
+        self, session
+    ):
+        AdminService(session).ensure_may_change_groups(uuid4(), [])
+        assert eligibility_guarded(session)
+
+        session.rollback()
+
+        assert not eligibility_guarded(session)
+
+    def test_require_guard_for_flush__refuses_an_unguarded_insert(self, session):
+        group, user = GroupFactory(), UserFactory()
+
+        with acting_as(session, user.id):
+            membership = GroupMembership(group_id=group.id, member_identity_id=user.id)
+            session.add(membership)
+            with pytest.raises(EligibilityGuardSkipped):
+                session.flush()
+            session.expunge(membership)
+
+    def test_require_guard_for_flush__checks_a_write_flushed_after_acting_ends(
+        self, session
+    ):
+        group, user = GroupFactory(), UserFactory()
+        with acting_as(session, user.id):
+            membership = GroupMembership(group_id=group.id, member_identity_id=user.id)
+            session.add(membership)
+
+        with pytest.raises(EligibilityGuardSkipped):
+            session.flush()
+        session.expunge(membership)
+
+    def test_require_guard_for_flush__allows_an_unguarded_delete(self, session):
+        group, user = GroupFactory(), UserFactory()
+        GroupMembershipFactory(group=group, member=user)
+        membership = session.get(GroupMembership, (group.id, user.id))
+
+        with acting_as(session, user.id):
+            session.delete(membership)
+            session.flush()
+
+        assert not group_has_member(session, group.id, user.id)
+
+    def test_require_guard_for_statement__refuses_an_unguarded_insert(self, session):
+        group, user = GroupFactory(), UserFactory()
+
+        with acting_as(session, user.id), pytest.raises(EligibilityGuardSkipped):
+            session.execute(
+                insert(GroupMembership).values(
+                    group_id=group.id, member_identity_id=user.id
+                )
+            )
+
+    def test_require_guard_for_statement__refuses_an_unguarded_update(self, session):
+        role, user = RoleFactory(scope=Scope.GLOBAL), UserFactory()
+
+        with acting_as(session, user.id), pytest.raises(EligibilityGuardSkipped):
+            session.execute(
+                update(Role).where(Role.id == role.id).values(description="changed")
+            )
+
+    def test_recover_admin__makes_the_user_admin_for_an_hour(self, session):
+        _system_account()
         user = UserFactory()
 
-        AdminService(session).grant_eligibility(user.email)
+        AdminService(session).recover_admin(user.email)
 
-        assert group_has_member(session, _platform_admins_id(session), user.id)
-        assert _may_become_admin(user)
+        assert AdminElevations(session).is_admin(user.id)
         assert session.scalar(
-            select(Event.name).where(Event.subject_id == user.id)
-        ) == (EventType.ADMIN_ELIGIBILITY_GRANTED)
-
-    def test_grant_eligibility__keeps_members_when_nothing_to_restore(self, session):
-        _platform_admins()
-        member = UserFactory()
-        GroupMembershipFactory(
-            group=session.get(Group, _platform_admins_id(session)), member=member
+            select(AdminElevation.expiry).where(AdminElevation.user_id == user.id)
+        ) <= datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
+        assert (
+            session.scalar(select(Event.name).where(Event.subject_id == user.id))
+            == EventType.ADMIN_ACCESS_RECOVERED
         )
-        user = UserFactory()
 
-        AdminService(session).grant_eligibility(user.email)
-
-        assert group_has_member(session, _platform_admins_id(session), member.id)
-        assert _may_become_admin(member)
-
-    def test_grant_eligibility__refuses_unknown_email(self, session):
-        _platform_admins()
+    def test_recover_admin__refuses_unknown_email(self, session):
+        _system_account()
 
         with pytest.raises(LookupError):
-            AdminService(session).grant_eligibility("nobody@example.com")
+            AdminService(session).recover_admin("nobody@example.com")
 
-    def test_grant_eligibility__restores_a_deleted_platform_admins(self, session):
-        _system_account()
-        user = UserFactory()
-
-        AdminService(session).grant_eligibility(user.email)
-
-        assert group_has_member(session, _platform_admins_id(session), user.id)
-        assert _may_become_admin(user)
-
-    def test_grant_eligibility__restores_from_a_clean_slate(self, session):
-        _system_account()
-        group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            name="Can become admin",
-            permissions=[AuthorizationAction.GLOBAL__CREATE_USER],
-        )
-        GlobalRoleAssignmentFactory(identity_id=group.id, role_id=role.id)
-        bystander = UserFactory()
-        GroupMembershipFactory(group=group, member=bystander)
-        GlobalRoleAssignmentFactory(identity_id=bystander.id, role_id=role.id)
-        user = UserFactory()
-
-        AdminService(session).grant_eligibility(user.email)
-
-        assert role.permissions == [AuthorizationAction.GLOBAL__CREATE_USER]
-        assert not group_has_member(session, group.id, bystander.id)
-        assert not _may_become_admin(bystander)
-        assert _may_become_admin(user)
-
-    def test_grant_eligibility__replaces_a_renamed_role(self, session):
-        _system_account()
-        group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
-        renamed = RoleFactory(
-            scope=Scope.GLOBAL,
-            name="Renamed",
-            permissions=[AuthorizationAction.GLOBAL__CREATE_USER],
-        )
-        GlobalRoleAssignmentFactory(identity_id=group.id, role_id=renamed.id)
-        user = UserFactory()
-
-        AdminService(session).grant_eligibility(user.email)
-
-        assert renamed.permissions == [AuthorizationAction.GLOBAL__CREATE_USER]
-        assert _may_become_admin(user)
-
-    def test_grant_eligibility__refuses_without_system_account(self, session):
-        _platform_admins(with_system_account=False)
+    def test_recover_admin__refuses_without_system_account(self, session):
         user = UserFactory()
 
         with pytest.raises(LookupError):
-            AdminService(session).grant_eligibility(user.email)
+            AdminService(session).recover_admin(user.email)
 
-        assert not group_has_member(session, _platform_admins_id(session), user.id)
-
-
-def _platform_admins(*, with_system_account: bool = True) -> None:
-    if with_system_account:
-        _system_account()
-    group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
-    role = RoleFactory(
-        scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
-    )
-    GlobalRoleAssignmentFactory(identity_id=group.id, role_id=role.id)
+        assert not AdminElevations(session).is_admin(user.id)
 
 
 def _system_account() -> None:
     user = UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
     AdminElevationFactory(user_id=user.id, expiry=None)
-
-
-def _may_become_admin(user) -> bool:
-    return CasbinPolicies().allows(
-        sub=str(user.id),
-        dom="*",
-        obj="*",
-        act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
-    )
 
 
 def _in_minutes(minutes: int) -> datetime:
@@ -183,9 +179,3 @@ def _eligible_user():
     )
     GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
     return user
-
-
-def _platform_admins_id(session):
-    return session.scalar(
-        select(Group.id).where(Group.external_id == PLATFORM_ADMINS_EXTERNAL_ID)
-    )

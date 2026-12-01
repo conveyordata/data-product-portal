@@ -382,7 +382,7 @@
     "Environments marked as global are selected by default for new Data Products. Existing Data Products keep their declared environments.": "Environments marked as global are selected by default for new Data Products. Existing Data Products keep their declared environments.",
     "Error": "Error",
     "Event description": "Event description",
-    "EventAdminEligibilityGranted": "Allowed to become admin through <element>{{entity}}</element>, from the command line",
+    "EventAdminAccessRecovered": "Made admin for one hour from the command line",
     "EventAnnouncementCreated": "Announcement posted: <element>{{entity}}</element>",
     "EventAnnouncementRemoved": "Announcement deleted: <element>{{entity}}</element>",
     "EventDataOutputCreated": "$t(Technical Asset) created: now linked with the <element>{{entity}}</element> {{entity_type}}",

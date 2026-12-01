@@ -410,14 +410,12 @@ export function getEventTypeDisplayName(
                     components={{ element }}
                 />
             );
-        case EventType.ADMIN_ELIGIBILITY_GRANTED:
+        case EventType.ADMIN_ACCESS_RECOVERED:
             return (
                 <Trans
                     t={t}
-                    i18nKey="EventAdminEligibilityGranted"
-                    defaults="Allowed to become admin through <element>{{entity}}</element>, from the command line"
-                    values={{ entity }}
-                    components={{ element }}
+                    i18nKey="EventAdminAccessRecovered"
+                    defaults="Made admin for one hour from the command line"
                 />
             );
         default:
@@ -601,7 +599,7 @@ export function getNotificationDisplayName(
             );
         case EventType.ANNOUNCEMENT_CREATED:
         case EventType.ANNOUNCEMENT_REMOVED:
-        case EventType.ADMIN_ELIGIBILITY_GRANTED:
+        case EventType.ADMIN_ACCESS_RECOVERED:
             return;
         default:
             throw new Error(`Unsupported event type ${event_type}`);
@@ -709,8 +707,8 @@ function getEventTypeDisplayTranslation(
             return t('EventAnnouncementCreated', { entity, entity_type });
         case EventType.ANNOUNCEMENT_REMOVED:
             return t('EventAnnouncementRemoved', { entity, entity_type });
-        case EventType.ADMIN_ELIGIBILITY_GRANTED:
-            return t('EventAdminEligibilityGranted', { entity });
+        case EventType.ADMIN_ACCESS_RECOVERED:
+            return t('EventAdminAccessRecovered');
         default:
             throw new Error(`Unsupported event type ${event_type}`);
     }

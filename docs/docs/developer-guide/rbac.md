@@ -89,7 +89,7 @@ Groups cannot contain other groups.
 To access and configure RBAC settings, you need temporary admin privileges:
 
 1. **Verify Admin Eligibility**: Your global role, or the role of one of your groups, must carry the **Become admin** permission
-   - The **Platform admins** group holds the **Can become admin** role, which carries it, or, after a [recovery](#recovering-admin-access), a **Can become admin (recovered …)** role
+   - The **Platform admins** group holds the **Can become admin** role, which carries it
    - Ask an admin to add you to that group or to give you such a role. The portal has no screen for group members: an admin adds you through the API (`POST /api/v2/groups/{id}/members`) or the SDK's `add_group_members`, or assigns you **Can become admin** on the People page, which replaces your current global role
 
 2. **Activate Temporary Admin Privileges**:
@@ -132,11 +132,10 @@ If nobody who may become admin can still log in, there are two ways back:
 - Run the recovery command on a machine with access to the portal's database:
 
   ```bash
-  python -m app.db_tool grant-eligibility <email>
+  python -m app.db_tool recover-admin <email>
   ```
 
-  It adds the user with that email to the **Platform admins** group. It does not make them admin: they still have to elevate from the user menu. It refuses an unknown email. When the Platform admins group is gone, or no longer holds a role that carries **Become admin** because that role was deleted, renamed or lost the permission, it first restores it from a clean slate: it recreates the group if needed, removes all its members, and assigns it a new role that carries only **Become admin**, named **Can become admin (recovered <timestamp> UTC)**. It leaves every existing role unchanged, so nobody else becomes eligible. An admin can tidy up the roles afterwards.
-  Every use is logged and recorded as an event on the user. Running backends see the new member at their next policy reload, within `AUTHORIZER_AUTOLOAD_INTERVAL` seconds; if `AUTHORIZER_AUTOLOAD_ENABLED` is off, restart them.
+  It makes the user with that email admin for one hour, without checking whether they may become admin. It refuses an unknown email, and every use is logged and recorded as an event on the user. It changes no role, assignment or group: as admin, the user then repairs who may become admin, for example by adding people to the **Platform admins** group (`POST /api/v2/groups/{id}/members`) or assigning a role that carries **Become admin**.
 
 You can see what the RBAC settings page looks like below:
 ![An overview of the RBAC settings for the Data Product scope](./img/rbac.png)

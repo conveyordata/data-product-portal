@@ -222,6 +222,6 @@ def downgrade() -> None:
         sa.text("DELETE FROM identities WHERE id = :platform_admins"), platform_admins
     )
     op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
-    op.execute("DELETE FROM events WHERE name = 'admin_eligibility_granted'")
+    op.execute("DELETE FROM events WHERE name = 'admin_access_recovered'")
     op.drop_index("ix_admin_elevations_user_id", table_name="admin_elevations")
     op.drop_table("admin_elevations")

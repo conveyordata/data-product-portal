@@ -1,34 +1,40 @@
 from datetime import datetime, timedelta
-from typing import Iterable
+from typing import Any, Iterable
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, exists, func, select
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy import event, exists, func, select
+from sqlalchemy.orm import ORMExecuteState, Session
 
-from app.authorization.admin.elevations import AdminElevations
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.admin.elevations import (
+    AdminElevations,
+    eligibility_guarded,
+    mark_eligibility_guarded,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
-from app.authorization.roles.schema import Prototype, Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
 from app.core.authz.authorization import CasbinPolicies
 from app.core.logging import logger
 from app.database.database import ensure_exists
+from app.database.visibility import user_acted_in_transaction
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
-from app.groups.model import Group, GroupMembership
+from app.groups.model import GroupMembership
 from app.shared.model import naive_utc_now, to_naive_utc
 from app.users.model import User
 
-PLATFORM_ADMINS_EXTERNAL_ID = "portal-platform-admins"
-_CAN_BECOME_ADMIN = "Can become admin"
 _ADMIN_MAX_ELEVATION = timedelta(hours=1)
 _ELIGIBILITY_LOCK = "admin_eligibility"
+_GUARDED_MODELS = (Role, GlobalRoleAssignment, GroupMembership)
+_GUARDED_TABLES = {model.__tablename__ for model in _GUARDED_MODELS}
+
+
+class EligibilityGuardSkipped(RuntimeError):
+    pass
 
 
 class AdminService:
@@ -81,7 +87,7 @@ class AdminService:
         self._lock()
         self._ensure_may_change(actor_id, group_ids=group_ids)
 
-    def grant_eligibility(self, email: str) -> None:
+    def recover_admin(self, email: str) -> None:
         user = self.db.scalar(select(User).where(User.email == email))
         if user is None:
             raise LookupError(f"No user with email {email}")
@@ -90,35 +96,25 @@ class AdminService:
         )
         if system_account is None:
             raise LookupError("The system account is missing")
-        group = self.db.scalar(
-            select(Group).where(Group.external_id == PLATFORM_ADMINS_EXTERNAL_ID)
-        )
-        if group is None or not self._grants_eligibility(group.id):
-            group = self._restore_platform_admins(group)
-
-        self.db.execute(
-            insert(GroupMembership)
-            .values(group_id=group.id, member_identity_id=user.id)
-            .on_conflict_do_nothing()
-        )
+        AdminElevations(self.db).start(user.id, naive_utc_now() + _ADMIN_MAX_ELEVATION)
         EventService(self.db).create_event(
             CreateEvent(
-                name=EventType.ADMIN_ELIGIBILITY_GRANTED,
+                name=EventType.ADMIN_ACCESS_RECOVERED,
                 actor_id=system_account.id,
                 subject_id=user.id,
                 subject_type=EventEntityType.USER,
-                target_id=group.id,
-                target_type=EventEntityType.IDENTITY,
             )
         )
         self.db.flush()
-        CasbinSync(self.db).rebuild()
-        logger.warning(f"{email} may now become admin, granted from the command line")
+        logger.warning(
+            f"{email} is admin for one hour, recovered from the command line"
+        )
 
     def _lock(self) -> None:
         self.db.execute(
             select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
         )
+        mark_eligibility_guarded(self.db)
 
     def _ensure_may_change(
         self,
@@ -134,11 +130,7 @@ class AdminService:
         if (
             AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
             or not privileged.isdisjoint(role_ids)
-            or self._holds_any_role(
-                list(group_ids),
-                privileged,
-                (DecisionStatus.APPROVED, DecisionStatus.PENDING),
-            )
+            or self._holds_any_role(list(group_ids), privileged)
         ):
             raise HTTPException(
                 status.HTTP_403_FORBIDDEN,
@@ -160,51 +152,6 @@ class AdminService:
             )
         AdminElevations(self.db).start(user_id, naive_expiry)
 
-    def _restore_platform_admins(self, group: Group | None) -> Group:
-        if group is None:
-            group = Group(
-                external_id=PLATFORM_ADMINS_EXTERNAL_ID, display_name="Platform admins"
-            )
-            self.db.add(group)
-            self.db.flush()
-        now = naive_utc_now()
-        removed_member_ids = self.db.scalars(
-            delete(GroupMembership)
-            .where(GroupMembership.group_id == group.id)
-            .returning(GroupMembership.member_identity_id)
-        ).all()
-        role = Role(
-            name=f"{_CAN_BECOME_ADMIN} (recovered {now:%Y-%m-%d %H:%M:%S} UTC)",
-            scope=Scope.GLOBAL,
-            prototype=Prototype.CUSTOM,
-            description="Lets its holders become admin for at most one hour",
-            permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN],
-        )
-        self.db.add(role)
-        self.db.flush()
-        assignment = self.db.scalar(
-            select(GlobalRoleAssignment).where(
-                GlobalRoleAssignment.identity_id == group.id
-            )
-        )
-        if assignment is None:
-            assignment = GlobalRoleAssignment(identity_id=group.id)
-            self.db.add(assignment)
-        assignment.role_id = role.id
-        assignment.decision = DecisionStatus.APPROVED
-        assignment.decided_on = now
-        self.db.flush()
-        logger.warning(
-            f"Restored the Platform admins group with the new role {role.name!r}, "
-            f"removed its members {[str(member_id) for member_id in removed_member_ids]}"
-        )
-        return group
-
-    def _grants_eligibility(self, identity_id: UUID) -> bool:
-        return self._holds_any_role(
-            [identity_id], self._privileged_role_ids(), (DecisionStatus.APPROVED,)
-        )
-
     def _privileged_role_ids(self) -> set[UUID]:
         return set(
             self.db.scalars(
@@ -216,20 +163,43 @@ class AdminService:
             )
         )
 
-    def _holds_any_role(
-        self,
-        identity_ids: list[UUID],
-        role_ids: set[UUID],
-        decisions: tuple[DecisionStatus, ...],
-    ) -> bool:
+    def _holds_any_role(self, identity_ids: list[UUID], role_ids: set[UUID]) -> bool:
         return bool(identity_ids and role_ids) and bool(
             self.db.scalar(
                 select(
                     exists().where(
                         GlobalRoleAssignment.identity_id.in_(identity_ids),
                         GlobalRoleAssignment.role_id.in_(role_ids),
-                        GlobalRoleAssignment.decision.in_(decisions),
+                        GlobalRoleAssignment.decision.in_(
+                            (DecisionStatus.APPROVED, DecisionStatus.PENDING)
+                        ),
                     )
                 )
             )
+        )
+
+
+@event.listens_for(Session, "before_flush")
+def _require_guard_for_flush(session: Session, *_: Any) -> None:
+    if any(isinstance(obj, _GUARDED_MODELS) for obj in session.new) or any(
+        isinstance(obj, _GUARDED_MODELS) and session.is_modified(obj)
+        for obj in session.dirty
+    ):
+        _require_guard(session)
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _require_guard_for_statement(state: ORMExecuteState) -> None:
+    table = getattr(state.statement, "table", None)
+    if (state.is_insert or state.is_update) and (
+        getattr(table, "name", None) in _GUARDED_TABLES
+    ):
+        _require_guard(state.session)
+
+
+def _require_guard(session: Session) -> None:
+    if user_acted_in_transaction(session) and not eligibility_guarded(session):
+        raise EligibilityGuardSkipped(
+            "Call an AdminService guard before changing roles, global role "
+            "assignments or group members"
         )

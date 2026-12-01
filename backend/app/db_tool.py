@@ -81,17 +81,17 @@ def check_latest_migration_cmd():
         exit(1)
 
 
-@app.command(name="grant-eligibility")
-def grant_eligibility_cmd(
-    email: str = typer.Argument(..., help="Email of the user to make eligible."),
+@app.command(name="recover-admin")
+def recover_admin_cmd(
+    email: str = typer.Argument(..., help="Email of the user to make admin."),
 ):
     """
-    Add a user to Platform admins so they can become admin. Only for recovering
-    admin access when no eligible user is left; it does not make them admin.
+    Make a user admin for one hour. Only for recovering admin access when no
+    eligible user is left; repair who may become admin as that admin.
     """
     try:
         with db_session() as db:
-            AdminService(db).grant_eligibility(email)
+            AdminService(db).recover_admin(email)
     except LookupError as error:
         logger.error(str(error))
         raise typer.Exit(1)
