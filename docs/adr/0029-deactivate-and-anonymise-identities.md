@@ -25,7 +25,7 @@ Portal needs one way to remove a user that keeps the history readable, actually 
 * Keep the audit trail: who requested, decided and owned what stays readable after a user leaves.
 * Keep every foreign key valid without reassigning records.
 * A removal done by an admin must hold, even if the identity provider still lets the person sign in.
-* Let the client honour a GDPR erasure request. A work email that names a person is personal data.
+* Let the client honour GDPR law. Typically records about employees are only stored up to X years.
 
 ## Considered Options
 
@@ -50,6 +50,7 @@ When a person asks to be erased, an admin anonymises the row. The row then acts 
 * Reactivation must be executed by an admin explicitly: an admin action, or SCIM `active=true` once SCIM is in place ([ADR-0023](./0023-external-identities-group-based-auth.md)).
 * Pending requests made by the user stay as they are. The approver sees that the requester is deactivated and can still decide.
   An input port request is made for a Data Product, which may still need it, disregarding the requester's status. The request is not automatically cancelled.
+* Pending requests waiting on the user as approver also stay pending, even when no active approver is left. An admin, or an owner assigned later, decides them.
 * Deactivated users are filtered out only where people are added or chosen, and where Portal sends messages:
   * user pickers, such as adding a role assignment or an owner,
   * notification and email recipients.
@@ -65,7 +66,7 @@ Events only copy a user's email into `deleted_*_identifier` when the user row is
 
 The user id stays, so events and records still link to each other without naming anyone.
 With the `external_id` and email gone, nothing leads back to the old row. If the person ever returns, they come back as a new user.
-Free text the user wrote, such as request justifications, stays. An admin can edit it when an erasure request covers it.
+Free text the user wrote, such as request justifications, stays. It should not contain personal data.
 
 ### Groups and machine users
 
@@ -110,7 +111,7 @@ If a request, decision or ownership column starts to reference groups or machine
 
 ## Open Questions
 
-* Ownership: a Data Product, Output Port or Exploration whose owners are all deactivated has no active owner. Portal must make clear what is no longer owned, so admins can hand it over. How is left to a follow-up.
+* Ownership: a Data Product, Output Port or Exploration whose owners are all deactivated has no active owner. Portal must make clear what is no longer owned, so admins can hand it over, including the pending requests on it that no active approver can decide. How is left to a follow-up.
 * Users deleted before this decision: their emails stay in `events.deleted_*_identifier` and no user row is left to anonymise. Clearing them needs its own action or migration.
 * Retention: anonymising users automatically some time after deactivation would let the controller set a retention period. It is not part of this decision.
 * Data outside the Portal database, such as product analytics and application logs, is not covered. Their retention is set by whoever runs them.
