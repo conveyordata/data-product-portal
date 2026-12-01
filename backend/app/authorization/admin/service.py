@@ -51,7 +51,7 @@ class AdminService:
             )
         self._elevate(user_id, expiry)
 
-    def ensure_may_grant_role(
+    def ensure_may_change_role(
         self,
         actor_id: UUID,
         *,
@@ -64,6 +64,10 @@ class AdminService:
             role_ids=[role_id] if role_id else (),
             permissions=permissions,
         )
+
+    def ensure_may_assign_role(self, actor_id: UUID, role_id: UUID) -> None:
+        self._lock()
+        self._ensure_may_change(actor_id, role_ids=[role_id])
 
     def ensure_may_change_assignment(
         self, actor_id: UUID, assignment_id: UUID, *, new_role_id: UUID | None = None

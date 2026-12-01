@@ -37,7 +37,7 @@ class RoleService:
         actor: User,
         prototype: Prototype = Prototype.CUSTOM,
     ) -> Role:
-        AdminService(self.db).ensure_may_grant_role(
+        AdminService(self.db).ensure_may_change_role(
             actor.id, permissions=role.permissions
         )
         self._ensure_scope_allows(role.scope, role.permissions)
@@ -51,7 +51,7 @@ class RoleService:
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
         update = request.model_dump(exclude_unset=True)
         permissions = request.permissions or []
-        AdminService(self.db).ensure_may_grant_role(
+        AdminService(self.db).ensure_may_change_role(
             actor.id, role_id=id, permissions=permissions
         )
         role = ensure_exists(id, self.db, RoleModel, populate_existing=True)
@@ -64,7 +64,7 @@ class RoleService:
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
-        AdminService(self.db).ensure_may_grant_role(actor.id, role_id=id_)
+        AdminService(self.db).ensure_may_change_role(actor.id, role_id=id_)
         role = ensure_exists(id_, self.db, RoleModel, populate_existing=True)
         if role.prototype != Prototype.CUSTOM:
             raise HTTPException(

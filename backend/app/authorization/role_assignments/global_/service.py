@@ -52,7 +52,7 @@ class RoleAssignmentService:
         self, request: RoleAssignmentRequest, *, actor: User
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
-        AdminService(self.db).ensure_may_grant_role(actor.id, role_id=request.role_id)
+        AdminService(self.db).ensure_may_assign_role(actor.id, request.role_id)
         role_assignment = GlobalRoleAssignmentModel(
             identity_id=request.identity_id,
             role_id=request.role_id,
