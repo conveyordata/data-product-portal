@@ -19,9 +19,10 @@ export type AboutSource = {
 
 type Props = {
     source: AboutSource;
+    maxContentHeight?: number;
 };
 
-export function AboutEditor({ source }: Props) {
+export function AboutEditor({ source, maxContentHeight }: Props) {
     const { t } = useTranslation();
     const { query } = source;
 
@@ -56,6 +57,7 @@ export function AboutEditor({ source }: Props) {
             isLoading={query.isFetching}
             isSubmitting={source.isSaving}
             isDisabled={!source.canEdit}
+            maxContentHeight={maxContentHeight}
         />
     );
 }

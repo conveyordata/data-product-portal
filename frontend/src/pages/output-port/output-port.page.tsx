@@ -18,7 +18,12 @@ import { useCheckAccessQuery } from '@/store/api/services/generated/authorizatio
 import { useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { useGetOutputPortQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
-import { ApplicationPaths, createDataProductIdPath, DynamicPathParams } from '@/types/navigation';
+import {
+    ApplicationPaths,
+    createDataProductIdPath,
+    createMarketplaceDataProductPath,
+    DynamicPathParams,
+} from '@/types/navigation';
 import { useGetDatasetOwners } from '@/utils/dataset-user-role.helper';
 
 export function OutputPort() {
@@ -77,7 +82,7 @@ export function OutputPort() {
                     path: ApplicationPaths.Marketplace,
                 },
                 ...(data_product
-                    ? [{ title: <>{data_product.name}</>, path: createDataProductIdPath(dataProductId) }]
+                    ? [{ title: <>{data_product.name}</>, path: createMarketplaceDataProductPath(dataProductId) }]
                     : []),
                 { title: <>{outputPort?.name}</> },
             ]);

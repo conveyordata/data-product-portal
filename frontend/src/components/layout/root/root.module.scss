@@ -20,6 +20,10 @@
     background: globals.$background-color-container;
     border-radius: globals.$border-radius-lg;
 
+    &:has([data-page-background="layout"]) {
+        background: globals.$background-color-layout;
+    }
+
     &.layout-content-home {
         padding: unset;
         border-radius: unset;

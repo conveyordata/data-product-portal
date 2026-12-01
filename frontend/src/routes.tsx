@@ -14,6 +14,7 @@ import { ExplorationEdit } from '@/pages/exploration-edit/exploration-edit.page.
 import { ExplorerPage } from '@/pages/explorer/explorer.page.tsx';
 import { Home } from '@/pages/home/home.page.tsx';
 import { Marketplace } from '@/pages/marketplace/marketplace.page.tsx';
+import { MarketplaceDataProduct } from '@/pages/marketplace-data-product/marketplace-data-product.page.tsx';
 import { OutputPort } from '@/pages/output-port/output-port.page.tsx';
 import { OutputPortEdit } from '@/pages/output-port-edit/output-port-edit.page.tsx';
 import { PeoplePage } from '@/pages/people/people-table.component.tsx';
@@ -124,6 +125,10 @@ const router = createBrowserRouter([
                                 index: true,
                             },
 
+                            {
+                                path: ApplicationPaths.MarketplaceDataProduct,
+                                element: <MarketplaceDataProduct />,
+                            },
                             {
                                 path: ApplicationPaths.MarketPlaceOutputPort,
                                 element: <OutputPort />,

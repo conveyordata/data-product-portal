@@ -24,7 +24,7 @@ import {
     removeOutputPortFromCart,
     selectCartOutputPortIds,
 } from '@/store/features/cart/cart-slice.ts';
-import { createDataProductIdPath } from '@/types/navigation.ts';
+import { createMarketplaceDataProductPath } from '@/types/navigation.ts';
 import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import styles from './data-product-marketplace-card-layout.module.scss';
 import { SelectOutputPortsModal } from './select-output-ports-modal.component';
@@ -162,7 +162,7 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
             >
                 <Flex vertical justify="space-between">
                     <Flex justify="space-between" align="start" gap="small">
-                        <Link to={createDataProductIdPath(dataProduct.id)}>
+                        <Link to={createMarketplaceDataProductPath(dataProduct.id)}>
                             <Typography.Title
                                 level={5}
                                 ellipsis={{ rows: 2, tooltip: true }}

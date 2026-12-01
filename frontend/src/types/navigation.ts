@@ -18,6 +18,7 @@ export enum ApplicationPaths {
     MarketPlaceOutputPortEdit = '/marketplace/:dataProductId/datasets/:datasetId/edit',
     Marketplace = '/marketplace',
     MarketplaceCart = '/marketplace/cart',
+    MarketplaceDataProduct = '/marketplace/:dataProductId',
     OutputPort = '/studio/:dataProductId/output-port/:datasetId',
     OutputPortEdit = '/studio/:dataProductId/output-port/:datasetId/edit',
     TechnicalAssetNew = '/studio/:dataProductId/technical-assets/new',
@@ -34,6 +35,10 @@ export function createDataProductIdPath(
     tabKey: DataProductTabKeys = DataProductTabKeys.About,
 ): string {
     return `${ApplicationPaths.DataProduct.replace(':dataProductId', encodeURIComponent(dataProductId))}?tab=${tabKey}`;
+}
+
+export function createMarketplaceDataProductPath(dataProductId: string): string {
+    return ApplicationPaths.MarketplaceDataProduct.replace(':dataProductId', encodeURIComponent(dataProductId));
 }
 
 export function createExplorationIdPath(

@@ -27,7 +27,7 @@ import {
     selectAccessModeForOutputPortInCart,
     selectCartOutputPorts,
 } from '@/store/features/cart/cart-slice.ts';
-import { createDataProductIdPath } from '@/types/navigation.ts';
+import { createMarketplaceDataProductPath } from '@/types/navigation.ts';
 import { useGetDataProductOwners } from '@/utils/data-product-user-role.helper.ts';
 import { OutputPortAccessDuration } from './output-port-access-duration';
 
@@ -93,7 +93,7 @@ function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
                     key: 'data product',
                     label: <Typography.Text strong>{t('Data Product')}</Typography.Text>,
                     children: (
-                        <Link to={createDataProductIdPath(outputPort.data_product_id)} target="_blank">
+                        <Link to={createMarketplaceDataProductPath(outputPort.data_product_id)} target="_blank">
                             <Typography.Text>{outputPort.data_product_name}</Typography.Text>
                         </Link>
                     ),

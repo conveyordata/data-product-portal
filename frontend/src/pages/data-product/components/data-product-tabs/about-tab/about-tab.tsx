@@ -8,9 +8,10 @@ import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
 type Props = {
     dataProductId: string;
+    maxContentHeight?: number;
 };
 
-export function AboutTab({ dataProductId }: Props) {
+export function AboutTab({ dataProductId, maxContentHeight }: Props) {
     const query = useGetDataProductQuery(dataProductId, { skip: !dataProductId });
     const [updateDataProductAbout, { isLoading: isSaving }] = useUpdateDataProductAboutMutation();
     const { data: editAccess } = useCheckAccessQuery(
@@ -23,6 +24,7 @@ export function AboutTab({ dataProductId }: Props) {
 
     return (
         <AboutEditor
+            maxContentHeight={maxContentHeight}
             source={{
                 query,
                 canEdit: editAccess?.allowed ?? false,

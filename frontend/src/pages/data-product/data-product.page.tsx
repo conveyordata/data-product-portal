@@ -1,4 +1,5 @@
-import { ProductOutlined } from '@ant-design/icons';
+import { ProductOutlined, ShopOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -18,7 +19,7 @@ import {
     useGetDataProductRolledUpTagsQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
-import { ApplicationPaths, DynamicPathParams } from '@/types/navigation.ts';
+import { ApplicationPaths, createMarketplaceDataProductPath, DynamicPathParams } from '@/types/navigation.ts';
 import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import { useGetDataProductOwners } from '@/utils/data-product-user-role.helper.ts';
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
@@ -93,6 +94,12 @@ export function DataProduct() {
             }
             sidebar={
                 <>
+                    <Button
+                        icon={<ShopOutlined />}
+                        onClick={() => navigate(createMarketplaceDataProductPath(dataProductId))}
+                    >
+                        {t('View in Marketplace')}
+                    </Button>
                     <DataProductActions dataProductId={dataProductId} />
                     <UserAccessOverview users={dataProductOwners} title={t('Data Product Owners')} />
                 </>

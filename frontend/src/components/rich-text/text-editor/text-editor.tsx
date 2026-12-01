@@ -21,6 +21,7 @@ type Props = {
     onSubmit?: (content: string) => Promise<void>;
     isSubmitting?: boolean;
     isLoading?: boolean;
+    maxContentHeight?: number;
 };
 
 const extensions = [StarterKit, Typography, TextStyleCustomExtension, Table, TableCell, TableHeader, TableRow];
@@ -31,6 +32,7 @@ export const TextEditor = ({
     isDisabled,
     isSubmitting = false,
     isLoading = false,
+    maxContentHeight,
 }: Props) => {
     const { t } = useTranslation();
     const [content, setContent] = useState(initialContent);
@@ -89,10 +91,16 @@ export const TextEditor = ({
         return null;
     }
 
+    const isCapped = maxContentHeight !== undefined && !isEditMode;
+
     return (
-        <Flex vertical gap="small" className={styles.editorContainer}>
+        <Flex vertical gap="small" className={styles.editorContainer} style={isCapped ? { minHeight: 0 } : undefined}>
             {isEditMode && <TextEditorMenu editor={editor} isDisabled={isDisabled} />}
-            <Flex flex={1} className={styles.editorContent}>
+            <Flex
+                flex={1}
+                className={styles.editorContent}
+                style={isCapped ? { maxHeight: maxContentHeight } : undefined}
+            >
                 <EditorContent editor={editor} className={styles.content} />
             </Flex>
             <Flex gap="small" justify="flex-end">
