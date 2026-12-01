@@ -113,7 +113,11 @@ A bug is code that does the wrong thing for a realistic input or state. Kinds of
 9. Errors caught and logged where the caller needs the failure.
 10. A recent dependency bump or change whose effect wasn't followed through everywhere it reaches.
 
-Every bug you add needs concrete evidence: where it is, the input or state that triggers it, and what happens against what should happen. Where practical, prove it with a test that fails on the current code. Write such tests under `/tmp`, never in the repository. A suspicion without a trigger is not a bug. Add at most 10 new bugs per run, the highest risk first.
+Go through every area in each run: each domain folder under `backend/app`, the plugins, the frontend, the SDK and the CLI. An area that looks clean is no reason to stop: move on to the next one. Aim for 10 new bugs per run, and add at most 10, the highest risk first.
+
+The list is for triage, so list behaviour that looks wrong to a user even when it might be intended. If it is a feature, the team marks it `rejected`.
+
+Every bug you add needs concrete evidence: where it is, the input or state that triggers it, and what happens against what should happen. A test that fails on the current code is the strongest proof, but it is not required. Write such tests under `/tmp`, never in the repository.
 
 Give each bug a risk as defined at the top of `docs/bugs.md`, judged by what happens to a user, not by how hard the code is.
 
@@ -131,7 +135,7 @@ Run `pre-commit run --files docs/bugs.md`. Before reporting, `git status` must s
 
 Create a pull request with `create_pull_request`, titled with the date. Its body lists each new bug with its evidence and test output, and each bug that is now fixed. Use the domain language from `CONTEXT.md`.
 
-If you found no new bugs and none was fixed, call `noop` with what you looked at.
+Call `noop` only when you went through every area, found no new bugs and none was fixed. List each area in the message with what you checked there.
 
 ## Running checks
 
