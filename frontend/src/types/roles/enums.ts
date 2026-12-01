@@ -6,34 +6,34 @@ import type {
 import type { InputPortRequestDecision as ApiInputPortRequestDecision } from '@/store/api/services/generated/usersApi.ts';
 
 export const Prototype = {
-    CUSTOM: 0 as ApiPrototype,
-    EVERYONE: 1 as ApiPrototype,
-    OWNER: 2 as ApiPrototype,
-} as const;
+    CUSTOM: 0,
+    EVERYONE: 1,
+    OWNER: 2,
+} as const satisfies Record<string, ApiPrototype>;
 
 export type Prototype = (typeof Prototype)[keyof typeof Prototype];
 
 export const Scope = {
-    GLOBAL: 'global' as ApiScope,
-    DATA_PRODUCT: 'data_product' as ApiScope,
-    DATASET: 'dataset' as ApiScope,
-};
+    GLOBAL: 'global',
+    DATA_PRODUCT: 'data_product',
+    DATASET: 'dataset',
+} as const satisfies Record<string, ApiScope>;
 
 export type Scope = (typeof Scope)[keyof typeof Scope];
 
 export const DecisionStatus = {
-    Approved: 'approved' as ApiDecisionStatus,
-    Pending: 'pending' as ApiDecisionStatus,
-    Denied: 'denied' as ApiDecisionStatus,
-} as const;
+    Approved: 'approved',
+    Pending: 'pending',
+    Denied: 'denied',
+} as const satisfies Record<string, ApiDecisionStatus>;
 
 export type DecisionStatus = (typeof DecisionStatus)[keyof typeof DecisionStatus];
 
 export const InputPortRequestDecision = {
-    Pending: 'pending' as ApiInputPortRequestDecision,
-    Approved: 'approved' as ApiInputPortRequestDecision,
-    Denied: 'denied' as ApiInputPortRequestDecision,
-    Cancelled: 'cancelled' as ApiInputPortRequestDecision,
-} as const;
+    Pending: 'pending',
+    Approved: 'approved',
+    Denied: 'denied',
+    Cancelled: 'cancelled',
+} as const satisfies Record<string, ApiInputPortRequestDecision>;
 
 export type InputPortRequestDecision = (typeof InputPortRequestDecision)[keyof typeof InputPortRequestDecision];
