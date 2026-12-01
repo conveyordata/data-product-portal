@@ -1,20 +1,26 @@
 import { HttpResponse, http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useReloadWhenAdminEnds } from '@/components/layout/navbar/user-menu/use-reload-when-admin-ends.ts';
+import { useReloadWhenAdminChanges } from '@/components/layout/navbar/user-menu/use-reload-when-admin-changes.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { server } from '@/tests/mocks/server.ts';
-import { renderWithProviders, waitFor } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 
 function AdminStatus() {
-    useReloadWhenAdminEnds();
-    return null;
+    useReloadWhenAdminChanges();
+    const { refetch } = useGetAdminElevationQuery();
+    return (
+        <button type="button" onClick={refetch}>
+            recheck
+        </button>
+    );
 }
 
 function inMs(ms: number) {
     return new Date(Date.now() + ms).toISOString().replace('Z', '');
 }
 
-describe('useReloadWhenAdminEnds', () => {
+describe('useReloadWhenAdminChanges', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
@@ -42,6 +48,27 @@ describe('useReloadWhenAdminEnds', () => {
         expect(reload).not.toHaveBeenCalled();
 
         await vi.advanceTimersByTimeAsync(1_000);
+        await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    });
+
+    it('reloads once the user becomes admin, but not on the first answer', async () => {
+        const reload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload });
+        const answers = [
+            { elevation: ElevationStatus.None, expiry: null },
+            { elevation: ElevationStatus.Temporary, expiry: inMs(600_000) },
+        ];
+        let calls = 0;
+        server.use(
+            http.get('*/api/v2/authz/admin', () => HttpResponse.json(answers[Math.min(calls++, answers.length - 1)])),
+        );
+
+        renderWithProviders(<AdminStatus />);
+        await waitFor(() => expect(calls).toBe(1));
+        expect(reload).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByText('recheck'));
+
         await waitFor(() => expect(reload).toHaveBeenCalledOnce());
     });
 });

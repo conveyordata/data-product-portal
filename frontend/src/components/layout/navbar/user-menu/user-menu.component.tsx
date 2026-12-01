@@ -20,7 +20,7 @@ import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { temporaryExpiry } from '@/utils/admin.helper.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
-import { useReloadWhenAdminEnds } from './use-reload-when-admin-ends';
+import { useReloadWhenAdminChanges } from './use-reload-when-admin-changes';
 
 const { Text } = Typography;
 const cognitoLogoutParams = AppConfig.getOidcCognitoLogoutParams();
@@ -36,8 +36,8 @@ export function UserMenu() {
         token: { colorErrorBorder, colorPrimary },
     } = theme.useToken();
     const { data: admin } = useGetAdminElevationQuery();
-    useReloadWhenAdminEnds();
-    const adminItem = useAdminMenuItem({ onAdminAction: () => window.location.reload() });
+    useReloadWhenAdminChanges();
+    const adminItem = useAdminMenuItem();
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 
     const handleLogout = async () => {

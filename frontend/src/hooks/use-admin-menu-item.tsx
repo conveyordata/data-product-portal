@@ -16,7 +16,7 @@ const ELEVATION_MS = 10 * 60_000;
 
 type MenuItem = Required<MenuProps>['items'][number];
 
-export function useAdminMenuItem({ onAdminAction }: { onAdminAction?: () => void } = {}): MenuItem {
+export function useAdminMenuItem(): MenuItem {
     const { t } = useTranslation();
     const posthog = usePostHog();
     const [becomeAdmin] = useBecomeAdminMutation();
@@ -32,11 +32,10 @@ export function useAdminMenuItem({ onAdminAction }: { onAdminAction?: () => void
         posthog.capture(
             isTemporaryAdmin ? PosthogEvents.ADMIN_PRIVILEGES_REVOKED : PosthogEvents.ADMIN_PRIVILEGES_GRANTED,
         );
-        const result = isTemporaryAdmin
-            ? await revokeAdmin()
-            : await becomeAdmin({ expiry: new Date(Date.now() + ELEVATION_MS).toISOString() });
-        if (!('error' in result)) {
-            onAdminAction?.();
+        if (isTemporaryAdmin) {
+            await revokeAdmin();
+        } else {
+            await becomeAdmin({ expiry: new Date(Date.now() + ELEVATION_MS).toISOString() });
         }
     };
 

@@ -1,6 +1,6 @@
 import { Menu, type MenuProps } from 'antd';
 import { delay, HttpResponse, http } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useAdminMenuItem } from '@/hooks/use-admin-menu-item.tsx';
 import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { server } from '@/tests/mocks/server.ts';
@@ -14,8 +14,8 @@ const HIDDEN = 'hidden';
 
 type MenuItem = Required<MenuProps>['items'][number];
 
-function AdminMenuItem({ onAdminAction }: { onAdminAction?: () => void }) {
-    const item = useAdminMenuItem({ onAdminAction });
+function AdminMenuItem() {
+    const item = useAdminMenuItem();
     const access = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const admin = useGetAdminElevationQuery();
     if (!access.isSuccess || !admin.isSuccess) return null;
@@ -82,8 +82,7 @@ describe('useAdminMenuItem', () => {
         expect(await screen.findByText(HIDDEN)).toBeInTheDocument();
     });
 
-    it('stays on the page when becoming admin fails', async () => {
-        const onAdminAction = vi.fn();
+    it('handles a failed request to become admin', async () => {
         let posted = false;
         mockAdmin({ allowed: true, elevation: ElevationStatus.None });
         server.use(
@@ -93,10 +92,9 @@ describe('useAdminMenuItem', () => {
             }),
         );
 
-        renderWithProviders(<AdminMenuItem onAdminAction={onAdminAction} />);
+        renderWithProviders(<AdminMenuItem />);
         await userEvent.click(await screen.findByText(BECOME));
 
         await waitFor(() => expect(posted).toBe(true));
-        expect(onAdminAction).not.toHaveBeenCalled();
     });
 });
