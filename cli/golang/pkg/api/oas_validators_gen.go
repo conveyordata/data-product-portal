@@ -254,6 +254,28 @@ func (s *AccessModeWithType) Validate() error {
 			Error: err,
 		})
 	}
+	if err := func() error {
+		if s.DefaultForTechnicalAssetTypes == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "default_for_technical_asset_types",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if s.InUseTechnicalAssetTypes == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "in_use_technical_asset_types",
+			Error: err,
+		})
+	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}
 	}
@@ -981,13 +1003,13 @@ func (s *DataProductRoleAssignmentResponse) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.User.Validate(); err != nil {
+		if err := s.Identity.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "user",
+			Name:  "identity",
 			Error: err,
 		})
 	}
@@ -1783,6 +1805,8 @@ func (s EventEntityType) Validate() error {
 	case "technical_asset":
 		return nil
 	case "user":
+		return nil
+	case "identity":
 		return nil
 	case "exploration":
 		return nil
@@ -2687,6 +2711,24 @@ func (s *GetEventHistoryResponseItem) Validate() error {
 		})
 	}
 	if err := func() error {
+		if value, ok := s.Identity.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if value, ok := s.Announcement.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
@@ -3523,13 +3565,13 @@ func (s *GlobalRoleAssignmentResponse) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := s.User.Validate(); err != nil {
+		if err := s.Identity.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "user",
+			Name:  "identity",
 			Error: err,
 		})
 	}
@@ -4243,6 +4285,22 @@ func (s *IdentityBatchDeleteRequest) Validate() error {
 		return &validate.Error{Fields: failures}
 	}
 	return nil
+}
+
+func (s IdentityGet) Validate() error {
+	switch s.Type {
+	case UserIdentityIdentityGet:
+		if err := s.UserIdentity.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case GroupIdentityIdentityGet:
+		return nil // no validation needed
+	case MachineUserIdentityIdentityGet:
+		return nil // no validation needed
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
 }
 
 func (s IdentityType) Validate() error {
@@ -6842,6 +6900,41 @@ func (s *User) Validate() error {
 }
 
 func (s *UserCreate) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := (validate.String{
+			MinLength:     0,
+			MinLengthSet:  false,
+			MaxLength:     0,
+			MaxLengthSet:  false,
+			Email:         true,
+			Hostname:      false,
+			Regex:         nil,
+			MinNumeric:    0,
+			MinNumericSet: false,
+			MaxNumeric:    0,
+			MaxNumericSet: false,
+		}).Validate(string(s.Email)); err != nil {
+			return errors.Wrap(err, "string")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "email",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s *UserIdentity) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}

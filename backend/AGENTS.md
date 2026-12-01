@@ -20,12 +20,20 @@ Extends the root [AGENTS.md](../AGENTS.md) — read that first.
 *   When creating new endpoints check with the user if authorization is needed with `Authorization.enforce()`.
 In principle should always be present on non GET endpoints and sensitive GET endpoints.
 * Check if new actions need to be added.
+* Content tied to a resource (notifications, counts, graph nodes) follows that resource's visibility.
+* A visibility filter can turn a related object into `None`; guard every consumer of that relationship. Visibility filters are for reads: writes, approvals, deletes and in-use checks run with `UNFILTERED` (it skips both the Data Product visibility and the Output Port access filter), tested with the counterpart row hidden.
+* When you widen an authorization or visibility rule, list every read path it opens and add a negative test for each.
+* When acting on "the active" grant, request or assignment, check whether several can be active at once and handle all of them.
+* When a write changes role assignments or group membership, update the Casbin enforcer in that write, not only on reload. Mirror new `AuthorizationAction`s in `frontend/src/types/authorization/rbac-actions.ts`.
 * Who sees a Data Product, Exploration, Technical Asset or Output Port is decided in `app/database/visibility.py`, and who is an admin in `app/authorization/role_assignments/global_/admin.py`; don't read `session.info` or write visibility or admin predicates elsewhere.
 
 ## SQLAlchemy
 *   SQLAlchemy: use `joined` lazy loading for 1:1 relationships; otherwise use `raise` and specify explicit eager loading.
 *   No enums in the database — store strings, use `Enum`s in Pydantic models, and reuse existing enums where possible.
 *   Use SQLAlchemy async models and Alembic for migrations (`backend/app/database/alembic/versions/`).
+*   The backend can run as several replicas: enforce uniqueness and invariants with a database constraint or `SELECT ... FOR UPDATE`, never with only a prior `SELECT` or an in-process lock.
+*   Update `EventTrackedMixin` models through ORM attributes, not bulk `update()`, so events fire.
+*   After a rebase, core and each plugin migration directory must each still have exactly one head (`migrate_all` fails otherwise); several heads overall are expected. A downgrade must handle rows the upgrade allowed, and a backfill must pass the same validation as new writes.
 
 ## Testing
 
@@ -33,7 +41,9 @@ In principle should always be present on non GET endpoints and sensitive GET end
 *   Name tests `test_<method_name>__<scenario>`.
 *   Use factories to build test data.
 *   Each test runs in a transaction that is rolled back afterwards. Assert row locks with `row_lock_modes` from `tests/session_util.py` instead of a second connection. Mark a test `@pytest.mark.commits` only when its data must be visible to another connection, like migrations; its tables are truncated afterwards.
+*   After each test that rolls back, Casbin may only hold rules that `CasbinSync` builds from the database, so a new kind of Casbin rule also needs building in `app/authorization/casbin_sync.py`. Mark a test `@pytest.mark.seeds_casbin` only when it deliberately writes Casbin rules without the database rows they stand for.
 *   Every new route must ship with full test coverage.
+*   If you want to test a data migration, do it in `tests/app/database/alembic/versions/test_<revision>_<slug>.py`, using `before_migration`. That way the next data migration follows the same pattern.
 
 ## Running Commands
 
