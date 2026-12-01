@@ -1,6 +1,7 @@
 from sqlalchemy.orm import selectinload
 
 from app.authorization.role_assignments.enums import AssignmentFilter
+from app.core.context import close_event_context, open_event_context, pop_events
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
 from app.data_products.output_ports.service import OutputPortService
@@ -21,6 +22,26 @@ class TestDatasetsService:
         ds = OutputPortFactory()
         OutputPortService(session).recalculate_search(ds.id)
 
+    def test_recalculate_search__queues_no_events(self, session):
+        ds = OutputPortFactory()
+        token = open_event_context()
+        try:
+            OutputPortService(session).recalculate_search(ds.id)
+            session.flush()
+            assert pop_events() == []
+        finally:
+            close_event_context(token)
+
+    def test_recalculate_search__keeps_events_of_pending_changes(self, session):
+        ds = OutputPortFactory()
+        token = open_event_context()
+        try:
+            ds.name = "Renamed"
+            OutputPortService(session).recalculate_search(ds.id)
+            assert len(pop_events()) == 1
+        finally:
+            close_event_context(token)
+
     def test_recalculate_search_with_technical_asset(self, session):
         ds = OutputPortFactory()
         technical_asset = TechnicalAssetFactory(owner=ds.data_product)
@@ -30,9 +51,14 @@ class TestDatasetsService:
         OutputPortService(session).recalculate_search(ds.id)
 
     def test_recalculate_search_for_all_output_ports(self, session):
-        for i in range(51):  # Ensure we load 2 batches
-            OutputPortFactory()
-        OutputPortService(session).recalculate_search_for_all_output_ports()
+        output_ports = [OutputPortFactory() for _ in range(3)]
+
+        OutputPortService(session).recalculate_search_for_all_output_ports(batch_size=2)
+
+        for output_port in output_ports:
+            session.refresh(output_port)
+            assert output_port.embeddings is not None
+            assert output_port.search_vector is not None
 
     def test_search_output_ports_excludes_private_datasets(self, session):
         """Test that private output ports are not visible in search results to unauthorized users"""

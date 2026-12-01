@@ -41,7 +41,7 @@
 {% set operations_and_logistics_domain_id = "bd09093e-14ff-41c1-b74d-7c2ce9821d1c" %}
 {% set product_development_domain_id = "623e6fbf-3a06-434e-995c-b0336e71806e" %}
 {% set risk_and_compliance_domain_id = "bec196cb-81df-4cfc-959f-b142c312861e" %}
-{% set demo_domain_environments_id = "10c0a1d9-448f-48f7-a8df-d79ab3f9a76b" %}
+{% set environment_demo_domain_id = "10c0a1d9-448f-48f7-a8df-d79ab3f9a76b" %}
 
 -- Data product types and roles
 {% set analytics_type_id = "3c289333-2d55-4aed-8bd5-85015a1567fe" %}
@@ -72,7 +72,7 @@
 {% set customer_churn_prediction = "0a883317-d6c0-44e1-93b2-ba531fa9eeab" %}
 {% set customer_feedback_analysis = "66563731-1be2-493c-b692-aef4cc29e493" %}
 {% set customer_lifetime_value = "9a78d3cc-0c0d-4d0b-a314-aeb99c8cecf3" %}
-{% set demo_domain_environments_dp_id = "54ed1144-5a02-46d1-96b4-5432a8e0919e" %}
+{% set demo_product_environments_dp_id = "54ed1144-5a02-46d1-96b4-5432a8e0919e" %}
 {% set customer_segmentation_id = "138d83af-7a12-4037-85e7-fab3383593f2" %}
 {% set customer_segmentation_weekly_output_port_id = "811cd818-3b0d-437a-96bd-f29cbb3449d2" %}
 {% set customer_segmentation_weekly_technical_asset_id = "5125ae37-5c20-4ad3-9774-54d7cd480bd5" %}
@@ -161,6 +161,8 @@ INSERT INTO public.access_modes (id, name, technical_asset_types, description) V
 
 INSERT INTO public.access_modes (id, name, technical_asset_types, description) VALUES ('{{ access_mode_admin }}'::uuid, 'admin', ARRAY['RedshiftTechnicalAssetConfiguration'], 'Admin access, gives users full control over data and settings');
 
+INSERT INTO public.default_access_modes (technical_asset_type, access_mode_id) VALUES ('RedshiftTechnicalAssetConfiguration', '{{ access_mode_read }}'::uuid);
+
 -- ...existing platform configuration code...
 INSERT INTO public.platforms (id, name) VALUES ('6be7613c-42fb-4b93-952d-1874ed1ddf76', 'Conveyor');
 
@@ -218,7 +220,7 @@ INSERT INTO public.data_product_types (id, name, description, icon_key, created_
 INSERT INTO public.data_product_types (id, name, description, icon_key, created_on, updated_on, deleted_at) VALUES ('{{ analytics_type_id }}'::uuid, 'Analytics', 'Data products that provide analysis, metrics, or aggregated insights to support business decisions.', 'ANALYTICS', timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- ...existing platform service configs...
-INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('18e67286-92aa-449a-ba46-ac26eb0de21d', 'Solution Architect', 'data_product', 0, 'The Solution Architect for a Data Product', ARRAY[303, 309, 310, 311, 312, 313, 314], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('18e67286-92aa-449a-ba46-ac26eb0de21d', 'Solution Architect', 'data_product', 0, 'The Solution Architect for a Data Product', ARRAY[303, 309, 310, 311, 312, 313, 314, 316], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
 
 INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('{{ product_member_id }}'::uuid, 'Member', 'data_product', 0, 'A regular team member of a Data Product', ARRAY[313, 314, 315], timezone('utc'::text, current_timestamp + interval '2 seconds'), NULL, NULL);
 
@@ -227,13 +229,13 @@ INSERT INTO public.roles (id, name, scope, prototype, description, permissions, 
 INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY[413], timezone('utc'::text, current_timestamp + interval '2 seconds'), NULL, NULL);
 
 -- ENVIRONMENTS
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ returned_environment_id_dev }}'::uuid, 'development', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_DEV }}', 'dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ returned_environment_id_dev }}'::uuid, 'development', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_DEV }}', 'dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL, 1);
 
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ returned_environment_id_prd }}'::uuid, 'production', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_PRD }}', 'prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ returned_environment_id_prd }}'::uuid, 'production', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_PRD }}', 'prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL, 2);
 
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ azure_environment_id_dev }}'::uuid, 'azure_development', '', 'azure_dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ azure_environment_id_dev }}'::uuid, 'azure_development', '', 'azure_dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL, 3);
 
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ azure_environment_id_prd }}'::uuid, 'azure_production', '', 'azure_prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ azure_environment_id_prd }}'::uuid, 'azure_production', '', 'azure_prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL, 4);
 
 INSERT INTO public.env_platform_configs (id, environment_id, platform_id, config, created_on, updated_on, deleted_at) VALUES ('daa8e3e8-1485-4eb2-8b4b-575e8d10a570', '{{ returned_environment_id_dev }}'::uuid, (
     SELECT p.id FROM public.platforms AS p
@@ -371,23 +373,19 @@ VALUES ('3e74d2d7-b83c-5f0b-9c6f-2f3d4e5f6b7c', '{{ returned_environment_id_prd 
 ), NULL, NULL);
 
 -- DOMAINS
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ customer_domain_id }}'::uuid, 'Customer Insights', 'Contains data products that provide information about customer behavior, demographics and satisfaction.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ customer_domain_id }}'::uuid, 'Customer Insights', 'customer-insights', 'Contains data products that provide information about customer behavior, demographics and satisfaction.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ operations_and_logistics_domain_id }}'::uuid, 'Operations & Logistics', 'Data products that track internal operations, supply chain efficiency and resource utilization.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ operations_and_logistics_domain_id }}'::uuid, 'Operations & Logistics', 'operations-logistics', 'Data products that track internal operations, supply chain efficiency and resource utilization.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ financial_domain_id }}'::uuid, 'Financial Performance', 'Data products focused on revenue, expenses, profitability and other financial metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ financial_domain_id }}'::uuid, 'Financial Performance', 'financial-performance', 'Data products focused on revenue, expenses, profitability and other financial metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ product_development_domain_id }}'::uuid, 'Product Development', 'Data products that capture product usage, feature adoption and performance metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ product_development_domain_id }}'::uuid, 'Product Development', 'product-development', 'Data products that capture product usage, feature adoption and performance metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ risk_and_compliance_domain_id }}'::uuid, 'Risk & Compliance', 'Data products designed to monitor regulatory compliance, security and operational risks', '2025-10-28 16:30:24.123498', NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ risk_and_compliance_domain_id }}'::uuid, 'Risk & Compliance', 'risk-compliance', 'Data products designed to monitor regulatory compliance, security and operational risks', '2025-10-28 16:30:24.123498', NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ commercial_and_customer_relationship_mgt_domain_id }}'::uuid, 'Commercial and Customer Relationship Management', 'Commercial and CRM', '2025-10-28 16:30:41.743083', NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ commercial_and_customer_relationship_mgt_domain_id }}'::uuid, 'Commercial and Customer Relationship Management', 'commercial-and-customer-relationship-management', 'Commercial and CRM', '2025-10-28 16:30:41.743083', NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ demo_domain_environments_id }}'::uuid, 'Demo Domain Environments', 'Demo domain used to showcase a custom (non-global) environment list, scoped to development only.', timezone('utc'::text, current_timestamp), NULL, NULL);
-
--- DOMAIN ENVIRONMENTS
--- Demo Domain Environments uses a custom list containing only "development", instead of the global list.
-INSERT INTO public.domain_environments (domain_id, environment_id, created_on, updated_on) VALUES ('{{ demo_domain_environments_id }}'::uuid, '{{ returned_environment_id_dev }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ environment_demo_domain_id }}'::uuid, 'Environment Demo', 'environment-demo', 'Data Product environment examples.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- DATA PRODUCT TYPES
 -- ...existing data product types code...
@@ -459,14 +457,13 @@ INSERT INTO public.data_products (id, about, type_id, lifecycle_id, usage) VALUE
 
 INSERT INTO public.tags_data_products (data_product_id, tag_id) VALUES ('{{ customer_segmentation_id }}'::uuid, '{{ tag_sensitive_id }}'::uuid);
 
--- Demo Domain Environments data product
-INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ demo_domain_environments_dp_id }}'::uuid, 'active', '{}', 'Demo Domain Environments', 'demo_domain_environments', 'data_products', 'Demo data product used to showcase a domain with a custom (non-global) environment list.', '{{ demo_domain_environments_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ demo_product_environments_dp_id }}'::uuid, 'active', '{}', 'Demo Data Product Environments', 'demo_data_product_environments', 'data_products', 'Demo Data Product with a development-only environment scope.', '{{ environment_demo_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, lifecycle_id, usage)
-VALUES ('{{ demo_domain_environments_dp_id }}'::uuid, '<h3>Value Proposition</h3><p>Demonstrates a domain configured with a custom environment list (development only) instead of the global environment list.</p>', '{{ analytics_type_id }}'::uuid, '{{ data_product_lifecycle_id }}'::uuid, NULL);
+VALUES ('{{ demo_product_environments_dp_id }}'::uuid, '<h3>Value Proposition</h3><p>Demonstrates a Data Product declaring development only, independently of the global defaults.</p>', '{{ analytics_type_id }}'::uuid, '{{ data_product_lifecycle_id }}'::uuid, NULL);
 
 INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at)
-VALUES (gen_random_uuid(), '{{ demo_domain_environments_dp_id }}'::uuid, '{{ john_id }}'::uuid, (
+VALUES (gen_random_uuid(), '{{ demo_product_environments_dp_id }}'::uuid, '{{ john_id }}'::uuid, (
     SELECT r.id FROM public.roles AS r
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp
@@ -500,6 +497,17 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
     SELECT ps.id FROM public.platform_services AS ps
     WHERE lower(ps.name) = 'parameterstore'
 ), '{{ customer_segmentation_id }}'::uuid, NULL, '7a4c9e21-3b58-4f60-9d17-2e8b5c6a1f43', timezone('utc'::text, current_timestamp), NULL, NULL, 'default');
+
+INSERT INTO public.data_output_configurations (id, configuration_type) VALUES ('6b3cfee2-387b-4350-bbf7-a2b567f92d6c', 'ParameterStoreTechnicalAssetConfiguration');
+
+INSERT INTO public.parameter_store_technical_asset_configurations (id, prefix, parameter_name, created_on, updated_on, deleted_at) VALUES ('6b3cfee2-387b-4350-bbf7-a2b567f92d6c', 'customer_segmentation', 'customer-segments-weekly-table', timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('44bc6126-aab7-494b-b26e-bfd4ae2cc45c'::uuid, 'customer-segments-weekly-table', 'Customer segments weekly table location', 'Parameter holding the location of the weekly customer segments table', 'ACTIVE', (
+    SELECT p.id FROM public.platforms AS p
+    WHERE p.name = 'AWS'), (
+    SELECT ps.id FROM public.platform_services AS ps
+    WHERE lower(ps.name) = 'parameterstore'
+), '{{ customer_segmentation_id }}'::uuid, NULL, '6b3cfee2-387b-4350-bbf7-a2b567f92d6c', timezone('utc'::text, current_timestamp), NULL, NULL, 'default');
 
 INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, '{{ customer_segmentation_weekly_output_port_id }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
@@ -594,6 +602,11 @@ INSERT INTO public.data_products (id, about, type_id, lifecycle_id, usage) VALUE
 
 INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, lifecycle_id, deleted_at) VALUES ('{{ sales_performance_model_output_port }}'::uuid, 'sales_performance', '{{ sales_performance_model }}'::uuid, 'Sales performance', 'Sales performance data', 'Provides an overview of sales performance data', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, '{{ data_product_lifecycle_id }}'::uuid, NULL);
 
+INSERT INTO public.output_port_announcements (id, output_port_id, type, title, message, author_id, created_at) VALUES
+(gen_random_uuid(), '{{ sales_performance_model_output_port }}'::uuid, 'ACTION_NEEDED', 'Sales performance will be retired on 1 December', 'This Output Port is replaced by Sales performance V2, which adds region-level granularity. Move your queries before 1 December: after that date the tables stop refreshing. Migration guide: https://docs.example.com/sales-performance-v2/migration', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '2 days')),
+(gen_random_uuid(), '{{ sales_performance_model_output_port }}'::uuid, 'WARNING', 'Daily refresh delayed by up to 4 hours on 5 and 6 November', 'The upstream sales pipeline is being migrated. Data stays complete, but the daily load may land after 10:00 CET on both days.', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '7 days')),
+(gen_random_uuid(), '{{ sales_performance_model_output_port }}'::uuid, 'INFO', 'Margin column available', 'margin_pct is now filled for all rows since 1 January. Existing columns are unchanged, so current queries keep working.', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '14 days'));
+
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('93556532-e5e5-4c8a-b0f6-e269a9e290cd', 'sales-transactions', 'Sales Transactions', 'Stores product-level revenue and quantity sold per region', 'ACTIVE', (
     SELECT p.id FROM public.platforms AS p
     WHERE p.name = 'AWS'), (
@@ -628,6 +641,11 @@ INSERT INTO public.data_products (id, about, type_id, lifecycle_id, usage) VALUE
 INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, lifecycle_id, deleted_at) VALUES ('b076bf53-463a-47bb-84a9-596d45b425d7', 'revenue_dashboard_summary', '{{ revenue_dashboard }}'::uuid, 'Revenue Dashboard Summary', 'Consolidated revenue metrics', 'Provides a single view of revenue trends. Key objectives: - Track revenue by product and region - Identify growth opportunities - Support executive reporting', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, '{{ data_product_lifecycle_id }}'::uuid, NULL);
 
 INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, lifecycle_id, deleted_at) VALUES ('393cf08a-d05c-442a-8982-d7d2cced4ad2', 'revenue_by_segment', '{{ revenue_dashboard }}'::uuid, 'Revenue By Segment', 'Revenue broken down by customer segments', 'Enables analysis of profitability per segment. Key objectives: - Inform marketing targeting - Support strategic planning - Monitor high-value customers', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, '{{ data_product_lifecycle_id }}'::uuid, NULL);
+
+-- DEMO: an Announcement on Revenue By Segment, which John receives through DEI Insights Dashboard
+INSERT INTO public.output_port_announcements (id, output_port_id, type, title, message, author_id, created_at) VALUES ('a7e5b0c2-1d3f-4e6a-9b8c-0d1e2f3a4b5c', '393cf08a-d05c-442a-8982-d7d2cced4ad2', 'WARNING', 'Segment revenue for October is incomplete', 'The October load missed the Benelux stores. A reload runs tonight; until then, segment totals are about 8% too low. Follow the reload on https://status.example.com/incidents/revenue-load', '{{ alice_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '1 hour'));
+INSERT INTO public.events (id, name, subject_id, subject_type, target_id, target_type, actor_id, created_on) VALUES ('b8f6c1d3-2e4a-4f7b-8c9d-1e2f3a4b5c6d', 'announcement_created', '393cf08a-d05c-442a-8982-d7d2cced4ad2', 'OUTPUT_PORT', 'a7e5b0c2-1d3f-4e6a-9b8c-0d1e2f3a4b5c', 'ANNOUNCEMENT', '{{ alice_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '1 hour'));
+INSERT INTO public.notifications (id, user_id, event_id, created_on) VALUES (gen_random_uuid(), '{{ john_id }}'::uuid, 'b8f6c1d3-2e4a-4f7b-8c9d-1e2f3a4b5c6d', timezone('utc'::text, current_timestamp - interval '1 hour'));
 
 -- Revenue dashboard - input ports
 WITH link AS (
@@ -2192,6 +2210,33 @@ INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 18:34:32.318606', '{{ john_id }}'::uuid, '2025-10-28 18:34:32.323823', '2025-10-28 18:34:32.316108', '2025-10-28 18:34:32.323078', NULL);
 
+-- Add systemaccount bot global role assignment
+INSERT INTO public.role_assignments_global (
+    id,
+    identity_id,
+    role_id,
+    decision,
+    requested_by_id,
+    requested_on,
+    decided_by_id,
+    decided_on
+)
+SELECT
+    gen_random_uuid() AS assignment_id,
+    system_account.id AS identity_id,
+    admin_role.id AS role_id,
+    'APPROVED' AS decision,
+    system_account.id AS requested_by_id,
+    timezone('utc'::text, current_timestamp) AS requested_on,
+    system_account.id AS decided_by_id,
+    timezone('utc'::text, current_timestamp) AS decided_on
+FROM public.users AS system_account
+CROSS JOIN public.roles AS admin_role
+WHERE
+    system_account.email = 'systemaccount@noreply.com'
+    AND admin_role.scope = 'global'
+    AND admin_role.prototype = 3;
+
 -- ------------------------------------------------------------------------------------------------
 -- START of Insert dynamic dataset query stats
 -- ------------------------------------------------------------------------------------------------
@@ -3273,3 +3318,17 @@ FROM link;
 
 INSERT INTO public.access_durations (id, abstract_data_product_type, access_duration_type, is_default, created_on)
 VALUES (gen_random_uuid(), 'explorations', 'permanent', FALSE, timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.data_product_environments (data_product_id, environment_id, creation_date)
+VALUES ('{{ demo_product_environments_dp_id }}'::uuid, '{{ returned_environment_id_dev }}'::uuid, timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.data_product_environments (data_product_id, environment_id, creation_date)
+SELECT
+    dp.id AS data_product_id,
+    env.id AS environment_id,
+    timezone('utc'::text, current_timestamp)
+FROM public.data_products AS dp
+CROSS JOIN public.environments AS env
+WHERE
+    env.is_global = TRUE
+    AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;

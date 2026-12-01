@@ -13,9 +13,10 @@ from app.authorization.roles.schema import Scope
 from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
-from app.events.enums import EventReferenceEntity
+from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.events.enums import EventEntityType
 from app.events.model import Event
-from app.events.schema_response import GetEventHistoryResponseItemOld
+from app.events.schema_response import GetEventHistoryResponseItem
 from app.settings import settings
 from app.users.model import User
 from tests.app.data_products.output_port_technical_assets_link.test_router import (
@@ -30,6 +31,7 @@ from tests.factories import (
     GroupFactory,
     GroupMembershipFactory,
     InputPortFactory,
+    MachineUserFactory,
     NotificationFactory,
     OutputPortFactory,
     RoleFactory,
@@ -80,13 +82,13 @@ class TestUsersRouter:
         subject_event = EventFactory(
             actor=other_user,
             subject_id=user.id,
-            subject_type=EventReferenceEntity.USER,
+            subject_type=EventEntityType.USER,
             deleted_subject_identifier=None,
         )
         target_event = EventFactory(
             actor=other_user,
             target_id=user.id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.USER,
         )
         user_id, email = user.id, user.email
         actor_event_id = actor_event.id
@@ -103,7 +105,7 @@ class TestUsersRouter:
         assert actor_event.actor_id == user_id
         assert actor_event.actor is None
         assert actor_event.deleted_actor_identifier == email
-        history = GetEventHistoryResponseItemOld.model_validate(actor_event).convert()
+        history = GetEventHistoryResponseItem.model_validate(actor_event)
         assert history.actor is None
         assert history.deleted_actor_identifier == email
         subject_event = session.get(Event, subject_event_id)
@@ -117,19 +119,19 @@ class TestUsersRouter:
     @pytest.mark.parametrize(
         "entity_type",
         [
-            EventReferenceEntity.DATA_PRODUCT,
-            EventReferenceEntity.DATASET,
-            EventReferenceEntity.DATA_OUTPUT,
+            EventEntityType.DATA_PRODUCT,
+            EventEntityType.OUTPUT_PORT,
+            EventEntityType.TECHNICAL_ASSET,
         ],
     )
     def test_remove_user__event_endpoints_keep_deleted_actor(
         self, client, admin, entity_type
     ):
         actor = UserFactory()
-        if entity_type == EventReferenceEntity.DATA_PRODUCT:
+        if entity_type == EventEntityType.DATA_PRODUCT:
             resource = DataProductFactory()
             history_path = f"/api/v2/data_products/{resource.id}/history"
-        elif entity_type == EventReferenceEntity.DATASET:
+        elif entity_type == EventEntityType.OUTPUT_PORT:
             resource = OutputPortFactory()
             history_path = (
                 f"/api/v2/data_products/{resource.data_product_id}"
@@ -178,43 +180,41 @@ class TestUsersRouter:
             assert returned_event["deleted_actor_identifier"] == actor_email
 
     @pytest.mark.usefixtures("admin")
-    def test_remove_user__clears_authorization(self, client, authorizer, session):
+    @pytest.mark.seeds_casbin
+    def test_remove_user__clears_authorization(self, client, policies, session):
         user = UserFactory()
         other_user = UserFactory()
         group = GroupFactory()
         GroupMembershipFactory(group=group, member=user)
         user_id = user.id
         group_id = group.id
-        authorizer.assign_resource_role(
+        policies.assign_resource_role(
             user_id=user_id, role_id="resource-role", resource_id="resource"
         )
-        authorizer.assign_domain_role(
+        policies.assign_domain_role(
             user_id=user_id, role_id="domain-role", domain_id="domain"
         )
-        authorizer.assign_global_role(user_id=user_id, role_id="global-role")
-        authorizer.assign_resource_group_membership(
-            member_identity_id=user_id, group_id=group_id
+        policies.assign_global_role(user_id=user_id, role_id="global-role")
+        policies.assign_group_memberships(
+            memberships=[(user_id, group_id)],
         )
-        authorizer.assign_global_group_membership(
-            member_identity_id=user_id, group_id=group_id
-        )
-        authorizer.assign_global_role(user_id=other_user.id, role_id="global-role")
+        policies.assign_global_role(user_id=other_user.id, role_id="global-role")
 
         response = client.delete(f"{ENDPOINT}/{user_id}")
 
         assert response.status_code == 200, response.text
-        assert not authorizer.has_resource_role(
+        assert not policies.has_resource_role(
             user_id=user_id, role_id="resource-role", resource_id="resource"
         )
-        assert not authorizer.has_domain_role(
+        assert not policies.has_domain_role(
             user_id=user_id, role_id="domain-role", domain_id="domain"
         )
-        assert not authorizer.has_global_role(user_id=user_id, role_id="global-role")
-        assert not authorizer.has_resource_role(
+        assert not policies.has_global_role(user_id=user_id, role_id="global-role")
+        assert not policies.has_resource_role(
             user_id=user_id, role_id=group_id, resource_id="*"
         )
-        assert not authorizer.has_global_role(user_id=user_id, role_id=group_id)
-        assert authorizer.has_global_role(user_id=other_user.id, role_id="global-role")
+        assert not policies.has_global_role(user_id=user_id, role_id=group_id)
+        assert policies.has_global_role(user_id=other_user.id, role_id="global-role")
 
     @pytest.mark.usefixtures("admin")
     def test_remove_user__with_data_product_role(self, client, session):
@@ -541,6 +541,33 @@ class TestUsersRouter:
         )
         assert response.json()["pending_actions"][0]["status"] == "pending"
 
+    def test_get_pending_actions__technical_asset_link_on_hidden_data_product(
+        self, client
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory(
+            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[
+                AuthorizationAction.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST
+            ],
+        )
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=output_port.id
+        )
+        link = TechnicalAssetOutputPortAssociationFactory(
+            output_port=output_port, status=DecisionStatus.PENDING
+        )
+
+        response = client.get("/api/v2/users/current/pending_actions")
+
+        assert response.status_code == 200, response.text
+        assert [a["id"] for a in response.json()["pending_actions"]] == [str(link.id)]
+        assert "owner" not in response.json()["pending_actions"][0]["technical_asset"]
+
     def test_get_current_user(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         response = client.get("/api/v2/users/current")
@@ -553,6 +580,60 @@ class TestUsersRouter:
         response = client.get("/api/v2/users/current/my_requests")
         assert response.status_code == 200, response.text
         assert len(response.json()["my_requests"]) == 1
+
+    @pytest.mark.parametrize(
+        "identity_factory", [UserFactory, GroupFactory, MachineUserFactory]
+    )
+    def test_get_current_user_my_requests__excludes_inaccessible_role_requests(
+        self, client, identity_factory
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        identity = identity_factory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[AuthorizationAction.DATA_PRODUCT__DELETE_USER],
+        )
+        hidden_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
+        membership = DataProductRoleAssignmentFactory(
+            data_product_id=hidden_product.id,
+            identity_id=user.id,
+            role_id=role.id,
+            decision=DecisionStatus.APPROVED,
+        )
+        hidden_request = DataProductRoleAssignmentFactory(
+            data_product_id=hidden_product.id,
+            identity_id=identity.id,
+            requested_by=user,
+            role_id=role.id,
+            decision=DecisionStatus.PENDING,
+        )
+        visible_request = DataProductRoleAssignmentFactory(
+            data_product_id=DataProductFactory().id,
+            identity_id=identity.id,
+            requested_by=user,
+            role_id=role.id,
+            decision=DecisionStatus.PENDING,
+        )
+        hidden_request_id = str(hidden_request.id)
+        visible_request_id = str(visible_request.id)
+        membership_id = str(membership.id)
+
+        response = client.get(f"{ENDPOINT}/current/my_requests")
+        assert response.status_code == 200, response.text
+        assert hidden_request_id in {
+            request["id"] for request in response.json()["my_requests"]
+        }
+
+        response = client.delete(
+            f"/api/v2/authz/role_assignments/data_product/{membership_id}"
+        )
+        assert response.status_code == 200, response.text
+
+        response = client.get(f"{ENDPOINT}/current/my_requests")
+        assert response.status_code == 200, response.text
+        assert [request["id"] for request in response.json()["my_requests"]] == [
+            visible_request_id
+        ]
 
     def test_get_current_user_my_requests_redacted(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -644,3 +725,139 @@ class TestUsersRouter:
                 }
             ]
         }
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_users_batch__creates_valid_items_and_returns_errors(
+        self, client, session
+    ):
+        invalid_item = {
+            "email": "not-an-email",
+            "external_id": "invalid-user",
+            "first_name": "Invalid",
+            "last_name": "User",
+        }
+
+        response = client.post(
+            f"{ENDPOINT}/batch",
+            json={
+                "items": [
+                    {
+                        "email": "valid@example.com",
+                        "external_id": "valid-user",
+                        "first_name": "Valid",
+                        "last_name": "User",
+                    },
+                    invalid_item,
+                ]
+            },
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert len(body["ids"]) == 1
+        assert len(body["errors"]) == 1
+        assert body["errors"][0]["item"] == invalid_item
+        assert body["errors"][0]["errors"]
+
+        created_user = session.get(User, body["ids"][0])
+        assert created_user is not None
+        assert created_user.external_id == "valid-user"
+
+    def test_create_users_batch__without_permission_returns_forbidden(self, client):
+        response = client.post(
+            f"{ENDPOINT}/batch",
+            json={
+                "items": [
+                    {
+                        "email": "user@example.com",
+                        "external_id": "user",
+                        "first_name": "Test",
+                        "last_name": "User",
+                    }
+                ]
+            },
+        )
+
+        assert response.status_code == 403
+
+    @pytest.mark.usefixtures("admin")
+    @pytest.mark.parametrize(
+        "items",
+        [
+            [],
+            [{}] * (settings.MAX_ITEMS_PER_BATCH_REQUEST + 1),
+        ],
+    )
+    def test_create_users_batch__rejects_invalid_list_size(self, client, items):
+        response = client.post(
+            f"{ENDPOINT}/batch",
+            json={"items": items},
+        )
+
+        assert response.status_code == 422
+
+    @pytest.mark.usefixtures("admin")
+    def test_remove_users_batch__removes_users(self, client, session):
+        first = UserFactory()
+        second = UserFactory()
+
+        response = client.request(
+            "DELETE",
+            f"{ENDPOINT}/batch",
+            json={"ids": [str(first.id), str(second.id)]},
+        )
+
+        assert response.status_code == 204
+        assert response.content == b""
+        assert session.get(User, first.id) is None
+        assert session.get(User, second.id) is None
+
+    @pytest.mark.usefixtures("admin")
+    def test_remove_users_batch__ignores_unknown_and_wrong_identity_type_ids(
+        self, client, session
+    ):
+        user = UserFactory()
+        group = GroupFactory()
+
+        response = client.request(
+            "DELETE",
+            f"{ENDPOINT}/batch",
+            json={"ids": [str(user.id), str(group.id), str(uuid4())]},
+        )
+
+        assert response.status_code == 204
+        assert session.get(User, user.id) is None
+        assert group in session
+
+    def test_remove_users_batch__without_permission_returns_forbidden(
+        self, client, session
+    ):
+        user = UserFactory()
+
+        response = client.request(
+            "DELETE",
+            f"{ENDPOINT}/batch",
+            json={"ids": [str(user.id)]},
+        )
+
+        assert response.status_code == 403
+        assert session.get(User, user.id) is not None
+
+    @pytest.mark.usefixtures("admin")
+    @pytest.mark.parametrize(
+        "ids",
+        [
+            [],
+            ["not-a-uuid"],
+            ["00000000-0000-0000-0000-000000000001"] * 2,
+            [str(uuid4()) for _ in range(settings.MAX_ITEMS_PER_BATCH_REQUEST + 1)],
+        ],
+    )
+    def test_remove_users_batch__rejects_invalid_request(self, client, ids):
+        response = client.request(
+            "DELETE",
+            f"{ENDPOINT}/batch",
+            json={"ids": ids},
+        )
+
+        assert response.status_code == 422

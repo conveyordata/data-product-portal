@@ -12,6 +12,8 @@ from .access_mode_create import AccessModeCreate
 from .access_mode_update import AccessModeUpdate
 from .access_mode_with_type import AccessModeWithType
 from .access_response import AccessResponse
+from .announcement import Announcement
+from .announcement_type import AnnouncementType
 from .approve_link_between_technical_asset_and_output_port_request import (
     ApproveLinkBetweenTechnicalAssetAndOutputPortRequest,
 )
@@ -38,6 +40,9 @@ from .cancel_input_port_for_data_product_response import (
 from .cancel_input_port_for_exploration_response import (
     CancelInputPortForExplorationResponse,
 )
+from .cloud_event_data_product_environment_added_event import (
+    CloudEventDataProductEnvironmentAddedEvent,
+)
 from .cloud_event_data_product_event import CloudEventDataProductEvent
 from .cloud_event_data_product_role_assignment_event import (
     CloudEventDataProductRoleAssignmentEvent,
@@ -45,6 +50,7 @@ from .cloud_event_data_product_role_assignment_event import (
 from .cloud_event_data_product_setting_value_event import (
     CloudEventDataProductSettingValueEvent,
 )
+from .cloud_event_domain_event import CloudEventDomainEvent
 from .cloud_event_exploration_event import CloudEventExplorationEvent
 from .cloud_event_input_port_event import CloudEventInputPortEvent
 from .cloud_event_output_port_event import CloudEventOutputPortEvent
@@ -55,6 +61,8 @@ from .cloud_event_output_port_technical_asset_link_event import (
     CloudEventOutputPortTechnicalAssetLinkEvent,
 )
 from .cloud_event_technical_asset_event import CloudEventTechnicalAssetEvent
+from .create_announcement import CreateAnnouncement
+from .create_announcement_response import CreateAnnouncementResponse
 from .create_data_product_life_cycle_response import CreateDataProductLifeCycleResponse
 from .create_data_product_response import CreateDataProductResponse
 from .create_data_product_role_assignment import CreateDataProductRoleAssignment
@@ -76,10 +84,18 @@ from .create_technical_asset_request import CreateTechnicalAssetRequest
 from .create_technical_asset_request_configuration import (
     CreateTechnicalAssetRequestConfiguration,
 )
+from .create_technical_asset_request_environment_values import (
+    CreateTechnicalAssetRequestEnvironmentValues,
+)
+from .create_technical_asset_request_environment_values_additional_property import (
+    CreateTechnicalAssetRequestEnvironmentValuesAdditionalProperty,
+)
 from .create_technical_asset_response import CreateTechnicalAssetResponse
 from .data_product import DataProduct
 from .data_product_about_update import DataProductAboutUpdate
 from .data_product_create import DataProductCreate
+from .data_product_environment import DataProductEnvironment
+from .data_product_environment_added_event import DataProductEnvironmentAddedEvent
 from .data_product_event import DataProductEvent
 from .data_product_icon_key import DataProductIconKey
 from .data_product_life_cycle import DataProductLifeCycle
@@ -137,6 +153,8 @@ from .device_flow import DeviceFlow
 from .device_flow_status import DeviceFlowStatus
 from .domain import Domain
 from .domain_create import DomainCreate
+from .domain_event import DomainEvent
+from .domain_status import DomainStatus
 from .domain_update import DomainUpdate
 from .edge import Edge
 from .environment import Environment
@@ -144,7 +162,8 @@ from .environment_configs_get import EnvironmentConfigsGet
 from .environment_configs_get_item import EnvironmentConfigsGetItem
 from .environment_get_item import EnvironmentGetItem
 from .environment_platform_config_get import EnvironmentPlatformConfigGet
-from .environment_update_global import EnvironmentUpdateGlobal
+from .environment_ui_metadata import EnvironmentUIMetadata
+from .environment_update import EnvironmentUpdate
 from .environments_get import EnvironmentsGet
 from .event_entity_type import EventEntityType
 from .expiring_soon_threshold_response import ExpiringSoonThresholdResponse
@@ -158,6 +177,7 @@ from .get_all_platform_service_configurations_response import (
     GetAllPlatformServiceConfigurationsResponse,
 )
 from .get_all_platforms_response import GetAllPlatformsResponse
+from .get_announcements_response import GetAnnouncementsResponse
 from .get_data_product_input_ports_response import GetDataProductInputPortsResponse
 from .get_data_product_output_ports_response import GetDataProductOutputPortsResponse
 from .get_data_product_response import GetDataProductResponse
@@ -180,6 +200,16 @@ from .get_output_port_access_durations_response import (
 from .get_output_port_response import GetOutputPortResponse
 from .get_platform_services_response import GetPlatformServicesResponse
 from .get_roles_response import GetRolesResponse
+from .get_technical_asset_response import GetTechnicalAssetResponse
+from .get_technical_asset_response_configuration import (
+    GetTechnicalAssetResponseConfiguration,
+)
+from .get_technical_asset_response_environment_values import (
+    GetTechnicalAssetResponseEnvironmentValues,
+)
+from .get_technical_asset_response_environment_values_additional_property import (
+    GetTechnicalAssetResponseEnvironmentValuesAdditionalProperty,
+)
 from .get_technical_assets_response import GetTechnicalAssetsResponse
 from .get_technical_assets_response_item import GetTechnicalAssetsResponseItem
 from .get_technical_assets_response_item_configuration import (
@@ -194,6 +224,7 @@ from .graph import Graph
 from .group_create import GroupCreate
 from .group_create_response import GroupCreateResponse
 from .group_get import GroupGet
+from .group_identity import GroupIdentity
 from .group_member_identity_get import GroupMemberIdentityGet
 from .group_members_add import GroupMembersAdd
 from .group_members_remove import GroupMembersRemove
@@ -204,6 +235,27 @@ from .group_update import GroupUpdate
 from .group_update_response import GroupUpdateResponse
 from .groups_get_response import GroupsGetResponse
 from .http_validation_error import HTTPValidationError
+from .identity_batch_create_error import IdentityBatchCreateError
+from .identity_batch_create_request_group_create import (
+    IdentityBatchCreateRequestGroupCreate,
+)
+from .identity_batch_create_request_group_create_group_create import (
+    IdentityBatchCreateRequestGroupCreateGroupCreate,
+)
+from .identity_batch_create_request_machine_user_create import (
+    IdentityBatchCreateRequestMachineUserCreate,
+)
+from .identity_batch_create_request_machine_user_create_machine_user_create import (
+    IdentityBatchCreateRequestMachineUserCreateMachineUserCreate,
+)
+from .identity_batch_create_request_user_create import (
+    IdentityBatchCreateRequestUserCreate,
+)
+from .identity_batch_create_request_user_create_user_create import (
+    IdentityBatchCreateRequestUserCreateUserCreate,
+)
+from .identity_batch_create_response import IdentityBatchCreateResponse
+from .identity_batch_delete_request import IdentityBatchDeleteRequest
 from .identity_type import IdentityType
 from .ingest_output_port_contract_yaml_body import IngestOutputPortContractYamlBody
 from .input_port_event import InputPortEvent
@@ -228,6 +280,7 @@ from .list_output_port_role_assignments_response import (
 from .machine_user_create import MachineUserCreate
 from .machine_user_create_response import MachineUserCreateResponse
 from .machine_user_get import MachineUserGet
+from .machine_user_identity import MachineUserIdentity
 from .machine_user_update import MachineUserUpdate
 from .machine_user_update_response import MachineUserUpdateResponse
 from .machine_users_get_response import MachineUsersGetResponse
@@ -235,6 +288,18 @@ from .modify_data_product_role_assignment import ModifyDataProductRoleAssignment
 from .modify_global_role_assignment import ModifyGlobalRoleAssignment
 from .modify_output_port_role_assignment import ModifyOutputPortRoleAssignment
 from .my_requests_response import MyRequestsResponse
+from .new_technical_asset_environment_configuration_validation import (
+    NewTechnicalAssetEnvironmentConfigurationValidation,
+)
+from .new_technical_asset_environment_configuration_validation_configuration import (
+    NewTechnicalAssetEnvironmentConfigurationValidationConfiguration,
+)
+from .new_technical_asset_environment_configuration_validation_environment_values import (
+    NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues,
+)
+from .new_technical_asset_environment_configuration_validation_environment_values_additional_property import (
+    NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditionalProperty,
+)
 from .node import Node
 from .node_data import NodeData
 from .node_type import NodeType
@@ -277,8 +342,6 @@ from .output_port_status import OutputPortStatus
 from .output_port_status_update import OutputPortStatusUpdate
 from .output_port_technical_asset_link_event import OutputPortTechnicalAssetLinkEvent
 from .output_port_update import OutputPortUpdate
-from .owned_technical_asset import OwnedTechnicalAsset
-from .owned_technical_asset_configuration import OwnedTechnicalAssetConfiguration
 from .pending_action_response import PendingActionResponse
 from .platform import Platform
 from .platform_service import PlatformService
@@ -343,6 +406,9 @@ from .schema_object_response import SchemaObjectResponse
 from .schema_property_request import SchemaPropertyRequest
 from .schema_property_response import SchemaPropertyResponse
 from .scope import Scope
+from .search_data_products_output_port import SearchDataProductsOutputPort
+from .search_data_products_response import SearchDataProductsResponse
+from .search_data_products_response_item import SearchDataProductsResponseItem
 from .search_output_ports_response import SearchOutputPortsResponse
 from .search_output_ports_response_item import SearchOutputPortsResponseItem
 from .select_option import SelectOption
@@ -354,6 +420,15 @@ from .tags_get import TagsGet
 from .tags_get_item import TagsGetItem
 from .technical_asset import TechnicalAsset
 from .technical_asset_configuration import TechnicalAssetConfiguration
+from .technical_asset_environment_configuration_update import (
+    TechnicalAssetEnvironmentConfigurationUpdate,
+)
+from .technical_asset_environment_configuration_update_environment_values import (
+    TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues,
+)
+from .technical_asset_environment_configuration_update_environment_values_additional_property import (
+    TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty,
+)
 from .technical_asset_event import TechnicalAssetEvent
 from .technical_asset_link import TechnicalAssetLink
 from .technical_asset_output_port_request import TechnicalAssetOutputPortRequest
@@ -391,6 +466,7 @@ from .url_response import URLResponse
 from .user import User
 from .user_create import UserCreate
 from .user_create_response import UserCreateResponse
+from .user_identity import UserIdentity
 from .user_input_port import UserInputPort
 from .users_get import UsersGet
 from .validation_error import ValidationError
@@ -409,6 +485,8 @@ __all__ = (
     "AccessModeUpdate",
     "AccessModeWithType",
     "AccessResponse",
+    "Announcement",
+    "AnnouncementType",
     "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest",
     "ApproveOutputPortAsInputPortRequest",
     "AssignmentFilter",
@@ -425,15 +503,19 @@ __all__ = (
     "CanBecomeAdminUpdate",
     "CancelInputPortForDataProductResponse",
     "CancelInputPortForExplorationResponse",
+    "CloudEventDataProductEnvironmentAddedEvent",
     "CloudEventDataProductEvent",
     "CloudEventDataProductRoleAssignmentEvent",
     "CloudEventDataProductSettingValueEvent",
+    "CloudEventDomainEvent",
     "CloudEventExplorationEvent",
     "CloudEventInputPortEvent",
     "CloudEventOutputPortEvent",
     "CloudEventOutputPortRoleAssignmentEvent",
     "CloudEventOutputPortTechnicalAssetLinkEvent",
     "CloudEventTechnicalAssetEvent",
+    "CreateAnnouncement",
+    "CreateAnnouncementResponse",
     "CreateDataProductLifeCycleResponse",
     "CreateDataProductResponse",
     "CreateDataProductRoleAssignment",
@@ -451,6 +533,8 @@ __all__ = (
     "CreateTagResponse",
     "CreateTechnicalAssetRequest",
     "CreateTechnicalAssetRequestConfiguration",
+    "CreateTechnicalAssetRequestEnvironmentValues",
+    "CreateTechnicalAssetRequestEnvironmentValuesAdditionalProperty",
     "CreateTechnicalAssetResponse",
     "DatabricksConfig",
     "DatabricksEnvironmentPlatformConfiguration",
@@ -458,6 +542,8 @@ __all__ = (
     "DataProduct",
     "DataProductAboutUpdate",
     "DataProductCreate",
+    "DataProductEnvironment",
+    "DataProductEnvironmentAddedEvent",
     "DataProductEvent",
     "DataProductIconKey",
     "DataProductLifeCycle",
@@ -502,6 +588,8 @@ __all__ = (
     "DeviceFlowStatus",
     "Domain",
     "DomainCreate",
+    "DomainEvent",
+    "DomainStatus",
     "DomainUpdate",
     "Edge",
     "Environment",
@@ -510,7 +598,8 @@ __all__ = (
     "EnvironmentGetItem",
     "EnvironmentPlatformConfigGet",
     "EnvironmentsGet",
-    "EnvironmentUpdateGlobal",
+    "EnvironmentUIMetadata",
+    "EnvironmentUpdate",
     "EventEntityType",
     "ExpiringSoonThresholdResponse",
     "Exploration",
@@ -521,6 +610,7 @@ __all__ = (
     "GetAccessModes",
     "GetAllPlatformServiceConfigurationsResponse",
     "GetAllPlatformsResponse",
+    "GetAnnouncementsResponse",
     "GetDataProductInputPortsResponse",
     "GetDataProductOutputPortsResponse",
     "GetDataProductResponse",
@@ -541,6 +631,10 @@ __all__ = (
     "GetOutputPortResponse",
     "GetPlatformServicesResponse",
     "GetRolesResponse",
+    "GetTechnicalAssetResponse",
+    "GetTechnicalAssetResponseConfiguration",
+    "GetTechnicalAssetResponseEnvironmentValues",
+    "GetTechnicalAssetResponseEnvironmentValuesAdditionalProperty",
     "GetTechnicalAssetsResponse",
     "GetTechnicalAssetsResponseItem",
     "GetTechnicalAssetsResponseItemConfiguration",
@@ -553,6 +647,7 @@ __all__ = (
     "GroupCreate",
     "GroupCreateResponse",
     "GroupGet",
+    "GroupIdentity",
     "GroupMemberIdentityGet",
     "GroupMembersAdd",
     "GroupMembershipGet",
@@ -563,6 +658,15 @@ __all__ = (
     "GroupUpdate",
     "GroupUpdateResponse",
     "HTTPValidationError",
+    "IdentityBatchCreateError",
+    "IdentityBatchCreateRequestGroupCreate",
+    "IdentityBatchCreateRequestGroupCreateGroupCreate",
+    "IdentityBatchCreateRequestMachineUserCreate",
+    "IdentityBatchCreateRequestMachineUserCreateMachineUserCreate",
+    "IdentityBatchCreateRequestUserCreate",
+    "IdentityBatchCreateRequestUserCreateUserCreate",
+    "IdentityBatchCreateResponse",
+    "IdentityBatchDeleteRequest",
     "IdentityType",
     "IngestOutputPortContractYamlBody",
     "InputPortEvent",
@@ -579,6 +683,7 @@ __all__ = (
     "MachineUserCreate",
     "MachineUserCreateResponse",
     "MachineUserGet",
+    "MachineUserIdentity",
     "MachineUsersGetResponse",
     "MachineUserUpdate",
     "MachineUserUpdateResponse",
@@ -586,6 +691,10 @@ __all__ = (
     "ModifyGlobalRoleAssignment",
     "ModifyOutputPortRoleAssignment",
     "MyRequestsResponse",
+    "NewTechnicalAssetEnvironmentConfigurationValidation",
+    "NewTechnicalAssetEnvironmentConfigurationValidationConfiguration",
+    "NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues",
+    "NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditionalProperty",
     "Node",
     "NodeData",
     "NodeType",
@@ -622,8 +731,6 @@ __all__ = (
     "OutputPortStatusUpdate",
     "OutputPortTechnicalAssetLinkEvent",
     "OutputPortUpdate",
-    "OwnedTechnicalAsset",
-    "OwnedTechnicalAssetConfiguration",
     "PendingActionResponse",
     "Platform",
     "PlatformService",
@@ -664,6 +771,9 @@ __all__ = (
     "SchemaPropertyRequest",
     "SchemaPropertyResponse",
     "Scope",
+    "SearchDataProductsOutputPort",
+    "SearchDataProductsResponse",
+    "SearchDataProductsResponseItem",
     "SearchOutputPortsResponse",
     "SearchOutputPortsResponseItem",
     "SelectOption",
@@ -675,6 +785,9 @@ __all__ = (
     "TagUpdate",
     "TechnicalAsset",
     "TechnicalAssetConfiguration",
+    "TechnicalAssetEnvironmentConfigurationUpdate",
+    "TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues",
+    "TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty",
     "TechnicalAssetEvent",
     "TechnicalAssetLink",
     "TechnicalAssetOutputPortRequest",
@@ -710,6 +823,7 @@ __all__ = (
     "User",
     "UserCreate",
     "UserCreateResponse",
+    "UserIdentity",
     "UserInputPort",
     "UsersGet",
     "ValidationError",

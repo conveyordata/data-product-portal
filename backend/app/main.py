@@ -17,11 +17,13 @@ from app.abstract_data_product.background_tasks import check_stuck_deletions
 from app.abstract_data_product.input_ports.background_tasks import (
     expire_input_ports_task,
 )
-from app.authorization.service import AuthorizationService
+from app.authorization.casbin_sync import CasbinSync
+from app.authorization.role_assignments.global_.background_tasks import (
+    check_expired_admins,
+)
 from app.core.auth.device_flows.background_tasks import cleanup_device_flow_table_task
 from app.core.auth.jwt import get_oidc
 from app.core.auth.router import router as auth
-from app.core.authz.background_tasks import check_expired_admins
 from app.core.embed.model import warm_text_embedding_model
 from app.core.errors.error_handling import add_exception_handlers
 from app.core.logging import logger
@@ -92,8 +94,7 @@ async def _cancel_tasks(tasks: list[asyncio.Task[None]]) -> None:
 async def lifespan(app: FastAPI):
     if settings.AUTHORIZER_STARTUP_SYNC:
         with database.SessionLocal() as db:
-            AuthorizationService(db).reload_enforcer()
-            db.commit()
+            CasbinSync(db).rebuild()
 
     warm_text_embedding_model()
 
@@ -122,7 +123,9 @@ async def lifespan(app: FastAPI):
         posthog.shutdown()
 
 
-mcp.add_middleware(LoggingMiddleware())
+if get_posthog_client():
+    mcp.add_middleware(LoggingMiddleware())
+
 _mcp_host = settings.MCP_BASE_URL or settings.HOST
 _mcp_allowed_hosts = [urllib.parse.urlparse(_mcp_host).hostname] if _mcp_host else []
 mcp_app = mcp.http_app(

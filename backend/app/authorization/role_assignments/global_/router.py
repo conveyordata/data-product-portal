@@ -1,9 +1,8 @@
 from typing import Annotated, Literal, Union, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
@@ -20,12 +19,11 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
 from app.authorization.roles import ADMIN_UUID
-from app.core.auth.auth import get_authenticated_user
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
-from app.database.deps import get_db_session
+from app.database.deps import DbSession
 from app.users.model import ensure_user_exists
-from app.users.schema import User
 
 router = APIRouter(prefix="/v2/authz/role_assignments/global")
 
@@ -35,30 +33,22 @@ router = APIRouter(prefix="/v2/authz/role_assignments/global")
 )
 def become_admin(
     request: BecomeAdmin,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ):
     user = ensure_user_exists(user.id, db)
-    if not user.can_become_admin:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            detail="User is not allowed to elevate to admin",
-        )
-    user.admin_expiry = request.expiry
-    authorizer = Authorization()
-    authorizer.assign_admin_role(user_id=str(user.id))
+    RoleAssignmentService(db).become_admin(user, request.expiry)
 
 
 @router.post(
     "/revoke_admin",
 )
 def revoke_admin(
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ):
     user = ensure_user_exists(user.id, db)
-    authorizer = Authorization()
-    authorizer.revoke_admin_role(user_id=user.id)
+    RoleAssignmentService(db).revoke_admin(user)
 
 
 @router.post(
@@ -71,12 +61,12 @@ def revoke_admin(
 )
 def create_global_role_assignment(
     request: CreateGlobalRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
     role_id = _resolve_role_id(request.role_id)
     return RoleAssignmentService(db).create_assignment(
-        RoleAssignmentRequest(identity_id=request.user_id, role_id=role_id),
+        RoleAssignmentRequest(identity_id=request.identity_id, role_id=role_id),
         actor=user,
     )
 
@@ -91,12 +81,14 @@ def create_global_role_assignment(
 )
 def delete_global_role_assignment(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> DeleteGlobalRoleAssignmentResponse:
-    assignment = RoleAssignmentService(db).delete_assignment(id)
+    service = RoleAssignmentService(db)
+    assignment = service.delete_assignment(id)
 
     if assignment.decision is DecisionStatus.APPROVED:
         GlobalAuthAssignment(assignment).remove()
+        service.sync_admin_role(assignment.identity_id)
     return DeleteGlobalRoleAssignmentResponse(id=assignment.id)
 
 
@@ -108,15 +100,14 @@ def _resolve_role_id(role_id: Union[UUID, Literal["admin"]]) -> UUID:
 
 @router.get("")
 def list_global_role_assignments(
-    user_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
+    db: DbSession,
+    identity_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
     role_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
-    db: Session = Depends(get_db_session, scope="function"),
 ) -> ListGlobalRoleAssignmentsResponse:
     return ListGlobalRoleAssignmentsResponse(
         role_assignments=RoleAssignmentService(db).list_assignments(
-            identity_id=user_id,
+            identity_id=identity_id,
             role_id=role_id,
-            users_only=True,
         )
     )
 
@@ -132,17 +123,11 @@ def list_global_role_assignments(
 def decide_global_role_assignment(
     id: UUID,
     request: DecideGlobalRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
     service = RoleAssignmentService(db)
-    original = service.get_assignment(id)
-
-    if original.decision not in (DecisionStatus.PENDING, request.decision):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="This assignment was already decided",
-        )
+    service.ensure_can_decide(id, request.decision)
 
     assignment = service.update_assignment(
         UpdateGlobalRoleAssignment(id=id, decision=request.decision), actor=user
@@ -165,8 +150,8 @@ def decide_global_role_assignment(
 def modify_global_role_assignment(
     id: UUID,
     request: ModifyGlobalRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
     service = RoleAssignmentService(db)
     original_role = service.get_assignment(id).role_id
@@ -178,5 +163,6 @@ def modify_global_role_assignment(
 
     if assignment.decision is DecisionStatus.APPROVED:
         GlobalAuthAssignment(assignment, previous_role_id=original_role).swap()
+        service.sync_admin_role(assignment.identity_id)
 
     return assignment

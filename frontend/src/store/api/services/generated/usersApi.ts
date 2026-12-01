@@ -1,12 +1,6 @@
 import { api } from "@/store/api/services/generated/authorizationRolesApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    removeUser: build.mutation<RemoveUserApiResponse, RemoveUserApiArg>({
-      query: (queryArg) => ({
-        url: `/api/v2/users/${queryArg}`,
-        method: "DELETE",
-      }),
-    }),
     getUsers: build.query<GetUsersApiResponse, GetUsersApiArg>({
       query: () => ({ url: `/api/v2/users` }),
     }),
@@ -14,6 +8,26 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/v2/users`,
         method: "POST",
+        body: queryArg,
+      }),
+    }),
+    createUsersBatch: build.mutation<
+      CreateUsersBatchApiResponse,
+      CreateUsersBatchApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/users/batch`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    removeUsersBatch: build.mutation<
+      RemoveUsersBatchApiResponse,
+      RemoveUsersBatchApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/users/batch`,
+        method: "DELETE",
         body: queryArg,
       }),
     }),
@@ -27,26 +41,17 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg,
       }),
     }),
+    getCurrentUser: build.query<
+      GetCurrentUserApiResponse,
+      GetCurrentUserApiArg
+    >({
+      query: () => ({ url: `/api/v2/users/current` }),
+    }),
     getCurrentUserGroups: build.query<
       GetCurrentUserGroupsApiResponse,
       GetCurrentUserGroupsApiArg
     >({
       query: () => ({ url: `/api/v2/users/current/groups` }),
-    }),
-    getUserGroups: build.query<GetUserGroupsApiResponse, GetUserGroupsApiArg>({
-      query: (queryArg) => ({ url: `/api/v2/users/${queryArg}/groups` }),
-    }),
-    markTourAsSeen: build.mutation<
-      MarkTourAsSeenApiResponse,
-      MarkTourAsSeenApiArg
-    >({
-      query: () => ({ url: `/api/v2/users/current/seen_tour`, method: "POST" }),
-    }),
-    getUserPendingActions: build.query<
-      GetUserPendingActionsApiResponse,
-      GetUserPendingActionsApiArg
-    >({
-      query: () => ({ url: `/api/v2/users/current/pending_actions` }),
     }),
     getUserRequests: build.query<
       GetUserRequestsApiResponse,
@@ -59,57 +64,79 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    getCurrentUser: build.query<
-      GetCurrentUserApiResponse,
-      GetCurrentUserApiArg
+    getUserPendingActions: build.query<
+      GetUserPendingActionsApiResponse,
+      GetUserPendingActionsApiArg
     >({
-      query: () => ({ url: `/api/v2/users/current` }),
+      query: () => ({ url: `/api/v2/users/current/pending_actions` }),
+    }),
+    markTourAsSeen: build.mutation<
+      MarkTourAsSeenApiResponse,
+      MarkTourAsSeenApiArg
+    >({
+      query: () => ({ url: `/api/v2/users/current/seen_tour`, method: "POST" }),
+    }),
+    getUserGroups: build.query<GetUserGroupsApiResponse, GetUserGroupsApiArg>({
+      query: (queryArg) => ({ url: `/api/v2/users/${queryArg}/groups` }),
+    }),
+    removeUser: build.mutation<RemoveUserApiResponse, RemoveUserApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/users/${queryArg}`,
+        method: "DELETE",
+      }),
     }),
   }),
   overrideExisting: false,
 });
 export { injectedRtkApi as api };
-export type RemoveUserApiResponse = /** status 200 Successful Response */ any;
-export type RemoveUserApiArg = string;
 export type GetUsersApiResponse =
   /** status 200 Successful Response */ GetUsersResponse;
 export type GetUsersApiArg = void;
 export type CreateUserApiResponse =
   /** status 200 User successfully created */ UserCreateResponse;
 export type CreateUserApiArg = UserCreate;
+export type CreateUsersBatchApiResponse =
+  /** status 200 Successful Response */ IdentityBatchCreateResponse;
+export type CreateUsersBatchApiArg = IdentityBatchCreateRequestUserCreate;
+export type RemoveUsersBatchApiResponse = unknown;
+export type RemoveUsersBatchApiArg = IdentityBatchDeleteRequest;
 export type SetCanBecomeAdminApiResponse =
   /** status 200 Successful Response */ any;
 export type SetCanBecomeAdminApiArg = CanBecomeAdminUpdate;
+export type GetCurrentUserApiResponse =
+  /** status 200 Successful Response */ User;
+export type GetCurrentUserApiArg = void;
 export type GetCurrentUserGroupsApiResponse =
   /** status 200 Successful Response */ GroupsGetResponse;
 export type GetCurrentUserGroupsApiArg = void;
-export type GetUserGroupsApiResponse =
-  /** status 200 Successful Response */ GroupsGetResponse;
-export type GetUserGroupsApiArg = string;
-export type MarkTourAsSeenApiResponse =
-  /** status 200 Successful Response */ any;
-export type MarkTourAsSeenApiArg = void;
-export type GetUserPendingActionsApiResponse =
-  /** status 200 Successful Response */ PendingActionResponse;
-export type GetUserPendingActionsApiArg = void;
 export type GetUserRequestsApiResponse =
   /** status 200 Successful Response */ MyRequestsResponse;
 export type GetUserRequestsApiArg =
   /** Filter out inactive requests older than 30 days */ boolean | undefined;
-export type GetCurrentUserApiResponse =
-  /** status 200 Successful Response */ User;
-export type GetCurrentUserApiArg = void;
-export type ValidationError = {
-  loc: (string | number)[];
-  msg: string;
-  type: string;
-  input?: any;
-  ctx?: object;
+export type GetUserPendingActionsApiResponse =
+  /** status 200 Successful Response */ PendingActionResponse;
+export type GetUserPendingActionsApiArg = void;
+export type MarkTourAsSeenApiResponse =
+  /** status 200 Successful Response */ any;
+export type MarkTourAsSeenApiArg = void;
+export type GetUserGroupsApiResponse =
+  /** status 200 Successful Response */ GroupsGetResponse;
+export type GetUserGroupsApiArg = string;
+export type RemoveUserApiResponse = /** status 200 Successful Response */ any;
+export type RemoveUserApiArg = string;
+export type GroupIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "group";
 };
-export type HttpValidationError = {
-  detail?: ValidationError[];
+export type MachineUserIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "machine_user";
 };
-export type User = {
+export type UserIdentity = {
   id: string;
   email: string;
   external_id: string;
@@ -118,7 +145,18 @@ export type User = {
   has_seen_tour: boolean;
   can_become_admin: boolean;
   admin_expiry?: string | null;
+  type: "user";
 };
+export type IdentityGet =
+  | ({
+      type: "group";
+    } & GroupIdentity)
+  | ({
+      type: "machine_user";
+    } & MachineUserIdentity)
+  | ({
+      type: "user";
+    } & UserIdentity);
 export type Scope = "dataset" | "data_product" | "domain" | "global";
 export type AuthorizationAction =
   | 101
@@ -151,6 +189,7 @@ export type AuthorizationAction =
   | 313
   | 314
   | 315
+  | 316
   | 401
   | 402
   | 403
@@ -179,9 +218,19 @@ export type Role = {
   prototype: Prototype;
 };
 export type DecisionStatus = "approved" | "pending" | "denied";
+export type User = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  can_become_admin: boolean;
+  admin_expiry?: string | null;
+};
 export type GlobalRoleAssignmentResponse = {
   id: string;
-  user: User;
+  identity: IdentityGet;
   role: Role;
   decision: DecisionStatus;
   requested_on: string | null;
@@ -203,6 +252,16 @@ export type UsersGet = {
 export type GetUsersResponse = {
   users: UsersGet[];
 };
+export type ValidationError = {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+  input?: any;
+  ctx?: object;
+};
+export type HttpValidationError = {
+  detail?: ValidationError[];
+};
 export type UserCreateResponse = {
   id: string;
 };
@@ -211,6 +270,25 @@ export type UserCreate = {
   external_id: string;
   first_name: string;
   last_name: string;
+};
+export type IdentityBatchCreateError = {
+  item: any;
+  errors: string[];
+};
+export type IdentityBatchCreateResponse = {
+  ids: string[];
+  errors: IdentityBatchCreateError[];
+};
+export type IdentityBatchCreateRequestUserCreate = {
+  items: {
+    email: string;
+    external_id: string;
+    first_name: string;
+    last_name: string;
+  }[];
+};
+export type IdentityBatchDeleteRequest = {
+  ids: string[];
 };
 export type CanBecomeAdminUpdate = {
   user_id: string;
@@ -226,19 +304,14 @@ export type GroupsGetResponse = {
 };
 export type AccessDurationType = "permanent" | "time_bound";
 export type InputPortRequestDecision =
-  | "pending"
-  | "approved"
-  | "denied"
-  | "cancelled";
+  "pending" | "approved" | "denied" | "cancelled";
 export type AccessMode = {
   id: string;
   name: string;
   description: string;
 };
 export type AbstractDataProductType =
-  | "unknown"
-  | "data_products"
-  | "explorations";
+  "unknown" | "data_products" | "explorations";
 export type AbstractDataProductInfo = {
   name: string;
   namespace: string;
@@ -247,9 +320,7 @@ export type AbstractDataProductInfo = {
 };
 export type OutputPortStatus = "pending" | "active" | "archived";
 export type OutputPortAccessFunction =
-  | "restricted"
-  | "private"
-  | "unrestricted";
+  "restricted" | "private" | "unrestricted";
 export type OutputPortAccessType = {
   id: string;
   name: string;
@@ -318,11 +389,39 @@ export type InputPortRequest = {
 };
 export type TechnicalAssetStatus = "pending" | "active" | "archived";
 export type TechnicalMapping = "default" | "custom";
+export type TechnicalAsset = {
+  id: string;
+  name: string;
+  namespace: string;
+  description: string;
+  status: TechnicalAssetStatus;
+  technical_mapping: TechnicalMapping;
+  owner_id: string;
+  platform_id?: string | null;
+  service_id?: string | null;
+  /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
+  configuration: {
+    name: string;
+    [key: string]: any;
+  };
+};
+export type TechnicalAssetOutputPortRequest = {
+  id: string;
+  output_port_id: string;
+  output_port: OutputPort;
+  technical_asset_id: string;
+  technical_asset: TechnicalAsset;
+  status: DecisionStatus;
+  requested_on: string;
+  denied_on: string | null;
+  approved_on: string | null;
+  requested_by: User;
+  denied_by: User | null;
+  approved_by: User | null;
+  request_type?: "TechnicalAssetOutputPort";
+};
 export type AbstractDataProductStatus =
-  | "pending"
-  | "active"
-  | "archived"
-  | "deleting";
+  "pending" | "active" | "archived" | "deleting";
 export type DataProductIconKey =
   | "reporting"
   | "processing"
@@ -345,42 +444,10 @@ export type DataProduct = {
   status: AbstractDataProductStatus;
   type: DataProductType;
 };
-export type OwnedTechnicalAsset = {
-  id: string;
-  name: string;
-  namespace: string;
-  description: string;
-  status: TechnicalAssetStatus;
-  technical_mapping: TechnicalMapping;
-  owner_id: string;
-  platform_id?: string | null;
-  service_id?: string | null;
-  /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
-  configuration: {
-    name: string;
-    [key: string]: any;
-  };
-  owner: DataProduct;
-};
-export type TechnicalAssetOutputPortRequest = {
-  id: string;
-  output_port_id: string;
-  output_port: OutputPort;
-  technical_asset_id: string;
-  technical_asset: OwnedTechnicalAsset;
-  status: DecisionStatus;
-  requested_on: string;
-  denied_on: string | null;
-  approved_on: string | null;
-  requested_by: User;
-  denied_by: User | null;
-  approved_by: User | null;
-  request_type?: "TechnicalAssetOutputPort";
-};
 export type DataProductRoleAssignmentRequest = {
   id: string;
   data_product: DataProduct;
-  user: User;
+  identity: IdentityGet;
   role: Role | null;
   decision: DecisionStatus;
   requested_on: string | null;
@@ -389,13 +456,6 @@ export type DataProductRoleAssignmentRequest = {
   decided_by: User | null;
   request_type?: "DataProductRoleAssignment";
 };
-export type PendingActionResponse = {
-  pending_actions: (
-    | InputPortRequest
-    | TechnicalAssetOutputPortRequest
-    | DataProductRoleAssignmentRequest
-  )[];
-};
 export type MyRequestsResponse = {
   my_requests: (
     | InputPortRequest
@@ -403,21 +463,30 @@ export type MyRequestsResponse = {
     | DataProductRoleAssignmentRequest
   )[];
 };
+export type PendingActionResponse = {
+  pending_actions: (
+    | InputPortRequest
+    | TechnicalAssetOutputPortRequest
+    | DataProductRoleAssignmentRequest
+  )[];
+};
 export const {
-  useRemoveUserMutation,
   useGetUsersQuery,
   useLazyGetUsersQuery,
   useCreateUserMutation,
+  useCreateUsersBatchMutation,
+  useRemoveUsersBatchMutation,
   useSetCanBecomeAdminMutation,
-  useGetCurrentUserGroupsQuery,
-  useLazyGetCurrentUserGroupsQuery,
-  useGetUserGroupsQuery,
-  useLazyGetUserGroupsQuery,
-  useMarkTourAsSeenMutation,
-  useGetUserPendingActionsQuery,
-  useLazyGetUserPendingActionsQuery,
-  useGetUserRequestsQuery,
-  useLazyGetUserRequestsQuery,
   useGetCurrentUserQuery,
   useLazyGetCurrentUserQuery,
+  useGetCurrentUserGroupsQuery,
+  useLazyGetCurrentUserGroupsQuery,
+  useGetUserRequestsQuery,
+  useLazyGetUserRequestsQuery,
+  useGetUserPendingActionsQuery,
+  useLazyGetUserPendingActionsQuery,
+  useMarkTourAsSeenMutation,
+  useGetUserGroupsQuery,
+  useLazyGetUserGroupsQuery,
+  useRemoveUserMutation,
 } = injectedRtkApi;

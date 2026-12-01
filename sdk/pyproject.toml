@@ -1,10 +1,8 @@
 [project]
 name = "data-product-portal-sdk"
-version = "0.8.0"
+version = "0.8.1"
 description = "SDK for Data Product Portal"
-authors = [
-    {name = "Dataminded"}
-]
+authors = [{ email = "support@conveyordata.com" }]
 requires-python = ">=3.13"
 dependencies = [
     # HTTP client used by the generated api_client to make requests
@@ -26,7 +24,7 @@ python = "^3.13"
 
 [tool.poetry.group.dev.dependencies]
 # Used to regenerate sdk/sdk/api_client/ from the OpenAPI spec
-openapi-python-client = ">=0.29.0"
+openapi-python-client = ">=0.29.1"
 mypy = ">=1.0"
 pytest = ">=8.0"
 pytest-asyncio = ">=0.24"
@@ -43,6 +41,16 @@ ignore_missing_imports = true
 # It uses a T TypeVar variable-reuse pattern that mypy cannot follow but is
 # correct at runtime. Suppress errors rather than patching generated files.
 module = "sdk.api_client.*"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = [
+    "sdk.auth",
+    "sdk.plugins.databricks",
+    "sdk.plugins.postgresql",
+    "sdk.plugins.redshift",
+    "sdk.plugins.snowflake",
+]
 ignore_errors = true
 
 [tool.ruff]

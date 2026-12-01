@@ -28,6 +28,20 @@ func encodeAddDataProductFinalizerRequest(
 	return nil
 }
 
+func encodeAddDomainFinalizerRequest(
+	req *FinalizerRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeAddExplorationFinalizerRequest(
 	req *FinalizerRequest,
 	r *http.Request,
@@ -238,8 +252,36 @@ func encodeCreateGroupRequest(
 	return nil
 }
 
+func encodeCreateGroupsBatchRequest(
+	req *IdentityBatchCreateRequestGroupCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateMachineUserRequest(
 	req *MachineUserCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeCreateMachineUsersBatchRequest(
+	req *IdentityBatchCreateRequestMachineUserCreate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -268,6 +310,20 @@ func encodeCreateOutputPortRequest(
 
 func encodeCreateOutputPortAccessTypeRequest(
 	req *OutputPortAccessTypeCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeCreateOutputPortAnnouncementRequest(
+	req *CreateAnnouncement,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -350,6 +406,20 @@ func encodeCreateUserRequest(
 	return nil
 }
 
+func encodeCreateUsersBatchRequest(
+	req *IdentityBatchCreateRequestUserCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeDecideDataProductRoleAssignmentRequest(
 	req *DecideDataProductRoleAssignment,
 	r *http.Request,
@@ -380,6 +450,34 @@ func encodeDecideGlobalRoleAssignmentRequest(
 
 func encodeDecideOutputPortRoleAssignmentRequest(
 	req *DecideOutputPortRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteGroupsBatchRequest(
+	req *IdentityBatchDeleteRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteMachineUsersBatchRequest(
+	req *IdentityBatchDeleteRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -555,6 +653,20 @@ func encodeRemoveGroupMembersRequest(
 
 func encodeRemoveOutputPortAsInputPortRequest(
 	req *RemoveOutputPortAsInputPortRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRemoveUsersBatchRequest(
+	req *IdentityBatchDeleteRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -861,8 +973,8 @@ func encodeUpdateDomainRequest(
 	return nil
 }
 
-func encodeUpdateEnvironmentIsGlobalRequest(
-	req *EnvironmentUpdateGlobal,
+func encodeUpdateEnvironmentRequest(
+	req *EnvironmentUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -1015,6 +1127,20 @@ func encodeUpdateTechnicalAssetRequest(
 	return nil
 }
 
+func encodeUpdateTechnicalAssetEnvironmentConfigurationRequest(
+	req *TechnicalAssetEnvironmentConfigurationUpdate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeUpdateTechnicalAssetStatusRequest(
 	req *TechnicalAssetStatusUpdate,
 	r *http.Request,
@@ -1031,6 +1157,34 @@ func encodeUpdateTechnicalAssetStatusRequest(
 
 func encodeUpdateThemeSettingsRequest(
 	req *ThemeSettings,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeValidateNewTechnicalAssetEnvironmentConfigurationRequest(
+	req *NewTechnicalAssetEnvironmentConfigurationValidation,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeValidateTechnicalAssetEnvironmentConfigurationRequest(
+	req *TechnicalAssetEnvironmentConfigurationUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -1,11 +1,10 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
-from app.database.deps import get_db_session
+from app.database.deps import DbSession
 from app.groups.schema_request import (
     GroupCreate,
     GroupMembersAdd,
@@ -21,13 +20,18 @@ from app.groups.schema_response import (
     GroupUpdateResponse,
 )
 from app.groups.service import GroupService
+from app.identities.schema_request import (
+    IdentityBatchCreateRequest,
+    IdentityBatchDeleteRequest,
+)
+from app.identities.schema_response import IdentityBatchCreateResponse
 
 router = APIRouter(tags=["Groups"], prefix="/v2/groups")
 
 
 @router.get("")
 def get_groups(
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GroupsGetResponse:
     return GroupsGetResponse(groups=GroupService(db).get_groups())
 
@@ -47,7 +51,7 @@ def get_groups(
 )
 def get_group(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GroupGet:
     return GroupService(db).get_group(id)
 
@@ -80,7 +84,7 @@ def get_group(
 )
 def create_group(
     group: GroupCreate,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GroupCreateResponse:
     return GroupService(db).create_group(group)
 
@@ -104,9 +108,36 @@ def create_group(
 def update_group(
     id: UUID,
     group: GroupUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GroupUpdateResponse:
     return GroupService(db).update_group(id, group)
+
+
+@router.post(
+    "/batch",
+    dependencies=[
+        Depends(Authorization.enforce(Action.GLOBAL__CREATE_GROUP, EmptyResolver)),
+    ],
+)
+def create_groups_batch(
+    request: IdentityBatchCreateRequest[GroupCreate],
+    db: DbSession,
+) -> IdentityBatchCreateResponse:
+    return GroupService(db).create_groups_batch(request.items)
+
+
+@router.delete(
+    "/batch",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(Authorization.enforce(Action.GLOBAL__DELETE_GROUP, EmptyResolver)),
+    ],
+)
+def delete_groups_batch(
+    request: IdentityBatchDeleteRequest,
+    db: DbSession,
+) -> None:
+    GroupService(db).delete_groups_batch(request.ids)
 
 
 @router.delete(
@@ -128,7 +159,7 @@ def update_group(
 )
 def delete_group(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> None:
     GroupService(db).delete_group(group_id=id)
 
@@ -148,7 +179,7 @@ def delete_group(
 )
 def get_group_members(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GroupMembershipsGetResponse:
     return GroupMembershipsGetResponse(
         members=GroupService(db).get_members(id),
@@ -177,12 +208,20 @@ def get_group_members(
                 }
             },
         },
+        404: {
+            "description": "Group not found",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Required group does not exist"}
+                }
+            },
+        },
     },
 )
 def add_group_members(
     id: UUID,
     request: GroupMembersAdd,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> None:
     GroupService(db).add_members(
         group_id=id,
@@ -225,12 +264,8 @@ def add_group_members(
 def replace_group_members(
     id: UUID,
     request: GroupMembersReplace,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> None:
-    """
-    Because the service method performs add and remove operations internally,
-    a lock is used to ensure that only one request is processed at a time.
-    """
     GroupService(db).replace_members(
         group_id=id,
         member_identity_ids=request.member_identity_ids,
@@ -262,7 +297,7 @@ def replace_group_members(
 def remove_group_members(
     id: UUID,
     request: GroupMembersRemove,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> None:
     GroupService(db).remove_members(
         group_id=id,

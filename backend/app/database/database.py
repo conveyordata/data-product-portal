@@ -1,10 +1,11 @@
 import time
 from contextlib import contextmanager
-from typing import Any, Generator, Type, TypeVar
+from functools import lru_cache
+from typing import TYPE_CHECKING, Annotated, Any, Generator, Type, TypeVar
 from urllib.parse import quote_plus
 from uuid import UUID
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
 from sqlalchemy import Column, Engine, create_engine, event
 from sqlalchemy.orm import Mapper, Query, Session, declarative_base, sessionmaker
 
@@ -13,13 +14,19 @@ from app.settings import settings
 from app.shared.model import BaseORM
 from app.shared.schema import ORMModel
 
+if TYPE_CHECKING:
+    from azure.identity import DefaultAzureCredential
+
 OM = TypeVar("OM", bound=ORMModel)
 
+AZURE_POSTGRES_SCOPE = "https://ossrdbms-aad.database.windows.net/.default"
+
 SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER = "skip_output_port_access_function_filter"
+SKIP_DATA_PRODUCT_VISIBILITY_FILTER = "skip_data_product_visibility_filter"
 
 UNFILTERED = {
     SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER: True,
-    "skip_data_product_visibility_filter": True,
+    SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True,
 }
 
 
@@ -35,19 +42,49 @@ def ensure_exists(
     return item
 
 
-def get_url(async_: bool = False) -> str:
+def get_url() -> str:
     user = quote_plus(settings.POSTGRES_USER)
-    password = quote_plus(settings.POSTGRES_PASSWORD)
+    password = quote_plus(settings.POSTGRES_PASSWORD or "")
     return (
-        f"postgresql{'+asyncpg' if async_ else ''}://{user}:"
+        f"postgresql://{user}:"
         f"{password}@{settings.POSTGRES_SERVER}:"
         f"{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
     )
 
 
+def get_password() -> str:
+    if settings.POSTGRES_AUTH_MODE == "azure":
+        return _azure_credential().get_token(AZURE_POSTGRES_SCOPE).token
+    return settings.POSTGRES_PASSWORD or ""
+
+
+def apply_auth(engine: Engine) -> None:
+    if settings.POSTGRES_AUTH_MODE == "azure":
+        event.listen(engine, "do_connect", _set_password)
+
+
+def _set_password(dialect, conn_rec, cargs, cparams) -> None:
+    cparams["password"] = get_password()
+
+
+@lru_cache
+def _azure_credential() -> "DefaultAzureCredential":
+    from azure.identity import DefaultAzureCredential
+
+    return DefaultAzureCredential()
+
+
 engine = create_engine(
     get_url(),
-    connect_args={"connect_timeout": settings.DB_CONNECT_TIMEOUT_SECONDS},
+    connect_args={
+        "connect_timeout": settings.DB_CONNECT_TIMEOUT_SECONDS,
+        # JIT compilation costs more than it saves on short queries, and the
+        # visibility filters inflate cost estimates enough to trigger it.
+        # https://www.postgresql.org/docs/current/jit-decision.html
+        # https://www.postgresql.org/message-id/E1w8GWU-002bSL-31@gemulon.postgresql.org
+        # https://adamj.eu/tech/2023/11/09/django-disable-postgresql-jit/
+        "options": "-c jit=off",
+    },
     pool_size=settings.DB_POOL_SIZE,
     max_overflow=settings.DB_MAX_OVERFLOW,
     pool_timeout=settings.DB_POOL_TIMEOUT_SECONDS,
@@ -55,6 +92,7 @@ engine = create_engine(
     pool_pre_ping=settings.DB_POOL_PRE_PING,
     pool_use_lifo=True,
 )
+apply_auth(engine)
 if settings.OPENTELEMETRY_TRACES_ENABLED:
     from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 
@@ -136,3 +174,6 @@ def get_system_db_session() -> Generator[Session]:
     """
     with db_session() as db:
         yield db
+
+
+SystemDbSession = Annotated[Session, Depends(get_system_db_session, scope="function")]

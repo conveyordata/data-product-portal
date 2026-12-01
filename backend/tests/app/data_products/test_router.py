@@ -8,12 +8,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.authorization.role_assignments.enums import AssignmentFilter
+from app.authorization.casbin_sync import CasbinSync
+from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
-from app.authorization.service import AuthorizationService
+from app.configuration.domains.status import DomainStatus
 from app.core.authz import Action
-from app.data_products.model import DataProductVisibility
+from app.data_products.model import DataProductEnvironment, DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.events.enums import EventEntityType, EventType
 from app.resource_names.service import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
@@ -30,6 +32,7 @@ from tests.factories import (
     GroupMembershipFactory,
     InputPortFactory,
     LifecycleFactory,
+    MachineUserFactory,
     OutputPortFactory,
     PlatformFactory,
     RoleFactory,
@@ -66,6 +69,7 @@ def payload() -> dict[str, Any]:
     data_product_type = DataProductTypeFactory()
     user = UserFactory()
     tag = TagFactory()
+    environment = EnvironmentFactory(name="tst", is_global=False)
     return {
         "name": str(uuid.uuid4()),
         "description": "Updated Data Product Description",
@@ -75,11 +79,156 @@ def payload() -> dict[str, Any]:
         "owners": [str(user.id)],
         "lifecycle_id": str(lifecycle.id),
         "domain_id": str(domain.id),
+        "environment_ids": [str(environment.id)],
     }
 
 
 class TestDataProductsRouter:
     invalid_id = "00000000-0000-0000-0000-000000000000"
+
+    def test_create_data_product__persists_global_environments(
+        self,
+        payload,
+        client,
+        user_with_create_data_product_rights,
+        session,
+        capture_events,
+    ):
+        payload.pop("environment_ids")
+        environment = EnvironmentFactory(is_global=True)
+        EnvironmentFactory(name="prd", is_global=False)
+        response = self.create_data_product(client, payload)
+        assert response.status_code == 200, response.text
+        product = client.get(f"{ENDPOINT}/{response.json()['id']}").json()
+        assert [item["environment_id"] for item in product["environments"]] == [
+            str(environment.id)
+        ]
+        assert product["environments"][0]["creation_date"]
+        events = [
+            event
+            for event in capture_events.captured_events
+            if event.event_type() == "data_product.environment_added"
+        ]
+        assert len(events) == 1
+        assert str(events[0].data_product_id) == product["id"]
+        assert events[0].environment == environment.acronym
+        assert (
+            events[0].creation_date.isoformat()
+            == product["environments"][0]["creation_date"]
+        )
+        environment.is_global = False
+        session.flush()
+        assert [
+            item["environment_id"]
+            for item in client.get(f"{ENDPOINT}/{product['id']}").json()["environments"]
+        ] == [str(environment.id)]
+
+    def test_create_data_product__uses_selection_not_global_defaults(
+        self, payload, client, user_with_create_data_product_rights
+    ):
+        EnvironmentFactory(is_global=True)
+        domain = DomainFactory()
+        payload["domain_id"] = str(domain.id)
+        response = self.create_data_product(client, payload)
+        assert response.status_code == 200, response.text
+        product = client.get(f"{ENDPOINT}/{response.json()['id']}").json()
+        assert [item["environment_id"] for item in product["environments"]] == payload[
+            "environment_ids"
+        ]
+
+    @pytest.mark.parametrize(
+        ("environment_ids", "expected_status"),
+        [([], 422), (None, 422), ([str(uuid.uuid4())], 400)],
+    )
+    def test_create_data_product__rejects_invalid_environments(
+        self,
+        payload,
+        client,
+        user_with_create_data_product_rights,
+        environment_ids,
+        expected_status,
+        capture_events,
+    ):
+        payload["environment_ids"] = environment_ids
+        response = self.create_data_product(client, payload)
+        assert response.status_code == expected_status, response.text
+        assert_event_not_in_queue("data_product.environment_added", capture_events)
+
+    def test_create_data_product__rejects_duplicate_environments(
+        self, payload, client, user_with_create_data_product_rights
+    ):
+        payload["environment_ids"] *= 2
+        response = self.create_data_product(client, payload)
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Duplicate environment ids provided"
+
+    def test_create_data_product__requires_configured_defaults(
+        self, payload, client, user_with_create_data_product_rights
+    ):
+        payload.pop("environment_ids")
+        response = self.create_data_product(client, payload)
+        assert response.status_code == 400
+        assert (
+            response.json()["detail"]
+            == "Select at least one environment for the Data Product"
+        )
+
+    def test_update_data_product__adds_environment_once(
+        self, payload, client, admin, capture_events
+    ):
+        original = EnvironmentFactory(is_global=False)
+        data_product = DataProductFactory(
+            environments=[DataProductEnvironment(environment=original)]
+        )
+        before = client.get(f"{ENDPOINT}/{data_product.id}").json()["environments"]
+        payload["environment_ids"].append(str(original.id))
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 200, response.text
+        after = client.get(f"{ENDPOINT}/{data_product.id}").json()["environments"]
+        assert len(after) == 2
+        assert (
+            next(item for item in after if item["environment_id"] == str(original.id))
+            == before[0]
+        )
+        assert (
+            len(
+                [
+                    event
+                    for event in capture_events.captured_events
+                    if event.event_type() == "data_product.environment_added"
+                ]
+            )
+            == 1
+        )
+        capture_events.captured_events.clear()
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 200, response.text
+        assert (
+            client.get(f"{ENDPOINT}/{data_product.id}").json()["environments"] == after
+        )
+        assert_event_not_in_queue("data_product.environment_added", capture_events)
+        payload.pop("environment_ids")
+        payload["domain_id"] = str(DomainFactory().id)
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 200, response.text
+        assert (
+            client.get(f"{ENDPOINT}/{data_product.id}").json()["environments"] == after
+        )
+
+    def test_update_data_product__rejects_removal(
+        self, payload, client, admin, capture_events
+    ):
+        original = EnvironmentFactory()
+        data_product = DataProductFactory(
+            environments=[DataProductEnvironment(environment=original)]
+        )
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 400, response.text
+        assert (
+            response.json()["detail"]
+            == "Environments cannot be removed from a Data Product"
+        )
+        assert_event_not_in_queue("data_product.environment_added", capture_events)
 
     def test_create_data_product(
         self, payload, client, user_with_create_data_product_rights
@@ -319,6 +468,32 @@ class TestDataProductsRouter:
         assert response.status_code == 200
         assert response.json()["id"] == str(data_product.id)
 
+    def test_create_data_product__deleting_domain(
+        self, payload, client, user_with_create_data_product_rights
+    ):
+        domain = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
+        payload["domain_id"] = str(domain.id)
+        response = self.create_data_product(client, payload)
+        assert response.status_code == 409
+
+    def test_update_data_product__deleting_domain(self, payload, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__UPDATE_PROPERTIES],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
+        domain = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
+        update_payload = deepcopy(payload)
+        update_payload["domain_id"] = str(domain.id)
+        response = self.update_data_product(client, update_payload, data_product.id)
+        assert response.status_code == 409
+
     def test_update_data_product__ignores_visibility(self, payload, client, session):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
@@ -384,6 +559,23 @@ class TestDataProductsRouter:
         response = self.delete_data_product(client, data_product.id)
         assert response.status_code == 200
 
+    def test_remove_data_product__conflicting_query_id(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        allowed = DataProductFactory()
+        target = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__DELETE],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=allowed.id,
+        )
+        response = client.delete(f"{ENDPOINT}/{target.id}", params={"id": allowed.id})
+        assert response.status_code == 403
+        assert client.get(f"{ENDPOINT}/{target.id}").status_code == 200
+
     def test_remove_data_product_with_finalizers_returns_202(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory(finalizers=["some-system"])
@@ -423,6 +615,20 @@ class TestDataProductsRouter:
             json={"finalizer": "my-system"},
         )
         assert response.status_code == 200
+
+    def test_add_finalizer__rejects_slash(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.GLOBAL,
+            permissions=[Action.GLOBAL__MANAGE_FINALIZERS],
+        )
+        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+        response = client.post(
+            f"{ENDPOINT}/{data_product.id}/finalizers",
+            json={"finalizer": "team/provisioner"},
+        )
+        assert response.status_code == 422
 
     def test_remove_finalizer_no_permission(self, client):
         data_product = DataProductFactory(finalizers=["my-system"])
@@ -1040,7 +1246,7 @@ class TestDataProductsRouter:
             data_product_id=data_product.id, role_id=role.id, identity_id=group.id
         )
 
-        AuthorizationService(session).reload_enforcer()
+        CasbinSync(session).rebuild()
 
         response = self.get_data_product(client, data_product.id)
         assert response.status_code == 200, response.text
@@ -1064,19 +1270,53 @@ class TestDataProductsRouter:
         response = self.get_data_product(client, data_product.id)
         assert response.status_code == 403
 
-    def test_create_data_product__accepts_group_owner(
+    @pytest.mark.parametrize("identity_factory", [GroupFactory, MachineUserFactory])
+    def test_create_data_product__rejects_non_user_owner(
+        self,
+        payload,
+        client,
+        user_with_create_data_product_rights,
+        identity_factory,
+    ):
+        payload["owners"] = [str(identity_factory().id)]
+
+        response = self.create_data_product(client, payload)
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Only users can be Data Product owners"
+
+    def test_create_data_product__user_owner(
         self,
         payload,
         client,
         user_with_create_data_product_rights,
     ):
-        group = GroupFactory()
-        member = UserFactory()
-        GroupMembershipFactory(group=group, member=member)
-        payload["owners"] = [str(group.id)]
+        identity = UserFactory()
+        payload["owners"] = [str(identity.id)]
 
         response = self.create_data_product(client, payload)
         assert response.status_code == 200, response.text
+        data_product_id = response.json()["id"]
+        assignments_response = client.get(
+            "/api/v2/authz/role_assignments/data_product",
+            params={"data_product_id": data_product_id},
+        )
+        assert assignments_response.status_code == 200
+        assignments = assignments_response.json()["role_assignments"]
+        assert len(assignments) == 1
+        assert assignments[0]["identity"]["id"] == str(identity.id)
+        assert assignments[0]["decision"] == DecisionStatus.APPROVED
+
+        history_response = client.get(f"{ENDPOINT}/{data_product_id}/history")
+        assert history_response.status_code == 200
+        event = next(
+            event
+            for event in history_response.json()["events"]
+            if event["name"] == EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_CREATED
+        )
+        assert event["target_type"] == EventEntityType.IDENTITY
+        assert event["identity"]["id"] == str(identity.id)
+        assert event["identity"]["type"] == identity.type
 
     @staticmethod
     def create_data_product(client: TestClient, default_data_product_payload):
@@ -1128,7 +1368,7 @@ class TestDataProductsRouter:
             consuming_abstract_data_product=other_consumer,
             status=InputPortStatus.APPROVED,
         )
-        AuthorizationService(session).reload_enforcer()
+        CasbinSync(session).rebuild()
         return producer, output_port, consumer, other_consumer
 
     def test_get_data_product__hidden_producer_not_visible_to_consumer(
@@ -1177,6 +1417,24 @@ class TestDataProductsRouter:
         assert str(producer.id) not in {
             node["data"]["id"] for node in response.json()["nodes"]
         }
+
+    def test_get_output_port_graph_data__consumer_sees_technical_asset_of_hidden_producer(
+        self, client, session
+    ):
+        producer, output_port, _, _ = self.setup_consumer_of_private_output_port(
+            session
+        )
+        link = TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+
+        response = client.get(
+            f"{ENDPOINT}/{producer.id}/output_ports/{output_port.id}/graph",
+            params={"level": 3},
+        )
+
+        assert response.status_code == 200, response.text
+        node_ids = {node["data"]["id"] for node in response.json()["nodes"]}
+        assert str(link.technical_asset.id) in node_ids
+        assert str(producer.id) not in node_ids
 
     def test_search_output_ports__consumed_private_output_port_not_listed_for_consumer(
         self, client, session

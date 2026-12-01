@@ -24,7 +24,7 @@ import {
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { ApplicationPaths, createDataProductIdPath } from '@/types/navigation.ts';
-import { useGetDataProductOwnerIds } from '@/utils/data-product-user-role.helper.ts';
+import { useGetDataProductOwnerIds } from '@/utils/data-product-role.helper.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import styles from './data-product-form.module.scss';
 
@@ -119,11 +119,14 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     type_id: values.type_id,
                     tag_ids: values.tag_ids ?? [],
                     domain_id: values.domain_id,
+                    environment_ids: values.environment_ids,
                     visibility: values.visibility,
                 };
                 const response = await createDataProduct(request).unwrap();
                 dispatchMessage({ content: t('Data Product created successfully'), type: 'success' });
-                posthog.capture(PosthogEvents.CREATE_DATA_PRODUCT_COMPLETED);
+                posthog.capture(PosthogEvents.CREATE_DATA_PRODUCT_COMPLETED, {
+                    visibility: request.visibility,
+                });
 
                 if (fromMarketplace) {
                     navigate({
@@ -146,6 +149,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     type_id: values.type_id,
                     lifecycle_id: values.lifecycle_id,
                     domain_id: values.domain_id,
+                    environment_ids: values.environment_ids,
                     tag_ids: values.tag_ids,
                 };
                 const response = await updateDataProduct({
@@ -206,6 +210,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
         type_id: currentDataProduct?.type.id,
         lifecycle_id: currentDataProduct?.lifecycle?.id,
         domain_id: currentDataProduct?.domain.id,
+        environment_ids: currentDataProduct?.environments.map((item) => item.environment_id),
         tag_ids: currentDataProduct?.tags.map((tag) => tag.id),
         owners: mode === 'edit' ? ownerIds : currentUser?.id ? [currentUser?.id] : [],
         visibility: currentDataProduct?.visibility,

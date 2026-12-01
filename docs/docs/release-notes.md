@@ -6,6 +6,82 @@ sidebar_position: 200
 
 ## Unreleased
 
+This migration can take some time, depending on the amount of Data Products present, as embeddings are calculated for every Data Product.
+
+### breaking changes
+
+- **[API/SDK]**: Data Product and Global Role assignments now accept users, groups and machine users. Data Product Owner assignments require a user. Replace `user_id` with `identity_id` in request bodies and list filters, and read `identity` instead of `user` in assignment responses. The `data_product_role_assignment.event` webhook payload also replaces `user_id` with `identity_id`.
+- **[API/UI]**: Every Technical Asset type with access modes has a default access mode, and the single access mode option is gone. A new Technical Asset of such a type needs at least one access mode: the form preselects the default, and an API request without `access_mode_ids` is rejected with a 400 instead of creating the Technical Asset without access modes. The upgrade makes the oldest access mode of each type its default. Existing Technical Assets without access modes are unchanged. See [Technical assets - Access modes](./concepts/technical-assets.md#access-modes).
+- **[API/SDK]**: Requests in `/api/v2/users/current/pending_actions` and `/api/v2/users/current/my_requests` no longer embed the owning Data Product in `technical_asset`, so a Hidden Data Product is not exposed to approvers who can't see it. Use `technical_asset.owner_id` instead. The SDK model `OwnedTechnicalAsset` is removed.
+- **[API/SDK]**: A Technical Asset's namespace only has to be unique among Technical Assets of the same Technical Asset Type in its Data Product, so for example an S3 and a Parameter Store Technical Asset can share one. `GET /api/v2/resource_names/validate` with `model=technical_asset` now requires `technical_asset_type` next to `data_product_id`: it returns a 400 when either is missing, where a missing `data_product_id` used to return a 500, and a 422 for an unknown Technical Asset Type. Existing namespaces are not changed. See [Technical assets - Namespace](./concepts/technical-assets.md#namespace).
+
+### features
+
+- **[UI]**: The People page now assigns global roles to groups and machine users alongside users. Different columns can be sorted together. Admin eligibility remains user-only.
+- **[UI]**: Data Product teams can now include groups and machine users alongside users. The Add team member modal provides a searchable identity table with type filtering and a role selector. The Owner option is available only for users.
+- **[Marketplace]**: The marketplace lists Data Products instead of Output Ports. Search matches on a Data Product's name, description, about, Output Ports and the Technical Assets those Output Ports expose. When a Data Product has a single Output Port with at most one access mode, **Add to cart** adds it directly; otherwise a dialog lets you pick the Output Ports and an access mode for each.
+- **[API/UI]**: Admins choose the default access mode per Technical Asset type in the access mode settings, where Technical Asset types are now picked in a table with an included and a default checkbox. Types an access mode can't drop, because they are in use or it is their default, are locked with an explanation instead of failing on save, and so is removing an access mode that is in use or still a default. `GET /api/v2/configuration/access_modes` returns `default_for_technical_asset_types` and `in_use_technical_asset_types` for each access mode.
+- **[Plugins/UI]**: Plugins can set `UIElementString.placeholder` to show placeholder text in string inputs.
+- **[API/UI/Plugins]**: Plugins can set `PlatformMetadata.namespace_max_length` to control Technical Asset namespace suggestions and validation, including API creation. The default remains `NAMESPACE_MAX_LENGTH` (64 unless configured otherwise). Existing namespaces are unchanged.
+- **[API/UI]**: Technical Asset namespaces now need to be unique only within the same asset type and Data Product. Different asset types in a Data Product can share a namespace.
+- **[Plugins]**: Core provides `get_azure_plugin_url`, shared with Azure Blob, so custom Azure plugins can use the same parent-platform link.
+- **[Auth]**: `OIDC_IDENTITY_SOURCE=access_token` reads the user's name and email from the validated access token instead of the userinfo endpoint, so providers such as Microsoft Entra ID can log in. `OIDC_USER_ID_CLAIM` and `OIDC_EMAIL_CLAIM` choose the claims to use. The default stays `userinfo`, so existing setups need no change. See [Authentication](./developer-guide/authentication.md#setting-up-oidc).
+- **[Deployment]**: `POSTGRES_AUTH_MODE=azure` logs in to Azure Database for PostgreSQL with a short-lived Microsoft Entra ID token instead of a password, for every database connection the backend opens. The default stays `password`, so existing setups need no change. Other token sources can write a password file for `PGPASSFILE`. See [Installation](./developer-guide/installation.md#database).
+
+### bugfixes
+
+- **[UI]**: When creating a Technical Asset fails, the form shows the backend's reason, such as a plugin validation message, instead of only "Failed to create Technical Asset".
+- **[API]**: The backend turns off PostgreSQL JIT compilation for its own connections. With about 1,000 Data Products, compiling took over a second per marketplace search and Output Port list, for queries that run in milliseconds.
+- **[API]**: Deleting a Technical Asset, directly or through its Data Product, also deletes its plugin configuration.
+- **[UI]**: Switching platforms during Technical Asset creation clears the previous service and preview. Switching types refreshes automatic namespace suggestions and revalidates manually entered namespaces without replacing them.
+- **[UI]**: The namespace check when creating a Technical Asset no longer reports a namespace as taken because an Output Port uses it. It now checks the Technical Assets of the Data Product, like saving does.
+- **[API]**: Configuration managers who are not admins can no longer delete a Data Product type that only Hidden Data Products use, and migrating a Data Product type now also moves the Hidden Data Products they can't see.
+- **[API]**: Deleting a Data Product lifecycle no longer deletes the Data Products and Output Ports that use it. They keep existing without a lifecycle.
+- **[API]**: Deleting a tag, or updating or deleting a Data Product type or lifecycle, that doesn't exist returns a 404 instead of a 500.
+- **[API/UI]**: Users whose only role is on an Output Port of a Hidden Data Product can approve and deny its Technical Asset link requests again, and their pending actions no longer fail.
+- **[API/UI]**: Revoking an Input Port ends every active grant, also when a renewal overlaps the grant it replaces. Before, the consumer kept access through the older grant.
+- **[API/UI]**: Request, decision and revocation times are stored in UTC, also when the backend or database server is not in UTC. They used to be stored in the server's local time on such setups. Existing rows are not converted, so on those setups times recorded before the upgrade can show up to a few hours off.
+- **[Auth]**: When loading the current user, a missing, invalid or expired access token returns a 401 instead of a 500, and the reason is logged. A userinfo endpoint that rejects the token or returns no valid email returns a 401, and an unreachable or failing one returns a 503, both instead of a 500.
+
+## 0.8.1
+
+### breaking changes
+
+- **[Helm]**: The blue and green themes and the `theme_configuration` value were removed. The portal always uses the Dataminded theme.
+- **[API/UI]**: Domain environments are no longer supported. Environments are now declared on each Data Product; the upgrade transfers existing Domain selections to their Data Products, using global defaults when a Domain had no selection. Environments already declared on Data Products are unchanged, and their selections cannot be removed.
+- **[API]**: The query statistics `PATCH` and `DELETE` endpoints only accept `date` as a `YYYY-MM-DD` string and `query_count` as a JSON integer between 0 and 2147483647. Other values, including timestamps, datetimes, booleans and numeric strings, are rejected with a 422; malformed dates used to return a 400. The query statistics `GET` endpoint rejects a `day_range` above 3650 with a 422.
+- **[API]**: Creating a Domain requires a `namespace`. It must be unique among Domains and cannot be changed afterwards. Existing Domains get a namespace derived from their name; a numeric suffix is added when two names collide, and a Domain whose name has no usable characters gets its id as namespace.
+- **[API]**: Deleting a Domain that has finalizers returns `202` and marks it as `deleting` until every finalizer is removed. A `deleting` Domain cannot be updated or assigned to Data Products or Explorations; the database enforces the assignment rule too. If a write made directly in the database still leaves the Domain in use when its last finalizer is removed, the deletion is cancelled and the Domain is active again.
+- **[API]**: Namespaces made only of dots (`.`, `..`) are rejected for every resource, so they can never resolve to a parent path when used to name infrastructure. Existing namespaces are not changed.
+- **[API/UI]**: Adding an Output Port is now a Data Product permission instead of a global one, so only users and groups with a role on that Data Product can add Output Ports to it. The upgrade removes the global permission from every role and grants the new one to every Data Product role that can add Technical Assets, such as Owner.
+- **[SDK]**: `update_environment_is_global` is renamed to `update_environment`, and its body `EnvironmentUpdateGlobal` to `EnvironmentUpdate`, in the Python SDK and the CLI's `pkg/api`. The same `PATCH /api/v2/configuration/environments/{id}` now also sets the Environment `position`, and only changes the fields you send. `SelectOption.value` can now also be an integer, so its type in the SDK and the CLI widens to include one.
+- **[SDK]**: `AbstractEventHandler` has a new abstract method `on_domain_event`. Handlers that subclass it directly, instead of `ReconcileEventHandler`, must implement it.
+- **[SDK]**: `OutputPortQueryStatsUpdate.date` and `OutputPortQueryStatsDelete.date` are now `datetime.date` instead of `str` in the Python SDK, and `time.Time` instead of `string` in the CLI's `pkg/api`. Pass a `datetime.date`, not a `datetime.datetime`: the SDK sends the time part along and the request is rejected.
+
+### features
+
+- **[UI]**: Data Product creation events in PostHog now include visibility, allowing Hidden Data Product adoption to be measured for both Product Studio and cart checkout.
+- **[Provisioner]**: Domains can be provisioned. The portal sends a `domain.event` webhook when a Domain is created, updated or deleted, Domains support finalizers (`POST /api/v2/configuration/domains/{id}/finalizers` and `DELETE /api/v2/configuration/domains/{id}/finalizers/{finalizer}`), and the SDK has a `ResourceType.DOMAIN` reconciler.
+- **[API]**: Every response that embeds a Domain, such as Data Products, Explorations and Output Ports, now includes its `namespace`.
+- **[Plugins]**: Templates and `validate_configuration` can use the Domain's namespace, e.g. `{domain.namespace}`.
+- **[UI]**: Empty lists and tables now say why they are empty in a consistent way.
+- **[API/UI]**: Producing teams can post [Announcements](./concepts/output-ports/announcements.md) on an Output Port. Members of its Consuming Data Products and owners of its consuming Explorations are notified, and the top of the Home page shows their pending requests and Announcements.
+- **[API/UI/Plugins]**: Technical Assets can have settings per Environment, such as a smaller database in `dev` than in `prd`. Plugins declare them as typed fields with a default, defaults per Environment and options that are disabled per Environment. Teams choose them in a matrix when they create a Technical Asset and edit them later in its Settings tab. The values are in `environment_values` on `GET` and `POST /technical_assets`, and `PUT /technical_assets/{id}/environment_configuration` saves them, with errors per Environment and field. `POST /technical_assets/{id}/environment_configuration/validate` and `POST /technical_assets/environment_configuration/validate` (for a Technical Asset that doesn't exist yet) run the same checks without saving, and the UI calls them right after each change. The PostgreSQL plugin has engine version, size, storage and instance name per Environment; its migration fills them for existing Technical Assets.
+- **[UI]**: Creating a Technical Asset opens a full page instead of a popup.
+- **[UI]**: Admins can set the order of Environments in Settings → Environments. The portal shows Environments in that order everywhere, for example `dev` before `prd`.
+
+### bugfixes
+
+- **[SDK]**: `ReconcileEventHandler` now returns `{"status": "queued"}` or `{"status": "ignored", ...}` for every event. Webhook endpoints typed to return a dict, like the example provisioner's, no longer answer 500, which made the portal log every webhook as failed.
+- **[General]**: Creating a Data Product, Exploration or Domain whose name has no letters or digits (for example `!!!`) no longer fails with a generic error. Data Products and Domains ask for a namespace instead, and Explorations show a validation error on the name.
+- **[API]**: A query statistics `PATCH` that contains the same day and consumer more than once no longer fails with a 500; the last entry is used.
+- **[API]**: Authorization checks the id the endpoint acts on. Before, a user with rights on one Data Product could act on another by passing the first id in the query string, for example to delete it or to add Role Assignments to it. An id with the same name elsewhere in the request is now ignored, and an id that cannot be read is denied with a 403.
+- **[UI]**: Output Port tables now show the same quality status as the Output Port detail page.
+- **[UI]**: The browser tab shows the portal name set in Settings → Theme, like the sidebar, instead of always "Data Product Portal".
+- **[MCP]**: Search, Data Product analytics and the marketplace overview no longer fail when a Hidden Data Product owns Technical Assets. Technical Assets of Hidden Data Products are now left out for users who can't see the Data Product, also in the Technical Asset details and Glue tools.
+- **[API]**: Configuration managers who are not admins can delete a tag that is used by a Hidden Data Product, a private Output Port or a Technical Asset they can't see. Before, the deletion failed.
+- **[API/UI]**: The Output Port graph no longer fails for consumers of an Output Port of a Hidden Data Product. They see its linked Technical Assets, as on the Output Port details, but not the Hidden Data Product itself.
+
 ## 0.8.0
 
 ### breaking changes
@@ -22,7 +98,7 @@ sidebar_position: 200
 - **[General]**: Added support for Hidden Data Products, they are only visible to people with direct access to them.
   This allows you to use Data Product Portal to also manage sensitive data products that should not be visible to everyone in the organization.
 - **[General]**: Added Output Port Access Types. Admins define their own Access Types in Settings and map each one to an Access Function (Auto-approve, Approval required or Invite only). Existing Output Ports are migrated to the preconfigured Unrestricted, Restricted and Private Access Types.
-- **[API]**: Added CRUD operations for new identities Groups and Machine Users alongside group membership management endpoints; the latter working in batch fashion.
+- **[API]**: Added CRUD operations for new identities Groups and Machine Users alongside group membership management endpoints. Every identity now offers also batch endpoints.
 - **[Plugins]**: Plugins can mark their technical asset type as not shareable with `shareable=False` in their platform metadata. Technical assets of that type can't be linked to an Output Port, and producers see this in the UI.
 - **[Plugins]**: Plugins get the technical asset, its data product and their domain. `validate_configuration` receives them as `context`, and `render_template` as `plugin_context`, so result string and technical info templates can use `{technical_asset.namespace}`, `{data_product.namespace}` and `{domain.name}`.
 - **[Plugins]**: New AWS Parameter Store plugin (`ParameterStoreTechnicalAssetConfiguration`) for secrets. Its technical assets are not shareable. Parameters are named `/<environment>/<data product namespace>/<parameter name>`, and names AWS doesn't accept are refused.

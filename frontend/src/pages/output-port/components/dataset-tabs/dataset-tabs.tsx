@@ -4,6 +4,7 @@ import {
     FileTextOutlined,
     HistoryOutlined,
     InfoCircleOutlined,
+    NotificationOutlined,
     SettingOutlined,
     TeamOutlined,
 } from '@ant-design/icons';
@@ -25,6 +26,7 @@ import { UsageTab } from '@/pages/output-port/components/dataset-tabs/usage-tab/
 import { useGetOutputPortsEventHistoryQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { EventReferenceEntity } from '@/types/events/event-reference-entity.ts';
 import { AboutTab } from './about-tab/about-tab.tsx';
+import { AnnouncementsTab } from './announcements-tab/announcements-tab.tsx';
 import styles from './dataset-tabs.module.scss';
 import { SettingsTab } from './settings-tab/settings-tab';
 import { TeamTab } from './team-tab/team-tab.tsx';
@@ -45,8 +47,8 @@ type Props = {
 export function DatasetTabs({ datasetId, dataProductId, isLoading }: Props) {
     const { t } = useTranslation();
     const posthog = usePostHog();
-    const { data: { events: datasetHistoryData = [] } = {}, isLoading: isFetchingDatasetHistory } =
-        useGetOutputPortsEventHistoryQuery({ id: datasetId, dataProductId }, { skip: !datasetId });
+    const historyQuery = useGetOutputPortsEventHistoryQuery({ id: datasetId, dataProductId }, { skip: !datasetId });
+    const { data: { events: datasetHistoryData = [] } = {} } = historyQuery;
     const { activeTab, onTabChange } = useTabParam(TabKeys.About, Object.values(TabKeys), (tab) =>
         posthog.capture(PosthogEvents.OUTPUT_PORT_TAB, { tab }),
     );
@@ -63,7 +65,13 @@ export function DatasetTabs({ datasetId, dataProductId, isLoading }: Props) {
                 label: t('About'),
                 key: TabKeys.About,
                 icon: <InfoCircleOutlined />,
-                children: <AboutTab datasetId={datasetId} dataProductId={dataProductId} />,
+                children: <AboutTab outputPortId={datasetId} dataProductId={dataProductId} />,
+            },
+            {
+                label: t('Announcements'),
+                key: TabKeys.Announcements,
+                icon: <NotificationOutlined />,
+                children: <AnnouncementsTab outputPortId={datasetId} dataProductId={dataProductId} />,
             },
             {
                 label: t('Data Model'),
@@ -117,12 +125,12 @@ export function DatasetTabs({ datasetId, dataProductId, isLoading }: Props) {
                         id={datasetId}
                         type={EventReferenceEntity.Dataset}
                         history={datasetHistoryData}
-                        isFetching={isFetchingDatasetHistory}
+                        query={historyQuery}
                     />
                 ),
             },
         ];
-    }, [datasetId, t, datasetHistoryData, isFetchingDatasetHistory, dataProductId]);
+    }, [datasetId, t, datasetHistoryData, historyQuery, dataProductId]);
 
     if (isLoading) {
         return <LoadingSpinner />;
@@ -142,7 +150,7 @@ export function DatasetTabs({ datasetId, dataProductId, isLoading }: Props) {
                     className: styles.tabPane,
                 };
             })}
-            size="middle"
+            size="medium"
             rootClassName={styles.tabContainer}
         />
     );

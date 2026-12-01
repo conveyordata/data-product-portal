@@ -107,6 +107,33 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.body,
       }),
     }),
+    getOutputPortAnnouncements: build.query<
+      GetOutputPortAnnouncementsApiResponse,
+      GetOutputPortAnnouncementsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.dataProductId}/output_ports/${queryArg.id}/announcements`,
+      }),
+    }),
+    createOutputPortAnnouncement: build.mutation<
+      CreateOutputPortAnnouncementApiResponse,
+      CreateOutputPortAnnouncementApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.dataProductId}/output_ports/${queryArg.id}/announcements`,
+        method: "POST",
+        body: queryArg.createAnnouncement,
+      }),
+    }),
+    removeOutputPortAnnouncement: build.mutation<
+      RemoveOutputPortAnnouncementApiResponse,
+      RemoveOutputPortAnnouncementApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.dataProductId}/output_ports/${queryArg.id}/announcements/${queryArg.announcementId}`,
+        method: "DELETE",
+      }),
+    }),
     getDataProductOutputPorts: build.query<
       GetDataProductOutputPortsApiResponse,
       GetDataProductOutputPortsApiArg
@@ -290,6 +317,26 @@ export type IngestOutputPortContractYamlApiArg = {
     file: Blob;
   };
 };
+export type GetOutputPortAnnouncementsApiResponse =
+  /** status 200 Successful Response */ GetAnnouncementsResponse;
+export type GetOutputPortAnnouncementsApiArg = {
+  dataProductId: string;
+  id: string;
+};
+export type CreateOutputPortAnnouncementApiResponse =
+  /** status 200 Successful Response */ CreateAnnouncementResponse;
+export type CreateOutputPortAnnouncementApiArg = {
+  dataProductId: string;
+  id: string;
+  createAnnouncement: CreateAnnouncement;
+};
+export type RemoveOutputPortAnnouncementApiResponse =
+  /** status 200 Successful Response */ any;
+export type RemoveOutputPortAnnouncementApiArg = {
+  dataProductId: string;
+  id: string;
+  announcementId: string;
+};
 export type GetDataProductOutputPortsApiResponse =
   /** status 200 Successful Response */ GetDataProductOutputPortsResponse;
 export type GetDataProductOutputPortsApiArg = string;
@@ -379,15 +426,21 @@ export type HttpValidationError = {
   detail?: ValidationError[];
 };
 export type OutputPortQueryStatsUpdate = {
+  /** Day the queries were executed, in ISO 8601 format (YYYY-MM-DD) */
   date: string;
+  /** ID of the data product that queried the output port */
   consumer_data_product_id: string;
+  /** Number of queries the consuming data product ran against the output port on this day. Overwrites any count previously sent for the same day and consuming data product. */
   query_count: number;
 };
 export type UpdateOutputPortQueryStatus = {
+  /** Daily query counts per consuming data product */
   output_port_query_stats_updates: OutputPortQueryStatsUpdate[];
 };
 export type OutputPortQueryStatsDelete = {
+  /** Day to delete, in ISO 8601 format (YYYY-MM-DD) */
   date: string;
+  /** ID of the consuming data product whose count to delete */
   consumer_data_product_id: string;
 };
 export type OutputPortCuratedQuery = {
@@ -493,6 +546,38 @@ export type SchemaObjectRequest = {
 export type BitolContractRequest = {
   schema?: SchemaObjectRequest[];
 };
+export type User = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  can_become_admin: boolean;
+  admin_expiry?: string | null;
+};
+export type Announcement = {
+  id: string;
+  output_port_id: string;
+  type: AnnouncementType;
+  title: string;
+  message: string;
+  author: User | null;
+  created_at: string;
+};
+export type GetAnnouncementsResponse = {
+  announcements: Announcement[];
+};
+export type CreateAnnouncementResponse = {
+  id: string;
+};
+export type AppSharedSchemaNonEmptyStr1 = string;
+export type AppSharedSchemaNonEmptyStr2 = string;
+export type CreateAnnouncement = {
+  type: AnnouncementType;
+  title: AppSharedSchemaNonEmptyStr1;
+  message: AppSharedSchemaNonEmptyStr2;
+};
 export type OutputPortAccessType = {
   id: string;
   name: string;
@@ -539,6 +624,7 @@ export type CreateOutputPortRequest = {
 export type Domain = {
   id: string;
   name: string;
+  namespace: string;
   description: string;
 };
 export type DataProductLifeCycle = {
@@ -623,16 +709,6 @@ export type OutputPortUpdate = {
   lifecycle_id?: string | null;
   tag_ids: string[];
 };
-export type User = {
-  id: string;
-  email: string;
-  external_id: string;
-  first_name: string;
-  last_name: string;
-  has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
-};
 export type DataProductType = {
   id: string;
   name: string;
@@ -656,6 +732,39 @@ export type Exploration = {
   status: AbstractDataProductStatus;
   finalizers: string[];
 };
+export type GroupIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "group";
+};
+export type MachineUserIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "machine_user";
+};
+export type UserIdentity = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  can_become_admin: boolean;
+  admin_expiry?: string | null;
+  type: "user";
+};
+export type IdentityGet =
+  | ({
+      type: "group";
+    } & GroupIdentity)
+  | ({
+      type: "machine_user";
+    } & MachineUserIdentity)
+  | ({
+      type: "user";
+    } & UserIdentity);
 export type GetEventHistoryResponseItem = {
   id: string;
   name: string;
@@ -674,6 +783,8 @@ export type GetEventHistoryResponseItem = {
   output_port?: OutputPort | null;
   technical_asset?: TechnicalAsset | null;
   exploration?: Exploration | null;
+  identity?: IdentityGet | null;
+  announcement?: Announcement | null;
 };
 export type GetEventHistoryResponse = {
   events: GetEventHistoryResponseItem[];
@@ -732,6 +843,11 @@ export enum DataQualityStatus {
   Error = "error",
   Unknown = "unknown",
 }
+export enum AnnouncementType {
+  ActionNeeded = "action_needed",
+  Warning = "warning",
+  Info = "info",
+}
 export enum OutputPortStatus {
   Pending = "pending",
   Active = "active",
@@ -774,7 +890,9 @@ export enum EventEntityType {
   OutputPort = "output_port",
   TechnicalAsset = "technical_asset",
   User = "user",
+  Identity = "identity",
   Exploration = "exploration",
+  Announcement = "announcement",
 }
 export enum AbstractDataProductStatus {
   Pending = "pending",
@@ -813,6 +931,10 @@ export const {
   useLazyGetOutputPortSchemaQuery,
   useIngestOutputPortContractMutation,
   useIngestOutputPortContractYamlMutation,
+  useGetOutputPortAnnouncementsQuery,
+  useLazyGetOutputPortAnnouncementsQuery,
+  useCreateOutputPortAnnouncementMutation,
+  useRemoveOutputPortAnnouncementMutation,
   useGetDataProductOutputPortsQuery,
   useLazyGetDataProductOutputPortsQuery,
   useCreateOutputPortMutation,

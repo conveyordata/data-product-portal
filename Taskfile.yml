@@ -126,11 +126,62 @@ tasks:
   test:backend:
     desc: "Run the tests for the backend"
     dir: backend
+    env:
+      TEST_EMBEDDING_LATENCY_BOUND: "5.000"
     cmds:
       - poetry install --with test
       - docker compose up -d postgresql
-      - poetry run pytest -v
-      - docker compose kill
+      # -n logical is set here, not in pytest.ini: every worker imports the app
+      # and sets up its own test database, which doubles the time to run a single
+      # test, and debuggers do not work inside a worker. worksteal lets idle
+      # workers take over tests a busy worker has not started yet, so the worker
+      # that drew the slow tests does not hold up the run.
+      - poetry run pytest -v -n logical --dist worksteal
+
+  coverage:backend:
+    desc: "Run the backend tests with a coverage report"
+    dir: backend
+    env:
+      TEST_EMBEDDING_LATENCY_BOUND: "5.000"
+    cmds:
+      # See test:backend for why -n logical is set here.
+      - poetry run pytest -n logical --dist worksteal --cov-report term-missing --cov-report html --cov=app tests/
+
+  lint:backend:
+    desc: "Lint and format the backend with ruff"
+    dir: backend
+    cmds:
+      - poetry run ruff check --fix
+      - poetry run ruff format
+
+  ty:backend:
+    desc: "Type check the backend with ty"
+    dir: backend
+    cmds:
+      - poetry run uvx ty check
+
+  loadtest:backend:
+    desc: "Run the Locust load test, e.g. task loadtest:backend -- --headless -H http://localhost:5050 -u 10 -r 5 -t 1m"
+    dir: backend
+    cmds:
+      - poetry run locust -f loadtest/locustfile.py {{.CLI_ARGS}}
+
+  db:up:
+    desc: "Start the postgresql database"
+    dir: backend
+    cmds:
+      - docker compose up -d postgresql
+
+  db:down:
+    desc: "Stop the postgresql database"
+    cmds:
+      - docker compose down postgresql
+
+  poetry:reqs:
+    desc: "Regenerate the hashed Poetry bootstrap requirements"
+    dir: tools/poetry
+    cmds:
+      - uv pip compile requirements-poetry.in -o requirements-poetry.txt --generate-hashes --universal --python-version 3.14 --upgrade
 
   test:frontend:
     desc: "Run the tests for the frontend"
@@ -144,12 +195,6 @@ tasks:
     cmds:
       - helm lint helm/
       - helm template data-product-portal helm/ > /dev/null
-
-  poetry:setup:
-    desc: "Install the backend python project so the precommit does not fail"
-    dir: backend
-    cmds:
-      - poetry install
 
   setup:backend:
     desc: "Install backend dependencies, including the test group"

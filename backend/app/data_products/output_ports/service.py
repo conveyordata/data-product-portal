@@ -3,8 +3,16 @@ from typing import Iterable, Mapping, Optional, Sequence, assert_never
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload, raiseload, selectinload, undefer
+from fastembed import TextEmbedding
+from sqlalchemy import func, literal_column, select
+from sqlalchemy.orm import (
+    Session,
+    joinedload,
+    noload,
+    raiseload,
+    selectinload,
+    undefer,
+)
 from sqlalchemy.sql.base import ExecutableOption
 
 from app.abstract_data_product.graph_utils import (
@@ -15,7 +23,6 @@ from app.abstract_data_product.input_ports.model import (
 )
 from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
-from app.authorization.service import OUTPUT_PORT_READER_ROLE
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import (
     AccessDuration as AccessDurationModel,
@@ -32,7 +39,9 @@ from app.configuration.output_port_access_types.model import (
 )
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
-from app.core.authz import Authorization
+from app.core.authz import CasbinPolicies
+from app.core.authz.rules import EVERYONE, OUTPUT_PORT_READER_ROLE
+from app.core.context import discard_events
 from app.core.embed.model import get_text_embedding_model
 from app.core.namespace.validation import (
     NamespaceValidator,
@@ -49,10 +58,7 @@ from app.data_products.output_port_technical_assets_link.model import (
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort as OutputPortModel
-from app.data_products.output_ports.model import (
-    access_function_filter_excluding_consumers,
-    ensure_output_port_exists,
-)
+from app.data_products.output_ports.model import ensure_output_port_exists
 from app.data_products.output_ports.schema import DatasetEmbedModel, OutputPort
 from app.data_products.output_ports.schema_request import (
     CreateOutputPortRequest,
@@ -66,11 +72,16 @@ from app.data_products.output_ports.schema_response import (
     OutputPortAccessDuration,
     output_port_not_found_exception,
 )
+from app.data_products.service import DataProductService
 from app.data_products.status import AbstractDataProductStatus
 from app.data_products.technical_assets.model import (
     TechnicalAsset as TechnicalAssetModel,
 )
-from app.database.database import UNFILTERED
+from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER, UNFILTERED
+from app.database.visibility import (
+    access_function_visible_to_everyone,
+    output_port_visible_ignoring_consumption,
+)
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
@@ -98,7 +109,10 @@ class OutputPortService:
     def __init__(self, db: Session):
         self.db = db
         self.namespace_validator = NamespaceValidator(OutputPortModel)
-        self.embedding_model = get_text_embedding_model()
+
+    @property
+    def embedding_model(self) -> TextEmbedding:
+        return get_text_embedding_model()
 
     def _ensure_access_durations_are_configured(
         self,
@@ -188,9 +202,11 @@ class OutputPortService:
             query.options(
                 selectinload(OutputPortModel.technical_asset_links),
                 selectinload(OutputPortModel.data_product_settings),
-                selectinload(OutputPortModel.data_product),
+                joinedload(OutputPortModel.data_product).selectinload(
+                    DataProductModel.environments
+                ),
             ),
-            execution_options={"skip_data_product_visibility_filter": True},
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
 
         if not output_port:
@@ -241,9 +257,12 @@ class OutputPortService:
                 .desc()
             )
 
-        stmt = select(OutputPortModel).order_by(ordered_by).limit(limit)
-        if (user_id := self.db.info.get("current_user_id")) is not None:
-            stmt = stmt.where(access_function_filter_excluding_consumers(user_id))
+        stmt = (
+            select(OutputPortModel)
+            .where(output_port_visible_ignoring_consumption(self.db, OutputPortModel))
+            .order_by(ordered_by)
+            .limit(limit)
+        )
         match assignment_filter:
             case AssignmentFilter.ALL:
                 pass
@@ -298,20 +317,28 @@ class OutputPortService:
     def _recalculate_embeddings_and_search_vector(
         self, datasets: Sequence[OutputPortModel]
     ) -> None:
+        # Flush pending domain changes first so their events are not discarded below
+        self.db.flush()
         embeddings = self.embedding_model.embed(
             DatasetEmbedModel.model_validate(ds).model_dump_json() for ds in datasets
         )
-        for dataset, emb in zip(datasets, embeddings):
-            dataset.embeddings = emb.tolist()
-            self._recalculate_search_vector(dataset)
-            self.db.add(dataset)
+        # Search index maintenance is not a domain change, so emit no webhook events
+        with discard_events():
+            for dataset, emb in zip(datasets, embeddings):
+                dataset.embeddings = emb.tolist()
+                self._recalculate_search_vector(dataset)
+                self.db.add(dataset)
+            self.db.flush()
 
     @staticmethod
     def _recalculate_search_vector(output_port: OutputPortModel) -> None:
         output_port.search_vector = func.setweight(
-            func.to_tsvector("english", output_port.name), "A"
+            func.to_tsvector("english", output_port.name), literal_column("'A'")
         ).op("||")(
-            func.setweight(func.to_tsvector("english", output_port.description), "B")
+            func.setweight(
+                func.to_tsvector("english", output_port.description),
+                literal_column("'B'"),
+            )
         )
 
     def recalculate_search_for_all_output_ports(self, batch_size: int = 50) -> None:
@@ -335,9 +362,8 @@ class OutputPortService:
 
             if batch_datasets:
                 self._recalculate_embeddings_and_search_vector(batch_datasets)
-                self.db.flush()
         # Allow commit since this is a batch operation and we want to persist changes. Not used in routing
-        self.db.commit()  # noqa: allow-commit
+        self.db.commit()  # allow-commit
 
     def _fetch_tags(self, tag_ids: Iterable[UUID] = ()) -> list[TagModel]:
         tags = []
@@ -442,6 +468,7 @@ class OutputPortService:
         self.db.flush()
         self._sync_public_reader_grouping([model.id], model.access_function)
         self.recalculate_search(model.id)
+        DataProductService(self.db).recalculate_search(data_product_id)
         return model
 
     def remove_output_port(self, id: UUID, data_product_id: UUID) -> OutputPortModel:
@@ -454,6 +481,8 @@ class OutputPortService:
 
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
+        DataProductService(self.db).recalculate_search(data_product_id)
+        CasbinPolicies().clear_assignments_for_resource(resource_id=id)
         return result
 
     def update_output_port(
@@ -501,6 +530,7 @@ class OutputPortService:
                 [current_output_port.id], current_output_port.access_function
             )
         self.recalculate_search(id)
+        DataProductService(self.db).recalculate_search(data_product_id)
 
         return current_output_port.id
 
@@ -546,13 +576,21 @@ class OutputPortService:
             select(OutputPortModel)
             .where(OutputPortModel.id == id)
             .where(OutputPortModel.data_product_id == data_product_id)
-            .options(
-                selectinload(OutputPortModel.data_product_links),
-                selectinload(OutputPortModel.technical_asset_links),
-            )
+            .options(selectinload(OutputPortModel.data_product_links))
         )
         if not output_port:
             raise output_port_not_found_exception(id)
+        technical_asset_links = self.db.scalars(
+            select(TechnicalAssetOutputPortAssociationModel)
+            .where(TechnicalAssetOutputPortAssociationModel.output_port_id == id)
+            .options(
+                noload("*"),
+                joinedload(
+                    TechnicalAssetOutputPortAssociationModel.technical_asset
+                ).options(noload("*"), joinedload(TechnicalAssetModel.configuration)),
+            ),
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
+        ).all()
         nodes = [
             Node(
                 id=id,
@@ -585,7 +623,8 @@ class OutputPortService:
                 )
             )
 
-        for technical_asset_link in output_port.technical_asset_links:
+        owner = output_port.data_product
+        for technical_asset_link in technical_asset_links:
             technical_asset = technical_asset_link.technical_asset
             nodes.append(
                 Node(
@@ -607,23 +646,23 @@ class OutputPortService:
                     animated=technical_asset_link.status == DecisionStatus.APPROVED,
                 )
             )
-            if level >= 2:
+            if level >= 2 and owner is not None:
                 nodes.append(
                     Node(
-                        id=f"{technical_asset.owner.id}_2",
+                        id=f"{owner.id}_2",
                         data=NodeData(
-                            id=f"{technical_asset.owner.id}",
-                            name=technical_asset.owner.name,
-                            icon_key=technical_asset.owner.type.icon_key,
+                            id=f"{owner.id}",
+                            name=owner.name,
+                            icon_key=owner.type.icon_key,
                         ),
                         type=NodeType.dataProductNode,
                     )
                 )
                 edges.append(
                     Edge(
-                        id=f"{technical_asset.owner.id}-{technical_asset.id}-2",
+                        id=f"{owner.id}-{technical_asset.id}-2",
                         target=technical_asset.id,
-                        source=f"{technical_asset.owner.id}_2",
+                        source=f"{owner.id}_2",
                         animated=True,
                     )
                 )
@@ -631,7 +670,7 @@ class OutputPortService:
         # if no data outputs are linked yet, still show the owner data product
         if (
             level >= 2
-            and not output_port.technical_asset_links
+            and not technical_asset_links
             and output_port.data_product is not None
         ):
             nodes.append(
@@ -670,23 +709,9 @@ class OutputPortService:
     def _sync_public_reader_grouping(
         output_port_ids: Sequence[UUID], access_function: OutputPortAccessFunction
     ):
-        Authorization().sync_resource_roles(
-            user_id="*",
+        CasbinPolicies().sync_resource_roles(
+            user_id=EVERYONE,
             role_id=OUTPUT_PORT_READER_ROLE,
             resource_ids=output_port_ids,
-            granted=access_function != OutputPortAccessFunction.PRIVATE,
-        )
-
-    def sync_read_rights_output_ports(self):
-        visible_output_port_ids = self.db.scalars(
-            select(OutputPortModel.id).where(
-                OutputPortModel.access_function != OutputPortAccessFunction.PRIVATE
-            ),
-            execution_options=UNFILTERED,
-        ).all()
-        Authorization().sync_resource_roles(
-            user_id="*",
-            role_id=OUTPUT_PORT_READER_ROLE,
-            resource_ids=visible_output_port_ids,
-            granted=True,
+            granted=access_function_visible_to_everyone(access_function),
         )

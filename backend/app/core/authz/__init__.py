@@ -1,11 +1,10 @@
 from .actions import AuthorizationAction as Action
-from .authorization import Authorization
+from .authorization import Authorization, CasbinPolicies
 from .resolvers import (
     DataProductOutputPortAssociationResolver,
     DataProductResolver,
     OutputPortResolver,
     TechnicalAssetOutputPortAssociationResolver,
-    TechnicalAssetResolver,
 )
 
 REDACTION_VALUE = "Redacted"
@@ -13,8 +12,8 @@ REDACTION_VALUE = "Redacted"
 __all__ = (
     "Action",
     "Authorization",
+    "CasbinPolicies",
     "TechnicalAssetOutputPortAssociationResolver",
-    "TechnicalAssetResolver",
     "DataProductOutputPortAssociationResolver",
     "DataProductResolver",
     "OutputPortResolver",

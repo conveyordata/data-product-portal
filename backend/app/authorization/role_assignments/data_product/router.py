@@ -6,12 +6,9 @@ from fastapi import (
     APIRouter,
     BackgroundTasks,
     Depends,
-    HTTPException,
     Query,
-    status,
 )
 from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.data_product import email
 from app.authorization.role_assignments.data_product.auth import (
@@ -31,15 +28,18 @@ from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.core.auth.auth import get_authenticated_user
+from app.authorization.role_assignments.global_.service import (
+    RoleAssignmentService as GlobalRoleAssignmentService,
+)
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
     DataProductResolver,
     DataProductRoleAssignmentResolver,
     EmptyResolver,
 )
-from app.database.deps import get_db_session
-from app.events.enums import EventReferenceEntity, EventType
+from app.database.deps import DbSession
+from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
 from app.identities.service import get_identity_display_name
@@ -62,8 +62,8 @@ router = APIRouter(prefix="/v2/authz/role_assignments/data_product")
 )
 def delete_data_product_role_assignment(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> DeleteDataProductRoleAssignmentResponse:
     assignment = RoleAssignmentService(db=db).delete_assignment(id)
 
@@ -74,9 +74,9 @@ def delete_data_product_role_assignment(
         CreateEvent(
             name=EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_REMOVED,
             subject_id=assignment.data_product_id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=assignment.identity_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.IDENTITY,
             actor_id=user.id,
         ),
     )
@@ -94,19 +94,18 @@ def delete_data_product_role_assignment(
 
 @router.get("")
 def list_data_product_role_assignments(
+    db: DbSession,
     data_product_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
-    user_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
+    identity_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
     role_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
     decision: Annotated[DecisionStatus | SkipJsonSchema[None], Query()] = None,
-    db: Session = Depends(get_db_session, scope="function"),
 ) -> ListDataProductRoleAssignmentsResponse:
     return ListDataProductRoleAssignmentsResponse(
         role_assignments=RoleAssignmentService(db).list_assignments(
             data_product_id=data_product_id,
-            identity_id=user_id,
+            identity_id=identity_id,
             role_id=role_id,
             decision=decision,
-            users_only=True,
         )
     )
 
@@ -124,23 +123,23 @@ def list_data_product_role_assignments(
 def request_data_product_role_assignment(
     request: RequestDataProductRoleAssignment,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> DataProductRoleAssignmentResponse:
     service = RoleAssignmentService(db=db)
     role_assignment = service.create_assignment(
         data_product_id=request.data_product_id,
         role_id=request.role_id,
-        identity_id=request.user_id,
+        identity_id=request.identity_id,
         actor=user,
     )
     EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_REQUESTED,
             subject_id=role_assignment.data_product_id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=role_assignment.identity_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.IDENTITY,
             actor_id=user.id,
         )
     )
@@ -175,13 +174,13 @@ def request_data_product_role_assignment(
 def create_data_product_role_assignment(
     body: CreateDataProductRoleAssignment,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> DataProductRoleAssignmentResponse:
     service = RoleAssignmentService(db=db)
     role_assignment = service.create_assignment(
         data_product_id=body.data_product_id,
-        identity_id=body.user_id,
+        identity_id=body.identity_id,
         role_id=body.role_id,
         actor=user,
     )
@@ -190,15 +189,15 @@ def create_data_product_role_assignment(
         CreateEvent(
             name=EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_CREATED,
             subject_id=role_assignment.data_product_id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=role_assignment.identity_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.IDENTITY,
             actor_id=user.id,
         )
     )
 
     approvers: Sequence[User] = ()
-    if not (is_admin := Authorization().has_admin_role(user_id=str(user.id))):
+    if not (is_admin := GlobalRoleAssignmentService(db).is_admin(user.id)):
         approvers = service.users_with_authz_action(
             data_product_id=role_assignment.data_product_id,
             action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
@@ -238,22 +237,11 @@ def create_data_product_role_assignment(
 def decide_data_product_role_assignment(
     id: UUID,
     request: DecideDataProductRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> DataProductRoleAssignmentResponse:
     service = RoleAssignmentService(db)
-    original = service.get_assignment(id)
-
-    if original.decision not in (DecisionStatus.PENDING, request.decision):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="This assignment was already decided",
-        )
-    if request.decision is DecisionStatus.APPROVED and original.role_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Cannot approve a request that does not have a role assignment",
-        )
+    service.ensure_can_decide(id, request.decision)
 
     assignment = service.update_assignment(
         UpdateDataProductRoleAssignment(id=id, decision=request.decision), actor=user
@@ -269,9 +257,9 @@ def decide_data_product_role_assignment(
                 else EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_DENIED
             ),
             subject_id=assignment.data_product_id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=assignment.identity_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.IDENTITY,
             actor_id=user.id,
         ),
     )
@@ -300,8 +288,8 @@ def decide_data_product_role_assignment(
 def modify_data_product_role_assignment(
     id: UUID,
     body: ModifyDataProductRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> DataProductRoleAssignmentResponse:
     service = RoleAssignmentService(db)
     original_role = service.get_assignment(id).role_id
@@ -316,9 +304,9 @@ def modify_data_product_role_assignment(
         CreateEvent(
             name=EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_UPDATED,
             subject_id=assignment.data_product_id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=assignment.identity_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.IDENTITY,
             actor_id=user.id,
         ),
     )

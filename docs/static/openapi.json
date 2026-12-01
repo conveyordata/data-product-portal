@@ -3,7 +3,7 @@
   "info": {
     "title": "Data product portal",
     "summary": "Backend API implementation for Data product portal",
-    "version": "0.8.0"
+    "version": "0.8.1"
   },
   "paths": {
     "/api/v2/authz/access/{action}": {
@@ -169,6 +169,61 @@
         }
       }
     },
+    "/api/v2/search/data_products": {
+      "get": {
+        "tags": [
+          "Search Data Products"
+        ],
+        "summary": "Search Data Products",
+        "operationId": "search_data_products",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "title": "Query"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchDataProductsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/data_products/{data_product_id}/output_ports/{id}/query_stats": {
       "get": {
         "tags": [
@@ -212,6 +267,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 3650,
               "minimum": 1,
               "default": 90,
               "title": "Day Range"
@@ -246,6 +302,7 @@
           "Data Products - Output ports"
         ],
         "summary": "Update Output Port Query Stats",
+        "description": "Upsert daily query counts for this output port, one entry per day and consuming data product. Existing counts for the same day and consuming data product are overwritten, so sending the same data twice is safe. If a request contains the same day and consuming data product more than once, the last entry is used.",
         "operationId": "update_output_port_query_stats",
         "parameters": [
           {
@@ -305,6 +362,7 @@
           "Data Products - Output ports"
         ],
         "summary": "Delete Output Port Query Stat",
+        "description": "Delete the query count of one consuming data product for one day.",
         "operationId": "delete_output_port_query_stat",
         "parameters": [
           {
@@ -898,6 +956,181 @@
                 "example": {
                   "detail": "Output Port ID not found"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{data_product_id}/output_ports/{id}/announcements": {
+      "get": {
+        "tags": [
+          "Data Products - Output ports"
+        ],
+        "summary": "Get Output Port Announcements",
+        "operationId": "get_output_port_announcements",
+        "parameters": [
+          {
+            "name": "data_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Data Product Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAnnouncementsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Data Products - Output ports"
+        ],
+        "summary": "Create Output Port Announcement",
+        "operationId": "create_output_port_announcement",
+        "parameters": [
+          {
+            "name": "data_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Data Product Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnouncement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateAnnouncementResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{data_product_id}/output_ports/{id}/announcements/{announcement_id}": {
+      "delete": {
+        "tags": [
+          "Data Products - Output ports"
+        ],
+        "summary": "Remove Output Port Announcement",
+        "operationId": "remove_output_port_announcement",
+        "parameters": [
+          {
+            "name": "data_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Data Product Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "announcement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Announcement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -3559,11 +3792,11 @@
             }
           },
           "400": {
-            "description": "Cannot remove the specified technical asset types because they are in use by technical assets or input port requests.",
+            "description": "Cannot remove the specified technical asset types because they are in use by technical assets.",
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Cannot remove the specified technical asset types because they are in use by technical assets or input port requests."
+                  "detail": "Cannot remove the specified technical asset types because they are in use by technical assets."
                 }
               }
             }
@@ -3670,6 +3903,16 @@
               }
             }
           },
+          "400": {
+            "description": "Cannot remove the default access mode of a technical asset type that has other access modes. Make another access mode the default first.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Cannot remove the default access mode of a technical asset type that has other access modes. Make another access mode the default first."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -3710,11 +3953,20 @@
             }
           },
           "400": {
-            "description": "Cannot remove the specified access mode because it is in use by technical assets or input port requests.",
+            "description": "Possible errors",
             "content": {
               "application/json": {
-                "example": {
-                  "detail": "Cannot remove the specified access mode because it is in use by technical assets or input port requests."
+                "examples": {
+                  "cannot_remove_the_specified_access_mode_because_it_is_in_use_by_technical_assets_or_input_port_requests": {
+                    "value": {
+                      "detail": "Cannot remove the specified access mode because it is in use by technical assets or input port requests."
+                    }
+                  },
+                  "cannot_remove_the_default_access_mode_of_a_technical_asset_type_that_has_other_access_modes_make_another_access_mode_the_default_first": {
+                    "value": {
+                      "detail": "Cannot remove the default access mode of a technical asset type that has other access modes. Make another access mode the default first."
+                    }
+                  }
                 }
               }
             }
@@ -4597,7 +4849,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetTechnicalAssetsResponseItem"
+                  "$ref": "#/components/schemas/GetTechnicalAssetResponse"
                 }
               }
             }
@@ -4798,6 +5050,162 @@
         }
       }
     },
+    "/api/v2/data_products/{data_product_id}/technical_assets/{id}/environment_configuration": {
+      "put": {
+        "tags": [
+          "Data Products - Technical assets"
+        ],
+        "summary": "Update Technical Asset Environment Configuration",
+        "operationId": "update_technical_asset_environment_configuration",
+        "parameters": [
+          {
+            "name": "data_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Data Product Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicalAssetEnvironmentConfigurationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateTechnicalAssetResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Technical asset not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Technical asset id not found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{data_product_id}/technical_assets/{id}/environment_configuration/validate": {
+      "post": {
+        "tags": [
+          "Data Products - Technical assets"
+        ],
+        "summary": "Validate Technical Asset Environment Configuration",
+        "operationId": "validate_technical_asset_environment_configuration",
+        "parameters": [
+          {
+            "name": "data_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Data Product Id"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicalAssetEnvironmentConfigurationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Technical asset not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Technical asset id not found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/data_products/{data_product_id}/technical_assets/{id}/status": {
       "put": {
         "tags": [
@@ -4925,6 +5333,73 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{data_product_id}/technical_assets/environment_configuration/validate": {
+      "post": {
+        "tags": [
+          "Data Products - Technical assets"
+        ],
+        "summary": "Validate New Technical Asset Environment Configuration",
+        "operationId": "validate_new_technical_asset_environment_configuration",
+        "parameters": [
+          {
+            "name": "data_product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Data Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTechnicalAssetEnvironmentConfigurationValidation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Data product not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required item random id does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
                 }
               }
             }
@@ -5077,12 +5552,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Domain deleted",
             "content": {
               "application/json": {
                 "schema": {}
               }
             }
+          },
+          "202": {
+            "description": "Domain marked for deletion, waiting for finalizers"
           },
           "422": {
             "description": "Validation Error",
@@ -5122,6 +5600,107 @@
                 "schema": {
                   "$ref": "#/components/schemas/GetDomainResponse"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/configuration/domains/{id}/finalizers": {
+      "post": {
+        "tags": [
+          "Configuration - Domains"
+        ],
+        "summary": "Add Domain Finalizer",
+        "operationId": "add_domain_finalizer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/configuration/domains/{id}/finalizers/{finalizer}": {
+      "delete": {
+        "tags": [
+          "Configuration - Domains"
+        ],
+        "summary": "Remove Domain Finalizer",
+        "operationId": "remove_domain_finalizer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "finalizer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finalizer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -5235,8 +5814,8 @@
         "tags": [
           "Configuration - Environments"
         ],
-        "summary": "Update Environment Is Global",
-        "operationId": "update_environment_is_global",
+        "summary": "Update Environment",
+        "operationId": "update_environment",
         "parameters": [
           {
             "name": "id",
@@ -5254,7 +5833,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnvironmentUpdateGlobal"
+                "$ref": "#/components/schemas/EnvironmentUpdate"
               }
             }
           }
@@ -5943,57 +6522,6 @@
         }
       }
     },
-    "/api/v2/users/{id}": {
-      "delete": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Remove User",
-        "operationId": "remove_user",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "404": {
-            "description": "User not found",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "User not found"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/users": {
       "get": {
         "tags": [
@@ -6067,6 +6595,79 @@
         }
       }
     },
+    "/api/v2/users/batch": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Create Users Batch",
+        "operationId": "create_users_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityBatchCreateRequest_UserCreate_"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityBatchCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Remove Users Batch",
+        "operationId": "remove_users_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityBatchDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/users/set_can_become_admin": {
       "put": {
         "tags": [
@@ -6106,6 +6707,37 @@
         }
       }
     },
+    "/api/v2/users/current": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get Current User",
+        "operationId": "get_current_user",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/users/current/groups": {
       "get": {
         "tags": [
@@ -6121,6 +6753,111 @@
                 "schema": {
                   "$ref": "#/components/schemas/GroupsGetResponse"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/users/current/my_requests": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get User Requests",
+        "operationId": "get_user_requests",
+        "parameters": [
+          {
+            "name": "hide_old_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filter out inactive requests older than 30 days",
+              "default": true,
+              "title": "Hide Old Inactive"
+            },
+            "description": "Filter out inactive requests older than 30 days"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRequestsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/users/current/pending_actions": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get User Pending Actions",
+        "operationId": "get_user_pending_actions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/users/current/seen_tour": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Mark Tour As Seen",
+        "operationId": "mark_tour_as_seen",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -6190,13 +6927,25 @@
         }
       }
     },
-    "/api/v2/users/current/seen_tour": {
-      "post": {
+    "/api/v2/users/{id}": {
+      "delete": {
         "tags": [
           "Users"
         ],
-        "summary": "Mark Tour As Seen",
-        "operationId": "mark_tour_as_seen",
+        "summary": "Remove User",
+        "operationId": "remove_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6206,109 +6955,12 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "404": {
+            "description": "User not found",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v2/users/current/pending_actions": {
-      "get": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get User Pending Actions",
-        "operationId": "get_user_pending_actions",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PendingActionResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v2/users/current/my_requests": {
-      "get": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get User Requests",
-        "operationId": "get_user_requests",
-        "parameters": [
-          {
-            "name": "hide_old_inactive",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "description": "Filter out inactive requests older than 30 days",
-              "default": true,
-              "title": "Hide Old Inactive"
-            },
-            "description": "Filter out inactive requests older than 30 days"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyRequestsResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v2/users/current": {
-      "get": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get Current User",
-        "operationId": "get_current_user",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
+                "example": {
+                  "detail": "User not found"
                 }
               }
             }
@@ -6632,13 +7284,13 @@
         "operationId": "list_global_role_assignments",
         "parameters": [
           {
-            "name": "user_id",
+            "name": "identity_id",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "User Id"
+              "title": "Identity Id"
             }
           },
           {
@@ -6938,13 +7590,13 @@
             }
           },
           {
-            "name": "user_id",
+            "name": "identity_id",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "User Id"
+              "title": "Identity Id"
             }
           },
           {
@@ -7659,6 +8311,22 @@
               "type": "string",
               "title": "Name"
             }
+          },
+          {
+            "name": "technical_asset_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Technical Asset Type"
+            }
           }
         ],
         "responses": {
@@ -7718,6 +8386,15 @@
               "type": "string",
               "format": "uuid",
               "title": "Data Product Id"
+            }
+          },
+          {
+            "name": "technical_asset_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Technical Asset Type"
             }
           }
         ],
@@ -8970,6 +9647,79 @@
         }
       }
     },
+    "/api/v2/groups/batch": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Create Groups Batch",
+        "operationId": "create_groups_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityBatchCreateRequest_GroupCreate_"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityBatchCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Delete Groups Batch",
+        "operationId": "delete_groups_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityBatchDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/groups/{id}/members": {
       "get": {
         "tags": [
@@ -9064,6 +9814,16 @@
               }
             }
           },
+          "404": {
+            "description": "Group not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required group does not exist"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -9081,7 +9841,6 @@
           "Groups"
         ],
         "summary": "Replace Group Members",
-        "description": "Because the service method performs add and remove operations internally,\na lock is used to ensure that only one request is processed at a time.",
         "operationId": "replace_group_members",
         "parameters": [
           {
@@ -9434,6 +10193,79 @@
         }
       }
     },
+    "/api/v2/machine-users/batch": {
+      "post": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Create Machine Users Batch",
+        "operationId": "create_machine_users_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityBatchCreateRequest_MachineUserCreate_"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityBatchCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Delete Machine Users Batch",
+        "operationId": "delete_machine_users_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityBatchDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/authn/device/device_token": {
       "post": {
         "tags": [
@@ -9651,6 +10483,9 @@
                     "$ref": "#/components/schemas/CloudEvent_DataProductEvent"
                   },
                   {
+                    "$ref": "#/components/schemas/CloudEvent_DataProductEnvironmentAddedEvent"
+                  },
+                  {
                     "$ref": "#/components/schemas/CloudEvent_InputPortEvent"
                   },
                   {
@@ -9670,6 +10505,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/CloudEvent_DataProductSettingValueEvent"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CloudEvent_DomainEvent"
                   }
                 ],
                 "title": "Body",
@@ -9678,13 +10516,15 @@
                   "mapping": {
                     "exploration.event": "#/components/schemas/CloudEvent_ExplorationEvent",
                     "data_product.event": "#/components/schemas/CloudEvent_DataProductEvent",
+                    "data_product.environment_added": "#/components/schemas/CloudEvent_DataProductEnvironmentAddedEvent",
                     "input_port.event": "#/components/schemas/CloudEvent_InputPortEvent",
                     "data_product_role_assignment.event": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent",
                     "output_port_role_assignment.event": "#/components/schemas/CloudEvent_OutputPortRoleAssignmentEvent",
                     "technical_asset.event": "#/components/schemas/CloudEvent_TechnicalAssetEvent",
                     "output_port.event": "#/components/schemas/CloudEvent_OutputPortEvent",
                     "output_port_technical_asset_link.event": "#/components/schemas/CloudEvent_OutputPortTechnicalAssetLinkEvent",
-                    "data_product_setting_value.event": "#/components/schemas/CloudEvent_DataProductSettingValueEvent"
+                    "data_product_setting_value.event": "#/components/schemas/CloudEvent_DataProductSettingValueEvent",
+                    "domain.event": "#/components/schemas/CloudEvent_DomainEvent"
                   }
                 }
               }
@@ -10052,6 +10892,15 @@
             },
             "type": "array",
             "title": "Technical Asset Types"
+          },
+          "default_for_technical_asset_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Default For Technical Asset Types",
+            "description": "Technical asset types for which this access mode becomes the default. A type keeps its default until another access mode is made its default.",
+            "default": []
           }
         },
         "type": "object",
@@ -10074,6 +10923,15 @@
             },
             "type": "array",
             "title": "Technical Asset Types"
+          },
+          "default_for_technical_asset_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Default For Technical Asset Types",
+            "description": "Technical asset types for which this access mode becomes the default. A type keeps its default until another access mode is made its default.",
+            "default": []
           }
         },
         "type": "object",
@@ -10104,6 +10962,20 @@
             },
             "type": "array",
             "title": "Technical Asset Types"
+          },
+          "default_for_technical_asset_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Default For Technical Asset Types"
+          },
+          "in_use_technical_asset_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "In Use Technical Asset Types"
           }
         },
         "type": "object",
@@ -10111,7 +10983,9 @@
           "id",
           "name",
           "description",
-          "technical_asset_types"
+          "technical_asset_types",
+          "default_for_technical_asset_types",
+          "in_use_technical_asset_types"
         ],
         "title": "AccessModeWithType"
       },
@@ -10127,6 +11001,66 @@
           "allowed"
         ],
         "title": "AccessResponse"
+      },
+      "Announcement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "output_port_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Port Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AnnouncementType"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "output_port_id",
+          "type",
+          "title",
+          "message",
+          "author",
+          "created_at"
+        ],
+        "title": "Announcement"
+      },
+      "AnnouncementType": {
+        "type": "string",
+        "enum": [
+          "action_needed",
+          "warning",
+          "info"
+        ],
+        "title": "AnnouncementType"
       },
       "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest": {
         "properties": {
@@ -10208,6 +11142,7 @@
           313,
           314,
           315,
+          316,
           401,
           402,
           403,
@@ -10278,6 +11213,7 @@
         "properties": {
           "expiry": {
             "type": "string",
+            "format": "date-time",
             "title": "Expiry"
           }
         },
@@ -10347,6 +11283,50 @@
           "input_port_id"
         ],
         "title": "CancelInputPortForExplorationResponse"
+      },
+      "CloudEvent_DataProductEnvironmentAddedEvent": {
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "title": "Specversion",
+            "description": "The CloudEvents specification version.",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A unique UUID identifier for this specific event instance."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Identifies the context in which an event happened.",
+            "default": "data-product-portal"
+          },
+          "type": {
+            "type": "string",
+            "const": "data_product.environment_added",
+            "title": "Type",
+            "description": "The unique type string belonging to this event.",
+            "default": "data_product.environment_added"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "Timestamp of when the event occurred in ISO 8601 UTC format."
+          },
+          "data": {
+            "$ref": "#/components/schemas/DataProductEnvironmentAddedEvent",
+            "description": "The specific data payload corresponding to this event type."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "data"
+        ],
+        "title": "CloudEvent_DataProductEnvironmentAddedEvent"
       },
       "CloudEvent_DataProductEvent": {
         "properties": {
@@ -10479,6 +11459,50 @@
           "data"
         ],
         "title": "CloudEvent_DataProductSettingValueEvent"
+      },
+      "CloudEvent_DomainEvent": {
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "title": "Specversion",
+            "description": "The CloudEvents specification version.",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A unique UUID identifier for this specific event instance."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Identifies the context in which an event happened.",
+            "default": "data-product-portal"
+          },
+          "type": {
+            "type": "string",
+            "const": "domain.event",
+            "title": "Type",
+            "description": "The unique type string belonging to this event.",
+            "default": "domain.event"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "Timestamp of when the event occurred in ISO 8601 UTC format."
+          },
+          "data": {
+            "$ref": "#/components/schemas/DomainEvent",
+            "description": "The specific data payload corresponding to this event type."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "data"
+        ],
+        "title": "CloudEvent_DomainEvent"
       },
       "CloudEvent_ExplorationEvent": {
         "properties": {
@@ -10744,6 +11768,40 @@
         ],
         "title": "CloudEvent_TechnicalAssetEvent"
       },
+      "CreateAnnouncement": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/AnnouncementType"
+          },
+          "title": {
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__1"
+          },
+          "message": {
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "message"
+        ],
+        "title": "CreateAnnouncement"
+      },
+      "CreateAnnouncementResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "CreateAnnouncementResponse"
+      },
       "CreateDataProductLifeCycleResponse": {
         "properties": {
           "id": {
@@ -10774,10 +11832,10 @@
       },
       "CreateDataProductRoleAssignment": {
         "properties": {
-          "user_id": {
+          "identity_id": {
             "type": "string",
             "format": "uuid",
-            "title": "User Id"
+            "title": "Identity Id"
           },
           "role_id": {
             "type": "string",
@@ -10792,7 +11850,7 @@
         },
         "type": "object",
         "required": [
-          "user_id",
+          "identity_id",
           "role_id",
           "data_product_id"
         ],
@@ -10926,10 +11984,10 @@
       },
       "CreateGlobalRoleAssignment": {
         "properties": {
-          "user_id": {
+          "identity_id": {
             "type": "string",
             "format": "uuid",
-            "title": "User Id"
+            "title": "Identity Id"
           },
           "role_id": {
             "anyOf": [
@@ -10947,7 +12005,7 @@
         },
         "type": "object",
         "required": [
-          "user_id",
+          "identity_id",
           "role_id"
         ],
         "title": "CreateGlobalRoleAssignment"
@@ -11220,6 +12278,18 @@
             },
             "type": "array",
             "title": "Tag Ids"
+          },
+          "environment_values": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Environment Values",
+            "default": {}
           }
         },
         "type": "object",
@@ -11345,6 +12415,22 @@
             "format": "uuid",
             "title": "Lifecycle Id"
           },
+          "environment_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Ids"
+          },
           "visibility": {
             "$ref": "#/components/schemas/DataProductVisibility",
             "default": "discoverable"
@@ -11380,6 +12466,55 @@
           "owners"
         ],
         "title": "DataProductCreate"
+      },
+      "DataProductEnvironment": {
+        "properties": {
+          "environment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Environment Id"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentGetItem"
+          },
+          "creation_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creation Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment_id",
+          "environment",
+          "creation_date"
+        ],
+        "title": "DataProductEnvironment"
+      },
+      "DataProductEnvironmentAddedEvent": {
+        "properties": {
+          "data_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Data Product Id"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "creation_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creation Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_product_id",
+          "environment",
+          "creation_date"
+        ],
+        "title": "DataProductEnvironmentAddedEvent"
       },
       "DataProductEvent": {
         "properties": {
@@ -11560,17 +12695,17 @@
             "format": "uuid",
             "title": "Data Product Id"
           },
-          "user_id": {
+          "identity_id": {
             "type": "string",
             "format": "uuid",
-            "title": "User Id"
+            "title": "Identity Id"
           }
         },
         "type": "object",
         "required": [
           "id",
           "data_product_id",
-          "user_id"
+          "identity_id"
         ],
         "title": "DataProductRoleAssignmentEvent",
         "description": "Fired on insert, update, and delete of a data-product role assignment."
@@ -11585,8 +12720,8 @@
           "data_product": {
             "$ref": "#/components/schemas/DataProduct"
           },
-          "user": {
-            "$ref": "#/components/schemas/User"
+          "identity": {
+            "$ref": "#/components/schemas/IdentityGet"
           },
           "role": {
             "anyOf": [
@@ -11656,7 +12791,7 @@
         "required": [
           "id",
           "data_product",
-          "user",
+          "identity",
           "role",
           "decision",
           "requested_on",
@@ -11676,8 +12811,8 @@
           "data_product": {
             "$ref": "#/components/schemas/DataProduct"
           },
-          "user": {
-            "$ref": "#/components/schemas/User"
+          "identity": {
+            "$ref": "#/components/schemas/IdentityGet"
           },
           "role": {
             "anyOf": [
@@ -11741,7 +12876,7 @@
         "required": [
           "id",
           "data_product",
-          "user",
+          "identity",
           "role",
           "decision",
           "requested_on",
@@ -12252,6 +13387,22 @@
             "type": "string",
             "format": "uuid",
             "title": "Lifecycle Id"
+          },
+          "environment_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Ids"
           }
         },
         "type": "object",
@@ -12596,6 +13747,10 @@
             "type": "string",
             "title": "Name"
           },
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -12605,6 +13760,7 @@
         "required": [
           "id",
           "name",
+          "namespace",
           "description"
         ],
         "title": "Domain"
@@ -12619,22 +13775,40 @@
             "type": "string",
             "title": "Description"
           },
-          "environment_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Environment Ids",
-            "default": []
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "description"
+          "description",
+          "namespace"
         ],
         "title": "DomainCreate"
+      },
+      "DomainEvent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DomainEvent"
+      },
+      "DomainStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "deleting"
+        ],
+        "title": "DomainStatus"
       },
       "DomainUpdate": {
         "properties": {
@@ -12645,15 +13819,6 @@
           "description": {
             "type": "string",
             "title": "Description"
-          },
-          "environment_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Environment Ids",
-            "default": []
           }
         },
         "type": "object",
@@ -12753,6 +13918,17 @@
             "type": "boolean",
             "title": "Is Global",
             "default": true
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
           }
         },
         "type": "object",
@@ -12864,6 +14040,17 @@
             "type": "boolean",
             "title": "Is Global",
             "default": true
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
           }
         },
         "type": "object",
@@ -12912,18 +14099,55 @@
         ],
         "title": "EnvironmentPlatformConfigGet"
       },
-      "EnvironmentUpdateGlobal": {
+      "EnvironmentUIMetadata": {
         "properties": {
-          "is_global": {
-            "type": "boolean",
-            "title": "Is Global"
+          "environment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Environment Id"
+          },
+          "ui_metadata": {
+            "items": {
+              "$ref": "#/components/schemas/UIElementMetadata"
+            },
+            "type": "array",
+            "title": "Ui Metadata"
           }
         },
         "type": "object",
         "required": [
-          "is_global"
+          "environment_id",
+          "ui_metadata"
         ],
-        "title": "EnvironmentUpdateGlobal"
+        "title": "EnvironmentUIMetadata"
+      },
+      "EnvironmentUpdate": {
+        "properties": {
+          "is_global": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Global"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "type": "object",
+        "title": "EnvironmentUpdate"
       },
       "EnvironmentsGet": {
         "properties": {
@@ -12948,7 +14172,9 @@
           "output_port",
           "technical_asset",
           "user",
-          "exploration"
+          "identity",
+          "exploration",
+          "announcement"
         ],
         "title": "EventEntityType"
       },
@@ -13046,6 +14272,7 @@
         "properties": {
           "finalizer": {
             "type": "string",
+            "pattern": "^(?:[^/\\s][^/]*)?[^/\\s.](?:[^/]*[^/\\s])?$",
             "title": "Finalizer"
           }
         },
@@ -13118,6 +14345,22 @@
           "platforms"
         ],
         "title": "GetAllPlatformsResponse"
+      },
+      "GetAnnouncementsResponse": {
+        "properties": {
+          "announcements": {
+            "items": {
+              "$ref": "#/components/schemas/Announcement"
+            },
+            "type": "array",
+            "title": "Announcements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "announcements"
+        ],
+        "title": "GetAnnouncementsResponse"
       },
       "GetDataProductInputPortsResponse": {
         "properties": {
@@ -13217,6 +14460,13 @@
           "visibility": {
             "$ref": "#/components/schemas/DataProductVisibility"
           },
+          "environments": {
+            "items": {
+              "$ref": "#/components/schemas/DataProductEnvironment"
+            },
+            "type": "array",
+            "title": "Environments"
+          },
           "about": {
             "anyOf": [
               {
@@ -13243,6 +14493,7 @@
           "type",
           "lifecycle",
           "visibility",
+          "environments",
           "about"
         ],
         "title": "GetDataProductResponse"
@@ -13362,6 +14613,13 @@
           "visibility": {
             "$ref": "#/components/schemas/DataProductVisibility"
           },
+          "environments": {
+            "items": {
+              "$ref": "#/components/schemas/DataProductEnvironment"
+            },
+            "type": "array",
+            "title": "Environments"
+          },
           "user_count": {
             "type": "integer",
             "title": "User Count"
@@ -13389,6 +14647,7 @@
           "type",
           "lifecycle",
           "visibility",
+          "environments",
           "user_count",
           "input_port_count",
           "technical_asset_count"
@@ -13406,24 +14665,33 @@
             "type": "string",
             "title": "Name"
           },
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
           "description": {
             "type": "string",
             "title": "Description"
           },
-          "environments": {
+          "status": {
+            "$ref": "#/components/schemas/DomainStatus"
+          },
+          "finalizers": {
             "items": {
-              "$ref": "#/components/schemas/EnvironmentGetItem"
+              "type": "string"
             },
             "type": "array",
-            "title": "Environments"
+            "title": "Finalizers"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
+          "namespace",
           "description",
-          "environments"
+          "status",
+          "finalizers"
         ],
         "title": "GetDomainResponse"
       },
@@ -13438,16 +14706,23 @@
             "type": "string",
             "title": "Name"
           },
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
           "description": {
             "type": "string",
             "title": "Description"
           },
-          "environments": {
+          "status": {
+            "$ref": "#/components/schemas/DomainStatus"
+          },
+          "finalizers": {
             "items": {
-              "$ref": "#/components/schemas/EnvironmentGetItem"
+              "type": "string"
             },
             "type": "array",
-            "title": "Environments"
+            "title": "Finalizers"
           },
           "abstract_data_product_count": {
             "type": "integer",
@@ -13458,8 +14733,10 @@
         "required": [
           "id",
           "name",
+          "namespace",
           "description",
-          "environments",
+          "status",
+          "finalizers",
           "abstract_data_product_count"
         ],
         "title": "GetDomainsItem"
@@ -13634,6 +14911,26 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Exploration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityGet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "announcement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Announcement"
               },
               {
                 "type": "null"
@@ -13934,6 +15231,155 @@
         ],
         "title": "GetRolesResponse"
       },
+      "GetTechnicalAssetResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "platform_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Id"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TechnicalAssetStatus"
+          },
+          "technical_mapping": {
+            "$ref": "#/components/schemas/TechnicalMapping"
+          },
+          "access_modes": {
+            "items": {
+              "$ref": "#/components/schemas/AccessMode"
+            },
+            "type": "array",
+            "title": "Access Modes"
+          },
+          "configuration": {
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "title": "Configuration",
+            "description": "Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/DataProduct"
+          },
+          "environments": {
+            "items": {
+              "$ref": "#/components/schemas/DataProductEnvironment"
+            },
+            "type": "array",
+            "title": "Environments"
+          },
+          "output_port_links": {
+            "items": {
+              "$ref": "#/components/schemas/OutputPortLink"
+            },
+            "type": "array",
+            "title": "Output Port Links"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "environment_values": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Environment Values"
+          },
+          "sourceAligned": {
+            "type": "boolean",
+            "title": "Sourcealigned",
+            "description": "DEPRECATED: Use 'technical_mapping' instead. This field will be removed in a future version."
+          },
+          "result_string": {
+            "type": "string",
+            "title": "Result String"
+          },
+          "technical_info": {
+            "items": {
+              "$ref": "#/components/schemas/TechnicalInfo"
+            },
+            "type": "array",
+            "title": "Technical Info"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "namespace",
+          "owner_id",
+          "status",
+          "technical_mapping",
+          "access_modes",
+          "configuration",
+          "owner",
+          "environments",
+          "output_port_links",
+          "tags",
+          "environment_values",
+          "sourceAligned",
+          "result_string",
+          "technical_info"
+        ],
+        "title": "GetTechnicalAssetResponse"
+      },
       "GetTechnicalAssetsResponse": {
         "properties": {
           "technical_assets": {
@@ -14028,6 +15474,13 @@
           "owner": {
             "$ref": "#/components/schemas/DataProduct"
           },
+          "environments": {
+            "items": {
+              "$ref": "#/components/schemas/DataProductEnvironment"
+            },
+            "type": "array",
+            "title": "Environments"
+          },
           "output_port_links": {
             "items": {
               "$ref": "#/components/schemas/OutputPortLink"
@@ -14071,6 +15524,7 @@
           "access_modes",
           "configuration",
           "owner",
+          "environments",
           "output_port_links",
           "tags",
           "sourceAligned",
@@ -14152,8 +15606,8 @@
             "format": "uuid",
             "title": "Id"
           },
-          "user": {
-            "$ref": "#/components/schemas/User"
+          "identity": {
+            "$ref": "#/components/schemas/IdentityGet"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -14209,7 +15663,7 @@
         "type": "object",
         "required": [
           "id",
-          "user",
+          "identity",
           "role",
           "decision",
           "requested_on",
@@ -14279,10 +15733,10 @@
       "GroupCreate": {
         "properties": {
           "external_id": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "display_name": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           }
         },
         "type": "object",
@@ -14329,6 +15783,36 @@
           "display_name"
         ],
         "title": "GroupGet"
+      },
+      "GroupIdentity": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "type": {
+            "type": "string",
+            "const": "group",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_id",
+          "display_name",
+          "type"
+        ],
+        "title": "GroupIdentity"
       },
       "GroupMemberIdentityGet": {
         "properties": {
@@ -14453,7 +15937,7 @@
       "GroupUpdate": {
         "properties": {
           "display_name": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           }
         },
         "additionalProperties": false,
@@ -14505,6 +15989,198 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "IdentityBatchCreateError": {
+        "properties": {
+          "item": {
+            "title": "Item"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "errors"
+        ],
+        "title": "IdentityBatchCreateError"
+      },
+      "IdentityBatchCreateRequest_GroupCreate_": {
+        "properties": {
+          "items": {
+            "items": {
+              "properties": {
+                "external_id": {
+                  "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
+                },
+                "display_name": {
+                  "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
+                }
+              },
+              "type": "object",
+              "required": [
+                "external_id",
+                "display_name"
+              ],
+              "title": "GroupCreate"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IdentityBatchCreateRequest_GroupCreate_"
+      },
+      "IdentityBatchCreateRequest_MachineUserCreate_": {
+        "properties": {
+          "items": {
+            "items": {
+              "properties": {
+                "external_id": {
+                  "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
+                },
+                "display_name": {
+                  "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
+                }
+              },
+              "type": "object",
+              "required": [
+                "external_id",
+                "display_name"
+              ],
+              "title": "MachineUserCreate"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IdentityBatchCreateRequest_MachineUserCreate_"
+      },
+      "IdentityBatchCreateRequest_UserCreate_": {
+        "properties": {
+          "items": {
+            "items": {
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "title": "Email"
+                },
+                "external_id": {
+                  "type": "string",
+                  "title": "External Id"
+                },
+                "first_name": {
+                  "type": "string",
+                  "title": "First Name"
+                },
+                "last_name": {
+                  "type": "string",
+                  "title": "Last Name"
+                }
+              },
+              "type": "object",
+              "required": [
+                "email",
+                "external_id",
+                "first_name",
+                "last_name"
+              ],
+              "title": "UserCreate"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IdentityBatchCreateRequest_UserCreate_"
+      },
+      "IdentityBatchCreateResponse": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityBatchCreateError"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "errors"
+        ],
+        "title": "IdentityBatchCreateResponse"
+      },
+      "IdentityBatchDeleteRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "IdentityBatchDeleteRequest"
+      },
+      "IdentityGet": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UserIdentity"
+          },
+          {
+            "$ref": "#/components/schemas/GroupIdentity"
+          },
+          {
+            "$ref": "#/components/schemas/MachineUserIdentity"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "group": "#/components/schemas/GroupIdentity",
+            "machine_user": "#/components/schemas/MachineUserIdentity",
+            "user": "#/components/schemas/UserIdentity"
+          }
+        },
+        "title": "IdentityGet"
       },
       "IdentityType": {
         "type": "string",
@@ -14944,10 +16620,10 @@
       "MachineUserCreate": {
         "properties": {
           "external_id": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "display_name": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           }
         },
         "type": "object",
@@ -14995,10 +16671,40 @@
         ],
         "title": "MachineUserGet"
       },
+      "MachineUserIdentity": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "type": {
+            "type": "string",
+            "const": "machine_user",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_id",
+          "display_name",
+          "type"
+        ],
+        "title": "MachineUserIdentity"
+      },
       "MachineUserUpdate": {
         "properties": {
           "display_name": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           }
         },
         "additionalProperties": false,
@@ -15113,6 +16819,50 @@
           "my_requests"
         ],
         "title": "MyRequestsResponse"
+      },
+      "NewTechnicalAssetEnvironmentConfigurationValidation": {
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
+          "configuration": {
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "title": "Configuration",
+            "description": "Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form."
+          },
+          "technical_mapping": {
+            "$ref": "#/components/schemas/TechnicalMapping",
+            "default": "default"
+          },
+          "environment_values": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Environment Values",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "namespace",
+          "configuration"
+        ],
+        "title": "NewTechnicalAssetEnvironmentConfigurationValidation"
       },
       "Node": {
         "properties": {
@@ -15246,11 +16996,6 @@
           "outputPortNode"
         ],
         "title": "NodeType"
-      },
-      "NonEmptyStr": {
-        "type": "string",
-        "minLength": 1,
-        "title": "NonEmptyStr"
       },
       "OIDCTokenResponse": {
         "properties": {
@@ -15422,7 +17167,7 @@
       "OutputPortAccessTypeCreate": {
         "properties": {
           "name": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "description": {
             "type": "string",
@@ -15443,7 +17188,7 @@
       "OutputPortAccessTypeUpdate": {
         "properties": {
           "name": {
-            "$ref": "#/components/schemas/NonEmptyStr"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "description": {
             "type": "string",
@@ -15873,12 +17618,18 @@
         "properties": {
           "date": {
             "type": "string",
-            "title": "Date"
+            "format": "date",
+            "title": "Date",
+            "description": "Day to delete, in ISO 8601 format (YYYY-MM-DD)",
+            "examples": [
+              "2025-01-15"
+            ]
           },
           "consumer_data_product_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Consumer Data Product Id"
+            "title": "Consumer Data Product Id",
+            "description": "ID of the consuming data product whose count to delete"
           }
         },
         "type": "object",
@@ -15944,16 +17695,28 @@
         "properties": {
           "date": {
             "type": "string",
-            "title": "Date"
+            "format": "date",
+            "title": "Date",
+            "description": "Day the queries were executed, in ISO 8601 format (YYYY-MM-DD)",
+            "examples": [
+              "2025-01-15"
+            ]
           },
           "consumer_data_product_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Consumer Data Product Id"
+            "title": "Consumer Data Product Id",
+            "description": "ID of the data product that queried the output port"
           },
           "query_count": {
             "type": "integer",
-            "title": "Query Count"
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Query Count",
+            "description": "Number of queries the consuming data product ran against the output port on this day. Overwrites any count previously sent for the same day and consuming data product.",
+            "examples": [
+              42
+            ]
           }
         },
         "type": "object",
@@ -16260,92 +18023,6 @@
           "tag_ids"
         ],
         "title": "OutputPortUpdate"
-      },
-      "OwnedTechnicalAsset": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "namespace": {
-            "type": "string",
-            "title": "Namespace"
-          },
-          "description": {
-            "type": "string",
-            "title": "Description"
-          },
-          "status": {
-            "$ref": "#/components/schemas/TechnicalAssetStatus"
-          },
-          "technical_mapping": {
-            "$ref": "#/components/schemas/TechnicalMapping"
-          },
-          "owner_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Owner Id"
-          },
-          "platform_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Platform Id"
-          },
-          "service_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Service Id"
-          },
-          "configuration": {
-            "properties": {
-              "name": {
-                "type": "string"
-              }
-            },
-            "additionalProperties": true,
-            "type": "object",
-            "required": [
-              "name"
-            ],
-            "title": "Configuration",
-            "description": "Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form."
-          },
-          "owner": {
-            "$ref": "#/components/schemas/DataProduct"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "namespace",
-          "description",
-          "status",
-          "technical_mapping",
-          "owner_id",
-          "configuration",
-          "owner"
-        ],
-        "title": "OwnedTechnicalAsset"
       },
       "PendingActionResponse": {
         "properties": {
@@ -16756,10 +18433,10 @@
       },
       "RequestDataProductRoleAssignment": {
         "properties": {
-          "user_id": {
+          "identity_id": {
             "type": "string",
             "format": "uuid",
-            "title": "User Id"
+            "title": "Identity Id"
           },
           "role_id": {
             "type": "string",
@@ -16774,7 +18451,7 @@
         },
         "type": "object",
         "required": [
-          "user_id",
+          "identity_id",
           "role_id",
           "data_product_id"
         ],
@@ -16929,7 +18606,8 @@
           "output_port",
           "data_product_setting",
           "output_port_setting",
-          "exploration"
+          "exploration",
+          "domain"
         ],
         "title": "ResourceNameModel"
       },
@@ -17456,6 +19134,118 @@
         ],
         "title": "Scope"
       },
+      "SearchDataProductsOutputPort": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "access_modes": {
+            "items": {
+              "$ref": "#/components/schemas/AccessMode"
+            },
+            "type": "array",
+            "title": "Access Modes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "access_modes"
+        ],
+        "title": "SearchDataProductsOutputPort"
+      },
+      "SearchDataProductsResponse": {
+        "properties": {
+          "data_products": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDataProductsResponseItem"
+            },
+            "type": "array",
+            "title": "Data Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_products"
+        ],
+        "title": "SearchDataProductsResponse"
+      },
+      "SearchDataProductsResponseItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/Domain"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DataProductType"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProductLifeCycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "output_ports": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDataProductsOutputPort"
+            },
+            "type": "array",
+            "title": "Output Ports"
+          },
+          "consumer_count": {
+            "type": "integer",
+            "title": "Consumer Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "tags",
+          "domain",
+          "type",
+          "lifecycle",
+          "output_ports",
+          "consumer_count"
+        ],
+        "title": "SearchDataProductsResponseItem"
+      },
       "SearchOutputPortsResponse": {
         "properties": {
           "output_ports": {
@@ -17557,6 +19347,16 @@
           "data_product_name": {
             "type": "string",
             "title": "Data Product Name"
+          },
+          "quality_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -17594,9 +19394,23 @@
               },
               {
                 "type": "boolean"
+              },
+              {
+                "type": "integer"
               }
             ],
             "title": "Value"
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled"
           }
         },
         "type": "object",
@@ -17787,6 +19601,26 @@
         ],
         "title": "TechnicalAsset"
       },
+      "TechnicalAssetEnvironmentConfigurationUpdate": {
+        "properties": {
+          "environment_values": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Environment Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment_values"
+        ],
+        "title": "TechnicalAssetEnvironmentConfigurationUpdate"
+      },
       "TechnicalAssetEvent": {
         "properties": {
           "id": {
@@ -17862,7 +19696,7 @@
             "title": "Technical Asset Id"
           },
           "technical_asset": {
-            "$ref": "#/components/schemas/OwnedTechnicalAsset"
+            "$ref": "#/components/schemas/TechnicalAsset"
           },
           "status": {
             "$ref": "#/components/schemas/DecisionStatus"
@@ -18212,6 +20046,14 @@
             "type": "array",
             "title": "Ui Metadata"
           },
+          "environment_ui_metadata": {
+            "items": {
+              "$ref": "#/components/schemas/EnvironmentUIMetadata"
+            },
+            "type": "array",
+            "title": "Environment Ui Metadata",
+            "default": []
+          },
           "plugin": {
             "type": "string",
             "title": "Plugin"
@@ -18283,6 +20125,11 @@
             "type": "boolean",
             "title": "Shareable",
             "default": true
+          },
+          "namespace_max_length": {
+            "type": "integer",
+            "title": "Namespace Max Length",
+            "default": 64
           },
           "detailed_name": {
             "type": "string",
@@ -18358,6 +20205,17 @@
             "title": "Max Count",
             "default": 1
           },
+          "initial_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Value"
+          },
           "options": {
             "anyOf": [
               {
@@ -18388,6 +20246,17 @@
               }
             ],
             "title": "Initial Value"
+          },
+          "placeholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placeholder"
           }
         },
         "type": "object",
@@ -18538,7 +20407,8 @@
               "$ref": "#/components/schemas/OutputPortQueryStatsUpdate"
             },
             "type": "array",
-            "title": "Output Port Query Stats Updates"
+            "title": "Output Port Query Stats Updates",
+            "description": "Daily query counts per consuming data product"
           }
         },
         "type": "object",
@@ -18731,6 +20601,69 @@
         ],
         "title": "UserCreateResponse"
       },
+      "UserIdentity": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "title": "Last Name"
+          },
+          "has_seen_tour": {
+            "type": "boolean",
+            "title": "Has Seen Tour"
+          },
+          "can_become_admin": {
+            "type": "boolean",
+            "title": "Can Become Admin"
+          },
+          "admin_expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Expiry"
+          },
+          "type": {
+            "type": "string",
+            "const": "user",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "external_id",
+          "first_name",
+          "last_name",
+          "has_seen_tour",
+          "can_become_admin",
+          "type"
+        ],
+        "title": "UserIdentity"
+      },
       "UserInputPort": {
         "properties": {
           "id": {
@@ -18886,6 +20819,23 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "app__shared__schema__NonEmptyStr__1": {
+        "type": "string",
+        "maxLength": 100,
+        "minLength": 1,
+        "title": "app__shared__schema__NonEmptyStr__1"
+      },
+      "app__shared__schema__NonEmptyStr__2": {
+        "type": "string",
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "app__shared__schema__NonEmptyStr__2"
+      },
+      "app__shared__schema__NonEmptyStr__3": {
+        "type": "string",
+        "minLength": 1,
+        "title": "app__shared__schema__NonEmptyStr__3"
       },
       "TechnicalAssetPlugin": {
         "properties": {

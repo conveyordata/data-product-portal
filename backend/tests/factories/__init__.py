@@ -1,13 +1,15 @@
 from tests import test_session
 
 from .access_duration import AccessDurationFactory
-from .access_mode import AccessModeFactory
+from .access_mode import AccessModeFactory, DefaultAccessModeFactory
 from .access_mode import fake as access_mode_fake
+from .announcement import AnnouncementFactory
 from .data_product import DataProductFactory
 from .data_product import fake as data_product_fake
 from .data_product_setting import DataProductSettingFactory
 from .data_product_setting_value import DataProductSettingValueFactory
 from .data_product_type import DataProductTypeFactory
+from .data_quality_summary import DataQualitySummaryFactory
 from .device_flow import DeviceFlowFactory
 from .domain import DomainFactory
 from .env_platform_config import EnvPlatformConfigFactory
@@ -37,7 +39,11 @@ from .role_assignment_global import GlobalRoleAssignmentFactory
 from .tags import TagFactory
 from .technical_asset import TechnicalAssetFactory
 from .technical_asset_access_mode import TechnicalAssetAccessModeFactory
-from .technical_asset_configuration import TechnicalAssetConfigurationFactory
+from .technical_asset_configuration import (
+    SizingConfigurationFactory,
+    SizingTechnicalAssetConfigurationFactory,
+    TechnicalAssetConfigurationFactory,
+)
 from .technical_asset_output_ports import TechnicalAssetOutputPortAssociationFactory
 from .theme_settings import ThemeSettingsFactory
 from .user import UserFactory
@@ -65,12 +71,15 @@ def reset_unique_fakers() -> None:
 
 factories = [
     AccessModeFactory,
+    DefaultAccessModeFactory,
+    AnnouncementFactory,
     AccessDurationFactory,
     TechnicalAssetOutputPortAssociationFactory,
     DataProductFactory,
     DataProductSettingFactory,
     DataProductSettingValueFactory,
     DataProductTypeFactory,
+    DataQualitySummaryFactory,
     InputPortFactory,
     InputPortRequestFactory,
     DataProductRoleAssignmentFactory,
@@ -90,6 +99,8 @@ factories = [
     PlatformServiceConfigFactory,
     RoleFactory,
     TechnicalAssetConfigurationFactory,
+    SizingTechnicalAssetConfigurationFactory,
+    SizingConfigurationFactory,
     TagFactory,
     UserFactory,
     TechnicalAssetFactory,

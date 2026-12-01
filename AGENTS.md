@@ -18,11 +18,12 @@ It consists of a 3-tier web architecture.
 *   `integrations/`: Platform-specific integration logic (Terraform, BitOL, data quality).
 *   `helm/`: Kubernetes deployment charts.
 *   `scripts/`: Build and utility scripts.
+*   `tools/poetry/`: Hashed requirements that install Poetry itself in every Docker image. Regenerate with `task poetry:reqs`.
 
 ## Workflow & Automation
 
-*   **Task Runner**: `Taskfile.yml` is primarily for release automation.
-*   **Pre-commit**: Run `pre-commit run` after adding unstaged files rather than invoking Ruff, mypy, or Biome directly — it also regenerates the OpenAPI client/SDK. Code must pass pre-commit hooks (Ruff, mypy, Biome, gitleaks, OpenAPI spec check).
+*   **Task Runner**: `Taskfile.yml` holds release automation and the development tasks (setup, tests, coverage, database, load test). Run `task --list` to see them.
+*   **Pre-commit**: Stage your change and run `scripts/precommit.sh` rather than invoking Ruff, mypy, or Biome directly. It sets up the backend environment (also in a worktree without its own venv), reruns the hooks until the generators (OpenAPI client, SDK, CLI, translations) stop changing files, and stages what they write. Commit only once it exits 0. To check files without staging (e.g. other edits are unstaged), run `scripts/precommit.sh --files <repo-relative paths>`. Code must pass pre-commit hooks (Ruff, mypy, Biome, gitleaks, OpenAPI spec check).
 *   **ADRs**: When adding major features or making architectural changes, consider if a new ADR (`docs/adr/`) is needed validate with user. Don't duplicate documentation — reference an existing doc instead of repeating its content.
 *   **User DOCS**: When development is done, discuss ONCE with the user that the documentation (`docs/docs/`) including AGENTS.md files is complete and consistent.
 
@@ -32,6 +33,8 @@ It consists of a 3-tier web architecture.
 *   **Analyze First**: Use search tools to find and replicate existing patterns before inventing new ones.
 *   **Surgical Changes**: Modify only what is necessary. Avoid unsolicited refactoring. Edit files directly rather than through one-off scripts; split large edits into multiple steps if needed.
 *   **Validation**: Always verify your changes.
+*   **Blast Radius**: When you rename or change the type of a field, enum, schema, setting, SDK module or endpoint, grep every consumer (backend, frontend, sdk, cli, demo, docs, and the seed files `backend/sample_data.sql` and `demo/*/portal_seed.sql`) and update them in the same PR.
+*   **Docs Match Code**: Check every claim you write in docs, ADRs and release notes against the code that implements it.
 *   **No Dead Code**: Before a commit, check for unused code, redundant returns, and dead statements — never leave them in.
 *   **Failing Tests**: Fix and rerun failing tests one at a time; only rerun the full suite once everything passes.
 *   **Writing style**: Don't over use bold or italic use in markdowns, only use it to be consistent

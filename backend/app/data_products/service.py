@@ -1,12 +1,13 @@
 import copy
-from operator import and_
-from typing import Sequence, assert_never
+from typing import Optional, Sequence, assert_never
 from uuid import UUID
 from warnings import deprecated
 
 from fastapi import HTTPException, status
-from sqlalchemy import asc, or_, select
-from sqlalchemy.orm import Session, joinedload, selectinload, undefer
+from fastembed import TextEmbedding
+from sqlalchemy import asc, distinct, func, select
+from sqlalchemy.orm import joinedload, selectinload, undefer, with_expression
+from sqlalchemy.orm.util import identity_key
 
 from app.abstract_data_product.graph_utils import (
     get_graph_data_from_abstract_data_product,
@@ -16,31 +17,38 @@ from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
 from app.abstract_data_product.service import AbstractDataProductService
-from app.authorization.role_assignments.data_product.model import (
-    DataProductRoleAssignment,
+from app.authorization.role_assignments.data_product.service import (
+    RoleAssignmentService,
 )
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Prototype
-from app.authorization.service import DATA_PRODUCT_READER_ROLE
 from app.configuration.data_product_lifecycles.model import (
     DataProductLifecycle as DataProductLifeCycleModel,
 )
 from app.configuration.data_product_settings.model import DataProductSettingValue
+from app.configuration.domains.service import DomainService
+from app.configuration.environments.model import Environment as EnvironmentModel
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.configuration.tags.schema import Tag
-from app.core.authz import Authorization
+from app.core import context
+from app.core.authz import CasbinPolicies
+from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, EVERYONE
 from app.core.aws.get_url import _get_data_product_role_arn
-from app.core.namespace.validation import (
-    NamespaceValidator,
-    TechnicalAssetNamespaceValidator,
-)
+from app.core.context import discard_events
+from app.core.embed.model import get_text_embedding_model
+from app.core.webhooks.events import DataProductEnvironmentAddedEvent
 from app.data_products.model import DataProduct as DataProductModel
-from app.data_products.model import DataProductVisibility, ensure_data_product_exists
+from app.data_products.model import (
+    DataProductEnvironment,
+    DataProductVisibility,
+    ensure_data_product_exists,
+)
 from app.data_products.output_port_technical_assets_link.model import (
     TechnicalAssetOutputPortAssociation,
 )
 from app.data_products.output_ports.model import OutputPort as OutputPortModel
+from app.data_products.schema import DataProductEmbedModel
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
     DataProductCreate,
@@ -52,23 +60,26 @@ from app.data_products.schema_response import (
     GetDataProductResponse,
     UpdateDataProductResponse,
 )
+from app.data_products.technical_assets.environment_configuration_service import (
+    TechnicalAssetEnvironmentConfigurationService,
+)
 from app.data_products.technical_assets.model import (
     TechnicalAsset as TechnicalAssetModel,
 )
+from app.database.database import SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER, UNFILTERED
+from app.database.visibility import member_of, output_port_visible_ignoring_consumption
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.groups.service import GroupService
 from app.resource_names.service import ResourceNameService, ResourceNameValidityType
 from app.users.model import User as UserModel
 from app.users.schema import User
 
 
 class DataProductService(AbstractDataProductService):
-    def __init__(self, db: Session):
-        super().__init__(db)
-        self.namespace_validator = NamespaceValidator(DataProductModel)
-        self.technical_asset_namespace_validator = TechnicalAssetNamespaceValidator()
+    @property
+    def embedding_model(self) -> TextEmbedding:
+        return get_text_embedding_model()
 
     @staticmethod
     def _sync_public_reader_grouping(
@@ -76,81 +87,19 @@ class DataProductService(AbstractDataProductService):
     ) -> None:
         match visibility:
             case DataProductVisibility.DISCOVERABLE:
-                Authorization().assign_resource_role(
-                    user_id="*",
+                CasbinPolicies().assign_resource_role(
+                    user_id=EVERYONE,
                     role_id=DATA_PRODUCT_READER_ROLE,
                     resource_id=str(data_product_id),
                 )
             case DataProductVisibility.HIDDEN:
-                Authorization().revoke_resource_role(
-                    user_id="*",
+                CasbinPolicies().revoke_resource_role(
+                    user_id=EVERYONE,
                     role_id=DATA_PRODUCT_READER_ROLE,
                     resource_id=str(data_product_id),
                 )
             case _:
                 assert_never(visibility)
-
-    def _sync_consumer_reader_grouping(self, data_product_id: UUID) -> None:
-        """
-        Will sync consumer relations for the output ports of a data product.
-        This is made to ensure private output ports are only accessible to consumers that have been approved.
-        We sync it for every data product, since output ports can be changed from unrestricted to private.
-        """
-        active_input_ports = set(
-            self.db.execute(
-                select(
-                    InputPortModel.consuming_abstract_data_product_id,
-                    InputPortModel.output_port_id,
-                )
-                .join(
-                    OutputPortModel,
-                    OutputPortModel.id == InputPortModel.output_port_id,
-                )
-                .where(
-                    OutputPortModel.data_product_id == data_product_id,
-                    InputPortModel.status == InputPortStatus.APPROVED,
-                )
-                .distinct()
-            ).tuples()
-        )
-
-        authorizer = Authorization()
-        current_input_port_links = {
-            (str(link.consumer_id), str(link.producer_output_port_id))
-            for link in authorizer.get_input_port_link(
-                producer_data_product_id=data_product_id
-            )
-        }
-        desired_input_port_links = {
-            (str(consumer_id), str(output_port_id))
-            for consumer_id, output_port_id in active_input_ports
-        }
-
-        for consumer_id, output_port_id in sorted(
-            current_input_port_links - desired_input_port_links
-        ):
-            authorizer.remove_input_port_link(
-                consumer_id=consumer_id,
-                producer_data_product_id=data_product_id,
-                producer_output_port_id=output_port_id,
-            )
-
-        for consumer_id, output_port_id in sorted(
-            desired_input_port_links - current_input_port_links
-        ):
-            authorizer.add_input_port_link(
-                consumer_id=consumer_id,
-                producer_data_product_id=data_product_id,
-                producer_output_port_id=output_port_id,
-            )
-
-    def sync_data_product_consumer_access(self) -> None:
-        data_product_ids = self.db.scalars(
-            select(DataProductModel.id),
-            execution_options={"skip_data_product_visibility_filter": True},
-        ).all()
-        for data_product_id in data_product_ids:
-            self._sync_consumer_reader_grouping(data_product_id)
 
     def get_data_product_settings(
         self, data_product_id: UUID
@@ -188,7 +137,10 @@ class DataProductService(AbstractDataProductService):
         data_product = self.db.scalar(
             select(DataProductModel)
             .where(DataProductModel.id == id)
-            .options(selectinload(DataProductModel.tags))
+            .options(
+                selectinload(DataProductModel.tags),
+                selectinload(DataProductModel.environments),
+            )
         )
         default_lifecycle = self.db.scalar(
             select(DataProductLifeCycleModel).filter(
@@ -207,50 +159,81 @@ class DataProductService(AbstractDataProductService):
     def get_data_products(
         self,
         *,
-        current_user: User,
         assignment_filter: AssignmentFilter,
     ) -> Sequence[DataProductModel]:
-        default_lifecycle = self.db.scalar(
-            select(DataProductLifeCycleModel).filter(
-                DataProductLifeCycleModel.is_default
-            )
-        )
         query = select(DataProductModel).options(
             selectinload(DataProductModel.tags).raiseload("*"),
+            selectinload(DataProductModel.environments),
             undefer(DataProductModel.input_port_count),
         )
         match assignment_filter:
             case AssignmentFilter.ALL:
                 pass
             case AssignmentFilter.ONLY_ASSIGNED:
-                user_group_ids = GroupService(
-                    self.db
-                ).get_groups_ids_identity_is_member_of(current_user.id)
-                query = query.where(
-                    DataProductModel.assignments.any(
-                        and_(
-                            DataProductRoleAssignment.decision
-                            == DecisionStatus.APPROVED,
-                            or_(
-                                DataProductRoleAssignment.identity_id
-                                == current_user.id,
-                                DataProductRoleAssignment.identity_id.in_(
-                                    user_group_ids
-                                ),
-                            ),
-                        )
-                    )
-                )
+                query = query.where(member_of(self.db, DataProductModel.id))
             case _:
                 assert_never(assignment_filter)
         query = query.order_by(asc(DataProductModel.name))
+        return self._with_default_lifecycle(self.db.scalars(query).unique().all())
 
-        dps = self.db.scalars(query).unique().all()
+    def search_data_products(
+        self, query: Optional[str], limit: int
+    ) -> Sequence[DataProductModel]:
+        ordered_by = DataProductModel.name.asc()
+        if query:
+            query_embedding = self.embedding_model.embed(query)
+            ordered_by = DataProductModel.embeddings.cosine_distance(
+                *query_embedding
+            ).asc()
 
+        # Leave out private Output Ports the user only sees
+        # because one of their Data Products consumes them: the marketplace lists
+        # what a user can request, not what they already use.
+        visible_output_port = output_port_visible_ignoring_consumption(
+            self.db, OutputPortModel
+        )
+        stmt = (
+            select(DataProductModel)
+            .options(
+                selectinload(DataProductModel.tags).raiseload("*"),
+                selectinload(DataProductModel.datasets.and_(visible_output_port)),
+                with_expression(
+                    DataProductModel.consumer_count,
+                    self._consumer_count(visible_output_port),
+                ),
+            )
+            .order_by(ordered_by)
+            .limit(limit)
+            .execution_options(**{SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER: True})
+        )
+        return self._with_default_lifecycle(self.db.scalars(stmt).unique().all())
+
+    @staticmethod
+    def _consumer_count(visible_output_port):
+        return (
+            select(
+                func.count(distinct(InputPortModel.consuming_abstract_data_product_id))
+            )
+            .join(OutputPortModel, OutputPortModel.id == InputPortModel.output_port_id)
+            .where(
+                OutputPortModel.data_product_id == DataProductModel.id,
+                InputPortModel.status == InputPortStatus.APPROVED,
+                visible_output_port,
+            )
+            .scalar_subquery()
+        )
+
+    def _with_default_lifecycle(
+        self, dps: Sequence[DataProductModel]
+    ) -> Sequence[DataProductModel]:
+        default_lifecycle = self.db.scalar(
+            select(DataProductLifeCycleModel).filter(
+                DataProductLifeCycleModel.is_default
+            )
+        )
         for dp in dps:
             if not dp.lifecycle:
                 dp.lifecycle = default_lifecycle
-
         return dps
 
     def get_owners(self, id: UUID) -> Sequence[User]:
@@ -286,13 +269,18 @@ class DataProductService(AbstractDataProductService):
                 detail=f"Invalid namespace: {validity.value}",
             )
 
-        data_product_schema = data_product.model_dump(exclude={"input_ports"})
+        RoleAssignmentService(self.db).ensure_owners_are_users(data_product.owners)
+        DomainService(self.db).ensure_assignable(data_product.domain_id)
+        data_product_schema = data_product.model_dump(
+            exclude={"input_ports", "environment_ids"}
+        )
         tags = self._get_tags(data_product_schema.pop("tag_ids", []))
         _ = data_product_schema.pop("owners", [])
-        model = DataProductModel(**data_product_schema, tags=tags)
+        model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
-        self.db.flush()
+        self._set_environments(model, data_product.environment_ids)
         self._sync_public_reader_grouping(model.id, model.visibility)
+        self.recalculate_search(model.id)
         return model
 
     def remove_data_product(self, id: UUID) -> DataProductModel:
@@ -304,8 +292,15 @@ class DataProductService(AbstractDataProductService):
             )
 
         result = copy.deepcopy(data_product)
+        output_port_ids = self.db.scalars(
+            select(OutputPortModel.id).where(OutputPortModel.data_product_id == id),
+            execution_options=UNFILTERED,
+        ).all()
         self.db.delete(data_product)
         self.db.flush()
+        policies = CasbinPolicies()
+        for resource_id in (id, *output_port_ids):
+            policies.clear_assignments_for_resource(resource_id=resource_id)
         return result
 
     def update_data_product(
@@ -313,11 +308,24 @@ class DataProductService(AbstractDataProductService):
         id: UUID,
         data_product: DataProductUpdate,
     ) -> UpdateDataProductResponse:
-        current_data_product = ensure_data_product_exists(
-            id, self.db, options=[selectinload(DataProductModel.tags)]
+        current_data_product = self.db.scalar(
+            select(DataProductModel)
+            .where(DataProductModel.id == id)
+            .with_for_update(of=DataProductModel)
+            .execution_options(populate_existing=True)
+            .options(
+                selectinload(DataProductModel.tags),
+                selectinload(DataProductModel.environments),
+            )
         )
+        if current_data_product is None:
+            raise HTTPException(status_code=404, detail="Data Product not found")
         self._ensure_not_deleting(current_data_product)
-        update_data_product = data_product.model_dump(exclude_unset=True)
+        update_data_product = data_product.model_dump(
+            exclude_unset=True, exclude={"environment_ids"}
+        )
+        if data_product.domain_id != current_data_product.domain_id:
+            DomainService(self.db).ensure_assignable(data_product.domain_id)
 
         if (
             current_data_product.namespace != data_product.namespace
@@ -339,9 +347,66 @@ class DataProductService(AbstractDataProductService):
                 current_data_product.tags = new_tags
             else:
                 setattr(current_data_product, k, v) if v else None
-
+        if data_product.environment_ids is not None:
+            self._set_environments(current_data_product, data_product.environment_ids)
         self.db.flush()
+        self.recalculate_search(current_data_product.id)
         return UpdateDataProductResponse(id=current_data_product.id)
+
+    def _set_environments(
+        self, data_product: DataProductModel, environment_ids: list[UUID] | None
+    ) -> None:
+        query = select(EnvironmentModel)
+        if environment_ids is None:
+            query = query.where(EnvironmentModel.is_global.is_(True))
+        else:
+            requested_ids = set(environment_ids)
+            if len(environment_ids) != len(requested_ids):
+                raise HTTPException(
+                    status_code=400, detail="Duplicate environment ids provided"
+                )
+            query = query.where(EnvironmentModel.id.in_(requested_ids))
+
+        environments = list(self.db.scalars(query).all())
+        resolved_ids = {environment.id for environment in environments}
+        if environment_ids is not None and resolved_ids != requested_ids:
+            raise HTTPException(
+                status_code=400, detail="Invalid environment ids provided"
+            )
+        if not environments:
+            raise HTTPException(
+                status_code=400,
+                detail="Select at least one environment for the Data Product",
+            )
+
+        existing_ids = {item.environment_id for item in data_product.environments}
+        if not existing_ids.issubset(resolved_ids):
+            raise HTTPException(
+                status_code=400,
+                detail="Environments cannot be removed from a Data Product",
+            )
+        additions = [
+            DataProductEnvironment(
+                environment=environment, environment_id=environment.id
+            )
+            for environment in environments
+            if environment.id not in existing_ids
+        ]
+        data_product.environments.extend(additions)
+        self.db.flush()
+        TechnicalAssetEnvironmentConfigurationService(self.db).add_environments(
+            data_product, [item.environment for item in additions]
+        )
+        context.queue_events(
+            [
+                DataProductEnvironmentAddedEvent(
+                    data_product_id=data_product.id,
+                    environment=item.environment.acronym,
+                    creation_date=item.creation_date,
+                )
+                for item in additions
+            ]
+        )
 
     def update_data_product_about(
         self,
@@ -352,6 +417,7 @@ class DataProductService(AbstractDataProductService):
         self._ensure_not_deleting(current_data_product)
         current_data_product.about = data_product.about
         self.db.flush()
+        self.recalculate_search(id)
         return current_data_product
 
     def update_data_product_status(
@@ -538,12 +604,62 @@ class DataProductService(AbstractDataProductService):
 
         return Graph(nodes=set(nodes), edges=set(edges))
 
-    def sync_discoverable_data_products(self):
-        visible_data_product_ids = self.db.scalars(
-            select(DataProductModel.id).where(
-                DataProductModel.visibility == DataProductVisibility.DISCOVERABLE
-            ),
-            execution_options={"skip_data_product_visibility_filter": True},
+    def recalculate_search(self, id: UUID) -> None:
+        self.db.flush()
+        if cached := self.db.identity_map.get(identity_key(DataProductModel, id)):
+            self.db.expire(cached, ["datasets", "technical_assets"])
+        data_product = self.db.scalar(
+            select(DataProductModel)
+            .where(DataProductModel.id == id)
+            .options(*self._recalculate_search_load_options()),
+            # Recalculation will never be done by users, so we can safely skip the filters here
+            execution_options=UNFILTERED,
+        )
+        self._recalculate_embeddings([data_product])
+
+    def recalculate_search_for_all_data_products(self, batch_size: int = 50) -> None:
+        data_product_ids = self.db.scalars(
+            select(DataProductModel.id).execution_options(**UNFILTERED)
         ).all()
-        for id in visible_data_product_ids:
-            self._sync_public_reader_grouping(id, DataProductVisibility.DISCOVERABLE)
+        for i in range(0, len(data_product_ids), batch_size):
+            data_products = (
+                self.db.scalars(
+                    select(DataProductModel)
+                    .where(
+                        DataProductModel.id.in_(data_product_ids[i : i + batch_size])
+                    )
+                    .options(*self._recalculate_search_load_options())
+                    .execution_options(**UNFILTERED),
+                )
+                .unique()
+                .all()
+            )
+            if data_products:
+                self._recalculate_embeddings(data_products)
+        # Allow commit since this is a batch operation and we want to persist changes. Not used in routing
+        self.db.commit()  # allow-commit
+
+    @staticmethod
+    def _recalculate_search_load_options():
+        return [
+            selectinload(DataProductModel.datasets),
+            selectinload(DataProductModel.technical_assets).selectinload(
+                TechnicalAssetModel.output_port_links
+            ),
+        ]
+
+    def _recalculate_embeddings(
+        self, data_products: Sequence[DataProductModel]
+    ) -> None:
+        # Flush pending domain changes first so their events are not discarded below
+        self.db.flush()
+        embeddings = self.embedding_model.embed(
+            DataProductEmbedModel.model_validate(dp).model_dump_json()
+            for dp in data_products
+        )
+        # Search index maintenance is not a domain change, so emit no webhook events
+        with discard_events():
+            for data_product, emb in zip(data_products, embeddings):
+                data_product.embeddings = emb.tolist()
+                self.db.add(data_product)
+            self.db.flush()

@@ -1,5 +1,5 @@
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { Checkbox, Flex, InputNumber, Select, Table, type TableColumnsType, Tooltip, Typography } from 'antd';
+import { Checkbox, Flex, InputNumber, Select, Space, Table, type TableColumnsType, Tooltip, Typography } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedCallback } from 'use-debounce';
@@ -61,7 +61,7 @@ const AUTO_SAVE_DELAY = 3000; // 3 seconds
 
 export default function AccessDurations() {
     const { t } = useTranslation();
-    const { data: { access_durations: accessDurations } = {} } = useGetAllAccessDurationsQuery();
+    const { data: { access_durations: accessDurations } = {}, isLoading } = useGetAllAccessDurationsQuery();
     const [policies, setPolicies] = useState<ConsumerPolicy[]>([]);
     const [updateAccessDuration] = useUpdateAccessDurationMutation();
 
@@ -154,12 +154,14 @@ export default function AccessDurations() {
                         ]}
                     />
                     {record.durationType === AccessDurationType.TimeBound && (
-                        <InputNumber
-                            min={1}
-                            value={record.defaultDays ?? undefined}
-                            onChange={(val) => updatePolicy(record.key, { defaultDays: val ?? 1 })}
-                            addonAfter={t('days')}
-                        />
+                        <Space.Compact>
+                            <InputNumber
+                                min={1}
+                                value={record.defaultDays ?? undefined}
+                                onChange={(val) => updatePolicy(record.key, { defaultDays: val ?? 1 })}
+                            />
+                            <Space.Addon>{t('days')}</Space.Addon>
+                        </Space.Compact>
                     )}
                 </Flex>
             ),
@@ -197,12 +199,14 @@ export default function AccessDurations() {
                         />
                         <Typography.Text>{label}</Typography.Text>
                         {!isTimeBound && record.alternativeAllowed && (
-                            <InputNumber
-                                min={1}
-                                value={record.alternativeDays}
-                                onChange={(val) => updatePolicy(record.key, { alternativeDays: val ?? 1 })}
-                                addonAfter={t('days')}
-                            />
+                            <Space.Compact>
+                                <InputNumber
+                                    min={1}
+                                    value={record.alternativeDays}
+                                    onChange={(val) => updatePolicy(record.key, { alternativeDays: val ?? 1 })}
+                                />
+                                <Space.Addon>{t('days')}</Space.Addon>
+                            </Space.Compact>
                         )}
                     </Flex>
                 );
@@ -211,7 +215,7 @@ export default function AccessDurations() {
     ];
 
     return (
-        <Flex vertical gap="middle">
+        <Flex vertical gap="medium">
             <SettingsSectionHeader
                 title={t('Access Durations')}
                 description={t('Configure default access durations for Input Ports.')}
@@ -222,6 +226,7 @@ export default function AccessDurations() {
                 rowKey="key"
                 pagination={false}
                 tableLayout="fixed"
+                loading={isLoading}
                 size="small"
             />
         </Flex>

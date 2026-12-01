@@ -20,6 +20,7 @@ from app.data_products.output_ports.query_stats.schema_response import (
     OutputPortQueryStatsResponse,
     OutputPortQueryStatsResponses,
 )
+from app.shared.model import utc_today
 
 
 class QueryStatsGranularity(str, Enum):
@@ -76,7 +77,7 @@ class OutputPortStatsService:
         granularity: QueryStatsGranularity = DEFAULT_GRANULARITY,
         day_range: int = DEFAULT_DAY_RANGE,
     ) -> OutputPortQueryStatsResponses:
-        start_date = date.today() - timedelta(days=day_range)
+        start_date = utc_today() - timedelta(days=day_range)
 
         # Build query with database-level aggregation if needed
         if granularity == QueryStatsGranularity.DAY:
@@ -146,28 +147,24 @@ class OutputPortStatsService:
         )
 
     def update_query_stats(
-        self, dataset_id: UUID, updates: Iterable[OutputPortQueryStatsUpdate]
+        self, output_port_id: UUID, updates: Iterable[OutputPortQueryStatsUpdate]
     ) -> None:
-        values = []
-        for update in updates:
-            try:
-                parsed_date = date.fromisoformat(update.date)
-            except ValueError as e:
-                raise ValueError(f"Invalid date format: {update.date}") from e
-
-            values.append(
-                {
-                    "date": parsed_date,
-                    "dataset_id": dataset_id,
-                    "consumer_data_product_id": update.consumer_data_product_id,
-                    "query_count": update.query_count,
-                }
-            )
+        values = {
+            (update.date, update.consumer_data_product_id): {
+                "date": update.date,
+                "dataset_id": output_port_id,
+                "consumer_data_product_id": update.consumer_data_product_id,
+                "query_count": update.query_count,
+            }
+            for update in updates
+        }
 
         if not values:
             return
 
-        stmt = insert(OutputPortQueryStatsDaily).values(values)
+        stmt = insert(OutputPortQueryStatsDaily).values(
+            [values[key] for key in sorted(values)]
+        )
         stmt = stmt.on_conflict_do_update(
             index_elements=["date", "dataset_id", "consumer_data_product_id"],
             set_={"query_count": stmt.excluded.query_count},
@@ -178,16 +175,11 @@ class OutputPortStatsService:
     def delete_query_stats(
         self, output_port_id: UUID, delete_request: OutputPortQueryStatsDelete
     ) -> None:
-        try:
-            target_date = date.fromisoformat(delete_request.date)
-        except ValueError as e:
-            raise ValueError(f"Invalid date format: {delete_request.date}") from e
-
         stmt = delete(OutputPortQueryStatsDaily).where(
             OutputPortQueryStatsDaily.output_port_id == output_port_id,
             OutputPortQueryStatsDaily.consumer_data_product_id
             == delete_request.consumer_data_product_id,
-            OutputPortQueryStatsDaily.date == target_date,
+            OutputPortQueryStatsDaily.date == delete_request.date,
         )
         self.db.execute(stmt)
         self.db.flush()
@@ -281,7 +273,7 @@ class OutputPortStatsService:
         if not stats:
             return stats
 
-        buckets = self._build_buckets(range_start, date.today(), granularity)
+        buckets = self._build_buckets(range_start, utc_today(), granularity)
         consumers = self._extract_unique_consumers(stats)
         existing_data = self._build_existing_data_map(stats)
 

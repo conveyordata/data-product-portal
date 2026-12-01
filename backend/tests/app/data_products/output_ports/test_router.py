@@ -1,18 +1,24 @@
+import asyncio
 from copy import deepcopy
+from datetime import date, timedelta
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 
+from app.abstract_data_product.input_ports.background_tasks import expire_input_ports
+from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.type import AbstractDataProductType
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.roles.schema import Scope
-from app.authorization.service import OUTPUT_PORT_READER_ROLE
 from app.configuration.access_durations.enums import AccessDurationType
-from app.core.authz import Authorization
+from app.core.authz import CasbinPolicies
 from app.core.authz.actions import AuthorizationAction
+from app.core.authz.rules import OUTPUT_PORT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
-from app.events.enums import EventReferenceEntity
+from app.events.enums import EventEntityType
 from app.events.service import EventService
 from app.resource_names.service import ResourceNameValidityType
 from app.settings import settings
@@ -40,6 +46,19 @@ ENDPOINT = "/api/v2/data_products/{}/output_ports"
 
 def access_type_id(access_function: OutputPortAccessFunction) -> str:
     return str(OutputPortAccessTypeFactory(access_function=access_function).id)
+
+
+def data_product_with_user_allowed_to_add_output_port(**kwargs):
+    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    data_product = DataProductFactory(**kwargs)
+    role = RoleFactory(
+        scope=Scope.DATA_PRODUCT,
+        permissions=[AuthorizationAction.DATA_PRODUCT__CREATE_OUTPUT_PORT],
+    )
+    DataProductRoleAssignmentFactory(
+        data_product_id=data_product.id, identity_id=user.id, role_id=role.id
+    )
+    return data_product
 
 
 @pytest.fixture
@@ -98,16 +117,7 @@ class TestOutputPortRouter:
     invalid_id = "00000000-0000-0000-0000-000000000000"
 
     def test_create_dataset(self, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         created_dataset = self.create_output_port(
             client, data_product.id, output_port_payload
         )
@@ -117,13 +127,7 @@ class TestOutputPortRouter:
     def test_create_output_port__with_access_type(
         self, output_port_payload, client, session
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         access_type = OutputPortAccessTypeFactory(
             name="Top Secret",
             access_function=OutputPortAccessFunction.PRIVATE,
@@ -140,16 +144,7 @@ class TestOutputPortRouter:
     def test_create_output_port__unconfigured_access_duration_type(
         self, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         output_port_payload["exploration_access_duration_type"] = (
             AccessDurationType.PERMANENT.value
         )
@@ -160,42 +155,44 @@ class TestOutputPortRouter:
         assert "not a currently configured" in created_output_port.text
 
     def test_create_output_port(self, session, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product_id = DataProductFactory().id
+        data_product_id = data_product_with_user_allowed_to_add_output_port().id
         created_dataset = self.create_output_port(
             client, data_product_id, output_port_payload
         )
         assert created_dataset.status_code == 200
         assert "id" in created_dataset.json()
 
-    def test_create_output_port__hidden_data_product_only_allows_private_output_port(
+    def test_create_output_port__no_access_on_data_product(
         self, output_port_payload, client
-    ) -> None:
+    ):
+        accessible_data_product = data_product_with_user_allowed_to_add_output_port()
+        other_data_product = DataProductFactory()
+        response = self.create_output_port(
+            client, other_data_product.id, output_port_payload
+        )
+        assert other_data_product.id != accessible_data_product.id
+        assert response.status_code == 403, response.text
+
+    def test_create_output_port__global_permission_only(
+        self, output_port_payload, client
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.GLOBAL,
             permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
         )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
+        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+        response = self.create_output_port(
+            client, DataProductFactory().id, output_port_payload
         )
-        data_product_id = DataProductFactory(visibility=DataProductVisibility.HIDDEN).id
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[AuthorizationAction.DATA_PRODUCT__CREATE_USER],
-        )
-        DataProductRoleAssignmentFactory(
-            data_product_id=data_product_id, identity_id=user.id, role_id=role.id
-        )
+        assert response.status_code == 403, response.text
+
+    def test_create_output_port__hidden_data_product_only_allows_private_output_port(
+        self, output_port_payload, client
+    ) -> None:
+        data_product_id = data_product_with_user_allowed_to_add_output_port(
+            visibility=DataProductVisibility.HIDDEN
+        ).id
 
         for access_function, expected_status in HIDDEN_DATA_PRODUCT_ACCESS_STATUSES:
             output_port_payload["access_type_id"] = access_type_id(access_function)
@@ -205,78 +202,50 @@ class TestOutputPortRouter:
             assert response.status_code == expected_status, response.text
 
     def test_create_dataset_no_owners(self, session, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         create_payload = deepcopy(output_port_payload)
         create_payload["owners"] = []
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, create_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            create_payload,
         )
         assert created_dataset.status_code == 422
 
     def test_create_dataset_duplicate_namespace(
         self, session, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         OutputPortFactory(namespace=output_port_payload["namespace"])
 
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, output_port_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            output_port_payload,
         )
         assert created_dataset.status_code == 400
 
     def test_create_dataset_invalid_characters_namespace(
         self, session, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         create_payload = deepcopy(output_port_payload)
         create_payload["namespace"] = "!"
 
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, create_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            create_payload,
         )
         assert created_dataset.status_code == 400
 
     def test_create_dataset_invalid_length_namespace(
         self, session, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         create_payload = deepcopy(output_port_payload)
         create_payload["namespace"] = "a" * 256
 
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, create_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            create_payload,
         )
         assert created_dataset.status_code == 400
 
@@ -383,7 +352,7 @@ class TestOutputPortRouter:
         output_port = session.get(OutputPort, ds.id)
         assert output_port.access_type_id == access_type.id
         assert output_port.access_function == OutputPortAccessFunction.PRIVATE
-        assert not Authorization().has_resource_role(
+        assert not CasbinPolicies().has_resource_role(
             user_id="*", role_id=OUTPUT_PORT_READER_ROLE, resource_id=ds.id
         )
 
@@ -532,6 +501,70 @@ class TestOutputPortRouter:
         )
         dataset = self.get_output_port(client, ds.id, ds.data_product.id)
         assert dataset.status_code == 200
+
+    @staticmethod
+    def _invite_only_output_port_consumed_by_default_user(**input_port) -> OutputPort:
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        consumer = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=consumer.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.PRIVATE
+        )
+        InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=output_port,
+            **input_port,
+        )
+        return output_port
+
+    def test_get_output_port__consumer_member_reads_invite_only(self, client):
+        output_port = self._invite_only_output_port_consumed_by_default_user()
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+
+    def test_get_output_port__pending_consumer_cannot_read_invite_only(self, client):
+        output_port = self._invite_only_output_port_consumed_by_default_user(
+            status=InputPortStatus.PENDING
+        )
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 403
+
+    def test_get_output_port__expired_consumer_loses_read_without_restart(
+        self, client, session
+    ):
+        output_port = self._invite_only_output_port_consumed_by_default_user(
+            request__valid_until=date.today() - timedelta(days=1),
+            request__decided_by=None,
+        )
+        assert (
+            self.get_output_port(
+                client, output_port.id, output_port.data_product_id
+            ).status_code
+            == 200
+        )
+
+        with patch(
+            "app.abstract_data_product.input_ports.background_tasks.emit_all_events",
+            AsyncMock(),
+        ):
+            asyncio.run(expire_input_ports(session))
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+        assert response.status_code == 403
 
     def test_get_output_port__deduplicates_access_modes(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -688,6 +721,34 @@ class TestOutputPortRouter:
             "isMain": True,
             "type": "outputPortNode",
         }
+
+    @pytest.mark.parametrize(
+        "visibility",
+        [DataProductVisibility.DISCOVERABLE, DataProductVisibility.HIDDEN],
+    )
+    def test_get_output_port_graph_data__member_sees_technical_asset_owner(
+        self, client, session, visibility
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        dp = DataProductFactory(visibility=visibility)
+        DataProductRoleAssignmentFactory(
+            data_product_id=dp.id,
+            identity_id=user.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port = OutputPortFactory(
+            data_product=dp, access_function=OutputPortAccessFunction.PRIVATE
+        )
+        link = TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        CasbinSync(session).rebuild()
+
+        response = client.get(
+            f"{ENDPOINT.format(dp.id)}/{output_port.id}/graph", params={"level": 3}
+        )
+
+        assert response.status_code == 200, response.text
+        edges = {(edge["source"], edge["target"]) for edge in response.json()["edges"]}
+        assert (f"{dp.id}_2", str(link.technical_asset.id)) in edges
 
     def test_get_output_port_graph_data_hidden_consumer(self, client):
         output_port = OutputPortFactory()
@@ -872,16 +933,7 @@ class TestOutputPortRouter:
         assert response.status_code == 400
 
     def test_history_event_created_on_create_dataset(self, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         created_dataset = self.create_output_port(
             client, data_product.id, output_port_payload
         )
@@ -896,16 +948,7 @@ class TestOutputPortRouter:
         assert len(history.json()["events"]) == 2
 
     def test_get_output_port_history(self, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         created_dataset = self.create_output_port(
             client, data_product.id, output_port_payload
         )
@@ -995,7 +1038,7 @@ class TestOutputPortRouter:
         assert history.status_code == 404
 
         events = EventService(db=session).get_history(
-            ds.data_product_id, EventReferenceEntity.DATA_PRODUCT
+            ds.data_product_id, EventEntityType.DATA_PRODUCT
         )
         assert len(events) == 1
         assert events[0].deleted_subject_identifier == ds.name
@@ -1016,7 +1059,7 @@ class TestOutputPortRouter:
         assert response.status_code == 200
 
         events = EventService(db=session).get_history(
-            dataset_id, EventReferenceEntity.DATASET
+            dataset_id, EventEntityType.OUTPUT_PORT
         )
         assert len(events) == 1
         assert events[0].deleted_subject_identifier == dataset_name

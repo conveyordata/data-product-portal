@@ -1,8 +1,7 @@
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
-import pytz
 from fastapi import HTTPException
 from sqlalchemy import select
 
@@ -28,6 +27,7 @@ from tests.factories import (
     DataProductRoleAssignmentFactory,
     ExplorationFactory,
     InputPortFactory,
+    InputPortRequestFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetFactory,
@@ -79,7 +79,7 @@ class TestRequestInputPortsDuration:
         req = _request_for(ip, session)
         assert req.access_duration_type == AccessDurationType.TIME_BOUND
         assert req.requested_duration_days == 30
-        assert req.valid_until == datetime.now(pytz.utc).date() + timedelta(days=30)
+        assert req.valid_until == datetime.now(timezone.utc).date() + timedelta(days=30)
 
     def test_request_input_ports__private_output_port_no_access(self, session):
         actor = UserFactory()
@@ -633,3 +633,38 @@ class TestRequestInputPortsDuration:
                 dp.id, port.id, actor=actor
             )
         assert exc.value.status_code == 404
+
+
+class TestRevokeOverlappingGrants:
+    def test_revoke_input_port__revokes_overlapping_renewed_grants(self, session):
+        actor = UserFactory()
+        dp = DataProductFactory()
+        port = OutputPortFactory(access_function=OutputPortAccessFunction.RESTRICTED)
+        link = InputPortFactory(
+            consuming_abstract_data_product=dp,
+            output_port=port,
+            status=DecisionStatus.APPROVED,
+            request__access_duration_type=AccessDurationType.TIME_BOUND,
+            request__requested_duration_days=30,
+            request__valid_from=date.today() - timedelta(days=5),
+            request__valid_until=date.today() + timedelta(days=10),
+        )
+        InputPortRequestFactory(
+            input_port=link,
+            decision=InputPortRequestDecision.APPROVED,
+            access_duration_type=AccessDurationType.TIME_BOUND,
+            requested_duration_days=30,
+            valid_from=date.today() - timedelta(days=1),
+            valid_until=date.today() + timedelta(days=30),
+        )
+        session.refresh(link, ["requests"])
+
+        AbstractDataProductService(session).revoke_input_port(
+            dp.id, port.id, actor=actor
+        )
+
+        session.refresh(link)
+        assert link.status == InputPortStatus.REVOKED
+        assert len(link.requests) == 2
+        assert all(request.revoked_at is not None for request in link.requests)
+        assert all(request.revoked_by_id == actor.id for request in link.requests)

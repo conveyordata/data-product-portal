@@ -1,11 +1,13 @@
 from typing import Annotated, Sequence
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.global_.service import (
+    RoleAssignmentService as GlobalRoleAssignmentService,
+)
 from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.schema import (
     CreateOutputPortRoleAssignment,
@@ -19,15 +21,15 @@ from app.authorization.role_assignments.output_port.schema import (
     UpdateOutputPortRoleAssignment,
 )
 from app.authorization.role_assignments.output_port.service import RoleAssignmentService
-from app.core.auth.auth import get_authenticated_user
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
     EmptyResolver,
     OutputPortResolver,
     OutputPortRoleAssignmentResolver,
 )
-from app.database.deps import get_db_session
-from app.events.enums import EventReferenceEntity, EventType
+from app.database.deps import DbSession
+from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
 from app.users.notifications.service import NotificationService
@@ -49,8 +51,8 @@ router = APIRouter(prefix="/v2/authz/role_assignments/output_port")
 )
 def delete_output_port_role_assignment(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> DeleteOutputPortRoleAssignmentResponse:
     assignment = RoleAssignmentService(db).delete_assignment(id)
     if assignment.decision is DecisionStatus.APPROVED:
@@ -60,9 +62,9 @@ def delete_output_port_role_assignment(
         CreateEvent(
             name=EventType.DATASET_ROLE_ASSIGNMENT_REMOVED,
             subject_id=assignment.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             target_id=assignment.user_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.USER,
             actor_id=authenticated_user.id,
         ),
     )
@@ -97,11 +99,11 @@ def convert_to_role_assignment(
 
 @router.get("")
 def list_output_port_role_assignments(
+    db: DbSession,
     output_port_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
     user_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
     role_id: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
     decision: Annotated[DecisionStatus | SkipJsonSchema[None], Query()] = None,
-    db: Session = Depends(get_db_session, scope="function"),
 ) -> ListOutputPortRoleAssignmentsResponse:
     return ListOutputPortRoleAssignmentsResponse(
         role_assignments=[
@@ -128,8 +130,8 @@ def list_output_port_role_assignments(
 )
 def request_output_port_role_assignment(
     request: RequestOutputPortRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
     assignment = RoleAssignmentService(db).create_assignment(
         dataset_id=request.output_port_id,
@@ -142,9 +144,9 @@ def request_output_port_role_assignment(
         CreateEvent(
             name=EventType.DATASET_ROLE_ASSIGNMENT_REQUESTED,
             subject_id=assignment.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             target_id=assignment.user_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.USER,
             actor_id=authenticated_user.id,
         )
     )
@@ -165,8 +167,8 @@ def request_output_port_role_assignment(
 )
 def create_output_port_role_assignment(
     request: CreateOutputPortRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
     service = RoleAssignmentService(db)
     role_assignment = service.create_assignment(
@@ -180,16 +182,16 @@ def create_output_port_role_assignment(
         CreateEvent(
             name=EventType.DATASET_ROLE_ASSIGNMENT_CREATED,
             subject_id=role_assignment.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             target_id=role_assignment.user_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.USER,
             actor_id=authenticated_user.id,
         )
     )
 
     approvers: Sequence[User] = ()
     if not (
-        is_admin := Authorization().has_admin_role(user_id=str(authenticated_user.id))
+        is_admin := GlobalRoleAssignmentService(db).is_admin(authenticated_user.id)
     ):
         approvers = service.users_with_authz_action(
             dataset_id=role_assignment.output_port_id,
@@ -224,22 +226,11 @@ def create_output_port_role_assignment(
 def decide_output_port_role_assignment(
     id: UUID,
     request: DecideOutputPortRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
     service = RoleAssignmentService(db)
-    original = service.get_assignment(id)
-
-    if original.decision not in (DecisionStatus.PENDING, request.decision):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="This assignment was already decided",
-        )
-    if request.decision is DecisionStatus.APPROVED and original.role_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Cannot approve a request that does not have a role assignment",
-        )
+    service.ensure_can_decide(id, request.decision)
 
     assignment = service.update_assignment(
         UpdateOutputPortRoleAssignment(id=id, decision=request.decision), actor=user
@@ -255,9 +246,9 @@ def decide_output_port_role_assignment(
                 else EventType.DATASET_ROLE_ASSIGNMENT_DENIED
             ),
             subject_id=assignment.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             target_id=assignment.user_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.USER,
             actor_id=user.id,
         ),
     )
@@ -288,8 +279,8 @@ def decide_output_port_role_assignment(
 def modify_output_port_role_assignment(
     id: UUID,
     request: ModifyOutputPortRoleAssignment,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
     service = RoleAssignmentService(db)
     original_role = service.get_assignment(id).role_id
@@ -304,9 +295,9 @@ def modify_output_port_role_assignment(
         CreateEvent(
             name=EventType.DATASET_ROLE_ASSIGNMENT_UPDATED,
             subject_id=assignment.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             target_id=assignment.user_id,
-            target_type=EventReferenceEntity.USER,
+            target_type=EventEntityType.USER,
             actor_id=user.id,
         ),
     )

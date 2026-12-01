@@ -1,7 +1,9 @@
-import { Button, Flex, Popconfirm, Table } from 'antd';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
+import { Button, Flex, Popconfirm, Tooltip } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
+import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import AccessModesModal from '@/pages/settings/components/settings-tabs/access-policy-tab/access-modes-modal.tsx';
 import { SettingsSectionHeader } from '@/pages/settings/components/settings-tabs/components/settings-section-header/settings-section-header.component.tsx';
 import {
@@ -10,17 +12,13 @@ import {
     useGetAccessModesQuery,
 } from '@/store/api/services/generated/configurationAccessModesApi.ts';
 import { type UiElementMetadataResponse, useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi.ts';
-import {
-    CAN_NOT_REMOVE_ACCESS_MODE_IN_USE_ERROR,
-    isCanNotRemoveAccessModeInUseError,
-} from '@/store/common/api-errors.ts';
-import { showGenericErrorMessage } from '@/store/common/errors.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { Sorter } from '@/utils/table-sorter.helper.ts';
 
 export default function AccessModes() {
     const { t } = useTranslation();
-    const { data: { access_modes = [] } = {}, isFetching } = useGetAccessModesQuery();
+    const accessModesQuery = useGetAccessModesQuery();
+    const { data: { access_modes = [] } = {} } = accessModesQuery;
     const sorter = new Sorter<AccessModeWithType>();
     const { data: { plugins = [] } = {} } = useGetPluginsQuery();
     const [deleteAccessMode, { isLoading: isDeleting }] = useDeleteAccessModeMutation();
@@ -65,19 +63,29 @@ export default function AccessModes() {
             try {
                 await deleteAccessMode(accessMode.id).unwrap();
                 dispatchMessage({ content: t('Access mode deleted successfully'), type: 'success' });
-            } catch (error) {
-                if (isCanNotRemoveAccessModeInUseError(error)) {
-                    dispatchMessage({ content: t(CAN_NOT_REMOVE_ACCESS_MODE_IN_USE_ERROR), type: 'error' });
-                } else {
-                    showGenericErrorMessage(error);
-                }
+            } catch {
+                // The request already showed its error.
             }
         },
         [deleteAccessMode, t],
     );
+    const removeBlockedReason = (accessMode: AccessModeWithType) => {
+        if (accessMode.in_use_technical_asset_types.length > 0) {
+            return t('Technical Assets use this access mode');
+        }
+        const defaultTypesWithOtherAccessModes = accessMode.default_for_technical_asset_types.filter((type) =>
+            access_modes.some((other) => other.id !== accessMode.id && other.technical_asset_types.includes(type)),
+        );
+        if (defaultTypesWithOtherAccessModes.length > 0) {
+            return t('Make another access mode the default for {{types}} first', {
+                types: technicalAssetTypeDisplayNames(defaultTypesWithOtherAccessModes).join(', '),
+            });
+        }
+        return undefined;
+    };
 
     return (
-        <Flex vertical gap="middle">
+        <Flex vertical gap="medium">
             <SettingsSectionHeader
                 title={t('Access Modes')}
                 description={t('Configure available access modes for Technical Assets and Output Ports')}
@@ -87,7 +95,8 @@ export default function AccessModes() {
                     </Button>
                 }
             />
-            <Table<AccessModeWithType>
+            <ListTable<AccessModeWithType>
+                query={accessModesQuery}
                 dataSource={access_modes}
                 columns={[
                     {
@@ -115,7 +124,18 @@ export default function AccessModes() {
                             (record.technical_asset_types ?? []).includes(
                                 typeof value === 'string' ? value : String(value),
                             ),
-                        width: '25%',
+                        width: '20%',
+                    },
+                    {
+                        title: t('Default for'),
+                        dataIndex: 'default_for_technical_asset_types',
+                        render: (default_for_technical_asset_types: string[]) => {
+                            const displayName = technicalAssetTypeDisplayNames(default_for_technical_asset_types).join(
+                                ', ',
+                            );
+                            return <TableCellItem text={displayName} tooltip={{ content: displayName }} />;
+                        },
+                        width: '20%',
                     },
                     {
                         title: t('Description'),
@@ -129,6 +149,7 @@ export default function AccessModes() {
                         key: 'action',
                         width: '10%',
                         render: (record: AccessModeWithType) => {
+                            const blockedReason = removeBlockedReason(record);
                             return (
                                 <Flex>
                                     <Button
@@ -139,27 +160,40 @@ export default function AccessModes() {
                                     >
                                         {t('Edit')}
                                     </Button>
-                                    <Popconfirm
-                                        title={t('Remove')}
-                                        description={t('Are you sure you want to delete this access mode?')}
-                                        onConfirm={() => handleRemove(record)}
-                                        placement="leftTop"
-                                        okText={t('Confirm')}
-                                        cancelText={t('Cancel')}
-                                        okButtonProps={{ loading: isDeleting }}
-                                        autoAdjustOverflow={true}
-                                    >
-                                        <Button loading={isDeleting} disabled={isDeleting} type="link">
-                                            {t('Remove')}
-                                        </Button>
-                                    </Popconfirm>
+                                    {blockedReason ? (
+                                        <Tooltip title={blockedReason}>
+                                            <Button type="link" disabled>
+                                                {t('Remove')}
+                                            </Button>
+                                        </Tooltip>
+                                    ) : (
+                                        <Popconfirm
+                                            title={t('Remove')}
+                                            description={t('Are you sure you want to delete this access mode?')}
+                                            onConfirm={() => handleRemove(record)}
+                                            placement="leftTop"
+                                            okText={t('Confirm')}
+                                            cancelText={t('Cancel')}
+                                            okButtonProps={{ loading: isDeleting }}
+                                            autoAdjustOverflow={true}
+                                        >
+                                            <Button loading={isDeleting} disabled={isDeleting} type="link">
+                                                {t('Remove')}
+                                            </Button>
+                                        </Popconfirm>
+                                    )}
                                 </Flex>
                             );
                         },
                     },
                 ]}
+                subject={t('Access Modes')}
+                emptyState={{
+                    icon: <SafetyCertificateOutlined />,
+                    title: t('No Access Modes yet'),
+                    description: t('Access Modes describe how people may use the data they are granted.'),
+                }}
                 rowKey={(record) => record.id}
-                loading={isFetching}
                 pagination={{ hideOnSinglePage: true }}
                 size="small"
             />

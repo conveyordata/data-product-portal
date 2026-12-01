@@ -7,6 +7,8 @@ const services = [
     { name: 'Authorization - Roles', file: 'authorizationRoles' },
     { name: 'Users', file: 'users' },
     { name: 'Users - Notifications', file: 'usersNotifications' },
+    { name: 'Groups', file: 'groups' },
+    { name: 'Machine Users', file: 'machineUsers' },
     { name: 'Configuration - Data Product lifecycles', file: 'configurationDataProductLifecycles' },
     { name: 'Configuration - Data Product settings', file: 'configurationDataProductSettings' },
     { name: 'Configuration - Data Product types', file: 'configurationDataProductTypes' },
@@ -27,6 +29,7 @@ const services = [
     { name: 'Explorations', file: 'explorations' },
     { name: 'Resource names', file: 'resourceNames' },
     { name: 'Search Output ports', file: 'outputPortsSearch' },
+    { name: 'Search Data Products', file: 'dataProductsSearch' },
     { name: 'Graph', file: 'graph' },
     { name: 'Version', file: 'version' },
     { name: 'CompleteService', file: 'completeService' }, // Always keep this as the last service otherwise the endpoint is not added to the complete service.

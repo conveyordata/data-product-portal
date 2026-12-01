@@ -8,7 +8,6 @@ export function getApiErrorDetail(error: unknown): string | undefined {
     }
 
     const mutationError = error as ApiError & { data?: ApiError; detail?: unknown };
-    // Checks both nested data.detail and top-level detail
     const detail = mutationError.data?.detail ?? mutationError.detail;
 
     if (typeof detail === 'string') {
@@ -20,7 +19,6 @@ export function getApiErrorDetail(error: unknown): string | undefined {
             .map((err) => {
                 const msg = err?.msg;
                 if (typeof msg === 'string') {
-                    // Strip "Value error, " prefix from pydantic validation messages
                     return msg.replace(/^Value error,\s*/i, '');
                 }
                 return null;

@@ -13,9 +13,12 @@ from app.authorization.role_assignments.output_port.service import RoleAssignmen
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.roles.service import RoleService
 from app.configuration.data_product_settings.service import DataProductSettingService
-from app.core.auth.auth import get_authenticated_user
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, OutputPortResolver
-from app.core.authz.resolvers import DataProductResolver, EmptyResolver
+from app.core.authz.resolvers import DataProductResolver
+from app.data_products.output_ports.announcements.router import (
+    router as announcements_router,
+)
 from app.data_products.output_ports.contract.router import (
     router as contract_router,
 )
@@ -43,12 +46,12 @@ from app.data_products.output_ports.schema_response import (
     UpdateOutputPortResponse,
 )
 from app.data_products.output_ports.service import OutputPortService
-from app.database.deps import get_db_session
-from app.events.enums import EventReferenceEntity, EventType
+from app.database.deps import DbSession
+from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.schema_response import (
     GetEventHistoryResponse,
-    GetEventHistoryResponseItemOld,
+    GetEventHistoryResponseItem,
 )
 from app.events.service import EventService
 from app.graph.graph import Graph
@@ -81,9 +84,9 @@ def _assign_owner_role_assignments(
             CreateEvent(
                 name=EventType.DATASET_ROLE_ASSIGNMENT_CREATED,
                 subject_id=assignment.output_port_id,
-                subject_type=EventReferenceEntity.DATASET,
+                subject_type=EventEntityType.OUTPUT_PORT,
                 target_id=assignment.user_id,
-                target_type=EventReferenceEntity.USER,
+                target_type=EventEntityType.USER,
                 actor_id=actor.id,
             )
         )
@@ -97,6 +100,7 @@ router.include_router(query_stats_router)
 router.include_router(curated_queries_router)
 router.include_router(data_quality_router)
 router.include_router(contract_router)
+router.include_router(announcements_router)
 
 
 @router.get(
@@ -113,8 +117,8 @@ router.include_router(contract_router)
 )
 def get_data_product_output_ports(
     data_product_id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ) -> GetDataProductOutputPortsResponse:
     return GetDataProductOutputPortsResponse(
         output_ports=OutputPortService(db).get_output_ports(data_product_id, user)
@@ -133,8 +137,8 @@ def get_data_product_output_ports(
 def get_output_port(
     data_product_id: UUID,
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ):
     return OutputPortService(db).get_output_port(id, user, data_product_id)
 
@@ -150,14 +154,14 @@ def get_output_port(
 def get_output_ports_event_history(
     data_product_id: UUID,
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GetEventHistoryResponse:
     output_port = ensure_output_port_exists(id, db, data_product_id=data_product_id)
     return GetEventHistoryResponse(
         events=[
-            GetEventHistoryResponseItemOld.model_validate(event).convert()
+            GetEventHistoryResponseItem.model_validate(event)
             for event in EventService(db).get_history(
-                output_port.id, EventReferenceEntity.DATASET
+                output_port.id, EventEntityType.OUTPUT_PORT
             )
         ]
     )
@@ -177,15 +181,19 @@ def get_output_ports_event_history(
     },
     dependencies=[
         Depends(
-            Authorization.enforce(Action.GLOBAL__CREATE_OUTPUT_PORT, EmptyResolver)
+            Authorization.enforce(
+                Action.DATA_PRODUCT__CREATE_OUTPUT_PORT,
+                DataProductResolver,
+                object_id="data_product_id",
+            )
         ),
     ],
 )
 def create_output_port(
     data_product_id: UUID,
     output_port_request: CreateOutputPortRequest,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> CreateOutputPortResponse:
     output_port = OutputPortService(db).create_output_port(
         data_product_id, output_port_request
@@ -198,7 +206,7 @@ def create_output_port(
         CreateEvent(
             name=EventType.DATASET_CREATED,
             subject_id=output_port.id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
     )
@@ -225,21 +233,20 @@ def create_output_port(
 def remove_output_port(
     data_product_id: UUID,
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     dataset = OutputPortService(db).remove_output_port(id, data_product_id)
-    Authorization().clear_assignments_for_resource(resource_id=str(id))
 
     event_id = EventService(db).create_event(
         CreateEvent(
             name=EventType.DATASET_REMOVED,
             actor_id=authenticated_user.id,
             subject_id=dataset.id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             deleted_subject_identifier=dataset.name,
             target_id=dataset.data_product_id,
-            target_type=EventReferenceEntity.DATA_PRODUCT,
+            target_type=EventEntityType.DATA_PRODUCT,
         ),
     )
     NotificationService(db).create_dataset_notifications(
@@ -269,8 +276,8 @@ def update_output_port(
     data_product_id: UUID,
     id: UUID,
     update: OutputPortUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> UpdateOutputPortResponse:
     response = OutputPortService(db).update_output_port(id, data_product_id, update)
 
@@ -278,7 +285,7 @@ def update_output_port(
         CreateEvent(
             name=EventType.DATASET_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         )
     )
@@ -307,8 +314,8 @@ def update_output_port_about(
     data_product_id: UUID,
     id: UUID,
     output_port: OutputPortAboutUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     OutputPortService(db).update_output_port_about(id, data_product_id, output_port)
 
@@ -316,7 +323,7 @@ def update_output_port_about(
         CreateEvent(
             name=EventType.DATASET_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         )
     )
@@ -342,8 +349,8 @@ def update_output_port_status(
     data_product_id: UUID,
     id: UUID,
     output_port: OutputPortStatusUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     OutputPortService(db).update_dataset_status(id, data_product_id, output_port)
 
@@ -351,7 +358,7 @@ def update_output_port_status(
         CreateEvent(
             name=EventType.DATASET_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         )
     )
@@ -368,7 +375,7 @@ def update_output_port_status(
 def get_output_port_graph_data(
     data_product_id: UUID,
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
     level: int = 3,
 ) -> Graph:
     return OutputPortService(db).get_graph_data(id, data_product_id, level)
@@ -389,8 +396,8 @@ def set_value_for_output_port(
     id: UUID,
     setting_id: UUID,
     value: str,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     ensure_output_port_exists(id, db, data_product_id=data_product_id)
     DataProductSettingService(db).set_value_for_product(setting_id, id, value)
@@ -398,7 +405,7 @@ def set_value_for_output_port(
         CreateEvent(
             name=EventType.DATASET_SETTING_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATASET,
+            subject_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         )
     )
@@ -416,7 +423,7 @@ def set_value_for_output_port(
 def get_output_port_access_durations(
     data_product_id: UUID,
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    user: AuthenticatedUser,
 ):
     return OutputPortService(db).get_access_durations(id, user, data_product_id)

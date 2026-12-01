@@ -94,6 +94,26 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/history`,
       }),
     }),
+    updateTechnicalAssetEnvironmentConfiguration: build.mutation<
+      UpdateTechnicalAssetEnvironmentConfigurationApiResponse,
+      UpdateTechnicalAssetEnvironmentConfigurationApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/environment_configuration`,
+        method: "PUT",
+        body: queryArg.technicalAssetEnvironmentConfigurationUpdate,
+      }),
+    }),
+    validateTechnicalAssetEnvironmentConfiguration: build.mutation<
+      ValidateTechnicalAssetEnvironmentConfigurationApiResponse,
+      ValidateTechnicalAssetEnvironmentConfigurationApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/environment_configuration/validate`,
+        method: "POST",
+        body: queryArg.technicalAssetEnvironmentConfigurationUpdate,
+      }),
+    }),
     updateTechnicalAssetStatus: build.mutation<
       UpdateTechnicalAssetStatusApiResponse,
       UpdateTechnicalAssetStatusApiArg
@@ -113,6 +133,16 @@ const injectedRtkApi = api.injectEndpoints({
         params: {
           level: queryArg.level,
         },
+      }),
+    }),
+    validateNewTechnicalAssetEnvironmentConfiguration: build.mutation<
+      ValidateNewTechnicalAssetEnvironmentConfigurationApiResponse,
+      ValidateNewTechnicalAssetEnvironmentConfigurationApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/environment_configuration/validate`,
+        method: "POST",
+        body: queryArg.newTechnicalAssetEnvironmentConfigurationValidation,
       }),
     }),
   }),
@@ -157,7 +187,7 @@ export type CreateTechnicalAssetApiArg = {
   createTechnicalAssetRequest: CreateTechnicalAssetRequest;
 };
 export type GetTechnicalAssetApiResponse =
-  /** status 200 Successful Response */ GetTechnicalAssetsResponseItem;
+  /** status 200 Successful Response */ GetTechnicalAssetResponse;
 export type GetTechnicalAssetApiArg = {
   dataProductId: string;
   id: string;
@@ -181,6 +211,20 @@ export type GetTechnicalAssetEventHistoryApiArg = {
   dataProductId: string;
   id: string;
 };
+export type UpdateTechnicalAssetEnvironmentConfigurationApiResponse =
+  /** status 200 Successful Response */ UpdateTechnicalAssetResponse;
+export type UpdateTechnicalAssetEnvironmentConfigurationApiArg = {
+  dataProductId: string;
+  id: string;
+  technicalAssetEnvironmentConfigurationUpdate: TechnicalAssetEnvironmentConfigurationUpdate;
+};
+export type ValidateTechnicalAssetEnvironmentConfigurationApiResponse =
+  /** status 200 Successful Response */ any;
+export type ValidateTechnicalAssetEnvironmentConfigurationApiArg = {
+  dataProductId: string;
+  id: string;
+  technicalAssetEnvironmentConfigurationUpdate: TechnicalAssetEnvironmentConfigurationUpdate;
+};
 export type UpdateTechnicalAssetStatusApiResponse =
   /** status 200 Successful Response */ any;
 export type UpdateTechnicalAssetStatusApiArg = {
@@ -194,6 +238,12 @@ export type GetTechnicalAssetGraphDataApiArg = {
   dataProductId: string;
   id: string;
   level?: number;
+};
+export type ValidateNewTechnicalAssetEnvironmentConfigurationApiResponse =
+  /** status 200 Successful Response */ any;
+export type ValidateNewTechnicalAssetEnvironmentConfigurationApiArg = {
+  dataProductId: string;
+  newTechnicalAssetEnvironmentConfigurationValidation: NewTechnicalAssetEnvironmentConfigurationValidation;
 };
 export type ValidationError = {
   loc: (string | number)[];
@@ -238,6 +288,20 @@ export type DataProduct = {
   description: string;
   status: AbstractDataProductStatus;
   type: DataProductType;
+};
+export type EnvironmentGetItem = {
+  id: string;
+  name: string;
+  acronym: string;
+  context: string;
+  is_default?: boolean;
+  is_global?: boolean;
+  position?: number | null;
+};
+export type DataProductEnvironment = {
+  environment_id: string;
+  environment: EnvironmentGetItem;
+  creation_date: string;
 };
 export type OutputPortAccessType = {
   id: string;
@@ -288,6 +352,7 @@ export type GetTechnicalAssetsResponseItem = {
     [key: string]: any;
   };
   owner: DataProduct;
+  environments: DataProductEnvironment[];
   output_port_links: OutputPortLink[];
   tags: Tag[];
   /** DEPRECATED: Use 'technical_mapping' instead. This field will be removed in a future version. */
@@ -317,6 +382,41 @@ export type CreateTechnicalAssetRequest = {
   technical_mapping?: TechnicalMapping | null;
   access_mode_ids?: string[];
   tag_ids: string[];
+  environment_values?: {
+    [key: string]: {
+      [key: string]: any;
+    };
+  };
+};
+export type GetTechnicalAssetResponse = {
+  id: string;
+  name: string;
+  description: string;
+  namespace: string;
+  owner_id: string;
+  platform_id?: string | null;
+  service_id?: string | null;
+  status: TechnicalAssetStatus;
+  technical_mapping: TechnicalMapping;
+  access_modes: AccessMode[];
+  /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
+  configuration: {
+    name: string;
+    [key: string]: any;
+  };
+  owner: DataProduct;
+  environments: DataProductEnvironment[];
+  output_port_links: OutputPortLink[];
+  tags: Tag[];
+  environment_values: {
+    [key: string]: {
+      [key: string]: any;
+    };
+  };
+  /** DEPRECATED: Use 'technical_mapping' instead. This field will be removed in a future version. */
+  sourceAligned: boolean;
+  result_string: string;
+  technical_info: TechnicalInfo[];
 };
 export type UpdateTechnicalAssetResponse = {
   id: string;
@@ -355,6 +455,7 @@ export type TechnicalAsset = {
 export type Domain = {
   id: string;
   name: string;
+  namespace: string;
   description: string;
 };
 export type Exploration = {
@@ -365,6 +466,48 @@ export type Exploration = {
   domain: Domain;
   status: AbstractDataProductStatus;
   finalizers: string[];
+};
+export type GroupIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "group";
+};
+export type MachineUserIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "machine_user";
+};
+export type UserIdentity = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  can_become_admin: boolean;
+  admin_expiry?: string | null;
+  type: "user";
+};
+export type IdentityGet =
+  | ({
+      type: "group";
+    } & GroupIdentity)
+  | ({
+      type: "machine_user";
+    } & MachineUserIdentity)
+  | ({
+      type: "user";
+    } & UserIdentity);
+export type Announcement = {
+  id: string;
+  output_port_id: string;
+  type: AnnouncementType;
+  title: string;
+  message: string;
+  author: User | null;
+  created_at: string;
 };
 export type GetEventHistoryResponseItem = {
   id: string;
@@ -384,9 +527,18 @@ export type GetEventHistoryResponseItem = {
   output_port?: OutputPort | null;
   technical_asset?: TechnicalAsset | null;
   exploration?: Exploration | null;
+  identity?: IdentityGet | null;
+  announcement?: Announcement | null;
 };
 export type GetEventHistoryResponse = {
   events: GetEventHistoryResponseItem[];
+};
+export type TechnicalAssetEnvironmentConfigurationUpdate = {
+  environment_values: {
+    [key: string]: {
+      [key: string]: any;
+    };
+  };
 };
 export type TechnicalAssetStatusUpdate = {
   status: TechnicalAssetStatus;
@@ -417,6 +569,20 @@ export type Node = {
 export type Graph = {
   edges: Edge[];
   nodes: Node[];
+};
+export type NewTechnicalAssetEnvironmentConfigurationValidation = {
+  namespace: string;
+  /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
+  configuration: {
+    name: string;
+    [key: string]: any;
+  };
+  technical_mapping?: TechnicalMapping;
+  environment_values?: {
+    [key: string]: {
+      [key: string]: any;
+    };
+  };
 };
 export enum TechnicalAssetStatus {
   Pending = "pending",
@@ -462,7 +628,14 @@ export enum EventEntityType {
   OutputPort = "output_port",
   TechnicalAsset = "technical_asset",
   User = "user",
+  Identity = "identity",
   Exploration = "exploration",
+  Announcement = "announcement",
+}
+export enum AnnouncementType {
+  ActionNeeded = "action_needed",
+  Warning = "warning",
+  Info = "info",
 }
 export enum NodeType {
   DataProductNode = "dataProductNode",
@@ -484,7 +657,10 @@ export const {
   useUpdateTechnicalAssetMutation,
   useGetTechnicalAssetEventHistoryQuery,
   useLazyGetTechnicalAssetEventHistoryQuery,
+  useUpdateTechnicalAssetEnvironmentConfigurationMutation,
+  useValidateTechnicalAssetEnvironmentConfigurationMutation,
   useUpdateTechnicalAssetStatusMutation,
   useGetTechnicalAssetGraphDataQuery,
   useLazyGetTechnicalAssetGraphDataQuery,
+  useValidateNewTechnicalAssetEnvironmentConfigurationMutation,
 } = injectedRtkApi;

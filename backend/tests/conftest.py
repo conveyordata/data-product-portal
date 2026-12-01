@@ -11,13 +11,14 @@ from sqlalchemy import select, text  # noqa: TID251
 from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
-from app.authorization.service import AuthorizationService
 from app.core.auth.device_flows.service import verify_auth_header
 from app.core.authz import Action
-from app.core.authz.authorization import Authorization
+from app.core.authz.authorization import CasbinPolicies
 from app.core.context import _pending_events
+from app.core.logging import logger
 from app.core.webhooks.events import V2Event
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.database.database import Base, get_system_db_session
@@ -28,7 +29,7 @@ from tests.factories.role import RoleFactory
 from tests.factories.role_assignment_global import GlobalRoleAssignmentFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
 
-from . import TestingSessionLocal
+from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
 from .factories.data_product_type import DataProductTypeFactory
 from .factories.domain import DomainFactory
 from .factories.output_port_access_type import OutputPortAccessTypeFactory
@@ -41,7 +42,19 @@ def setup_and_teardown_database():
 
     settings.AUTHORIZER_AUTOLOAD_ENABLED = False
     init(force=True, seed_path=None)
-    return
+    # The Casbin adapter opens its own sessions; make them join the test's
+    # transaction too, so policy changes are rolled back with everything else.
+    adapter = CasbinPolicies()._adapter
+    adapter.session_local = rollback_sessionmaker(bind=adapter._engine)
+    db = TestingSessionLocal()
+    # Lets lock tests see their own row locks without a second connection.
+    db.execute(text("create extension if not exists pgrowlocks"))
+    _use_wall_clock_defaults(db)
+    # The migrations seed rows (platforms, access types, theme settings, a
+    # user, ...), but the tests expect empty tables apart from the prototype
+    # roles. Clearing once here gives the clean state every test then rolls
+    # back to.
+    _clear_database(db)
 
 
 def override_unauthenticated_get_db():
@@ -51,13 +64,11 @@ def override_unauthenticated_get_db():
         # Tests share this scoped session with the factories, so anything they
         # created is still in the cache of SQL Alchemy. We need to expire it,
         # otherwise a request reuses those objects instead of loading them
-        # through the filters that the application applies:
-        # - enforce_private_output_port_filter
-        # - enforce_hidden_data_product_filter
+        # through the visibility filter (app.database.visibility).
         test_db.flush()
         test_db.expire_all()
         yield test_db
-        test_db.commit()  # noqa: allow-commit
+        test_db.commit()  # allow-commit
     finally:
         if test_db:
             test_db.close()
@@ -116,7 +127,7 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        Authorization().sync_everyone_role_permissions(actions=permissions)
+        CasbinPolicies().sync_everyone_role_permissions(actions=permissions)
 
         try:
             yield
@@ -124,7 +135,9 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            Authorization().sync_everyone_role_permissions(actions=original_permissions)
+            CasbinPolicies().sync_everyone_role_permissions(
+                actions=original_permissions
+            )
 
     return _change_permissions
 
@@ -145,9 +158,93 @@ def default_data_product_payload() -> dict[str, Any]:
     }
 
 
+@pytest.fixture(scope="session", autouse=True)
+def drop_events_outside_request_warning() -> None:
+    # Factories and direct service calls write outside a request on purpose.
+    logger.addFilter(
+        lambda record: (
+            not record.getMessage().startswith(
+                "Events queued outside of a request context"
+            )
+        )
+    )
+
+
 @pytest.fixture(autouse=True)
-def clear_db(session: Session) -> None:
-    """Clear database after each test."""
+def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Roll back everything a test wrote, or clear the tables after one that commits."""
+    if request.node.get_closest_marker("commits"):
+        yield
+        TestingSessionLocal.close()
+        _use_wall_clock_defaults(TestingSessionLocal())
+        _clear_database(TestingSessionLocal())
+    else:
+        stale = []
+        with engine.connect() as connection:
+            transaction = connection.begin()
+            RollbackSession.rollback_connection = connection
+            try:
+                yield
+                if not request.node.get_closest_marker("seeds_casbin"):
+                    stale = _rules_rebuild_would_remove()
+            finally:
+                RollbackSession.rollback_connection = None
+                TestingSessionLocal.close()
+                transaction.rollback()
+        policies = CasbinPolicies()
+        policies._enforcer.load_policy()
+        policies._cache.clear()
+        assert not stale, (
+            f"Casbin holds rules that CasbinSync.rebuild() would remove: {stale}."
+            " Build them in app/authorization/casbin_sync.py, or clean them up."
+        )
+    reset_unique_fakers()
+
+
+def _rules_rebuild_would_remove() -> list[tuple[str, ...]]:
+    model = CasbinPolicies()._enforcer.get_model()
+    stored = {
+        (ptype, *rule)
+        for section in ("p", "g")
+        for ptype in model[section]
+        for rule in model[section][ptype].policy
+    }
+    session = TestingSessionLocal()
+    session.flush()
+    built = {(rule.ptype, *map(str, rule)) for rule in CasbinSync(session).rules()}
+    return sorted(stored - built)
+
+
+def _use_wall_clock_defaults(session: Session) -> None:
+    """Make column defaults like created_on use the current time.
+
+    These defaults use CURRENT_TIMESTAMP, which Postgres fixes at the start of
+    the transaction. Since a whole test now runs in one transaction, every row
+    it creates would get the same timestamp, and tests that sort by or compare
+    those timestamps (e.g. newest announcement first) would become flaky.
+    clock_timestamp() returns the actual time, like separate transactions did.
+
+    Only the column defaults are changed; app queries keep CURRENT_TIMESTAMP,
+    because the volatile clock_timestamp() makes filters on it too slow.
+    """
+    columns = session.execute(
+        text(
+            "select table_name, column_name from information_schema.columns"
+            " where table_schema = 'public'"
+            " and column_default ilike '%current_timestamp%'"
+        )
+    )
+    for table, column in columns.all():
+        session.execute(
+            text(
+                f'alter table "{table}" alter column "{column}"'
+                " set default timezone('utc', clock_timestamp())"
+            )
+        )
+    session.commit()  # allow-commit
+
+
+def _clear_database(session: Session) -> None:
     truncate_tables = [
         table
         for table in Base.metadata.tables
@@ -157,9 +254,8 @@ def clear_db(session: Session) -> None:
     roles_table = Base.metadata.tables.get("roles")
     if roles_table is not None:
         session.execute(roles_table.delete().where(roles_table.c.prototype == 0))
-    AuthorizationService(session).reload_enforcer()
-    session.commit()  # noqa: allow-commit
-    reset_unique_fakers()
+    CasbinSync(session).rebuild()
+    session.commit()  # allow-commit
 
 
 @pytest.fixture(autouse=True)
@@ -180,8 +276,8 @@ def admin() -> UserFactory:
 
 
 @pytest.fixture
-def authorizer() -> Authorization:
-    return Authorization()
+def policies() -> CasbinPolicies:
+    return CasbinPolicies()
 
 
 @contextmanager

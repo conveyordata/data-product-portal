@@ -1,23 +1,22 @@
-from contextlib import contextmanager
-from typing import Iterator
 from uuid import UUID
 
+from sqlalchemy import Table, text  # noqa: TID251
 from sqlalchemy.orm import Session
 
+from app.database.visibility import acting_as as as_user
 
-@contextmanager
-def as_user(session: Session, user_id: UUID) -> Iterator[None]:
-    """Run a block of code as if `user_id` were the authenticated user.
+__all__ = ["as_user", "row_lock_modes"]
 
-    Service tests call services directly with `session`/`test_session`,
-    bypassing `get_db_session` (which normally sets this for real requests).
-    Without a `current_user_id`, the DataProduct visibility filter has
-    nothing to scope by and raises. Use this to opt in to a real user
-    context for the code under test.
-    """
-    previous_user_id = session.info.get("current_user_id")
-    session.info["current_user_id"] = user_id
-    try:
-        yield
-    finally:
-        session.info["current_user_id"] = previous_user_id
+
+def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
+    """The row locks held on a row, e.g. {"For Update"}, as seen by pgrowlocks."""
+    return set(
+        session.scalars(
+            text(
+                f"select unnest(locks.modes) from pgrowlocks('{table.name}') locks"  # noqa: S608
+                f" join {table.name} on {table.name}.ctid = locks.locked_row"
+                f" where {table.name}.id = :id"
+            ),
+            {"id": id},
+        )
+    )

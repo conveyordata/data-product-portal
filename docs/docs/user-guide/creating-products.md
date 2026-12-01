@@ -47,16 +47,19 @@ Technical assets are linked to and owned by a single **Data Product**.
 
 1. **Go to the Data Product that will expose the technical assets**.
 2. **Go to the Output Ports Tab**.
-3. **Click 'Add a technical Asset'**: You will need to have the correct access rights on the **Data Product** to be able to do this action.
+3. **Click 'Add a technical Asset'**: This opens the New Technical Asset page. You will need to have the correct access rights on the **Data Product** to be able to do this action.
 4. **Specify Metadata**: Include necessary metadata such as:
    - **Name**
+   - **Namespace**: Generated from the name, see [Technical assets - Namespace](../concepts/technical-assets.md#namespace).
    - **Description**
    - **Technical Mapping** Choose between *Default* and *Custom* (see [Technical mapping](#technical-mapping) below).
-   - **Technology** Choose from one of the enabled technologies within your organization.
+   - **Technical Asset Type** Choose from one of the enabled technologies within your organization.
    - **Technology specific information** Add some technical information such as database name and schema, prefix paths, ... This depends on the chosen technology.
+   - **Environment Settings** Only for technologies that have settings per Environment, see [Settings per Environment](#settings-per-environment).
 5. **Save Your Data Output**: Click **Create** to add the data output to your product.
 
 ![Data Output Creation](./img/technical-asset-modal.png)
+
 
 ### Technical mapping
 
@@ -66,12 +69,12 @@ Technical assets are linked to and owned by a single **Data Product**.
 
 The output port describes which technical assets your data product exposes through a common interface.
 It is the missing link when you want to share the data-product's data with other data products.
-For more information about output ports, take a look at the concept page describing [Output Ports](../concepts/output-ports.md).
+For more information about output ports, take a look at the concept page describing [Output Ports](../concepts/output-ports/output-ports.md).
 
 ### How to Create an output port
 
 1. **Navigate to the Output Ports Section**.
-2. **Click 'Add Output Port'**.
+2. **Click 'Add Output Port'**. This requires a role on the Data Product that allows adding Output Ports, such as Owner.
 3. **Specify Metadata**: Include necessary metadata such as:
    - **Name**
    - **Owners**
@@ -123,7 +126,7 @@ For more information about input ports, take a look at the concept page describi
 
 ## Managing access over time
 
-Once an Input Port is approved, access may be **permanent** or **time-bound**, depending on the Output Port owner's [Access Duration Policy](../concepts/output-ports.md#access-duration-policy).
+Once an Input Port is approved, access may be **permanent** or **time-bound**, depending on the Output Port owner's [Access Duration Policy](../concepts/output-ports/output-ports.md#access-duration-policy).
 
 - **Expiring soon**: When a time-bound grant is nearing its end, the Input Port shows an **Expiring soon** tag and a **Renew Access** button. Renewing submits a fresh request without losing the history of the current grant.
 - **Cancel Request**: Withdraws a request you made that is still pending a decision.

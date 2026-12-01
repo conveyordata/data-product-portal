@@ -1,22 +1,18 @@
 import copy
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
-import pytz
-from fastapi import Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import HTTPException, status
+from sqlalchemy import any_, exists, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.access_modes.model import AccessMode as AccessModeModel
-from app.configuration.domains.model import Domain as DomainModel
-from app.configuration.environments.model import Environment as EnvironmentModel
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
-from app.core.namespace.validation import (
-    TechnicalAssetNamespaceValidator,
-)
+from app.core.context import queue_event
+from app.core.namespace.validation import TechnicalAssetNamespaceValidator
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.output_port_technical_assets_link.model import (
@@ -30,12 +26,16 @@ from app.data_products.output_ports.model import ensure_output_port_exists
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.service import DataProductService
 from app.data_products.technical_assets.enums import TechnicalMapping
+from app.data_products.technical_assets.environment_configuration_service import (
+    TechnicalAssetEnvironmentConfigurationService,
+)
 from app.data_products.technical_assets.model import (
     TechnicalAsset as TechnicalAssetModel,
 )
-from app.data_products.technical_assets.model import ensure_technical_asset_exists
 from app.data_products.technical_assets.schema_request import (
     CreateTechnicalAssetRequest,
+    NewTechnicalAssetEnvironmentConfigurationValidation,
+    TechnicalAssetEnvironmentConfigurationUpdate,
     TechnicalAssetStatusUpdate,
     TechnicalAssetUpdate,
 )
@@ -43,9 +43,8 @@ from app.data_products.technical_assets.schema_response import (
     UpdateTechnicalAssetResponse,
 )
 from app.data_products.technical_assets.status import TechnicalAssetStatus
-from app.database.deps import get_db_session
 from app.graph.graph import Graph
-from app.plugins.registry import plugin_registry
+from app.plugins.registry import TechnicalAssetType, plugin_registry
 from app.resource_names.service import ResourceNameValidityType
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.schema import User
@@ -78,9 +77,8 @@ def ensure_technical_asset_shareable(technical_asset: TechnicalAssetModel) -> No
 
 
 class TechnicalAssetService:
-    def __init__(self, db: Session = Depends(get_db_session, scope="function")):
+    def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = TechnicalAssetNamespaceValidator()
 
     def _get_tags(self, tag_ids: list[UUID]) -> list[TagModel]:
         tags = []
@@ -92,6 +90,20 @@ class TechnicalAssetService:
     def _get_access_modes(
         self, access_mode_ids: list[UUID], technical_asset_type
     ) -> list[AccessModeModel]:
+        if not access_mode_ids:
+            if self.db.scalar(
+                select(
+                    exists().where(
+                        technical_asset_type
+                        == any_(AccessModeModel.technical_asset_types)
+                    )
+                )
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Technical asset type {technical_asset_type} requires at least one access mode",
+                )
+            return []
         access_modes = self.db.scalars(
             select(AccessModeModel).where(AccessModeModel.id.in_(access_mode_ids))
         ).all()
@@ -114,22 +126,14 @@ class TechnicalAssetService:
             return TechnicalAssetStatus.ACTIVE
         return TechnicalAssetStatus.PENDING
 
-    def _filter_environment_configurations_by_domain(
+    def _filter_environment_configurations_by_data_product(
         self, technical_assets: Sequence[TechnicalAssetModel]
     ) -> None:
-        global_environment_ids = {
-            environment.id
-            for environment in self.db.scalars(
-                select(EnvironmentModel).where(EnvironmentModel.is_global.is_(True))
-            ).all()
-        }
         for technical_asset in technical_assets:
-            domain_environments = technical_asset.owner.domain.environments
-            allowed_environment_ids = (
-                {environment.id for environment in domain_environments}
-                if domain_environments
-                else global_environment_ids
-            )
+            allowed_environment_ids = {
+                declaration.environment_id
+                for declaration in technical_asset.owner.environments
+            }
             technical_asset.environment_configurations = [
                 config
                 for config in technical_asset.environment_configurations
@@ -141,9 +145,9 @@ class TechnicalAssetService:
             self.db.scalars(
                 select(TechnicalAssetModel).options(
                     selectinload(TechnicalAssetModel.environment_configurations),
-                    joinedload(TechnicalAssetModel.owner)
-                    .joinedload(DataProductModel.domain)
-                    .selectinload(DomainModel.environments),
+                    joinedload(TechnicalAssetModel.owner).selectinload(
+                        DataProductModel.environments
+                    ),
                     selectinload(TechnicalAssetModel.output_port_links)
                     .selectinload(TechnicalAssetOutputPortAssociationModel.output_port)
                     .raiseload("*"),
@@ -152,7 +156,7 @@ class TechnicalAssetService:
             .unique()
             .all()
         )
-        self._filter_environment_configurations_by_domain(technical_assets)
+        self._filter_environment_configurations_by_data_product(technical_assets)
         return technical_assets
 
     def get_technical_asset(
@@ -166,9 +170,9 @@ class TechnicalAssetService:
             ).options(
                 selectinload(TechnicalAssetModel.output_port_links),
                 selectinload(TechnicalAssetModel.environment_configurations),
-                joinedload(TechnicalAssetModel.owner)
-                .joinedload(DataProductModel.domain)
-                .selectinload(DomainModel.environments),
+                joinedload(TechnicalAssetModel.owner).selectinload(
+                    DataProductModel.environments
+                ),
             )
         )
         if not technical_asset:
@@ -176,33 +180,50 @@ class TechnicalAssetService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Technical asset not found",
             )
-        self._filter_environment_configurations_by_domain([technical_asset])
+        self._filter_environment_configurations_by_data_product([technical_asset])
         return technical_asset
+
+    def get_technical_asset_by_id(self, id: UUID) -> TechnicalAssetModel:
+        owner_id = self.db.scalar(
+            select(TechnicalAssetModel.owner_id).where(TechnicalAssetModel.id == id)
+        )
+        return self.get_technical_asset(owner_id, id)
 
     def create_technical_asset(
         self, data_product_id: UUID, technical_asset: CreateTechnicalAssetRequest
     ) -> TechnicalAssetModel:
+        self.db.execute(
+            select(DataProductModel.id)
+            .where(DataProductModel.id == data_product_id)
+            .with_for_update()
+        )
         if (
-            validity := self.namespace_validator.validate_namespace(
-                technical_asset.namespace, self.db, data_product_id
-            ).validity
+            validity := self.validate_namespace(
+                data_product_id,
+                technical_asset.namespace,
+                technical_asset.configuration.name,
+            )
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid namespace: {validity.value}",
             )
 
+        context = self._new_asset_context(
+            data_product_id,
+            technical_asset.namespace,
+            technical_asset.technical_mapping or TechnicalMapping.Default,
+        )
         if technical_asset.technical_mapping == TechnicalMapping.Default:
-            technical_asset.configuration.validate_configuration(
-                PluginContext.build(
-                    ensure_data_product_exists(data_product_id, self.db),
-                    technical_asset.namespace,
-                    TechnicalMapping.Default,
-                ),
-                self.db,
-            )
+            technical_asset.configuration.validate_configuration(context, self.db)
+
+        environment_service = TechnicalAssetEnvironmentConfigurationService(self.db)
+        environment_values = environment_service.prepare_create(
+            technical_asset.configuration, context, technical_asset.environment_values
+        )
 
         technical_asset_schema = technical_asset.parse_pydantic_schema()
+        technical_asset_schema.pop("environment_values")
         tags = self._get_tags(technical_asset_schema.pop("tag_ids", []))
         access_modes = self._get_access_modes(
             technical_asset_schema.pop("access_mode_ids", []),
@@ -220,7 +241,84 @@ class TechnicalAssetService:
         )
         self.db.add(model)
         self.db.flush()
+        environment_service.create(
+            model.configuration_id,
+            type(technical_asset.configuration),
+            environment_values,
+        )
+        DataProductService(self.db).recalculate_search(data_product_id)
         return model
+
+    def validate_namespace(
+        self,
+        data_product_id: UUID,
+        namespace: str,
+        technical_asset_type: TechnicalAssetType,
+    ) -> ResourceNameValidityType:
+        return (
+            TechnicalAssetNamespaceValidator(technical_asset_type)
+            .validate_namespace(namespace, self.db, data_product_id)
+            .validity
+        )
+
+    def get_technical_asset_with_environment_values(
+        self, data_product_id: UUID, id: UUID
+    ) -> TechnicalAssetModel:
+        technical_asset = self.get_technical_asset(data_product_id, id)
+        technical_asset.environment_values = (  # type: ignore[attr-defined]
+            TechnicalAssetEnvironmentConfigurationService(self.db).get_values(
+                technical_asset
+            )
+        )
+        return technical_asset
+
+    def update_technical_asset_environment_configuration(
+        self,
+        data_product_id: UUID,
+        id: UUID,
+        update: TechnicalAssetEnvironmentConfigurationUpdate,
+    ) -> UpdateTechnicalAssetResponse:
+        technical_asset = self.get_technical_asset(data_product_id, id)
+        TechnicalAssetEnvironmentConfigurationService(self.db).replace(
+            technical_asset, update.environment_values
+        )
+        queue_event(technical_asset.to_event())
+        return UpdateTechnicalAssetResponse(id=technical_asset.id)
+
+    def validate_new_technical_asset_environment_configuration(
+        self,
+        data_product_id: UUID,
+        validation: NewTechnicalAssetEnvironmentConfigurationValidation,
+    ) -> None:
+        TechnicalAssetEnvironmentConfigurationService(self.db).prepare_create(
+            validation.configuration,
+            self._new_asset_context(
+                data_product_id, validation.namespace, validation.technical_mapping
+            ),
+            validation.environment_values,
+        )
+
+    def validate_technical_asset_environment_configuration(
+        self,
+        data_product_id: UUID,
+        id: UUID,
+        update: TechnicalAssetEnvironmentConfigurationUpdate,
+    ) -> None:
+        TechnicalAssetEnvironmentConfigurationService(self.db).validate(
+            self.get_technical_asset(data_product_id, id), update.environment_values
+        )
+
+    def _new_asset_context(
+        self,
+        data_product_id: UUID,
+        namespace: str,
+        technical_mapping: TechnicalMapping,
+    ) -> PluginContext:
+        return PluginContext.build(
+            ensure_data_product_exists(data_product_id, self.db),
+            namespace,
+            technical_mapping,
+        )
 
     def remove_technical_asset(
         self, data_product_id: UUID, id: UUID
@@ -233,6 +331,7 @@ class TechnicalAssetService:
 
         self.update_search_for_associated_datasets(result)
         self.db.flush()
+        DataProductService(self.db).recalculate_search(data_product_id)
         return result
 
     def get_technical_asset_with_links(
@@ -309,7 +408,7 @@ class TechnicalAssetService:
             output_port_id=output_port_id,
             status=DecisionStatus.PENDING,
             requested_by=actor,
-            requested_on=datetime.now(tz=pytz.utc),
+            requested_on=datetime.now(tz=timezone.utc),
         )
         technical_asset.output_port_links.append(output_port_link)
         self.db.flush()
@@ -340,14 +439,13 @@ class TechnicalAssetService:
         self.db.flush()
         OutputPortService(self.db).recalculate_search(output_port_id)
         self.db.flush()
+        DataProductService(self.db).recalculate_search(data_product_id)
         return technical_asset
 
     def update_technical_asset(
         self, data_product_id: UUID, id: UUID, technical_asset: TechnicalAssetUpdate
     ) -> UpdateTechnicalAssetResponse:
-        current_technical_asset = ensure_technical_asset_exists(
-            id, self.db, data_product_id=data_product_id
-        )
+        current_technical_asset = self.get_technical_asset(data_product_id, id)
         update_technical_asset = technical_asset.model_dump(exclude_unset=True)
 
         for k, v in update_technical_asset.items():
@@ -358,10 +456,11 @@ class TechnicalAssetService:
                 setattr(current_technical_asset, k, v) if v else None
 
         self.db.flush()
+        DataProductService(self.db).recalculate_search(data_product_id)
         return UpdateTechnicalAssetResponse(id=current_technical_asset.id)
 
     def get_graph_data(self, data_product_id: UUID, id: UUID, level: int) -> Graph:
-        ensure_technical_asset_exists(id, self.db, data_product_id=data_product_id)
+        self.get_technical_asset(data_product_id, id)
         graph = DataProductService(self.db).get_graph_data(data_product_id, level)
 
         for node in graph.nodes:
@@ -380,9 +479,9 @@ class TechnicalAssetService:
                 select(TechnicalAssetModel)
                 .options(
                     selectinload(TechnicalAssetModel.environment_configurations),
-                    joinedload(TechnicalAssetModel.owner)
-                    .joinedload(DataProductModel.domain)
-                    .selectinload(DomainModel.environments),
+                    joinedload(TechnicalAssetModel.owner).selectinload(
+                        DataProductModel.environments
+                    ),
                     selectinload(TechnicalAssetModel.output_port_links)
                     .selectinload(TechnicalAssetOutputPortAssociation.output_port)
                     .selectinload(OutputPortModel.tags)
@@ -393,5 +492,5 @@ class TechnicalAssetService:
             .unique()
             .all()
         )
-        self._filter_environment_configurations_by_domain(technical_assets)
+        self._filter_environment_configurations_by_data_product(technical_assets)
         return technical_assets

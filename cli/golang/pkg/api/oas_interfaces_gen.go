@@ -5,6 +5,10 @@ type AddDataProductFinalizerRes interface {
 	addDataProductFinalizerRes()
 }
 
+type AddDomainFinalizerRes interface {
+	addDomainFinalizerRes()
+}
+
 type AddExplorationFinalizerRes interface {
 	addExplorationFinalizerRes()
 }
@@ -77,12 +81,24 @@ type CreateGroupRes interface {
 	createGroupRes()
 }
 
+type CreateGroupsBatchRes interface {
+	createGroupsBatchRes()
+}
+
 type CreateMachineUserRes interface {
 	createMachineUserRes()
 }
 
+type CreateMachineUsersBatchRes interface {
+	createMachineUsersBatchRes()
+}
+
 type CreateOutputPortAccessTypeRes interface {
 	createOutputPortAccessTypeRes()
+}
+
+type CreateOutputPortAnnouncementRes interface {
+	createOutputPortAnnouncementRes()
 }
 
 type CreateOutputPortRes interface {
@@ -107,6 +123,10 @@ type CreateTechnicalAssetRes interface {
 
 type CreateUserRes interface {
 	createUserRes()
+}
+
+type CreateUsersBatchRes interface {
+	createUsersBatchRes()
 }
 
 type DecideDataProductRoleAssignmentRes interface {
@@ -137,8 +157,16 @@ type DeleteGroupRes interface {
 	deleteGroupRes()
 }
 
+type DeleteGroupsBatchRes interface {
+	deleteGroupsBatchRes()
+}
+
 type DeleteMachineUserRes interface {
 	deleteMachineUserRes()
+}
+
+type DeleteMachineUsersBatchRes interface {
+	deleteMachineUsersBatchRes()
 }
 
 type DeleteOutputPortQueryStatRes interface {
@@ -309,6 +337,10 @@ type GetOutputPortAccessTypesRes interface {
 	getOutputPortAccessTypesRes()
 }
 
+type GetOutputPortAnnouncementsRes interface {
+	getOutputPortAnnouncementsRes()
+}
+
 type GetOutputPortCuratedQueriesRes interface {
 	getOutputPortCuratedQueriesRes()
 }
@@ -469,6 +501,10 @@ type RemoveDataProductTypeRes interface {
 	removeDataProductTypeRes()
 }
 
+type RemoveDomainFinalizerRes interface {
+	removeDomainFinalizerRes()
+}
+
 type RemoveDomainRes interface {
 	removeDomainRes()
 }
@@ -497,6 +533,10 @@ type RemoveOutputPortAccessTypeRes interface {
 	removeOutputPortAccessTypeRes()
 }
 
+type RemoveOutputPortAnnouncementRes interface {
+	removeOutputPortAnnouncementRes()
+}
+
 type RemoveOutputPortAsInputPortRes interface {
 	removeOutputPortAsInputPortRes()
 }
@@ -523,6 +563,10 @@ type RemoveUserNotificationRes interface {
 
 type RemoveUserRes interface {
 	removeUserRes()
+}
+
+type RemoveUsersBatchRes interface {
+	removeUsersBatchRes()
 }
 
 type RenderTechnicalAssetAccessPathRes interface {
@@ -585,6 +629,10 @@ type SanitizeResourceNameRes interface {
 	sanitizeResourceNameRes()
 }
 
+type SearchDataProductsRes interface {
+	searchDataProductsRes()
+}
+
 type SearchOutputPortsRes interface {
 	searchOutputPortsRes()
 }
@@ -645,8 +693,8 @@ type UpdateDomainRes interface {
 	updateDomainRes()
 }
 
-type UpdateEnvironmentIsGlobalRes interface {
-	updateEnvironmentIsGlobalRes()
+type UpdateEnvironmentRes interface {
+	updateEnvironmentRes()
 }
 
 type UpdateGroupRes interface {
@@ -685,6 +733,10 @@ type UpdateTagRes interface {
 	updateTagRes()
 }
 
+type UpdateTechnicalAssetEnvironmentConfigurationRes interface {
+	updateTechnicalAssetEnvironmentConfigurationRes()
+}
+
 type UpdateTechnicalAssetRes interface {
 	updateTechnicalAssetRes()
 }
@@ -697,6 +749,14 @@ type UpdateThemeSettingsRes interface {
 	updateThemeSettingsRes()
 }
 
+type ValidateNewTechnicalAssetEnvironmentConfigurationRes interface {
+	validateNewTechnicalAssetEnvironmentConfigurationRes()
+}
+
 type ValidateResourceNameRes interface {
 	validateResourceNameRes()
+}
+
+type ValidateTechnicalAssetEnvironmentConfigurationRes interface {
+	validateTechnicalAssetEnvironmentConfigurationRes()
 }

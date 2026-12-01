@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
-from app.authorization.service import AuthorizationService
 from app.core.authz import Action
 from app.data_products.output_port_technical_assets_link.service import (
     TechnicalAssetOutputPortService,
@@ -83,9 +85,40 @@ class TestDataOutputDatasetService:
         )
 
         # Factories write directly to the database, so synchronize Casbin explicitly.
-        AuthorizationService(session).reload_enforcer()
+        CasbinSync(session).rebuild()
         pending_actions = TechnicalAssetOutputPortService(
             session
         ).get_user_pending_actions(user)
 
         assert {action.id for action in pending_actions} == {pending_association.id}
+
+    @pytest.mark.parametrize(
+        "decision", [DecisionStatus.PENDING, DecisionStatus.DENIED]
+    )
+    def test_get_user_pending_actions__skips_role_that_is_not_approved(
+        self, session, decision
+    ):
+        user = UserFactory()
+        data_product = DataProductFactory()
+        TechnicalAssetOutputPortAssociationFactory(
+            output_port=OutputPortFactory(data_product=data_product),
+            status=DecisionStatus.PENDING,
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=data_product.id,
+            role_id=RoleFactory(
+                scope=Scope.DATA_PRODUCT,
+                permissions=[
+                    Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
+                ],
+            ).id,
+            decision=decision,
+        )
+        CasbinSync(session).rebuild()
+
+        pending_actions = TechnicalAssetOutputPortService(
+            session
+        ).get_user_pending_actions(user)
+
+        assert pending_actions == []

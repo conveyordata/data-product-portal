@@ -1,16 +1,15 @@
-import { Alert, Form, Input, Radio, Select, Skeleton } from 'antd';
+import { Alert, Button, Form, Input, Radio, Select, Skeleton, Tooltip, Typography } from 'antd';
 import type { FormInstance } from 'antd/es/form/hooks/useForm';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
 import { useDebouncedCallback } from 'use-debounce';
 import { HiddenWarningText } from '@/components/data-products/data-product-form/hidden-warning.tsx';
 import { ResourceNameFormItem } from '@/components/resource-name/resource-name-form-item.tsx';
 import { MAX_DESCRIPTION_INPUT_LENGTH } from '@/constants/form.constants.ts';
-import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useGetDataProductsLifecyclesQuery } from '@/store/api/services/generated/configurationDataProductLifecyclesApi.ts';
 import { useGetDataProductsTypesQuery } from '@/store/api/services/generated/configurationDataProductTypesApi.ts';
-import { useGetDomainsQuery } from '@/store/api/services/generated/configurationDomainsApi.ts';
+import { DomainStatus, useGetDomainsQuery } from '@/store/api/services/generated/configurationDomainsApi.ts';
+import { useGetEnvironmentsQuery } from '@/store/api/services/generated/configurationEnvironmentsApi.ts';
 import { useGetTagsQuery } from '@/store/api/services/generated/configurationTagsApi.ts';
 import {
     type DataProductCreate,
@@ -24,8 +23,14 @@ import {
     useResourceNameConstraintsQuery,
 } from '@/store/api/services/generated/resourceNamesApi.ts';
 import { useGetUsersQuery } from '@/store/api/services/generated/usersApi.ts';
-import { useGetDataProductOwnerIds } from '@/utils/data-product-user-role.helper.ts';
+import { useGetDataProductOwners } from '@/utils/data-product-role.helper.ts';
 import { selectFilterOptionByLabel, selectFilterOptionByLabelAndValue } from '@/utils/form.helper.ts';
+import {
+    getIdentityDisplayName,
+    getIdentitySecondaryLabel,
+    getIdentityTypeLabel,
+    identityMatchesSearch,
+} from '@/utils/identity.ts';
 
 const { TextArea } = Input;
 
@@ -43,16 +48,25 @@ export const DataProductFormItems = <T extends DataProductCreate>({
 }: Props<T>) => {
     const form = formT as unknown as FormInstance<DataProductCreate>;
     const { t } = useTranslation();
-    const currentUser = useSelector(selectCurrentUser);
 
     const { data: lifecycles = undefined, isFetching: isFetchingLifecycles } = useGetDataProductsLifecyclesQuery();
     const { data: { domains = [] } = {}, isFetching: isFetchingDomains } = useGetDomainsQuery();
+    const { data: { environments } = {}, isFetching: isFetchingEnvironments } = useGetEnvironmentsQuery();
     const { data: dataProductTypes = undefined, isFetching: isFetchingDataProductTypes } =
         useGetDataProductsTypesQuery();
-    const { data: { users: dataProductOwners = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery();
+    const usersQuery = useGetUsersQuery(undefined, { skip: mode !== 'create' });
+    const { isFetching: isFetchingUsers } = usersQuery;
+    const owners = useGetDataProductOwners(currentDataProduct?.id);
     const { data: { tags: availableTags = [] } = {}, isFetching: isFetchingTags } = useGetTagsQuery();
-    const [sanitizeResourceName, { data: sanitizedResourceName, isSuccess: sanitizedResourceNameSuccess }] =
-        useLazySanitizeResourceNameQuery();
+    const [
+        sanitizeResourceName,
+        {
+            data: sanitizedResourceName,
+            isSuccess: sanitizedResourceNameSuccess,
+            isFetching: sanitizingResourceName,
+            originalArgs: sanitizedName,
+        },
+    ] = useLazySanitizeResourceNameQuery();
     const [validateResourceName] = useLazyValidateResourceNameQuery();
     const { data: constraints } = useResourceNameConstraintsQuery();
     useEffect(() => {
@@ -61,6 +75,7 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                 isFetchingUsers ||
                 isFetchingDataProductTypes ||
                 isFetchingDomains ||
+                isFetchingEnvironments ||
                 isFetchingLifecycles) ??
                 true,
         );
@@ -69,12 +84,29 @@ export const DataProductFormItems = <T extends DataProductCreate>({
         isFetchingUsers,
         isFetchingDataProductTypes,
         isFetchingDomains,
+        isFetchingEnvironments,
         isFetchingLifecycles,
         setAreFormItemsLoading,
     ]);
 
     const dataProductNameValue = Form.useWatch('name', form);
     const visibility = Form.useWatch('visibility', form);
+    const savedEnvironmentIds = currentDataProduct?.environments.map((item) => item.environment_id) ?? [];
+    const selectedEnvironmentIds: string[] = Form.useWatch('environment_ids', form) ?? [];
+    const [environmentSearch, setEnvironmentSearch] = useState('');
+    const allEnvironmentsSelected =
+        !!environments?.length && environments.every((environment) => selectedEnvironmentIds.includes(environment.id));
+
+    useEffect(() => {
+        if (mode === 'create' && environments && form.getFieldValue('environment_ids') === undefined) {
+            form.setFieldValue(
+                'environment_ids',
+                environments
+                    .filter((environment) => environment.is_global !== false)
+                    .map((environment) => environment.id),
+            );
+        }
+    }, [environments, form, mode]);
 
     const [canEditResourceName, setCanEditResourceName] = useState<boolean>(false);
 
@@ -82,14 +114,18 @@ export const DataProductFormItems = <T extends DataProductCreate>({
         label: type.name,
         value: type.id,
     }));
-    const userSelectOptions = dataProductOwners.map((owner) => ({
-        label: `${owner.first_name} ${owner.last_name} (${owner.email})`,
+    const ownerSelectOptions = (
+        mode === 'create'
+            ? (usersQuery.currentData?.users ?? []).map((user) => ({ ...user, type: 'user' as const }))
+            : (owners ?? [])
+    ).map((owner) => ({
+        label: `${getIdentityDisplayName(owner)} (${getIdentityTypeLabel(owner, t)}: ${getIdentitySecondaryLabel(owner)})`,
         value: owner.id,
-        disabled: owner.id === currentUser?.id,
+        identity: owner,
     }));
     const tagSelectOptions = availableTags.map((tag) => ({ label: tag.value, value: tag.id }));
 
-    const fetchResourceNameDebounced = useDebouncedCallback((name: string) => sanitizeResourceName(name), 500);
+    const fetchResourceNameDebounced = useDebouncedCallback((name: string) => sanitizeResourceName({ name }), 500);
 
     useEffect(() => {
         if (mode === 'create' && !canEditResourceName) {
@@ -104,12 +140,18 @@ export const DataProductFormItems = <T extends DataProductCreate>({
         }
     }, [form, mode, canEditResourceName, dataProductNameValue, fetchResourceNameDebounced]);
 
+    const namespaceIsCurrent =
+        sanitizedResourceNameSuccess && !sanitizingResourceName && sanitizedName?.name === (dataProductNameValue ?? '');
+
     useEffect(() => {
-        if (mode === 'create' && !canEditResourceName && sanitizedResourceNameSuccess && sanitizedResourceName) {
+        if (mode === 'create' && !canEditResourceName && namespaceIsCurrent && sanitizedResourceName) {
+            if (dataProductNameValue && !sanitizedResourceName.resource_name) {
+                setCanEditResourceName(true);
+            }
             form.setFieldValue('namespace', sanitizedResourceName.resource_name);
             form.validateFields(['namespace']);
         }
-    }, [form, mode, canEditResourceName, sanitizedResourceName, sanitizedResourceNameSuccess]);
+    }, [form, mode, canEditResourceName, dataProductNameValue, namespaceIsCurrent, sanitizedResourceName]);
 
     const resourceNameValidationCallback = useCallback(
         (resourceName: string) =>
@@ -117,9 +159,7 @@ export const DataProductFormItems = <T extends DataProductCreate>({
         [validateResourceName],
     );
 
-    const ownerIds = useGetDataProductOwnerIds(currentDataProduct?.id);
-
-    if (mode === 'edit' && (!currentDataProduct || ownerIds === undefined)) {
+    if (mode === 'edit' && (!currentDataProduct || owners === undefined)) {
         return <Skeleton active />;
     }
 
@@ -158,13 +198,29 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                         message: t('Please select at least one owner for the Data Product'),
                     },
                 ]}
+                extra={
+                    mode === 'create' && usersQuery.isError ? (
+                        <Alert
+                            type="error"
+                            title={t("Couldn't load {{subject}}", { subject: t('users') })}
+                            showIcon
+                            action={
+                                <Button size="small" onClick={() => usersQuery.refetch()}>
+                                    {t('Try again')}
+                                </Button>
+                            }
+                        />
+                    ) : undefined
+                }
             >
                 <Select
                     loading={isFetchingUsers}
                     mode="multiple"
-                    options={userSelectOptions}
-                    showSearch={{ filterOption: selectFilterOptionByLabelAndValue }}
-                    disabled={mode !== 'create'}
+                    options={ownerSelectOptions}
+                    showSearch={{
+                        filterOption: (search, option) => !!option && identityMatchesSearch(option.identity, search),
+                    }}
+                    disabled={mode !== 'create' || !usersQuery.currentData}
                     tokenSeparators={[',']}
                 />
             </Form.Item>
@@ -223,10 +279,66 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                 <Select
                     data-cy="data-product-domain"
                     loading={isFetchingDomains}
-                    options={domains.map((domain) => ({ label: domain.name, value: domain.id }))}
+                    options={domains
+                        .filter((domain) => domain.status !== DomainStatus.Deleting)
+                        .map((domain) => ({ label: domain.name, value: domain.id }))}
                     showSearch={{ filterOption: selectFilterOptionByLabelAndValue }}
                     allowClear
                     popupRender={(menu) => <div data-cy="data-product-domain-options">{menu}</div>}
+                />
+            </Form.Item>
+            <Form.Item<DataProductCreate>
+                name="environment_ids"
+                label={t('Environments')}
+                tooltip={t('Environments apply to all Technical Assets and Output Ports in this Data Product')}
+                rules={[{ required: true, message: t('Please select at least one environment') }]}
+                getValueFromEvent={(selected: string[]) => [...new Set([...savedEnvironmentIds, ...selected])]}
+            >
+                <Select
+                    data-cy="data-product-environments"
+                    mode="multiple"
+                    loading={isFetchingEnvironments}
+                    options={environments?.map((environment) => ({
+                        label: environment.name,
+                        value: environment.id,
+                        disabled: savedEnvironmentIds.includes(environment.id),
+                    }))}
+                    showSearch={{ filterOption: selectFilterOptionByLabel, onSearch: setEnvironmentSearch }}
+                    onChange={() => setEnvironmentSearch('')}
+                    onOpenChange={(open) => {
+                        if (!open) setEnvironmentSearch('');
+                    }}
+                    allowClear={mode === 'create'}
+                    labelRender={({ label, value }) => (
+                        <Tooltip
+                            title={
+                                typeof value === 'string' && savedEnvironmentIds.includes(value)
+                                    ? t(
+                                          'Declared environments cannot be removed because resources may already be provisioned in them.',
+                                      )
+                                    : undefined
+                            }
+                        >
+                            <span>{label}</span>
+                        </Tooltip>
+                    )}
+                    notFoundContent={
+                        <Typography.Text type="secondary">
+                            {environmentSearch.trim()
+                                ? t('No matching environments')
+                                : t('No environments are configured')}
+                        </Typography.Text>
+                    }
+                    popupRender={(menu) => (
+                        <div data-cy="data-product-environments-options">
+                            {menu}
+                            {allEnvironmentsSelected && !environmentSearch.trim() && (
+                                <Typography.Text type="secondary">
+                                    {t('All available environments are already selected')}
+                                </Typography.Text>
+                            )}
+                        </div>
+                    )}
                 />
             </Form.Item>
             <Form.Item<DataProductCreate> name="tag_ids" label={t('Tags')}>
@@ -242,7 +354,7 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                 name="visibility"
                 label={t('Visibility')}
                 tooltip={t('The visibility of the Data Product, this cannot be changed after creation')}
-                initialValue={DataProductVisibility.Discoverable}
+                initialValue={mode === 'create' ? DataProductVisibility.Discoverable : undefined}
             >
                 <Radio.Group
                     optionType="button"
