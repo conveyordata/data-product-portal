@@ -343,6 +343,38 @@ def test_downgrade__restores_admin_state():
     assert can_become_admin is None
 
 
+def test_downgrade__keeps_everyone_eligible_when_the_everyone_role_may_become_admin():
+    with before_migration(REVISION), engine.begin() as connection:
+        user = _insert_user(connection, uuid4(), "everyone@x.com")
+    with engine.begin() as connection:
+        everyone = select(roles.c.id).where(
+            roles.c.prototype == 1, roles.c.scope == "global"
+        )
+        if connection.scalar(everyone) is None:
+            connection.execute(
+                insert(roles).values(
+                    id=uuid4(),
+                    name="Everyone",
+                    scope="global",
+                    prototype=1,
+                    description="",
+                    permissions=[],
+                )
+            )
+        connection.execute(
+            roles.update()
+            .where(roles.c.prototype == 1, roles.c.scope == "global")
+            .values(permissions=[BECOME_ADMIN])
+        )
+
+    with before_migration(REVISION), engine.begin() as connection:
+        eligible = connection.scalar(
+            select(users.c.can_become_admin).where(users.c.id == user)
+        )
+
+    assert eligible is True
+
+
 def test_downgrade__renames_a_custom_global_admin_role():
     with before_migration(REVISION), engine.begin() as connection:
         _seed_admins(connection, datetime.now(UTC).replace(tzinfo=None))

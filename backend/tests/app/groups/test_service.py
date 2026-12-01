@@ -7,9 +7,7 @@ from sqlalchemy import select
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService as DataProductRoleAssignmentService,
 )
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
+from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.schema import Scope
 from app.core.authz import CasbinPolicies
 from app.core.authz.actions import AuthorizationAction
@@ -155,8 +153,7 @@ class TestGroupService:
             DataProductRoleAssignmentService(session).get_assignment(
                 data_product_assignment_id
             )
-        with pytest.raises(HTTPException):
-            GlobalRoleAssignmentService(session).get_assignment(global_assignment_id)
+        assert session.get(GlobalRoleAssignment, global_assignment_id) is None
 
     def test_membership__immediately_adds_and_revokes_existing_group_access(
         self,

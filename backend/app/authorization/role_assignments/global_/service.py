@@ -18,7 +18,6 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Scope
-from app.database.database import ensure_exists
 from app.shared.model import naive_utc_now
 from app.users.schema import User
 
@@ -26,9 +25,6 @@ from app.users.schema import User
 class RoleAssignmentService:
     def __init__(self, db: Session) -> None:
         self.db = db
-
-    def get_assignment(self, id_: UUID) -> GlobalRoleAssignment:
-        return ensure_exists(id_, self.db, GlobalRoleAssignmentModel)
 
     def list_assignments(
         self,

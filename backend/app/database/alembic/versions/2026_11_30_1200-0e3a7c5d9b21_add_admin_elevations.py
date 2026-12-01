@@ -163,7 +163,10 @@ def downgrade() -> None:
     op.execute(
         """
         UPDATE users SET can_become_admin = TRUE
-        WHERE email != 'systemaccount@noreply.com' AND id IN (
+        WHERE email != 'systemaccount@noreply.com' AND (EXISTS (
+            SELECT 1 FROM roles
+            WHERE prototype = 1 AND scope = 'global' AND 116 = ANY(permissions)
+        ) OR id IN (
             SELECT assignment.identity_id FROM role_assignments_global AS assignment
             JOIN roles ON roles.id = assignment.role_id
             WHERE 116 = ANY(roles.permissions) AND assignment.decision = 'APPROVED'
@@ -173,7 +176,7 @@ def downgrade() -> None:
                 ON assignment.identity_id = membership.group_id
             JOIN roles ON roles.id = assignment.role_id
             WHERE 116 = ANY(roles.permissions) AND assignment.decision = 'APPROVED'
-        )
+        ))
         """
     )
     op.execute(

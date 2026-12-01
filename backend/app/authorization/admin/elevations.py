@@ -45,12 +45,12 @@ class AdminElevations:
         )
 
     def start(self, user_id: UUID, expiry: datetime) -> None:
-        self.db.execute(select(User.id).where(User.id == user_id).with_for_update())
         self.revoke(user_id)
         self.db.add(AdminElevation(user_id=user_id, expiry=expiry))
         self.db.flush()
 
     def revoke(self, user_id: UUID) -> None:
+        self.db.execute(select(User.id).where(User.id == user_id).with_for_update())
         for elevation in self.db.scalars(
             _active_elevations(user_id).where(AdminElevation.expiry.is_not(None))
         ):

@@ -42,7 +42,7 @@ class TestRoleAssignmentService:
             decision=DecisionStatus.PENDING,
         )
         actor = UserFactory()
-        loaded = RoleAssignmentService(session).get_assignment(assignment.id)
+        loaded = session.get(GlobalRoleAssignment, assignment.id)
         session.execute(
             update(GlobalRoleAssignment)
             .where(GlobalRoleAssignment.id == assignment.id)
@@ -129,7 +129,7 @@ def _pending_assignment_whose_role_turns_privileged(session):
         scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
     )
     actor = UserFactory()
-    loaded = RoleAssignmentService(session).get_assignment(assignment.id)
+    loaded = session.get(GlobalRoleAssignment, assignment.id)
     session.execute(
         update(GlobalRoleAssignment)
         .where(GlobalRoleAssignment.id == assignment.id)

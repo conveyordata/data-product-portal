@@ -5,8 +5,10 @@ from sqlalchemy import insert, select
 from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.schema_response import ElevationStatus
+from app.users.model import User
 from tests.admin_util import in_minutes
 from tests.factories import AdminElevationFactory, UserFactory
+from tests.session_util import row_lock_modes
 
 
 class TestAdminElevations:
@@ -59,6 +61,13 @@ class TestAdminElevations:
         elevations.revoke(user.id)
 
         assert elevations.is_admin(user.id) is False
+
+    def test_revoke__locks_the_user_like_start(self, session):
+        user = UserFactory()
+
+        AdminElevations(session).revoke(user.id)
+
+        assert "For Update" in row_lock_modes(session, User.__table__, user.id)
 
     def test_revoke__keeps_permanent_elevation(self, session):
         user = UserFactory()

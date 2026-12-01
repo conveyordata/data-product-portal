@@ -18,7 +18,7 @@ from app.events.enums import EventType
 from app.events.model import Event
 from app.groups.model import GroupMembership
 from tests import engine
-from tests.admin_util import eligible_user, in_minutes
+from tests.admin_util import eligible_user, in_minutes, privileged_role
 from tests.factories import (
     AdminElevationFactory,
     GroupFactory,
@@ -50,6 +50,21 @@ class TestAdminService:
 
         assert error.value.status_code == 403
         assert AdminElevations(session).is_admin(user.id) is False
+
+    def test_ensure_may_assign_role__reads_admin_status_after_the_lock(self, session):
+        actor, role = UserFactory(), privileged_role()
+        AdminElevationFactory(user_id=actor.id)
+        assert AdminElevations(session).is_admin(actor.id)
+        session.execute(
+            update(AdminElevation)
+            .where(AdminElevation.user_id == actor.id)
+            .values(revoked_at=datetime.now(timezone.utc).replace(tzinfo=None))
+        )
+
+        with pytest.raises(HTTPException) as error:
+            AdminService(session).ensure_may_assign_role(actor.id, role.id)
+
+        assert error.value.status_code == 403
 
     def test_ensure_may_change_groups__holds_the_eligibility_lock(self, session):
         AdminService(session).ensure_may_change_groups(uuid4(), [])

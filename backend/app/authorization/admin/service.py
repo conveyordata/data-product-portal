@@ -6,7 +6,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import event, exists, func, select
 from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction
 
-from app.authorization.admin.elevations import AdminElevations
+from app.authorization.admin.elevations import (
+    AdminElevations,
+    user_is_admin_clause,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
@@ -124,7 +127,7 @@ class AdminService:
         group_ids: Iterable[UUID] = (),
         permissions: Iterable[int] = (),
     ) -> None:
-        if AdminElevations(self.db).is_admin(actor_id):
+        if self.db.scalar(select(user_is_admin_clause(actor_id))):
             return
         privileged = self._privileged_role_ids()
         if (
