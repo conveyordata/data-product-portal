@@ -17,6 +17,9 @@ down_revision: Union[str, None] = "4b6d2a8f1c35"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
+_CAN_BECOME_ADMIN = sa.text(
+    "SELECT id FROM roles WHERE name = 'Can become admin' AND scope = 'global'"
+)
 _PLATFORM_ADMINS = sa.text(
     "SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'"
 )
@@ -46,19 +49,16 @@ def upgrade() -> None:
     op.execute(
         """
         INSERT INTO admin_elevations (id, user_id, expiry)
-        SELECT gen_random_uuid(), id, LEAST(admin_expiry, timezone('utc', now()) + interval '1 hour')
-        FROM users
-        WHERE admin_expiry > timezone('utc', now())
-        """
-    )
-    op.execute(
-        """
-        INSERT INTO admin_elevations (id, user_id, expiry)
         SELECT gen_random_uuid(), id, NULL
         FROM users
         WHERE email = 'systemaccount@noreply.com'
         """
     )
+    connection = op.get_bind()
+    if connection.scalar(_CAN_BECOME_ADMIN) is not None:
+        raise RuntimeError(
+            "A global role named 'Can become admin' already exists; rename it and upgrade again"
+        )
     op.execute(
         """
         INSERT INTO roles (id, name, scope, prototype, description, permissions)
@@ -66,9 +66,6 @@ def upgrade() -> None:
             gen_random_uuid(), 'Can become admin', 'global', 0,
             'Lets its holders become admin for at most one hour', ARRAY[116]
         )
-        ON CONFLICT (name, scope) DO UPDATE
-        SET permissions = array_append(roles.permissions, 116)
-        WHERE NOT 116 = ANY(roles.permissions)
         """
     )
     op.execute(
@@ -78,7 +75,6 @@ def upgrade() -> None:
         ON CONFLICT (type, external_id) DO NOTHING
         """
     )
-    connection = op.get_bind()
     ids = {
         "platform_admins": connection.scalar(_PLATFORM_ADMINS),
         "admin_role": connection.scalar(
@@ -151,17 +147,6 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        UPDATE users SET admin_expiry = elevation.expiry
-        FROM (
-            SELECT user_id, max(expiry) AS expiry FROM admin_elevations
-            WHERE revoked_at IS NULL AND expiry > timezone('utc', now())
-            GROUP BY user_id
-        ) AS elevation
-        WHERE users.id = elevation.user_id
-        """
-    )
-    op.execute(
-        """
         UPDATE users SET can_become_admin = TRUE
         WHERE email != 'systemaccount@noreply.com' AND (EXISTS (
             SELECT 1 FROM roles
@@ -214,25 +199,15 @@ def downgrade() -> None:
         WHERE expiry IS NULL AND revoked_at IS NULL
         """
     )
-    connection = op.get_bind()
-    platform_admins = {"platform_admins": connection.scalar(_PLATFORM_ADMINS)}
-    connection.execute(
-        sa.text(
-            "DELETE FROM role_assignments_global WHERE identity_id = :platform_admins"
-        ),
-        platform_admins,
-    )
-    op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
     op.execute(
         """
-        DELETE FROM roles
-        WHERE name = 'Can become admin' AND scope = 'global'
-        AND permissions = ARRAY[]::integer[]
-        AND NOT EXISTS (
-            SELECT 1 FROM role_assignments_global WHERE role_id = roles.id
+        DELETE FROM role_assignments_global WHERE role_id IN (
+            SELECT id FROM roles WHERE name = 'Can become admin' AND scope = 'global'
         )
         """
     )
+    op.execute("DELETE FROM roles WHERE name = 'Can become admin' AND scope = 'global'")
+    op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
     op.execute("DELETE FROM events WHERE name = 'admin_access_recovered'")
     op.drop_index("ix_admin_elevations_user_id", table_name="admin_elevations")
     op.drop_table("admin_elevations")

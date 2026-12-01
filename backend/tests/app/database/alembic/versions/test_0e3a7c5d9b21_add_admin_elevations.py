@@ -104,11 +104,7 @@ def test_upgrade__moves_admins_to_elevations_and_platform_admins():
             select(roles.c.id).where(roles.c.id == ADMIN_ROLE_ID)
         )
 
-    expiry = dict(rows)
-    assert set(expiry) == {SYSTEM_ACCOUNT, "active@x.com", "far@x.com"}
-    assert expiry[SYSTEM_ACCOUNT] is None
-    assert expiry["active@x.com"] == now + timedelta(minutes=5)
-    assert now < expiry["far@x.com"] <= now + timedelta(hours=1, minutes=1)
+    assert rows == [(SYSTEM_ACCOUNT, None)]
     assert {assigned, group_member, flagged} <= members
     assert other not in members
     assert system_account not in members
@@ -117,36 +113,25 @@ def test_upgrade__moves_admins_to_elevations_and_platform_admins():
     assert admin_role is None
 
 
-def test_upgrade__reuses_an_existing_can_become_admin_role():
-    existing = uuid4()
-    with before_migration(REVISION), engine.begin() as connection:
+def test_upgrade__refuses_an_existing_can_become_admin_role():
+    with (
+        pytest.raises(RuntimeError, match="Can become admin"),
+        before_migration(REVISION),
+        engine.begin() as connection,
+    ):
         connection.execute(
             insert(roles).values(
-                id=existing,
+                id=uuid4(),
                 name="Can become admin",
                 scope="global",
                 prototype=0,
                 description="",
-                permissions=[101],
+                permissions=[],
             )
         )
 
-    with engine.begin() as connection:
-        permissions = connection.scalar(
-            select(roles.c.permissions).where(roles.c.id == existing)
-        )
-        group_roles = set(
-            connection.scalars(
-                select(assignments.c.role_id).where(
-                    assignments.c.identity_id == PLATFORM_ADMINS
-                )
-            )
-        )
-        can_become_admin = connection.scalar(select(CAN_BECOME_ADMIN))
-
-    assert permissions == [101, BECOME_ADMIN]
-    assert group_roles == {existing}
-    assert can_become_admin == existing
+    with before_migration(REVISION), engine.begin() as connection:
+        connection.execute(delete(roles).where(roles.c.name == "Can become admin"))
 
 
 def test_upgrade__replaces_the_global_role_of_an_existing_platform_admins_group():
@@ -274,7 +259,7 @@ def test_upgrade__finds_the_admin_role_by_prototype():
 def test_downgrade__restores_admin_state():
     now = datetime.now(UTC).replace(tzinfo=None)
     with before_migration(REVISION), engine.begin() as connection:
-        active, assigned = _seed_admins(connection, now)
+        _, assigned = _seed_admins(connection, now)
         group_member = _seed_admin_group_member(connection)
         direct = _insert_user(connection, uuid4(), "direct@x.com")
         permanent = _insert_user(connection, uuid4(), "permanent@x.com")
@@ -302,9 +287,6 @@ def test_downgrade__restores_admin_state():
         )
 
     with before_migration(REVISION), engine.begin() as connection:
-        active_expiry = connection.scalar(
-            select(users.c.admin_expiry).where(users.c.id == active)
-        )
         system_account_roles = connection.execute(
             select(assignments.c.role_id, assignments.c.decision)
             .join_from(assignments, users, users.c.id == assignments.c.identity_id)
@@ -333,7 +315,6 @@ def test_downgrade__restores_admin_state():
         )
         can_become_admin = connection.scalar(select(CAN_BECOME_ADMIN))
 
-    assert active_expiry == now + timedelta(minutes=5)
     assert system_account_roles == [(ADMIN_ROLE_ID, "APPROVED")]
     assert permanent_roles == [(ADMIN_ROLE_ID, "APPROVED")]
     assert flags == {assigned: True, group_member: True, direct: True}
