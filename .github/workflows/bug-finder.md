@@ -109,7 +109,7 @@ A bug is code that does the wrong thing for a realistic input or state. Kinds of
 9. Errors caught and logged where the caller needs the failure.
 10. A recent dependency bump or change whose effect wasn't followed through everywhere it reaches.
 
-Go through every area in each run: each domain folder under `backend/app`, the plugins, the frontend, the SDK and the CLI. An area that looks clean is no reason to stop: move on to the next one. Aim for 10 new bugs per run, and add at most 10, the highest risk first.
+Go through every area in each run: each domain folder under `backend/app`, the plugins, the frontend, the SDK and the CLI. An area that looks clean is no reason to stop: move on to the next one. Add at most 10 new bugs per run, the highest risk first.
 
 The list is for triage, so list behaviour that looks wrong to a user even when it might be intended. If it is a feature, the team marks it `rejected`.
 
