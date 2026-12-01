@@ -19,6 +19,7 @@ from tests.factories import (
     AdminElevationFactory,
     GlobalRoleAssignmentFactory,
     GroupFactory,
+    GroupMembershipFactory,
     RoleFactory,
     UserFactory,
 )
@@ -111,6 +112,19 @@ class TestAdminService:
             select(Event.name).where(Event.subject_id == user.id)
         ) == (EventType.ADMIN_ELIGIBILITY_GRANTED)
 
+    def test_grant_eligibility__keeps_members_when_nothing_to_restore(self, session):
+        _platform_admins()
+        member = UserFactory()
+        GroupMembershipFactory(
+            group=session.get(Group, _platform_admins_id(session)), member=member
+        )
+        user = UserFactory()
+
+        AdminService(session).grant_eligibility(user.email)
+
+        assert group_has_member(session, _platform_admins_id(session), member.id)
+        assert _may_become_admin(member)
+
     def test_grant_eligibility__refuses_unknown_email(self, session):
         _platform_admins()
 
@@ -126,9 +140,7 @@ class TestAdminService:
         assert group_has_member(session, _platform_admins_id(session), user.id)
         assert _may_become_admin(user)
 
-    def test_grant_eligibility__restores_the_permission_on_platform_admins(
-        self, session
-    ):
+    def test_grant_eligibility__restores_from_a_clean_slate(self, session):
         _system_account()
         group = GroupFactory(external_id=PLATFORM_ADMINS_EXTERNAL_ID)
         role = RoleFactory(
@@ -137,11 +149,16 @@ class TestAdminService:
             permissions=[AuthorizationAction.GLOBAL__CREATE_USER],
         )
         GlobalRoleAssignmentFactory(identity_id=group.id, role_id=role.id)
+        bystander = UserFactory()
+        GroupMembershipFactory(group=group, member=bystander)
+        GlobalRoleAssignmentFactory(identity_id=bystander.id, role_id=role.id)
         user = UserFactory()
 
         AdminService(session).grant_eligibility(user.email)
 
-        assert AuthorizationAction.GLOBAL__BECOME_ADMIN in role.permissions
+        assert role.permissions == [AuthorizationAction.GLOBAL__CREATE_USER]
+        assert not group_has_member(session, group.id, bystander.id)
+        assert not _may_become_admin(bystander)
         assert _may_become_admin(user)
 
     def test_grant_eligibility__replaces_a_renamed_role(self, session):

@@ -3,7 +3,7 @@ from typing import Iterable
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -142,25 +142,21 @@ class AdminService:
                 external_id=PLATFORM_ADMINS_EXTERNAL_ID, display_name="Platform admins"
             )
             self.db.add(group)
-        role = self.db.scalar(
-            select(Role).where(
-                Role.name == _CAN_BECOME_ADMIN, Role.scope == Scope.GLOBAL
-            )
+            self.db.flush()
+        now = naive_utc_now()
+        removed_member_ids = self.db.scalars(
+            delete(GroupMembership)
+            .where(GroupMembership.group_id == group.id)
+            .returning(GroupMembership.member_identity_id)
+        ).all()
+        role = Role(
+            name=f"{_CAN_BECOME_ADMIN} (recovered {now:%Y-%m-%d %H:%M:%S} UTC)",
+            scope=Scope.GLOBAL,
+            prototype=Prototype.CUSTOM,
+            description="Lets its holders become admin for at most one hour",
+            permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN],
         )
-        if role is None:
-            role = Role(
-                name=_CAN_BECOME_ADMIN,
-                scope=Scope.GLOBAL,
-                prototype=Prototype.CUSTOM,
-                description="Lets its holders become admin for at most one hour",
-                permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN],
-            )
-            self.db.add(role)
-        elif AuthorizationAction.GLOBAL__BECOME_ADMIN not in role.permissions:
-            role.permissions = [
-                *role.permissions,
-                AuthorizationAction.GLOBAL__BECOME_ADMIN,
-            ]
+        self.db.add(role)
         self.db.flush()
         assignment = self.db.scalar(
             select(GlobalRoleAssignment).where(
@@ -172,10 +168,11 @@ class AdminService:
             self.db.add(assignment)
         assignment.role_id = role.id
         assignment.decision = DecisionStatus.APPROVED
-        assignment.decided_on = naive_utc_now()
+        assignment.decided_on = now
         self.db.flush()
         logger.warning(
-            "Restored the Platform admins group and its Can become admin role"
+            f"Restored the Platform admins group with the new role {role.name!r}, "
+            f"removed its members {[str(member_id) for member_id in removed_member_ids]}"
         )
         return group
 
