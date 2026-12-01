@@ -9,6 +9,7 @@ from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
 from app.identities.type import IdentityType
 from app.settings import settings
+from tests.admin_util import privileged_role
 from tests.factories import (
     GlobalRoleAssignmentFactory,
     GroupFactory,
@@ -119,7 +120,7 @@ class TestGlobalRoleAssignmentsRouter:
             ENDPOINT,
             json={
                 "identity_id": str(UserFactory().id),
-                "role_id": str(_privileged_role().id),
+                "role_id": str(privileged_role().id),
             },
         )
 
@@ -131,7 +132,7 @@ class TestGlobalRoleAssignmentsRouter:
             ENDPOINT,
             json={
                 "identity_id": str(UserFactory().id),
-                "role_id": str(_privileged_role().id),
+                "role_id": str(privileged_role().id),
             },
         )
 
@@ -193,7 +194,7 @@ class TestGlobalRoleAssignmentsRouter:
         _user_manager(AuthorizationAction.GLOBAL__CREATE_USER)
         assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
             identity_id=UserFactory().id,
-            role_id=_privileged_role().id,
+            role_id=privileged_role().id,
             decision=DecisionStatus.PENDING,
         )
 
@@ -277,7 +278,7 @@ class TestGlobalRoleAssignmentsRouter:
     ):
         _user_manager(AuthorizationAction.GLOBAL__CREATE_USER)
         assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
-            identity_id=UserFactory().id, role_id=_privileged_role().id
+            identity_id=UserFactory().id, role_id=privileged_role().id
         )
 
         response = client.put(
@@ -297,7 +298,7 @@ class TestGlobalRoleAssignmentsRouter:
 
         response = client.put(
             f"{ENDPOINT}/{assignment.id}/role",
-            json={"role_id": str(_privileged_role().id)},
+            json={"role_id": str(privileged_role().id)},
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -307,18 +308,12 @@ class TestGlobalRoleAssignmentsRouter:
     ):
         _user_manager(AuthorizationAction.GLOBAL__DELETE_USER)
         assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
-            identity_id=UserFactory().id, role_id=_privileged_role().id
+            identity_id=UserFactory().id, role_id=privileged_role().id
         )
 
         response = client.delete(f"{ENDPOINT}/{assignment.id}")
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
-
-
-def _privileged_role() -> Role:
-    return RoleFactory(
-        scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
-    )
 
 
 def _user_manager(permission: AuthorizationAction) -> None:

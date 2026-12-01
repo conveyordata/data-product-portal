@@ -41,7 +41,7 @@ RBAC changes are therefor minimal.
 
 Future improvement: Add a default role to the global roles that allows for platform configuration. A Platform Admin role that can be permanently assigned, but that does not have blanket permissions like this admin role.
 
-Proposed to be superseded by [ADR-0029](0029-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
+Superseded by [ADR-0029](0029-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
 
 ## Pros and Cons of the Options
 

@@ -35,7 +35,7 @@ class ResourceAuthAssignment(AuthAssignment):
         assignment: Union[DataProductRoleAssignment, OutputPortRoleAssignment],
         previous_role_id: Optional[UUID],
     ) -> UUID:
-        if assignment.decision is not DecisionStatus.APPROVED:
+        if assignment.decision != DecisionStatus.APPROVED:
             raise Exception("Only approved decisions can be propagated to the enforcer")
         if assignment.role_id is None:
             raise Exception(

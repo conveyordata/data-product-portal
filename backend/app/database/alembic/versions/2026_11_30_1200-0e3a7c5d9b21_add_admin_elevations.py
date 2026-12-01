@@ -125,6 +125,7 @@ def upgrade() -> None:
                     ON assignment.identity_id = membership.group_id
                 WHERE assignment.role_id = :admin_role AND assignment.decision = 'APPROVED'
             ))
+            ON CONFLICT DO NOTHING
             """
         ),
         ids,
@@ -218,10 +219,17 @@ def downgrade() -> None:
         ),
         platform_admins,
     )
-    connection.execute(
-        sa.text("DELETE FROM identities WHERE id = :platform_admins"), platform_admins
-    )
     op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
+    op.execute(
+        """
+        DELETE FROM roles
+        WHERE name = 'Can become admin' AND scope = 'global'
+        AND permissions = ARRAY[]::integer[]
+        AND NOT EXISTS (
+            SELECT 1 FROM role_assignments_global WHERE role_id = roles.id
+        )
+        """
+    )
     op.execute("DELETE FROM events WHERE name = 'admin_access_recovered'")
     op.drop_index("ix_admin_elevations_user_id", table_name="admin_elevations")
     op.drop_table("admin_elevations")

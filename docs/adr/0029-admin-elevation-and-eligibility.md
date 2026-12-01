@@ -1,6 +1,6 @@
 # Admin elevation is decided at request time; eligibility is a privileged permission
 
-**Status:** Proposed
+**Status:** Accepted
 
 Supersedes the Confirmation section of [ADR-0008](0008-admin-toggle.md) and the admin parts of "The database decides, Casbin enforces routes" in [ADR-0022](0022-data-product-visibility.md).
 
@@ -59,7 +59,7 @@ Admin status has a clock in it. A copy of it in Casbin drifts unless something k
 Elevation:
 
 * A new table `admin_elevations (id, user_id, started_at, expiry, revoked_at)` is the only record of admin status. `user_id` references `users.id` with `ON DELETE CASCADE`. Only users can be admin; groups and machine users cannot.
-* An elevation is active when `revoked_at` is null and `expiry` is null or in the future. The system account holds the only row without `expiry`; the demo seeds add one for John so demos keep a permanent admin. API-key calls log in as the system account and stay admin.
+* An elevation is active when `revoked_at` is null and `expiry` is null or in the future. In production only the system account holds a row without `expiry`; the demo seeds also give one to John so demos keep a permanent admin. API-key calls log in as the system account and stay admin.
 * Rows are never updated except to set `revoked_at`. Extending an elevation revokes the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
 * `become_admin` rejects an expiry more than 1 hour away.
 * `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `AdminElevations` (`app/authorization/admin/elevations.py`) whether the user is admin, then falls back to the existing consumer-access check. The answer is remembered on the request's database session and forgotten when `AdminElevations` starts or revokes an elevation, and at the end of the transaction. Writes that bypass it are not seen until the transaction ends. `AdminElevations` owns the elevation rows: reading the current elevation, starting one and revoking. `AdminService` (`app/authorization/admin/service.py`) decides who may become admin and for how long, and holds recovery and the eligibility guard.

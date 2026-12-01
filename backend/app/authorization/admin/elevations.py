@@ -1,8 +1,9 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, event, or_, select
-from sqlalchemy.orm import Session, SessionTransaction
+from sqlalchemy.orm import Session
 
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.schema_response import (
@@ -13,11 +14,10 @@ from app.shared.model import naive_utc_now, utcnow
 from app.users.model import User
 
 _ADMIN_BY_USER = "admin_by_user"
-_ELIGIBILITY_GUARDED = "eligibility_guarded"
 
 
 def user_is_admin_clause(user_id: UUID) -> ColumnElement[bool]:
-    return active_elevations(user_id).correlate(None).exists()
+    return _active_elevations(user_id).correlate(None).exists()
 
 
 class AdminElevations:
@@ -32,7 +32,7 @@ class AdminElevations:
 
     def current(self, user_id: UUID) -> AdminElevationResponse:
         elevation = self.db.scalars(
-            active_elevations(user_id)
+            _active_elevations(user_id)
             .order_by(AdminElevation.expiry.desc().nulls_first())
             .limit(1)
         ).first()
@@ -52,17 +52,14 @@ class AdminElevations:
 
     def revoke(self, user_id: UUID) -> None:
         for elevation in self.db.scalars(
-            active_elevations(user_id).where(AdminElevation.expiry.is_not(None))
+            _active_elevations(user_id).where(AdminElevation.expiry.is_not(None))
         ):
             elevation.revoked_at = naive_utc_now()
         self.db.flush()
-        self._forget()
-
-    def _forget(self) -> None:
-        self.db.info.pop(_ADMIN_BY_USER, None)
+        _forget_admins(self.db)
 
 
-def active_elevations(user_id: UUID) -> Select[AdminElevation]:
+def _active_elevations(user_id: UUID) -> Select[AdminElevation]:
     return select(AdminElevation).where(
         AdminElevation.user_id == user_id,
         AdminElevation.revoked_at.is_(None),
@@ -70,16 +67,10 @@ def active_elevations(user_id: UUID) -> Select[AdminElevation]:
     )
 
 
-def mark_eligibility_guarded(db: Session) -> None:
-    db.info[_ELIGIBILITY_GUARDED] = True
-
-
-def eligibility_guarded(db: Session) -> bool:
-    return bool(db.info.get(_ELIGIBILITY_GUARDED))
+def _forget_admins(db: Session) -> None:
+    db.info.pop(_ADMIN_BY_USER, None)
 
 
 @event.listens_for(Session, "after_transaction_end")
-def _forget_session_state(session: Session, transaction: SessionTransaction) -> None:
-    AdminElevations(session)._forget()
-    if transaction.parent is None:
-        session.info.pop(_ELIGIBILITY_GUARDED, None)
+def _forget_admins_after_transaction(session: Session, *_: Any) -> None:
+    _forget_admins(session)

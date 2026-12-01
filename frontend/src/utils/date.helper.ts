@@ -23,6 +23,10 @@ export const formatDateToNowFromISOString = (date: string) => {
     return formatDateToNow(parseISO(date));
 };
 
+export const parseUTCString = (date: string) => {
+    return parseISO(`${date}Z`);
+};
+
 export const formatDateToNowFromUTCString = (date: string) => {
-    return formatDateToNowFromISOString(`${date}Z`);
+    return formatDateToNow(parseUTCString(date));
 };

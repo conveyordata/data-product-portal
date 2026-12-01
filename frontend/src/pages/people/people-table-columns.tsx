@@ -63,11 +63,11 @@ export const getPeopleTableColumns = ({
     const assignmentsByIdentity = new Map(assignments.map((assignment) => [assignment.identity.id, assignment]));
     const roleFor = (identity: Identity) => assignmentsByIdentity.get(identity.id) ?? null;
     const everyone = allRoles.find((role) => role.prototype === Prototype.EVERYONE);
-    const lockReason = (role: Role | undefined) => privilegedLockReason(t, isAdmin, isPrivilegedRole(role));
+    const lockedReason = (role: Role | undefined) => privilegedLockReason(t, isAdmin, isPrivilegedRole(role));
     const options = allRoles.map((role) => ({
         label: role.name,
         value: role.prototype === Prototype.EVERYONE ? '' : role.id,
-        disabled: !!lockReason(role),
+        disabled: !!lockedReason(role),
     }));
 
     const columns: TableColumnsType<Identity> = [
@@ -124,7 +124,7 @@ export const getPeopleTableColumns = ({
                                 options={options}
                                 disabled={isSaving}
                                 disabledReason={
-                                    lockReason(role?.role) ??
+                                    lockedReason(role?.role) ??
                                     (role?.decision === DecisionStatus.Denied && !canDeleteRole
                                         ? t(
                                               'This role was previously rejected. You don’t have enough permission to modify it.',

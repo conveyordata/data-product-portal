@@ -4,13 +4,9 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy import event, exists, func, select
-from sqlalchemy.orm import ORMExecuteState, Session
+from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction
 
-from app.authorization.admin.elevations import (
-    AdminElevations,
-    eligibility_guarded,
-    mark_eligibility_guarded,
-)
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
@@ -29,6 +25,7 @@ from app.users.model import User
 
 _ADMIN_MAX_ELEVATION = timedelta(hours=1)
 _ELIGIBILITY_LOCK = "admin_eligibility"
+_ELIGIBILITY_GUARDED = "eligibility_guarded"
 _GUARDED_MODELS = (Role, GlobalRoleAssignment, GroupMembership)
 _GUARDED_TABLES = {model.__tablename__ for model in _GUARDED_MODELS}
 
@@ -105,7 +102,6 @@ class AdminService:
                 subject_type=EventEntityType.USER,
             )
         )
-        self.db.flush()
         logger.warning(
             f"{email} is admin for one hour, recovered from the command line"
         )
@@ -114,7 +110,7 @@ class AdminService:
         self.db.execute(
             select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
         )
-        mark_eligibility_guarded(self.db)
+        self.db.info[_ELIGIBILITY_GUARDED] = True
 
     def _ensure_may_change(
         self,
@@ -133,8 +129,8 @@ class AdminService:
             or self._holds_any_role(list(group_ids), privileged)
         ):
             raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
-                "Only an admin can change who may become admin",
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only an admin can change who may become admin",
             )
 
     def _elevate(self, user_id: UUID, expiry: datetime) -> None:
@@ -197,8 +193,16 @@ def _require_guard_for_statement(state: ORMExecuteState) -> None:
         _require_guard(state.session)
 
 
+@event.listens_for(Session, "after_transaction_end")
+def _forget_guard(session: Session, transaction: SessionTransaction) -> None:
+    if transaction.parent is None:
+        session.info.pop(_ELIGIBILITY_GUARDED, None)
+
+
 def _require_guard(session: Session) -> None:
-    if user_acted_in_transaction(session) and not eligibility_guarded(session):
+    if user_acted_in_transaction(session) and not session.info.get(
+        _ELIGIBILITY_GUARDED
+    ):
         raise EligibilityGuardSkipped(
             "Call an AdminService guard before changing roles, global role "
             "assignments or group members"

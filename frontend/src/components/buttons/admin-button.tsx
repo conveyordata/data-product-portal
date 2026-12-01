@@ -23,9 +23,10 @@ export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['item
     const [revokeAdmin] = useRevokeAdminMutation();
     const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const { data: admin } = useGetAdminElevationQuery();
-    const isTemporaryAdmin = admin?.elevation === ElevationStatus.Temporary;
+    if (!admin || !eligibility) return null;
+    const isTemporaryAdmin = admin.elevation === ElevationStatus.Temporary;
 
-    if (admin?.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility?.allowed)) return null;
+    if (admin.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility.allowed)) return null;
 
     const handleAdminAction = async () => {
         if (isTemporaryAdmin) {

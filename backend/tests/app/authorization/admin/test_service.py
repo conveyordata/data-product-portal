@@ -3,22 +3,24 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import column, func, insert, select, table, update
+from sqlalchemy import func, insert, select, update
 
-from app.authorization.admin.elevations import AdminElevations, eligibility_guarded
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.service import AdminService, EligibilityGuardSkipped
+from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
-from app.core.authz.actions import AuthorizationAction
+from app.core.authz.authorization import CasbinPolicies
 from app.database.visibility import acting_as
 from app.events.enums import EventType
 from app.events.model import Event
 from app.groups.model import GroupMembership
+from tests import engine
+from tests.admin_util import eligible_user, in_minutes
 from tests.factories import (
     AdminElevationFactory,
-    GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
     RoleFactory,
@@ -29,7 +31,7 @@ from tests.groups_util import group_has_member
 
 class TestAdminService:
     def test_become_admin__stores_expiry_in_utc(self, session):
-        user = _eligible_user()
+        user = eligible_user()
         expiry = datetime.now(timezone(timedelta(hours=2))).replace(
             microsecond=0
         ) + timedelta(minutes=10)
@@ -44,7 +46,7 @@ class TestAdminService:
         user = UserFactory()
 
         with pytest.raises(HTTPException) as error:
-            AdminService(session).become_admin(user.id, _in_minutes(10))
+            AdminService(session).become_admin(user.id, in_minutes(10))
 
         assert error.value.status_code == 403
         assert AdminElevations(session).is_admin(user.id) is False
@@ -52,15 +54,12 @@ class TestAdminService:
     def test_ensure_may_change_groups__holds_the_eligibility_lock(self, session):
         AdminService(session).ensure_may_change_groups(uuid4(), [])
 
-        locks = table("pg_locks", column("locktype"), column("pid"))
-        assert session.scalar(
-            select(func.count())
-            .select_from(locks)
-            .where(
-                locks.c.locktype == "advisory",
-                locks.c.pid == func.pg_backend_pid(),
+        with engine.connect() as other:
+            assert not other.scalar(
+                select(
+                    func.pg_try_advisory_xact_lock(func.hashtext("admin_eligibility"))
+                )
             )
-        )
 
     def test_ensure_may_change_groups__allows_the_write_it_guards(self, session):
         group, user = GroupFactory(), UserFactory()
@@ -72,15 +71,36 @@ class TestAdminService:
 
         assert group_has_member(session, group.id, user.id)
 
-    def test_ensure_may_change_groups__marks_only_the_current_transaction(
+    def test_ensure_may_change_groups__guards_only_the_current_transaction(
         self, session
     ):
-        AdminService(session).ensure_may_change_groups(uuid4(), [])
-        assert eligibility_guarded(session)
+        group, user = GroupFactory(), UserFactory()
+        AdminService(session).ensure_may_change_groups(user.id, [group.id])
 
         session.rollback()
 
-        assert not eligibility_guarded(session)
+        with acting_as(session, user.id):
+            membership = GroupMembership(group_id=group.id, member_identity_id=user.id)
+            session.add(membership)
+            with pytest.raises(EligibilityGuardSkipped):
+                session.flush()
+            session.expunge(membership)
+
+    def test_ensure_may_change_groups__guards_beyond_a_savepoint(self, session):
+        group, first, second = GroupFactory(), UserFactory(), UserFactory()
+
+        with acting_as(session, first.id):
+            AdminService(session).ensure_may_change_groups(first.id, [group.id])
+            with session.begin_nested():
+                session.add(
+                    GroupMembership(group_id=group.id, member_identity_id=first.id)
+                )
+            session.add(
+                GroupMembership(group_id=group.id, member_identity_id=second.id)
+            )
+            session.flush()
+
+        assert group_has_member(session, group.id, second.id)
 
     def test_require_guard_for_flush__refuses_an_unguarded_insert(self, session):
         group, user = GroupFactory(), UserFactory()
@@ -104,6 +124,26 @@ class TestAdminService:
             session.flush()
         session.expunge(membership)
 
+    def test_require_guard_for_flush__refuses_an_unguarded_update(self, session):
+        role, user = RoleFactory(scope=Scope.GLOBAL), UserFactory()
+        loaded = session.get(Role, role.id)
+
+        with acting_as(session, user.id):
+            loaded.description = "changed"
+            with pytest.raises(EligibilityGuardSkipped):
+                session.flush()
+            session.expire(loaded)
+
+    def test_require_guard_for_flush__refuses_an_unguarded_assignment(self, session):
+        role, user = RoleFactory(scope=Scope.GLOBAL), UserFactory()
+
+        with acting_as(session, user.id):
+            assignment = GlobalRoleAssignment(identity_id=user.id, role_id=role.id)
+            session.add(assignment)
+            with pytest.raises(EligibilityGuardSkipped):
+                session.flush()
+            session.expunge(assignment)
+
     def test_require_guard_for_flush__allows_an_unguarded_delete(self, session):
         group, user = GroupFactory(), UserFactory()
         GroupMembershipFactory(group=group, member=user)
@@ -112,6 +152,7 @@ class TestAdminService:
         with acting_as(session, user.id):
             session.delete(membership)
             session.flush()
+        CasbinPolicies().revoke_group_memberships(memberships=[(user.id, group.id)])
 
         assert not group_has_member(session, group.id, user.id)
 
@@ -166,16 +207,3 @@ class TestAdminService:
 def _system_account() -> None:
     user = UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
     AdminElevationFactory(user_id=user.id, expiry=None)
-
-
-def _in_minutes(minutes: int) -> datetime:
-    return datetime.now(timezone.utc) + timedelta(minutes=minutes)
-
-
-def _eligible_user():
-    user = UserFactory()
-    role = RoleFactory(
-        scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
-    )
-    GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
-    return user

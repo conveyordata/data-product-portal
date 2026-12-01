@@ -88,7 +88,6 @@ def decide_global_role_assignment(
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
     service = RoleAssignmentService(db)
-    service.ensure_can_decide(id, request.decision)
 
     return service.update_assignment(
         UpdateGlobalRoleAssignment(id=id, decision=request.decision), actor=user

@@ -84,7 +84,7 @@ class RoleAssignmentService:
             self.ensure_is_global_scope(role_id)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
-            self._ensure_undecided(assignment, decision)
+            self._ensure_can_decide(assignment, decision)
             assignment.decision = decision
             assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
@@ -99,9 +99,6 @@ class RoleAssignmentService:
                 ).swap()
         return assignment
 
-    def ensure_can_decide(self, id_: UUID, decision: DecisionStatus) -> None:
-        self._ensure_undecided(self.get_assignment(id_), decision)
-
     def ensure_is_global_scope(self, role_id: UUID) -> None:
         role = self.db.get(RoleModel, role_id)
         if role and role.scope != Scope.GLOBAL:
@@ -110,7 +107,7 @@ class RoleAssignmentService:
                 detail="Role not found for this scope",
             )
 
-    def _ensure_undecided(
+    def _ensure_can_decide(
         self, assignment: GlobalRoleAssignment, decision: DecisionStatus
     ) -> None:
         if assignment.decision not in (DecisionStatus.PENDING, decision):

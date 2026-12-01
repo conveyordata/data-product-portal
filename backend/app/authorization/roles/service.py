@@ -37,10 +37,10 @@ class RoleService:
         actor: User,
         prototype: Prototype = Prototype.CUSTOM,
     ) -> Role:
-        self._ensure_scope_allows(role.scope, role.permissions)
         AdminService(self.db).ensure_may_grant_role(
             actor.id, permissions=role.permissions
         )
+        self._ensure_scope_allows(role.scope, role.permissions)
         model = RoleModel(**role.parse_pydantic_schema())
         model.prototype = prototype
         self.db.add(model)
@@ -90,7 +90,7 @@ class RoleService:
     ) -> None:
         if (
             AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
-            and scope is not Scope.GLOBAL
+            and scope != Scope.GLOBAL
         ):
             raise HTTPException(
                 status.HTTP_400_BAD_REQUEST,

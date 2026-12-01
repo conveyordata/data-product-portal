@@ -7,6 +7,7 @@ from app.authorization.roles.schema import Scope
 from app.core.authz.actions import AuthorizationAction
 from app.groups.service import GroupService
 from app.settings import settings
+from tests.admin_util import privileged_role
 from tests.factories import (
     GlobalRoleAssignmentFactory,
     GroupFactory,
@@ -771,7 +772,7 @@ class TestPrivilegedGroupRouter:
             ("DELETE", "/members"),
         ],
     )
-    def test_members__non_admin_cannot_change_privileged_group(
+    def test_add_replace_remove_group_members__refused_for_non_admin(
         self, client, method, path
     ):
         _group_manager()
@@ -816,6 +817,20 @@ class TestPrivilegedGroupRouter:
 
         assert response.status_code == 204, response.text
 
+    def test_add_group_members__admin_can_change_privileged_group(
+        self, client, admin, session
+    ):
+        group = _privileged_group()
+        member = UserFactory()
+
+        response = client.post(
+            f"{ENDPOINT}/{group.id}/members",
+            json={"member_identity_ids": [str(member.id)]},
+        )
+
+        assert response.status_code == 204, response.text
+        assert group_has_member(session, group.id, member.id)
+
 
 def _group_manager() -> None:
     me = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -831,8 +846,5 @@ def _group_manager() -> None:
 
 def _privileged_group():
     group = GroupFactory()
-    role = RoleFactory(
-        scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
-    )
-    GlobalRoleAssignmentFactory(identity_id=group.id, role_id=role.id)
+    GlobalRoleAssignmentFactory(identity_id=group.id, role_id=privileged_role().id)
     return group

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { isElevated } from '@/utils/admin.helper.ts';
+import { parseUTCString } from '@/utils/date.helper.ts';
 
 const PAST_EXPIRY_RECHECK_MS = 60_000;
 
@@ -21,7 +22,7 @@ export function useReloadWhenAdminEnds() {
         }
 
         const fetchedAt = fulfilledTimeStamp ?? Date.now();
-        const msUntilAdminExpiry = new Date(`${admin.expiry}Z`).getTime() - fetchedAt;
+        const msUntilAdminExpiry = parseUTCString(admin.expiry).getTime() - fetchedAt;
         const recheckAtExpiry = setTimeout(
             recheckAdmin,
             msUntilAdminExpiry > 0 ? msUntilAdminExpiry : PAST_EXPIRY_RECHECK_MS,

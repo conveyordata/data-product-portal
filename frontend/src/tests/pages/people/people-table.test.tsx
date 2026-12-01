@@ -7,6 +7,7 @@ import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { mockGroup, mockIdentitiesHttp, mockMachineUser } from '@/tests/mocks/identities.ts';
 import { mockUsers, mockUsersHttp } from '@/tests/mocks/users';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
+import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { DecisionStatus, Prototype, Scope } from '@/types/roles';
 import { getIdentityDisplayName, type Identity } from '@/utils/identity.ts';
@@ -112,7 +113,10 @@ describe('PeoplePage', () => {
                     HttpResponse.json({ roles: [everyone, member, eligible] }),
                 ),
                 http.get('*/api/v2/authz/admin', () =>
-                    HttpResponse.json({ elevation: isAdmin ? 'permanent' : 'none', expiry: null }),
+                    HttpResponse.json({
+                        elevation: isAdmin ? ElevationStatus.Permanent : ElevationStatus.None,
+                        expiry: null,
+                    }),
                 ),
             );
             renderWithProviders(<PeoplePage />);

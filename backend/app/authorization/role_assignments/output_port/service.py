@@ -109,7 +109,16 @@ class RoleAssignmentService:
     def update_assignment(
         self, request: UpdateOutputPortRoleAssignment, *, actor: User
     ) -> DatasetRoleAssignmentModel:
-        assignment = self.get_assignment(request.id)
+        self.db.execute(
+            select(DatasetRoleAssignmentModel.id)
+            .where(DatasetRoleAssignmentModel.id == request.id)
+            .with_for_update()
+        )
+        assignment = ensure_exists(
+            request.id, self.db, DatasetRoleAssignmentModel, populate_existing=True
+        )
+        if request.decision is not None:
+            self._ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
         previous_role_id = assignment.role_id
 
@@ -159,19 +168,6 @@ class RoleAssignmentService:
         )
         return self.db.scalar(query)
 
-    def ensure_can_decide(self, id_: UUID, decision: DecisionStatus) -> None:
-        original = self.get_assignment(id_)
-        if original.decision not in (DecisionStatus.PENDING, decision):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="This assignment was already decided",
-            )
-        if decision is DecisionStatus.APPROVED and original.role_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Cannot approve a request that does not have a role assignment",
-            )
-
     def ensure_is_dataset_scope(self, role_id: UUID):
         role = self.db.get(Role, role_id)
         if not role:
@@ -213,3 +209,17 @@ class RoleAssignmentService:
             .unique()
             .all()
         )
+
+    def _ensure_can_decide(
+        self, original: DatasetRoleAssignmentModel, decision: DecisionStatus
+    ) -> None:
+        if original.decision not in (DecisionStatus.PENDING, decision):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="This assignment was already decided",
+            )
+        if decision == DecisionStatus.APPROVED and original.role_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Cannot approve a request that does not have a role assignment",
+            )

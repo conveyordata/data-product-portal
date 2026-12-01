@@ -23,7 +23,7 @@ def become_admin(
     request: BecomeAdmin,
     db: DbSession,
     user: AuthenticatedUser,
-):
+) -> None:
     AdminService(db).become_admin(user.id, request.expiry)
 
 
@@ -31,5 +31,5 @@ def become_admin(
 def revoke_admin(
     db: DbSession,
     user: AuthenticatedUser,
-):
+) -> None:
     AdminElevations(db).revoke(user.id)

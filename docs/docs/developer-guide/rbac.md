@@ -129,7 +129,7 @@ The roles table and the People page show these roles as read-only unless you are
 
 If nobody who may become admin can still log in, there are two ways back:
 - Call the API with the `PORTAL_API_KEY`. That logs in as the system account, which is always admin, so it can assign a role carrying **Become admin**.
-- Run the recovery command on a machine with access to the portal's database:
+- Run the recovery command from a shell in the backend container, where the backend's configuration and database access are available:
 
   ```bash
   python -m app.db_tool recover-admin <email>

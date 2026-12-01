@@ -13,6 +13,7 @@ import { AppConfig } from '@/config/app-config.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
+import { parseUTCString } from '@/utils/date.helper.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
 import { useReloadWhenAdminEnds } from './use-reload-when-admin-ends';
@@ -109,9 +110,9 @@ export function UserMenu() {
                             count={
                                 admin?.elevation === ElevationStatus.Permanent
                                     ? t('Permanent Admin')
-                                    : admin?.elevation === ElevationStatus.Temporary
+                                    : admin?.elevation === ElevationStatus.Temporary && admin.expiry
                                       ? t('Admin powers until ') +
-                                        new Date(`${admin.expiry}Z`).toLocaleTimeString(undefined, {
+                                        parseUTCString(admin.expiry).toLocaleTimeString(undefined, {
                                             hour: '2-digit',
                                             minute: '2-digit',
                                         })

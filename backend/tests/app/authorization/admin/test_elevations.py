@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta
 from uuid import uuid4
 
 from sqlalchemy import insert, select
@@ -6,7 +5,7 @@ from sqlalchemy import insert, select
 from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.schema_response import ElevationStatus
-from app.shared.model import naive_utc_now
+from tests.admin_util import in_minutes
 from tests.factories import AdminElevationFactory, UserFactory
 
 
@@ -33,9 +32,9 @@ class TestAdminElevations:
     def test_start__revokes_the_previous_elevation(self, session):
         user = UserFactory()
         elevations = AdminElevations(session)
-        elevations.start(user.id, _in_minutes(10))
+        elevations.start(user.id, in_minutes(10))
 
-        elevations.start(user.id, _in_minutes(20))
+        elevations.start(user.id, in_minutes(20))
 
         revoked_at = session.scalars(
             select(AdminElevation.revoked_at).where(AdminElevation.user_id == user.id)
@@ -47,7 +46,7 @@ class TestAdminElevations:
         elevations = AdminElevations(session)
         assert elevations.is_admin(user.id) is False
 
-        elevations.start(user.id, _in_minutes(10))
+        elevations.start(user.id, in_minutes(10))
 
         assert elevations.is_admin(user.id) is True
 
@@ -68,7 +67,3 @@ class TestAdminElevations:
         AdminElevations(session).revoke(user.id)
 
         assert AdminElevations(session).is_admin(user.id) is True
-
-
-def _in_minutes(minutes: int) -> datetime:
-    return naive_utc_now() + timedelta(minutes=minutes)
