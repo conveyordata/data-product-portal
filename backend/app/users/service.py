@@ -20,7 +20,10 @@ from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
 )
-from app.identities.service import validate_batch_create_items
+from app.identities.service import (
+    ensure_identity_not_deactivated,
+    validate_batch_create_items,
+)
 from app.users.model import User, ensure_user_exists
 from app.users.model import User as UserModel
 from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
@@ -55,10 +58,16 @@ class UserService:
         return self.db.scalars(query).all()
 
     def remove_user(self, id: UUID, actor: User) -> None:
-        self._deactivate([ensure_user_exists(id, self.db)], actor)
+        ensure_user_exists(id, self.db)
+        self.remove_users_batch([id], actor)
 
     def remove_users_batch(self, ids: list[UUID], actor: User) -> None:
-        users = self.db.scalars(select(UserModel).where(UserModel.id.in_(ids))).all()
+        users = self.db.scalars(
+            select(UserModel)
+            .where(UserModel.id.in_(ids))
+            .with_for_update(of=UserModel.__table__)
+            .execution_options(populate_existing=True)
+        ).all()
         self._deactivate(users, actor)
 
     def reactivate_user(self, id: UUID) -> None:
@@ -146,13 +155,17 @@ class UserService:
         if not request.can_become_admin and (
             len(
                 self.db.scalars(
-                    select(UserModel).where(UserModel.can_become_admin)
+                    select(UserModel).where(
+                        UserModel.can_become_admin, UserModel.deactivated_at.is_(None)
+                    )
                 ).all()
             )
             <= 1
         ):
             raise ValueError("At least one user must be able to become admin.")
         user = ensure_user_exists(request.user_id, self.db)
+        if request.can_become_admin and not user.can_become_admin:
+            ensure_identity_not_deactivated(user.id, self.db)
         user.can_become_admin = request.can_become_admin
         self.db.flush()
 

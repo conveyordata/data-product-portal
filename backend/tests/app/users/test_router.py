@@ -192,6 +192,51 @@ class TestUsersRouter:
 
         assert response.status_code == 404
 
+    @pytest.mark.usefixtures("admin")
+    def test_set_can_become_admin__deactivated_user_returns_bad_request(
+        self, client, session
+    ):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.put(
+            f"{ENDPOINT}/set_can_become_admin",
+            json={"user_id": str(user.id), "can_become_admin": True},
+        )
+
+        assert response.status_code == 400
+        session.expire_all()
+        assert session.get(User, user.id).can_become_admin is False
+
+    @pytest.mark.usefixtures("admin")
+    def test_set_can_become_admin__resending_for_deactivated_user_is_allowed(
+        self, client
+    ):
+        user = UserFactory(
+            can_become_admin=True, deactivated_at=datetime.now(tz=timezone.utc)
+        )
+
+        response = client.put(
+            f"{ENDPOINT}/set_can_become_admin",
+            json={"user_id": str(user.id), "can_become_admin": True},
+        )
+
+        assert response.status_code == 200
+
+    def test_set_can_become_admin__deactivated_users_do_not_count(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
+        role = RoleFactory(
+            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
+        )
+        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+        UserFactory(can_become_admin=True, deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.put(
+            f"{ENDPOINT}/set_can_become_admin",
+            json={"user_id": str(user.id), "can_become_admin": False},
+        )
+
+        assert response.status_code == 400
+
     def test_post_user_not_admin(self, client):
         response = client.post(f"{ENDPOINT}")
         assert response.status_code == 403

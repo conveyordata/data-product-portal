@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -510,6 +511,35 @@ class TestGroupService:
         assert "For Update" in row_lock_modes(session, Group.__table__, group.id)
         session.rollback()
         assert not row_lock_modes(session, Group.__table__, group.id)
+
+    def test_add_members__deactivated_user_is_refused(self, session):
+        group = GroupFactory()
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        with pytest.raises(HTTPException) as exc_info:
+            GroupService(session).add_members(
+                group_id=group.id, member_identity_ids=[user.id]
+            )
+
+        assert exc_info.value.status_code == 400
+        assert not group_has_member(session, group.id, user.id)
+
+    @pytest.mark.seeds_casbin
+    def test_replace_members__keeps_existing_deactivated_member(self, session):
+        group = GroupFactory()
+        member = UserFactory()
+        GroupService(session).add_members(
+            group_id=group.id, member_identity_ids=[member.id]
+        )
+        member.deactivated_at = datetime.now(tz=timezone.utc)
+        new_member = UserFactory()
+
+        GroupService(session).replace_members(
+            group_id=group.id, member_identity_ids=[member.id, new_member.id]
+        )
+
+        assert group_has_member(session, group.id, member.id)
+        assert group_has_member(session, group.id, new_member.id)
 
     def test_add_members__assigns_membership_policies_in_batch(
         self, policies: CasbinPolicies, session

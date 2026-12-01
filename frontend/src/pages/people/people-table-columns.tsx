@@ -168,7 +168,7 @@ export const getPeopleTableColumns = ({
                     <Flex justify="center">
                         <Checkbox
                             checked={user.can_become_admin}
-                            disabled={isSaving}
+                            disabled={isSaving || (!!user.deactivated_at && !user.can_become_admin)}
                             onChange={(e) => changeCheckbox(user.id, e.target.checked)}
                         />
                     </Flex>

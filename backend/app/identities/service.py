@@ -1,8 +1,10 @@
-from typing import Any, TypeVar
+from datetime import datetime
+from typing import Any, Iterable, TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.identities.model import Identity
@@ -28,10 +30,21 @@ def get_identity_display_name(identity: Identity) -> str:
 
 
 def ensure_identity_not_deactivated(identity_id: UUID, db: Session) -> None:
+    ensure_identities_not_deactivated([identity_id], db)
+
+
+def ensure_identities_not_deactivated(
+    identity_ids: Iterable[UUID], db: Session
+) -> None:
     from app.users.model import User
 
-    user = db.get(User, identity_id)
-    if user is not None and user.deactivated_at is not None:
+    users = User.__table__
+    deactivated: Iterable[datetime | None] = db.scalars(
+        select(users.c.deactivated_at)
+        .where(users.c.id.in_(identity_ids))
+        .with_for_update()
+    )
+    if any(deactivated_at is not None for deactivated_at in deactivated):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User is deactivated",

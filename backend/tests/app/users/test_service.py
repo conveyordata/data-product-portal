@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -11,6 +12,7 @@ from tests.factories import (
     GroupMembershipFactory,
     UserFactory,
 )
+from tests.session_util import row_lock_modes
 
 
 class TestUserService:
@@ -185,3 +187,10 @@ class TestUserService:
         session.expire_all()
         assert session.get(User, user.id).deactivated_at is not None
         assert group in session
+
+    def test_remove_users_batch__locks_the_user_rows(self, session):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        UserService(session).remove_users_batch([user.id], UserFactory())
+
+        assert "For Update" in row_lock_modes(session, User.__table__, user.id)
