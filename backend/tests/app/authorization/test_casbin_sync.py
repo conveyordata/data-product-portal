@@ -1,5 +1,4 @@
 from collections.abc import Iterable
-from datetime import timedelta
 
 from casbin_sqlalchemy_adapter import CasbinRule
 from sqlalchemy import select
@@ -14,8 +13,8 @@ from app.core.authz.authorization import CasbinPolicies
 from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, OUTPUT_PORT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
-from app.shared.model import utcnow
 from tests.factories import (
+    AdminElevationFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
@@ -39,8 +38,7 @@ class TestCasbinSync:
         global_role = RoleFactory(
             scope="global", permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
         )
-        admin = UserFactory(admin_expiry=utcnow() + timedelta(days=1))
-        GlobalRoleAssignmentFactory(identity_id=admin.id, role_id=ADMIN_UUID)
+        AdminElevationFactory(user_id=UserFactory().id)
         global_user = UserFactory()
         GlobalRoleAssignmentFactory(identity_id=global_user.id, role_id=global_role.id)
 
@@ -116,7 +114,6 @@ class TestCasbinSync:
             *_policies(
                 OUTPUT_PORT_READER_ROLE, [AuthorizationAction.HIDDEN__OUTPUT_PORT__READ]
             ),
-            ("g3", str(admin.id), "*", None),
             ("g3", str(global_user.id), str(global_role.id), None),
             ("g", "*", DATA_PRODUCT_READER_ROLE, str(discoverable.id)),
             ("g", str(member.id), resource_role_id, str(discoverable.id)),
@@ -131,21 +128,8 @@ class TestCasbinSync:
             ("g3", str(group_member.id), str(group.id), None),
         }
 
-    def test_rebuild__writes_admin_rules(self, policies: CasbinPolicies, session):
-        temporary = UserFactory(admin_expiry=utcnow() + timedelta(days=1))
-        expired = UserFactory(admin_expiry=utcnow() - timedelta(days=1))
-        permanent = UserFactory()
-        GlobalRoleAssignmentFactory(identity_id=permanent.id, role_id=ADMIN_UUID)
-        requested = UserFactory()
-        GlobalRoleAssignmentFactory(
-            identity_id=requested.id,
-            role_id=ADMIN_UUID,
-            decision=DecisionStatus.PENDING,
-        )
-        denied = UserFactory()
-        GlobalRoleAssignmentFactory(
-            identity_id=denied.id, role_id=ADMIN_UUID, decision=DecisionStatus.DENIED
-        )
+    def test_rebuild__writes_no_admin_rules(self, policies: CasbinPolicies, session):
+        AdminElevationFactory(user_id=UserFactory().id, expiry=None)
         admin_group = GroupFactory()
         GlobalRoleAssignmentFactory(identity_id=admin_group.id, role_id=ADMIN_UUID)
         group_member = UserFactory()
@@ -153,29 +137,10 @@ class TestCasbinSync:
 
         CasbinSync(session).rebuild()
 
-        identities = {
-            str(identity.id)
-            for identity in (
-                temporary,
-                expired,
-                permanent,
-                requested,
-                denied,
-                admin_group,
-                group_member,
-            )
-        }
-        assert {
-            rule
-            for rule in _rules(session)
-            if rule[0] == "g3" and rule[1] in identities
-        } == {
-            ("g3", str(temporary.id), "*", None),
-            ("g3", str(permanent.id), "*", None),
-            ("g3", str(admin_group.id), "*", None),
-            ("g3", str(group_member.id), str(admin_group.id), None),
-        }
-        assert policies.allows(
+        assert not [
+            rule for rule in _rules(session) if rule[0] == "g3" and rule[2] == "*"
+        ]
+        assert not policies.allows(
             sub=str(group_member.id),
             dom="*",
             obj="*",

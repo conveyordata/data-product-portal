@@ -10,6 +10,7 @@ from fastapi import (
 )
 from pydantic.json_schema import SkipJsonSchema
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.data_product import email
 from app.authorization.role_assignments.data_product.auth import (
     DataProductAuthAssignment,
@@ -28,9 +29,6 @@ from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
@@ -197,13 +195,13 @@ def create_data_product_role_assignment(
     )
 
     approvers: Sequence[User] = ()
-    if not (is_admin := GlobalRoleAssignmentService(db).is_admin(user.id)):
+    if not (caller_is_admin := AdminElevations(db).is_admin(user.id)):
         approvers = service.users_with_authz_action(
             data_product_id=role_assignment.data_product_id,
             action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
         )
 
-    if is_admin or user.id in (approver.id for approver in approvers):
+    if caller_is_admin or user.id in (approver.id for approver in approvers):
         assignment = service.update_assignment(
             UpdateDataProductRoleAssignment(
                 id=role_assignment.id,

@@ -54,7 +54,7 @@ A user with an active Elevation, who sees and may do everything. The system acco
 _Avoid_: superuser
 
 **Elevation**:
-A period during which a user is Admin, from when they elevate until its expiry (at most one hour) or until they revoke it.
+A period during which a user is Admin, from when they elevate until its expiry (at most one hour) or until they revoke it. A permanent Elevation has no expiry and cannot be revoked; only the system account (and, in the demos, John) holds one.
 
 **Eligible**:
 A user whose global role, held directly or through a group, carries the permission to become admin. Being Eligible does not make someone Admin; they must elevate.

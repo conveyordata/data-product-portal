@@ -26,17 +26,6 @@ class TestAuth:
 
         assert policies.has_global_role(user_id=str(user.id), role_id=str(role.id))
 
-    def test_add_admin(self, policies: CasbinPolicies):
-        user: User = UserFactory()
-        admin = RoleFactory.admin()
-        assert not policies.has_admin_role(user_id=str(user.id))
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=admin.id,
-            decision=DecisionStatus.APPROVED,
-        )
-        assert policies.has_admin_role(user_id=str(user.id))
-
     def test_remove(self, policies: CasbinPolicies):
         user: User = UserFactory()
         role: Role = RoleFactory(scope=Scope.GLOBAL)
@@ -51,20 +40,6 @@ class TestAuth:
         GlobalAuthAssignment(assignment).remove()
         assert not policies.has_global_role(user_id=str(user.id), role_id=str(role.id))
 
-    def test_remove_admin(self, policies: CasbinPolicies):
-        user: User = UserFactory()
-        admin = RoleFactory.admin()
-        assert not policies.has_admin_role(user_id=str(user.id))
-        assignment: GlobalRoleAssignment = GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=admin.id,
-            decision=DecisionStatus.APPROVED,
-        )
-
-        assert policies.has_admin_role(user_id=str(user.id))
-        GlobalAuthAssignment(assignment).remove()
-        assert not policies.has_admin_role(user_id=str(user.id))
-
     @pytest.mark.seeds_casbin
     def test_swap(self, policies: CasbinPolicies):
         user: User = UserFactory()
@@ -77,11 +52,10 @@ class TestAuth:
         )
 
         GlobalAuthAssignment(assignment).add()
-        assert policies.has_global_role(user_id=str(user.id), role_id=str(role.id))
-        assert not policies.has_admin_role(user_id=str(user.id))
+        other: Role = RoleFactory(scope=Scope.GLOBAL)
 
-        assignment.role_id = RoleFactory.admin().id
+        assignment.role_id = other.id
         GlobalAuthAssignment(assignment, previous_role_id=role.id).swap()
 
         assert not policies.has_global_role(user_id=str(user.id), role_id=str(role.id))
-        assert policies.has_admin_role(user_id=str(user.id))
+        assert policies.has_global_role(user_id=str(user.id), role_id=str(other.id))

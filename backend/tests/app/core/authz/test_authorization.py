@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from typing import cast
 from uuid import uuid4
 
@@ -16,6 +17,7 @@ from app.core.authz.rules import (
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from tests.factories import (
+    AdminElevationFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     GroupFactory,
@@ -75,6 +77,32 @@ class TestHasAccess:
 
         assert not self._has_access(
             session, member, port, AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES
+        )
+
+    def test_has_access__allows_elevated_admin(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+        port = OutputPortFactory()
+
+        assert self._has_access(
+            session, user, port, AuthorizationAction.OUTPUT_PORT__DELETE
+        )
+
+    @pytest.mark.parametrize(
+        "elevation",
+        [
+            {"expiry": datetime.now(UTC) - timedelta(seconds=1)},
+            {"revoked_at": datetime.now(UTC)},
+        ],
+        ids=["expired", "revoked"],
+    )
+    def test_has_access__denies_ended_elevation(self, session, elevation):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id, **elevation)
+        port = OutputPortFactory()
+
+        assert not self._has_access(
+            session, user, port, AuthorizationAction.OUTPUT_PORT__DELETE
         )
 
 
@@ -192,17 +220,6 @@ class TestAuthorization:
 
             policies.revoke_global_role(user_id=user, role_id=role)
             assert policies.allows(sub=user, dom=ANY, obj=ANY, act=act) is False
-
-    def test_admin_role(self, policies: CasbinPolicies):
-        user = "test_user"
-
-        assert policies.allows(sub=user, dom=ANY, obj=ANY, act=ANY_ACT) is False
-
-        policies.assign_admin_role(user_id=user)
-        assert policies.allows(sub=user, dom=ANY, obj=ANY, act=ANY_ACT) is True
-
-        policies.revoke_admin_role(user_id=user)
-        assert policies.allows(sub=user, dom=ANY, obj=ANY, act=ANY_ACT) is False
 
     def test_role_removal(self, policies: CasbinPolicies):
         role = "test_role"
@@ -766,7 +783,7 @@ class TestAuthorization:
             resource_id=resource,
         )
 
-        remaining = session.execute(
+        remaining: int = session.execute(
             text(
                 """
                 SELECT COUNT(*)

@@ -56,9 +56,5 @@ def everyone_reads_output_port(output_port_id: ID) -> ResourceRole:
     return ResourceRole(EVERYONE, OUTPUT_PORT_READER_ROLE, output_port_id)
 
 
-def admin_rule(identity_id: ID) -> GlobalRole:
-    return GlobalRole(identity_id, _ANY)
-
-
 def membership_rules(member_id: ID, group_id: ID) -> tuple[ResourceRole, GlobalRole]:
     return ResourceRole(member_id, group_id, _ANY), GlobalRole(member_id, group_id)

@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
-
-from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="User")
 
@@ -24,7 +21,6 @@ class User:
         last_name (str):
         has_seen_tour (bool):
         can_become_admin (bool):
-        admin_expiry (datetime.datetime | None | Unset):
     """
 
     id: UUID
@@ -34,7 +30,6 @@ class User:
     last_name: str
     has_seen_tour: bool
     can_become_admin: bool
-    admin_expiry: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -52,14 +47,6 @@ class User:
 
         can_become_admin = self.can_become_admin
 
-        admin_expiry: None | str | Unset
-        if isinstance(self.admin_expiry, Unset):
-            admin_expiry = UNSET
-        elif isinstance(self.admin_expiry, datetime.datetime):
-            admin_expiry = self.admin_expiry.isoformat()
-        else:
-            admin_expiry = self.admin_expiry
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -73,8 +60,6 @@ class User:
                 "can_become_admin": can_become_admin,
             }
         )
-        if admin_expiry is not UNSET:
-            field_dict["admin_expiry"] = admin_expiry
 
         return field_dict
 
@@ -95,23 +80,6 @@ class User:
 
         can_become_admin = d.pop("can_become_admin")
 
-        def _parse_admin_expiry(data: object) -> datetime.datetime | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                admin_expiry_type_0 = datetime.datetime.fromisoformat(data)
-
-                return admin_expiry_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(datetime.datetime | None | Unset, data)
-
-        admin_expiry = _parse_admin_expiry(d.pop("admin_expiry", UNSET))
-
         user = cls(
             id=id,
             email=email,
@@ -120,7 +88,6 @@ class User:
             last_name=last_name,
             has_seen_tour=has_seen_tour,
             can_become_admin=can_become_admin,
-            admin_expiry=admin_expiry,
         )
 
         user.additional_properties = d

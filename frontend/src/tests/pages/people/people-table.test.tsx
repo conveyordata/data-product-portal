@@ -24,10 +24,11 @@ const member: Role = { ...everyone, id: 'member', name: 'Member', prototype: Pro
 const editor: Role = { ...member, id: 'editor', name: 'Editor' };
 const endpoint = '*/api/v2/authz/role_assignments/global';
 const alice: Identity = { ...mockUsers[0], type: 'user' };
+
 function globalAssignment(
     identity: Identity,
     role = member,
-    decision = DecisionStatus.Approved,
+    decision: DecisionStatus = DecisionStatus.Approved,
 ): GlobalRoleAssignmentResponse {
     return {
         id: `assignment-${identity.id}`,

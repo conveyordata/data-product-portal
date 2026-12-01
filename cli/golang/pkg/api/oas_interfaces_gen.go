@@ -77,6 +77,10 @@ type CreateExplorationRes interface {
 	createExplorationRes()
 }
 
+type CreateGlobalRoleAssignmentRes interface {
+	createGlobalRoleAssignmentRes()
+}
+
 type CreateGroupRes interface {
 	createGroupRes()
 }
@@ -191,6 +195,10 @@ type GetAWSCredentialsRes interface {
 
 type GetAccessModesRes interface {
 	getAccessModesRes()
+}
+
+type GetAdminElevationRes interface {
+	getAdminElevationRes()
 }
 
 type GetAllAccessDurationsRes interface {
@@ -437,10 +445,6 @@ type IngestOutputPortContractYamlRes interface {
 	ingestOutputPortContractYamlRes()
 }
 
-type IsAdminRes interface {
-	isAdminRes()
-}
-
 type LinkOutputPortToTechnicalAssetRes interface {
 	linkOutputPortToTechnicalAssetRes()
 }
@@ -471,6 +475,10 @@ type MigrateDomainRes interface {
 
 type ModifyDataProductRoleAssignmentRes interface {
 	modifyDataProductRoleAssignmentRes()
+}
+
+type ModifyGlobalRoleAssignmentRes interface {
+	modifyGlobalRoleAssignmentRes()
 }
 
 type ModifyOutputPortRoleAssignmentRes interface {
