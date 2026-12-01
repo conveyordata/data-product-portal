@@ -127,7 +127,7 @@ For every `open` row, check whether it still happens. If the code changed and it
 
 ## 5. Update the list
 
-Add each new bug as a row with the next free ID (`BUG-001`, `BUG-002`, ...; never reuse one), status `open`, today's date as found, and a link to the code in the notes. Keep rows in ID order. Touch only the rows you add or change.
+Add each new bug as a row with the next free ID (`BUG-001`, `BUG-002`, ...; never reuse one), status `open`, today's date as found, and a link to the code in the notes. Keep the Bug column to one or two sentences on what goes wrong for a user. Put the evidence in the Proof column as a short test scenario: the starting state, the action, what happens and what should happen, and whether you ran it as a test. No code. Keep rows in ID order. Touch only the rows you add or change.
 
 Run `pre-commit run --files docs/bugs.md`. Before reporting, `git status` must show `docs/bugs.md` as the only changed file.
 

@@ -19,5 +19,5 @@ Triage in the pull request that adds them: change a risk, or set a row to `rejec
 
 ## Bugs
 
-| ID | Bug | Where | Risk | Status | Found | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
+| ID | Bug | Proof | Where | Risk | Status | Found | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
