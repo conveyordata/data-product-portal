@@ -147,7 +147,7 @@ class AdminService:
             )
         self.db.execute(select(User.id).where(User.id == user_id).with_for_update())
         self.revoke(user_id)
-        self.db.add(AdminElevation(user_id=user_id, expiry=expiry))
+        self.db.add(AdminElevation(user_id=user_id, expiry=naive_expiry))
         self.db.flush()
 
     def _restore_platform_admins(self, group: Group | None) -> Group:

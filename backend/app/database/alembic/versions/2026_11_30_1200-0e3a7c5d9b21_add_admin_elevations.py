@@ -97,6 +97,12 @@ def upgrade() -> None:
     )
     connection.execute(
         sa.text(
+            "DELETE FROM role_assignments_global WHERE identity_id = :platform_admins"
+        ),
+        ids,
+    )
+    connection.execute(
+        sa.text(
             """
             INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
             SELECT gen_random_uuid(), :platform_admins, id, 'APPROVED', timezone('utc', now())
@@ -171,6 +177,13 @@ def downgrade() -> None:
     )
     op.execute(
         """
+        UPDATE roles SET name = 'Admin (custom)'
+        WHERE name = 'Admin' AND scope = 'global'
+        AND id != '00000000-0000-0000-0000-000000000000'
+        """
+    )
+    op.execute(
+        """
         INSERT INTO roles (id, name, scope, prototype, description, permissions)
         VALUES (
             '00000000-0000-0000-0000-000000000000', 'Admin', 'global', 3,
@@ -181,14 +194,20 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        INSERT INTO role_assignments_global (id, identity_id, role_id, decision)
-        SELECT gen_random_uuid(), user_id, '00000000-0000-0000-0000-000000000000', 'APPROVED'
-        FROM admin_elevations
-        WHERE expiry IS NULL AND revoked_at IS NULL AND NOT EXISTS (
-            SELECT 1 FROM role_assignments_global
-            WHERE identity_id = admin_elevations.user_id
-            AND role_id = '00000000-0000-0000-0000-000000000000'
+        DELETE FROM role_assignments_global
+        WHERE identity_id IN (
+            SELECT user_id FROM admin_elevations
+            WHERE expiry IS NULL AND revoked_at IS NULL
         )
+        """
+    )
+    op.execute(
+        """
+        INSERT INTO role_assignments_global (id, identity_id, role_id, decision)
+        SELECT DISTINCT ON (user_id)
+            gen_random_uuid(), user_id, '00000000-0000-0000-0000-000000000000', 'APPROVED'
+        FROM admin_elevations
+        WHERE expiry IS NULL AND revoked_at IS NULL
         """
     )
     connection = op.get_bind()

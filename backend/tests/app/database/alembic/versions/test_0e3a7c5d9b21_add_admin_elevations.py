@@ -147,6 +147,42 @@ def test_upgrade__reuses_an_existing_can_become_admin_role():
     assert can_become_admin == existing
 
 
+def test_upgrade__replaces_the_global_role_of_an_existing_platform_admins_group():
+    group, other_role = uuid4(), uuid4()
+    with before_migration(REVISION), engine.begin() as connection:
+        connection.execute(
+            insert(identities).values(
+                id=group, type="group", external_id="portal-platform-admins"
+            )
+        )
+        connection.execute(insert(groups).values(id=group, display_name="Synced"))
+        connection.execute(
+            insert(roles).values(
+                id=other_role,
+                name="Other",
+                scope="global",
+                prototype=0,
+                description="",
+                permissions=[],
+            )
+        )
+        connection.execute(
+            insert(assignments).values(
+                id=uuid4(), identity_id=group, role_id=other_role, decision="APPROVED"
+            )
+        )
+
+    with engine.begin() as connection:
+        group_roles = list(
+            connection.scalars(
+                select(assignments.c.role_id).where(assignments.c.identity_id == group)
+            )
+        )
+        can_become_admin = connection.scalar(select(CAN_BECOME_ADMIN))
+
+    assert group_roles == [can_become_admin]
+
+
 def test_upgrade__finds_the_admin_role_by_prototype():
     other_admin_role, holder = uuid4(), uuid4()
     with before_migration(REVISION), engine.begin() as connection:
@@ -217,14 +253,11 @@ def test_downgrade__restores_admin_state():
         active_expiry = connection.scalar(
             select(users.c.admin_expiry).where(users.c.id == active)
         )
-        system_account_decision = connection.scalar(
-            select(assignments.c.decision)
+        system_account_roles = connection.execute(
+            select(assignments.c.role_id, assignments.c.decision)
             .join_from(assignments, users, users.c.id == assignments.c.identity_id)
-            .where(
-                users.c.email == SYSTEM_ACCOUNT,
-                assignments.c.role_id == ADMIN_ROLE_ID,
-            )
-        )
+            .where(users.c.email == SYSTEM_ACCOUNT)
+        ).all()
         flags = dict(
             connection.execute(
                 select(users.c.id, users.c.can_become_admin).where(
@@ -240,10 +273,38 @@ def test_downgrade__restores_admin_state():
         )
 
     assert active_expiry == now + timedelta(minutes=5)
-    assert system_account_decision == "APPROVED"
+    assert system_account_roles == [(ADMIN_ROLE_ID, "APPROVED")]
     assert flags == {assigned: True, group_member: True, direct: True}
     assert own_permissions == [101]
     assert platform_admins is None
+
+
+def test_downgrade__renames_a_custom_global_admin_role():
+    with before_migration(REVISION), engine.begin() as connection:
+        _seed_admins(connection, datetime.now(UTC).replace(tzinfo=None))
+    custom = uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            insert(roles).values(
+                id=custom,
+                name="Admin",
+                scope="global",
+                prototype=0,
+                description="",
+                permissions=[101],
+            )
+        )
+
+    with before_migration(REVISION), engine.begin() as connection:
+        names = dict(
+            connection.execute(
+                select(roles.c.id, roles.c.name).where(
+                    roles.c.id.in_([custom, ADMIN_ROLE_ID])
+                )
+            ).all()
+        )
+
+    assert names == {custom: "Admin (custom)", ADMIN_ROLE_ID: "Admin"}
 
 
 def _seed_admins(connection, now):
