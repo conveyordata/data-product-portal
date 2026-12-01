@@ -3,6 +3,8 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.authorization.admin.status import AdminStatus
+from app.authorization.schema_response import AdminElevationResponse, ElevationStatus
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
 from app.core.authz.resolvers import output_port_parent
@@ -29,4 +31,14 @@ class AuthorizationService:
             obj=obj,
             parent=parent,
             act=action,
+        )
+
+    def admin_elevation(self, user_id: UUID) -> AdminElevationResponse:
+        elevation = AdminStatus(self.db).current(user_id)
+        if elevation is None:
+            return AdminElevationResponse(elevation=ElevationStatus.NONE)
+        if elevation.expiry is None:
+            return AdminElevationResponse(elevation=ElevationStatus.PERMANENT)
+        return AdminElevationResponse(
+            elevation=ElevationStatus.TEMPORARY, expiry=elevation.expiry
         )

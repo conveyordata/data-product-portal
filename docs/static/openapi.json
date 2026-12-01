@@ -87,7 +87,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/IsAdminResponse"
+                  "$ref": "#/components/schemas/AdminElevationResponse"
                 }
               }
             }
@@ -10941,6 +10941,30 @@
         ],
         "title": "AccessResponse"
       },
+      "AdminElevationResponse": {
+        "properties": {
+          "elevation": {
+            "$ref": "#/components/schemas/ElevationStatus"
+          },
+          "expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "elevation"
+        ],
+        "title": "AdminElevationResponse"
+      },
       "Announcement": {
         "properties": {
           "id": {
@@ -13804,6 +13828,15 @@
         ],
         "title": "Edge"
       },
+      "ElevationStatus": {
+        "type": "string",
+        "enum": [
+          "none",
+          "temporary",
+          "permanent"
+        ],
+        "title": "ElevationStatus"
+      },
       "Environment": {
         "properties": {
           "id": {
@@ -16565,30 +16598,6 @@
           "cancelled"
         ],
         "title": "InputPortStatus"
-      },
-      "IsAdminResponse": {
-        "properties": {
-          "is_admin": {
-            "type": "boolean",
-            "title": "Is Admin"
-          },
-          "time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time"
-          }
-        },
-        "type": "object",
-        "required": [
-          "is_admin"
-        ],
-        "title": "IsAdminResponse"
       },
       "LinkTechnicalAssetToOutputPortRequest": {
         "properties": {

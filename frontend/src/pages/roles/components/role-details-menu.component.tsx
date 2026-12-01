@@ -7,7 +7,7 @@ import { ModifyRoleModal } from '@/pages/roles/components/modify-role-modal.comp
 import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { Prototype } from '@/types/roles';
-import { isPrivilegedRole, privilegedLockReason } from '@/utils/global-role.helper.ts';
+import { isElevated, isPrivilegedRole, privilegedLockReason } from '@/utils/admin.helper.ts';
 
 type Props = {
     role: Role;
@@ -19,7 +19,7 @@ export function RoleDetailsMenu({ role }: Props) {
 
     const { data: admin } = useIsAdminQuery();
 
-    const lockedReason = privilegedLockReason(t, !!admin?.is_admin, isPrivilegedRole(role));
+    const lockedReason = privilegedLockReason(t, isElevated(admin), isPrivilegedRole(role));
     const locked = !!lockedReason;
     const mandatory = role.prototype !== Prototype.CUSTOM;
 

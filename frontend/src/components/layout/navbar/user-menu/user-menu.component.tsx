@@ -12,6 +12,7 @@ import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
 import { useReloadWhenAdminEnds } from './use-reload-when-admin-ends';
@@ -29,7 +30,7 @@ export function UserMenu() {
     const {
         token: { colorErrorBorder, colorPrimary },
     } = theme.useToken();
-    const { data: isAdmin } = useIsAdminQuery();
+    const { data: admin } = useIsAdminQuery();
     useReloadWhenAdminEnds();
     const [isSwitchUserOpen, setIsSwitchUserOpen] = useState(false);
 
@@ -106,15 +107,15 @@ export function UserMenu() {
                     {
                         <Badge
                             count={
-                                !isAdmin?.is_admin
-                                    ? 0
-                                    : isAdmin.time
+                                admin?.elevation === ElevationStatus.Permanent
+                                    ? t('Permanent Admin')
+                                    : admin?.elevation === ElevationStatus.Temporary
                                       ? t('Admin powers until ') +
-                                        new Date(`${isAdmin.time}Z`).toLocaleTimeString(undefined, {
+                                        new Date(`${admin.expiry}Z`).toLocaleTimeString(undefined, {
                                             hour: '2-digit',
                                             minute: '2-digit',
                                         })
-                                      : t('Permanent Admin')
+                                      : 0
                             }
                             showZero={false}
                             color={colorPrimary}

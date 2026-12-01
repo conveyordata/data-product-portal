@@ -282,6 +282,29 @@ func (s *AccessModeWithType) Validate() error {
 	return nil
 }
 
+func (s *AdminElevationResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Elevation.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "elevation",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s *Announcement) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -1729,6 +1752,19 @@ func (s DomainStatus) Validate() error {
 	case "active":
 		return nil
 	case "deleting":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s ElevationStatus) Validate() error {
+	switch s {
+	case "none":
+		return nil
+	case "temporary":
+		return nil
+	case "permanent":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)

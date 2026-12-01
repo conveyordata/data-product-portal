@@ -110,7 +110,9 @@ describe('PeoplePage', () => {
                 http.get('*/api/v2/authz/roles/global', () =>
                     HttpResponse.json({ roles: [everyone, member, eligible] }),
                 ),
-                http.get('*/api/v2/authz/admin', () => HttpResponse.json({ is_admin: isAdmin, time: null })),
+                http.get('*/api/v2/authz/admin', () =>
+                    HttpResponse.json({ elevation: isAdmin ? 'permanent' : 'none', expiry: null }),
+                ),
             );
             renderWithProviders(<PeoplePage />);
             const row = (await screen.findByText('Alice Smith')).closest('tr');

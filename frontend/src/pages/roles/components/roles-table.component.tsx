@@ -24,7 +24,7 @@ import {
 } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { Prototype, Scope } from '@/types/roles';
-import { isPrivilegedRole, privilegedLockReason } from '@/utils/global-role.helper.ts';
+import { isElevated, isPrivilegedRole, privilegedLockReason } from '@/utils/admin.helper.ts';
 import styles from './roles-table.module.scss';
 
 const { Text } = Typography;
@@ -84,7 +84,7 @@ export function RolesTable({ scope }: RolesTableProps) {
     const isFetching = isFetchingGlobalRoles || isFetchingRoles;
     const [updateRole, { isLoading }] = useUpdateRoleMutation();
     const { data: admin } = useIsAdminQuery();
-    const isAdmin = admin?.is_admin ?? false;
+    const isAdmin = isElevated(admin);
     const { t } = useTranslation();
 
     const roles = useMemo(() => {

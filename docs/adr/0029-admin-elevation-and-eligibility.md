@@ -108,7 +108,7 @@ Breaking changes: the `User` responses lose `can_become_admin` and `admin_expiry
 * **Good, because** one predicate in `app/authorization/admin/status.py` answers routes, SQL visibility and the UI.
 * **Good, because** it extends the existing consumer-access precedent inside `has_access`.
 * **Bad, because** a request that Casbin denies costs one indexed query, once per request.
-* **Bad, because** any future code that calls `CasbinPolicies().allows` directly would not see admins. Today nothing outside `authorization.py` does.
+* **Bad, because** any future code that calls `CasbinPolicies().allows` directly would not see admins. Today only `AdminService.become_admin` does, on purpose: being admin must not let someone renew their own elevation, so it asks Casbin for the Become admin permission alone.
 
 ### Option A: Per-user flag
 

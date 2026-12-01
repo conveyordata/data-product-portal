@@ -680,6 +680,34 @@ type AddOutputPortDataQualityRunNotFoundApplicationJSON jx.Raw
 
 func (*AddOutputPortDataQualityRunNotFoundApplicationJSON) addOutputPortDataQualityRunRes() {}
 
+// Ref: #/components/schemas/AdminElevationResponse
+type AdminElevationResponse struct {
+	Elevation ElevationStatus `json:"elevation"`
+	Expiry    OptNilDateTime  `json:"expiry"`
+}
+
+// GetElevation returns the value of Elevation.
+func (s *AdminElevationResponse) GetElevation() ElevationStatus {
+	return s.Elevation
+}
+
+// GetExpiry returns the value of Expiry.
+func (s *AdminElevationResponse) GetExpiry() OptNilDateTime {
+	return s.Expiry
+}
+
+// SetElevation sets the value of Elevation.
+func (s *AdminElevationResponse) SetElevation(val ElevationStatus) {
+	s.Elevation = val
+}
+
+// SetExpiry sets the value of Expiry.
+func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
+	s.Expiry = val
+}
+
+func (*AdminElevationResponse) isAdminRes() {}
+
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
 	ID           uuid.UUID        `json:"id"`
@@ -4285,6 +4313,55 @@ func (s *DomainUpdate) SetName(val string) {
 // SetDescription sets the value of Description.
 func (s *DomainUpdate) SetDescription(val string) {
 	s.Description = val
+}
+
+// Ref: #/components/schemas/ElevationStatus
+type ElevationStatus string
+
+const (
+	ElevationStatusNone      ElevationStatus = "none"
+	ElevationStatusTemporary ElevationStatus = "temporary"
+	ElevationStatusPermanent ElevationStatus = "permanent"
+)
+
+// AllValues returns all ElevationStatus values.
+func (ElevationStatus) AllValues() []ElevationStatus {
+	return []ElevationStatus{
+		ElevationStatusNone,
+		ElevationStatusTemporary,
+		ElevationStatusPermanent,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ElevationStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case ElevationStatusNone:
+		return []byte(s), nil
+	case ElevationStatusTemporary:
+		return []byte(s), nil
+	case ElevationStatusPermanent:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ElevationStatus) UnmarshalText(data []byte) error {
+	switch ElevationStatus(data) {
+	case ElevationStatusNone:
+		*s = ElevationStatusNone
+		return nil
+	case ElevationStatusTemporary:
+		*s = ElevationStatusTemporary
+		return nil
+	case ElevationStatusPermanent:
+		*s = ElevationStatusPermanent
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/Environment
@@ -8318,34 +8395,6 @@ func (s *InputPortStatus) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
-
-// Ref: #/components/schemas/IsAdminResponse
-type IsAdminResponse struct {
-	IsAdmin bool         `json:"is_admin"`
-	Time    OptNilString `json:"time"`
-}
-
-// GetIsAdmin returns the value of IsAdmin.
-func (s *IsAdminResponse) GetIsAdmin() bool {
-	return s.IsAdmin
-}
-
-// GetTime returns the value of Time.
-func (s *IsAdminResponse) GetTime() OptNilString {
-	return s.Time
-}
-
-// SetIsAdmin sets the value of IsAdmin.
-func (s *IsAdminResponse) SetIsAdmin(val bool) {
-	s.IsAdmin = val
-}
-
-// SetTime sets the value of Time.
-func (s *IsAdminResponse) SetTime(val OptNilString) {
-	s.Time = val
-}
-
-func (*IsAdminResponse) isAdminRes() {}
 
 type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
 

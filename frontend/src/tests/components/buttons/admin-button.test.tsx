@@ -19,10 +19,12 @@ function AdminMenuItem() {
     return <span>{item && 'label' in item ? (item.label as ReactNode) : HIDDEN}</span>;
 }
 
-function mockAdmin({ allowed, isAdmin, time }: { allowed: boolean; isAdmin: boolean; time: string | null }) {
+function mockAdmin({ allowed, elevation }: { allowed: boolean; elevation: 'none' | 'temporary' | 'permanent' }) {
     server.use(
         http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({ allowed })),
-        http.get('*/api/v2/authz/admin', () => HttpResponse.json({ is_admin: isAdmin, time })),
+        http.get('*/api/v2/authz/admin', () =>
+            HttpResponse.json({ elevation, expiry: elevation === 'temporary' ? '2099-01-01T00:00:00' : null }),
+        ),
     );
 }
 
@@ -31,7 +33,7 @@ describe('AdminButton', () => {
         { allowed: true, expected: BECOME },
         { allowed: false, expected: HIDDEN },
     ])('offers to become admin only when the user may ($allowed)', async ({ allowed, expected }) => {
-        mockAdmin({ allowed, isAdmin: false, time: null });
+        mockAdmin({ allowed, elevation: 'none' });
 
         renderWithProviders(<AdminMenuItem />);
 
@@ -39,10 +41,10 @@ describe('AdminButton', () => {
     });
 
     it.each([
-        { time: '2099-01-01T00:00:00', expected: REVOKE },
-        { time: null, expected: HIDDEN },
-    ])('lets a temporary admin revoke, but not a permanent one ($time)', async ({ time, expected }) => {
-        mockAdmin({ allowed: false, isAdmin: true, time });
+        { elevation: 'temporary' as const, expected: REVOKE },
+        { elevation: 'permanent' as const, expected: HIDDEN },
+    ])('lets a temporary admin revoke, but not a permanent one ($elevation)', async ({ elevation, expected }) => {
+        mockAdmin({ allowed: false, elevation });
 
         renderWithProviders(<AdminMenuItem />);
 

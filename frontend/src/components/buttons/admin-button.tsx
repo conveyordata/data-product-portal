@@ -8,6 +8,7 @@ import {
     useBecomeAdminMutation,
     useRevokeAdminMutation,
 } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
+import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
 type Props = {
@@ -21,13 +22,12 @@ export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['item
     const [revokeAdmin] = useRevokeAdminMutation();
     const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const { data: admin } = useIsAdminQuery();
-    const isAdmin = admin?.is_admin;
-    const isPermanentAdmin = isAdmin && !admin?.time;
+    const isTemporaryAdmin = admin?.elevation === ElevationStatus.Temporary;
 
-    if (!(isAdmin || eligibility?.allowed) || isPermanentAdmin) return null;
+    if (admin?.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility?.allowed)) return null;
 
     const handleAdminAction = async () => {
-        if (isAdmin) {
+        if (isTemporaryAdmin) {
             posthog.capture(PosthogEvents.ADMIN_PRIVILEGES_REVOKED);
             // Revoke admin access
             await revokeAdmin().unwrap();
@@ -47,7 +47,7 @@ export function AdminButton({ onAdminAction }: Props): Required<MenuProps>['item
     return {
         key: 'BecomeAdmin',
         icon: <CrownOutlined />,
-        label: isAdmin ? t('Remove admin privileges') : t('Gain temporary admin privileges'),
+        label: isTemporaryAdmin ? t('Remove admin privileges') : t('Gain temporary admin privileges'),
         onClick: handleAdminAction,
     };
 }

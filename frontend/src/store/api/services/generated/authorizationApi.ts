@@ -25,7 +25,7 @@ export type CheckAccessApiArg = {
   domain?: string;
 };
 export type IsAdminApiResponse =
-  /** status 200 Successful Response */ IsAdminResponse;
+  /** status 200 Successful Response */ AdminElevationResponse;
 export type IsAdminApiArg = void;
 export type AccessResponse = {
   allowed: boolean;
@@ -91,9 +91,10 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type IsAdminResponse = {
-  is_admin: boolean;
-  time?: string | null;
+export type ElevationStatus = "none" | "temporary" | "permanent";
+export type AdminElevationResponse = {
+  elevation: ElevationStatus;
+  expiry?: string | null;
 };
 export const {
   useCheckAccessQuery,

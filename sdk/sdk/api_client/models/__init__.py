@@ -12,6 +12,7 @@ from .access_mode_create import AccessModeCreate
 from .access_mode_update import AccessModeUpdate
 from .access_mode_with_type import AccessModeWithType
 from .access_response import AccessResponse
+from .admin_elevation_response import AdminElevationResponse
 from .announcement import Announcement
 from .announcement_type import AnnouncementType
 from .approve_link_between_technical_asset_and_output_port_request import (
@@ -156,6 +157,7 @@ from .domain_event import DomainEvent
 from .domain_status import DomainStatus
 from .domain_update import DomainUpdate
 from .edge import Edge
+from .elevation_status import ElevationStatus
 from .environment import Environment
 from .environment_configs_get import EnvironmentConfigsGet
 from .environment_configs_get_item import EnvironmentConfigsGetItem
@@ -264,7 +266,6 @@ from .input_port_request import InputPortRequest
 from .input_port_request_base import InputPortRequestBase
 from .input_port_request_decision import InputPortRequestDecision
 from .input_port_status import InputPortStatus
-from .is_admin_response import IsAdminResponse
 from .link_technical_asset_to_output_port_request import (
     LinkTechnicalAssetToOutputPortRequest,
 )
@@ -484,6 +485,7 @@ __all__ = (
     "AccessModeUpdate",
     "AccessModeWithType",
     "AccessResponse",
+    "AdminElevationResponse",
     "Announcement",
     "AnnouncementType",
     "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest",
@@ -590,6 +592,7 @@ __all__ = (
     "DomainStatus",
     "DomainUpdate",
     "Edge",
+    "ElevationStatus",
     "Environment",
     "EnvironmentConfigsGet",
     "EnvironmentConfigsGetItem",
@@ -674,7 +677,6 @@ __all__ = (
     "InputPortRequestBase",
     "InputPortRequestDecision",
     "InputPortStatus",
-    "IsAdminResponse",
     "LinkTechnicalAssetsToOutputPortResponse",
     "LinkTechnicalAssetToOutputPortRequest",
     "ListDataProductRoleAssignmentsResponse",

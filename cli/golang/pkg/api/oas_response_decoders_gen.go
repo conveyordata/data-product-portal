@@ -10851,7 +10851,7 @@ func decodeIsAdminResponse(resp *http.Response) (res IsAdminRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response IsAdminResponse
+			var response AdminElevationResponse
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -10867,6 +10867,15 @@ func decodeIsAdminResponse(resp *http.Response) (res IsAdminRes, _ error) {
 					Err:         err,
 				}
 				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
 			}
 			return &response, nil
 		default:

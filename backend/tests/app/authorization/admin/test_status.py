@@ -4,7 +4,7 @@ from sqlalchemy import insert
 
 from app.authorization.admin.model import AdminElevation
 from app.authorization.admin.status import AdminStatus
-from tests.factories import UserFactory
+from tests.factories import AdminElevationFactory, UserFactory
 
 
 class TestAdminStatus:
@@ -17,3 +17,10 @@ class TestAdminStatus:
             session.execute(insert(AdminElevation).values(id=uuid4(), user_id=user.id))
 
         assert status.is_admin(user.id) is True
+
+    def test_current__prefers_a_permanent_elevation(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+        AdminElevationFactory(user_id=user.id, expiry=None)
+
+        assert AdminStatus(session).current(user.id).expiry is None

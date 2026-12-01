@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +9,7 @@ from app.core.authz import Action, CasbinPolicies
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.factories import (
+    AdminElevationFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     OutputPortFactory,
@@ -87,12 +89,22 @@ class TestAuthorizationRouter:
         assert response.status_code == 200
         assert AccessResponse(**response.json()).allowed is True
 
-    def test_is_admin(self, client: TestClient):
+    def test_is_admin__none(self, client: TestClient):
         response = client.get(f"{ENDPOINT}/admin")
-        assert response.status_code == 200
-        assert response.json()["is_admin"] is False
 
-    def test_is_admin_authorized(self, client: TestClient, admin):
-        response = client.get(f"{ENDPOINT}/admin")
         assert response.status_code == 200
-        assert response.json()["is_admin"] is True
+        assert response.json() == {"elevation": "none", "expiry": None}
+
+    def test_is_admin__temporary(self, client: TestClient, admin):
+        response = client.get(f"{ENDPOINT}/admin")
+
+        assert response.status_code == 200
+        assert response.json()["elevation"] == "temporary"
+        assert datetime.fromisoformat(response.json()["expiry"]).tzinfo is None
+
+    def test_is_admin__permanent_wins_over_temporary(self, client: TestClient, admin):
+        AdminElevationFactory(user_id=admin.id, expiry=None)
+
+        response = client.get(f"{ENDPOINT}/admin")
+
+        assert response.json() == {"elevation": "permanent", "expiry": None}

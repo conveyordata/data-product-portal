@@ -4,7 +4,7 @@ import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item
 import type { GlobalRoleAssignmentResponse } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { DecisionStatus, type GlobalRoleAssignment, Prototype } from '@/types/roles';
-import { isPrivilegedRole, privilegedLockReason } from '@/utils/global-role.helper.ts';
+import { isPrivilegedRole, privilegedLockReason } from '@/utils/admin.helper.ts';
 import {
     getIdentityDisplayName,
     getIdentitySecondaryLabel,

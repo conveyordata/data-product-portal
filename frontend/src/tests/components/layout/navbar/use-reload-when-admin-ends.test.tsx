@@ -23,9 +23,9 @@ describe('useReloadWhenAdminEnds', () => {
         const reload = vi.fn();
         vi.stubGlobal('location', { ...window.location, reload });
         const answers = [
-            () => ({ is_admin: true, time: inMs(-1_000) }),
-            () => ({ is_admin: true, time: inMs(200) }),
-            () => ({ is_admin: false, time: null }),
+            () => ({ elevation: 'temporary', expiry: inMs(-1_000) }),
+            () => ({ elevation: 'temporary', expiry: inMs(200) }),
+            () => ({ elevation: 'none', expiry: null }),
         ];
         let calls = 0;
         server.use(

@@ -17,6 +17,7 @@ import {
 import { useGetRolesQuery } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { DecisionStatus, type GlobalRoleAssignment, Scope } from '@/types/roles';
+import { isElevated } from '@/utils/admin.helper.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import styles from './people-table.module.scss';
 import { getPeopleTableColumns } from './people-table-columns';
@@ -132,7 +133,7 @@ export function PeoplePage() {
                                     canAssignRole: access?.allowed ?? false,
                                     canDeleteRole: deleteAccess?.allowed ?? false,
                                     allRoles: rolesQuery.currentData?.roles ?? [],
-                                    isAdmin: admin?.is_admin ?? false,
+                                    isAdmin: isElevated(admin),
                                     onChange: onChangeGlobalRole,
                                     isSaving: isSaving || identitiesDisabled,
                                 })

@@ -1,30 +1,32 @@
 import { useEffect, useRef } from 'react';
 
 import { useIsAdminQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
+import { isElevated } from '@/utils/admin.helper.ts';
 
 const PAST_EXPIRY_RECHECK_MS = 60_000;
 
 export function useReloadWhenAdminEnds() {
-    const { data: isAdmin, fulfilledTimeStamp, refetch: recheckAdmin } = useIsAdminQuery();
+    const { data: admin, fulfilledTimeStamp, refetch: recheckAdmin } = useIsAdminQuery();
     const wasAdmin = useRef(false);
 
     useEffect(() => {
-        if (wasAdmin.current && isAdmin?.is_admin === false) {
+        if (wasAdmin.current && admin?.elevation === ElevationStatus.None) {
             window.location.reload();
             return;
         }
-        wasAdmin.current = Boolean(isAdmin?.is_admin);
-        if (!isAdmin?.is_admin || !isAdmin.time) {
+        wasAdmin.current = isElevated(admin);
+        if (admin?.elevation !== ElevationStatus.Temporary || !admin.expiry) {
             return;
         }
 
         const fetchedAt = fulfilledTimeStamp ?? Date.now();
-        const msUntilAdminExpiry = new Date(`${isAdmin.time}Z`).getTime() - fetchedAt;
+        const msUntilAdminExpiry = new Date(`${admin.expiry}Z`).getTime() - fetchedAt;
         const recheckAtExpiry = setTimeout(
             recheckAdmin,
             msUntilAdminExpiry > 0 ? msUntilAdminExpiry : PAST_EXPIRY_RECHECK_MS,
         );
 
         return () => clearTimeout(recheckAtExpiry);
-    }, [isAdmin, fulfilledTimeStamp, recheckAdmin]);
+    }, [admin, fulfilledTimeStamp, recheckAdmin]);
 }
