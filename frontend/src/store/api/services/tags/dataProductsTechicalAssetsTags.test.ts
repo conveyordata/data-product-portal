@@ -19,4 +19,10 @@ describe('dataProductTechnicalAssetsTags', () => {
             suppressErrorToast: true,
         });
     });
+
+    it('suppresses the generic toast when previewing the access path of a new Technical Asset', () => {
+        expect(dataProductTechnicalAssetsTags.renderTechnicalAssetAccessPath.extraOptions).toEqual({
+            suppressErrorToast: true,
+        });
+    });
 });

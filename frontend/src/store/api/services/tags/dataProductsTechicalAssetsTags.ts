@@ -154,6 +154,11 @@ export const dataProductTechnicalAssetsTags = {
             suppressErrorToast: true,
         },
     },
+    renderTechnicalAssetAccessPath: {
+        extraOptions: {
+            suppressErrorToast: true,
+        },
+    },
     getTechnicalAssetEventHistory: {
         providesTags: (_, __, { id }) => [
             {

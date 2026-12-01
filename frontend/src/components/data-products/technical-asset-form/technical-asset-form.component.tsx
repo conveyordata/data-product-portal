@@ -36,7 +36,7 @@ import {
     useLazyValidateResourceNameQuery,
     useResourceNameConstraintsQuery,
 } from '@/store/api/services/generated/resourceNamesApi.ts';
-import { showGenericErrorMessage } from '@/store/common/errors.ts';
+import { getApiErrorDetail } from '@/store/common/errors.ts';
 import type { CustomDropdownItemProps } from '@/types/shared';
 import type { TechnicalAssetsCreateForm } from '@/types/technical-asset';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -215,8 +215,7 @@ export function TechnicalAssetForm({ mode, dataProductId, onCreated, onCancel, d
             if (cellErrors.length > 0) {
                 return;
             }
-            showGenericErrorMessage(e);
-            const errorMessage = 'Failed to create Technical Asset';
+            const errorMessage = getApiErrorDetail(e) || t('Failed to create Technical Asset');
             dispatchMessage({ content: errorMessage, type: 'error' });
         }
     };

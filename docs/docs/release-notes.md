@@ -30,6 +30,7 @@ This migration can take some time, depending on the amount of Data Products pres
 
 ### bugfixes
 
+- **[UI]**: When creating a Technical Asset fails, the form shows the backend's reason, such as a plugin validation message, instead of only "Failed to create Technical Asset".
 - **[API]**: The backend turns off PostgreSQL JIT compilation for its own connections. With about 1,000 Data Products, compiling took over a second per marketplace search and Output Port list, for queries that run in milliseconds.
 - **[API]**: Deleting a Technical Asset, directly or through its Data Product, also deletes its plugin configuration.
 - **[UI]**: Switching platforms during Technical Asset creation clears the previous service and preview. Switching types refreshes automatic namespace suggestions and revalidates manually entered namespaces without replacing them.
