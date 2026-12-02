@@ -4829,6 +4829,10 @@ func (s *GetAnnouncementsResponse) SetAnnouncements(val []Announcement) {
 
 func (*GetAnnouncementsResponse) getOutputPortAnnouncementsRes() {}
 
+type GetCurrentUserForbiddenApplicationJSON jx.Raw
+
+func (*GetCurrentUserForbiddenApplicationJSON) getCurrentUserRes() {}
+
 // Ref: #/components/schemas/GetDataProductInputPortsResponse
 type GetDataProductInputPortsResponse struct {
 	InputPorts []AbstractDataProductInputPort `json:"input_ports"`

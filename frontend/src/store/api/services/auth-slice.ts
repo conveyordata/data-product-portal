@@ -1,16 +1,18 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, isRejectedWithValue } from '@reduxjs/toolkit';
 import { api } from '@/store/api/services/generated/completeServiceApi.ts';
 import type { User } from '@/store/api/services/generated/usersApi.ts';
+import { isUserDeactivatedError } from '@/store/common/api-errors.ts';
 
 type AuthState = {
     user?: User;
     isLoading: boolean;
+    isDeactivated: boolean;
 };
 
 const authSlice = createSlice({
     name: 'auth',
-    initialState: { user: undefined, isLoading: true } as AuthState,
+    initialState: { user: undefined, isLoading: true, isDeactivated: false } as AuthState,
     reducers: {
         setCredentials: (
             state,
@@ -28,6 +30,11 @@ const authSlice = createSlice({
         builder.addMatcher(api.endpoints.getCurrentUser.matchFulfilled, (state, { payload }) => {
             state.user = payload;
             state.isLoading = false;
+        });
+        builder.addMatcher(isRejectedWithValue, (state, { payload }) => {
+            if (isUserDeactivatedError(payload)) {
+                state.isDeactivated = true;
+            }
         });
     },
     selectors: {

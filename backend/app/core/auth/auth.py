@@ -18,12 +18,15 @@ from app.users.schema_request import UserCreate
 SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
 
 
+USER_DEACTIVATED_ERROR = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail="User is deactivated, contact a Portal admin",
+)
+
+
 def ensure_active(user: UserModel) -> UserModel:
     if user.deactivated_at is not None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User is deactivated, contact a Portal admin",
-        )
+        raise USER_DEACTIVATED_ERROR
     return user
 
 

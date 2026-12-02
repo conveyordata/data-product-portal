@@ -149,18 +149,9 @@ class UserService:
         self.db.flush()
 
     def set_can_become_admin(self, request: CanBecomeAdminUpdate) -> None:
-        if not request.can_become_admin and (
-            len(
-                self.db.scalars(
-                    select(UserModel).where(
-                        UserModel.can_become_admin, UserModel.deactivated_at.is_(None)
-                    )
-                ).all()
-            )
-            <= 1
-        ):
-            raise ValueError("At least one user must be able to become admin.")
         user = ensure_user_exists(request.user_id, self.db)
+        if not request.can_become_admin:
+            self._ensure_another_user_can_become_admin({user.id})
         if request.can_become_admin and not user.can_become_admin:
             ensure_user_active(user.id, self.db)
         user.can_become_admin = request.can_become_admin
@@ -222,6 +213,18 @@ class UserService:
             .order_by(asc(Group.display_name), asc(Group.external_id))
         ).all()
 
+    def _ensure_another_user_can_become_admin(self, user_ids: set[UUID]) -> None:
+        remaining = self.db.scalars(
+            select(UserModel.__table__.c.id)
+            .where(
+                UserModel.__table__.c.can_become_admin,
+                UserModel.__table__.c.deactivated_at.is_(None),
+            )
+            .with_for_update()
+        ).all()
+        if not set(remaining) - user_ids:
+            raise ValueError("At least one user must be able to become admin.")
+
     def _deactivate(self, users: Sequence[UserModel], actor: User) -> None:
         if any(user.id == actor.id for user in users):
             raise HTTPException(
@@ -231,6 +234,8 @@ class UserService:
             raise HTTPException(
                 status.HTTP_400_BAD_REQUEST, "The system account cannot be deactivated"
             )
+        if any(user.can_become_admin for user in users):
+            self._ensure_another_user_can_become_admin({user.id for user in users})
         now = datetime.now(tz=timezone.utc)
         for user in users:
             if user.deactivated_at is None:

@@ -160,6 +160,23 @@ class TestUsersRouter:
         assert session.get(User, admin.id).deactivated_at is None
         assert session.get(User, other.id).deactivated_at is None
 
+    def test_remove_user__last_user_who_can_become_admin_returns_bad_request(
+        self, client, session
+    ):
+        actor = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__DELETE_USER]
+        )
+        GlobalRoleAssignmentFactory(identity_id=actor.id, role_id=role.id)
+        last_eligible = UserFactory(can_become_admin=True)
+        UserFactory(can_become_admin=True, deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.delete(f"{ENDPOINT}/{last_eligible.id}")
+
+        assert response.status_code == 400
+        session.expire_all()
+        assert session.get(User, last_eligible.id).deactivated_at is None
+
     def test_remove_user__unknown_user_returns_not_found(self, client, admin):
         response = client.delete(f"{ENDPOINT}/{uuid4()}")
 

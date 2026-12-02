@@ -3,9 +3,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.core.auth.auth import AuthenticatedUser, authorize_user
+from app.core.auth.auth import (
+    USER_DEACTIVATED_ERROR,
+    AuthenticatedUser,
+    authorize_user,
+)
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.database.deps import DbSession
 from app.groups.schema_response import GroupsGetResponse
 from app.identities.schema_request import (
@@ -96,7 +101,10 @@ def set_can_become_admin(
     UserService(db).set_can_become_admin(request)
 
 
-@router.get("/current")
+@router.get(
+    "/current",
+    responses=process_errors_as_route_responses([USER_DEACTIVATED_ERROR]),
+)
 def get_current_user(authorized_user: Annotated[User, Depends(authorize_user)]) -> User:
     return authorized_user
 

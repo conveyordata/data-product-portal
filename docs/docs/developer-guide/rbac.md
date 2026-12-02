@@ -172,7 +172,7 @@ A deactivated user keeps showing up in teams, requests, history and notification
 - keeps their role assignments, requests and ownership. Their pending requests stay open for the approver to decide.
 - can't be added to a team, made an owner or given a global role, and doesn't receive notifications or emails.
 
-Click **Reactivate** on the row to give the user back exactly the access they had. Deactivating needs `GLOBAL__DELETE_USER` and reactivating needs `GLOBAL__CREATE_USER`. You can't deactivate yourself.
+Click **Reactivate** on the row to give the user back exactly the access they had. Deactivating needs `GLOBAL__DELETE_USER` and reactivating needs `GLOBAL__CREATE_USER`. You can't deactivate yourself, or the last active user who can become admin.
 
 Through the API, `DELETE /api/v2/users/{id}` and `DELETE /api/v2/users/batch` deactivate users, `POST /api/v2/users/{id}/reactivate` reactivates one, and `GET /api/v2/users?active=true` lists only active users. Groups and machine users are still deleted.
 

@@ -1,6 +1,6 @@
 import { usePostHog } from '@posthog/react';
 import { Button, Result } from 'antd';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useSelector } from 'react-redux';
@@ -17,7 +17,6 @@ const oidcCognitoParams = AppConfig.getOidcCognitoLogoutParams();
 export const AuthLayout = () => {
     const { t } = useTranslation();
     const posthog = usePostHog();
-    const [isDeactivated, setIsDeactivated] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const dispatch = useAppDispatch();
@@ -25,7 +24,7 @@ export const AuthLayout = () => {
     const [getCurrentUser] = useLazyGetCurrentUserQuery();
     const { isAuthenticated, isLoading, signinRedirect, events, activeNavigator, signoutRedirect, signinSilent } =
         useAuth();
-    const { isLoading: isSettingUserCredentialsInStore, user } = useSelector(selectAuthState);
+    const { isLoading: isSettingUserCredentialsInStore, user, isDeactivated } = useSelector(selectAuthState);
 
     const redirectToSignIn = useCallback(async () => {
         const originalPath = location.pathname + location.search + location.hash;
@@ -40,10 +39,6 @@ export const AuthLayout = () => {
                 dispatch(setCredentials({ user: authorizedUser }));
             }
         } catch (e) {
-            if ((e as { status?: unknown }).status === 403) {
-                setIsDeactivated(true);
-                return;
-            }
             console.error('Failed to authorize user', e);
         }
     }, [getCurrentUser, dispatch]);

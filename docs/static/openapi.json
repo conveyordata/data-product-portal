@@ -6723,6 +6723,16 @@
               }
             }
           },
+          "403": {
+            "description": "User is deactivated, contact a Portal admin",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "User is deactivated, contact a Portal admin"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
