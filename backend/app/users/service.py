@@ -59,9 +59,11 @@ class UserService:
         self.remove_users_batch([id], actor)
 
     def remove_users_batch(self, ids: list[UUID], actor: User) -> None:
+        self._lock_users_who_can_become_admin()
         users = self.db.scalars(
             select(UserModel)
             .where(UserModel.id.in_(ids))
+            .order_by(UserModel.id)
             .with_for_update(of=UserModel.__table__)
             .execution_options(populate_existing=True)
         ).all()
@@ -213,18 +215,6 @@ class UserService:
             .order_by(asc(Group.display_name), asc(Group.external_id))
         ).all()
 
-    def _ensure_another_user_can_become_admin(self, user_ids: set[UUID]) -> None:
-        remaining = self.db.scalars(
-            select(UserModel.__table__.c.id)
-            .where(
-                UserModel.__table__.c.can_become_admin,
-                UserModel.__table__.c.deactivated_at.is_(None),
-            )
-            .with_for_update()
-        ).all()
-        if not set(remaining) - user_ids:
-            raise ValueError("At least one user must be able to become admin.")
-
     def _deactivate(self, users: Sequence[UserModel], actor: User) -> None:
         if any(user.id == actor.id for user in users):
             raise HTTPException(
@@ -241,3 +231,18 @@ class UserService:
             if user.deactivated_at is None:
                 user.deactivated_at = now
         self.db.flush()
+
+    def _ensure_another_user_can_become_admin(self, user_ids: set[UUID]) -> None:
+        if not self._lock_users_who_can_become_admin() - user_ids:
+            raise ValueError("At least one user must be able to become admin.")
+
+    def _lock_users_who_can_become_admin(self) -> set[UUID]:
+        users = UserModel.__table__
+        return set(
+            self.db.scalars(
+                select(users.c.id)
+                .where(users.c.can_become_admin, users.c.deactivated_at.is_(None))
+                .order_by(users.c.id)
+                .with_for_update()
+            )
+        )

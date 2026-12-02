@@ -30,6 +30,7 @@ const authSlice = createSlice({
         builder.addMatcher(api.endpoints.getCurrentUser.matchFulfilled, (state, { payload }) => {
             state.user = payload;
             state.isLoading = false;
+            state.isDeactivated = false;
         });
         builder.addMatcher(isRejectedWithValue, (state, { payload }) => {
             if (isUserDeactivatedError(payload)) {
