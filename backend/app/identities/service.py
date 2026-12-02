@@ -1,11 +1,6 @@
-from datetime import datetime
-from typing import Any, Iterable, TypeVar
-from uuid import UUID
+from typing import Any, TypeVar
 
-from fastapi import HTTPException, status
 from pydantic import ValidationError
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.identities.model import Identity
 from app.identities.schema_response import IdentityBatchCreateError
@@ -27,28 +22,6 @@ def get_identity_display_name(identity: Identity) -> str:
         return identity.display_name
 
     raise ValueError(f"Unsupported identity type: {identity.type}")
-
-
-def ensure_identity_not_deactivated(identity_id: UUID, db: Session) -> None:
-    ensure_identities_not_deactivated([identity_id], db)
-
-
-def ensure_identities_not_deactivated(
-    identity_ids: Iterable[UUID], db: Session
-) -> None:
-    from app.users.model import User
-
-    users = User.__table__
-    deactivated: Iterable[datetime | None] = db.scalars(
-        select(users.c.deactivated_at)
-        .where(users.c.id.in_(identity_ids))
-        .with_for_update()
-    )
-    if any(deactivated_at is not None for deactivated_at in deactivated):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User is deactivated",
-        )
 
 
 def validate_batch_create_items(

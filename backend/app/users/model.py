@@ -1,7 +1,9 @@
 import uuid
-from typing import TYPE_CHECKING, Any, Sequence
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Iterable, Sequence
 
-from sqlalchemy import UUID, Boolean, Column, ForeignKey, String
+from fastapi import HTTPException, status
+from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, select
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
@@ -113,3 +115,20 @@ class User(Identity):
 
 def ensure_user_exists(user_id: UUID, db: Session, options: Sequence[Any] = ()) -> User:
     return ensure_exists(user_id, db, User, options=options)
+
+
+def ensure_user_active(identity_id: UUID, db: Session) -> None:
+    ensure_users_active([identity_id], db)
+
+
+def ensure_users_active(identity_ids: Iterable[UUID], db: Session) -> None:
+    deactivated: Iterable[datetime | None] = db.scalars(
+        select(User.__table__.c.deactivated_at)
+        .where(User.__table__.c.id.in_(identity_ids))
+        .with_for_update()
+    )
+    if any(deactivated_at is not None for deactivated_at in deactivated):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User is deactivated",
+        )

@@ -24,10 +24,10 @@ from app.database.database import ensure_exists
 from app.groups.model import GroupMembership
 from app.groups.service import GroupService
 from app.identities.model import ensure_identity_exists
-from app.identities.service import ensure_identity_not_deactivated
 from app.identities.type import IdentityType
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
+from app.users.model import ensure_user_active
 from app.users.schema import User
 from app.users.schema_response import (
     DataProductRoleAssignmentRequest,
@@ -81,7 +81,7 @@ class RoleAssignmentService:
     ) -> DataProductRoleAssignment:
         self.ensure_is_data_product_scope(role_id)
         self._ensure_owner_is_user(role_id, identity_id)
-        ensure_identity_not_deactivated(identity_id, self.db)
+        ensure_user_active(identity_id, self.db)
         dp = ensure_data_product_exists(data_product_id, self.db)
         if dp.status == AbstractDataProductStatus.DELETING:
             raise HTTPException(
@@ -140,7 +140,7 @@ class RoleAssignmentService:
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_data_product_scope(role_id)
-            ensure_identity_not_deactivated(assignment.identity_id, self.db)
+            ensure_user_active(assignment.identity_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             assignment.decision = decision

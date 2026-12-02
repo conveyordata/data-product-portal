@@ -19,11 +19,9 @@ from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
 )
-from app.identities.service import (
-    ensure_identities_not_deactivated,
-    validate_batch_create_items,
-)
+from app.identities.service import validate_batch_create_items
 from app.identities.type import IdentityType
+from app.users.model import ensure_users_active
 
 
 class GroupService:
@@ -58,9 +56,7 @@ class GroupService:
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
-        ensure_identities_not_deactivated(
-            requested_ids - self._member_ids(group_id), self.db
-        )
+        ensure_users_active(requested_ids - self._member_ids(group_id), self.db)
 
         inserted_ids = self._insert_member_ids(group_id, requested_ids)
         self._add_members_auth(group_id, inserted_ids)
@@ -101,7 +97,7 @@ class GroupService:
 
         ids_to_add = requested_ids - current_ids
         ids_to_remove = current_ids - requested_ids
-        ensure_identities_not_deactivated(ids_to_add, self.db)
+        ensure_users_active(ids_to_add, self.db)
 
         inserted_ids = (
             self._insert_member_ids(group_id, ids_to_add) if ids_to_add else []
