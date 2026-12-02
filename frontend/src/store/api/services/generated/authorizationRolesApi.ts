@@ -59,6 +59,7 @@ export type AuthorizationAction =
   | 113
   | 114
   | 115
+  | 116
   | 301
   | 302
   | 303
@@ -93,7 +94,7 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type Prototype = 0 | 1 | 2 | 3;
+export type Prototype = 0 | 1 | 2;
 export type Role = {
   name: string;
   scope: Scope;

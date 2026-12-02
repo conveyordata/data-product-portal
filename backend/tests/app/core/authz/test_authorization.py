@@ -88,6 +88,17 @@ class TestHasAccess:
             session, user, port, AuthorizationAction.OUTPUT_PORT__DELETE
         )
 
+    def test_has_access__admin_alone_does_not_grant_become_admin(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+
+        assert not Authorization(session).has_access(
+            sub=str(user.id),
+            dom="*",
+            obj="*",
+            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
+        )
+
     @pytest.mark.parametrize(
         "elevation",
         [

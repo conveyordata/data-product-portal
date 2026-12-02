@@ -5,9 +5,12 @@ from fastapi.testclient import TestClient
 
 from app.authorization.admin.elevations import AdminElevations
 from app.settings import settings
-from tests.admin_util import eligible_user, in_minutes
+from tests.admin_util import eligible_user, in_minutes, privileged_role
 from tests.factories import (
     AdminElevationFactory,
+    GlobalRoleAssignmentFactory,
+    GroupFactory,
+    GroupMembershipFactory,
     OutputPortFactory,
     UserFactory,
 )
@@ -36,7 +39,7 @@ class TestAdminRouter:
         )
         assert delete.status_code == status.HTTP_200_OK
 
-    def test_become_admin__refuses_a_user_who_may_not_become_admin(
+    def test_become_admin__refuses_without_the_permission(
         self, client: TestClient, session
     ):
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -49,7 +52,20 @@ class TestAdminRouter:
         assert response.status_code == status.HTTP_403_FORBIDDEN
         assert AdminElevations(session).is_admin(me.id) is False
 
-    def test_become_admin__elevated_user_who_may_not_become_admin_cannot_renew(
+    def test_become_admin__eligible_through_group(self, client: TestClient):
+        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=me)
+        GlobalRoleAssignmentFactory(identity_id=group.id, role_id=privileged_role().id)
+
+        response = client.post(
+            ENDPOINT,
+            json={"expiry": in_minutes(10).isoformat()},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_become_admin__elevated_user_without_permission_cannot_renew(
         self, client: TestClient
     ):
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)

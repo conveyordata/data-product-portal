@@ -6,6 +6,7 @@ from sqlalchemy import asc, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
+from app.authorization.admin.service import AdminService
 from app.core.authz import CasbinPolicies
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
@@ -21,6 +22,7 @@ from app.identities.schema_response import (
 )
 from app.identities.service import validate_batch_create_items
 from app.identities.type import IdentityType
+from app.users.schema import User
 
 
 class GroupService:
@@ -45,6 +47,8 @@ class GroupService:
         self,
         group_id: UUID,
         member_identity_ids: list[UUID],
+        *,
+        actor: User,
     ) -> None:
         """
         Adds members in batch to a group. Already existing members are ignored.
@@ -52,6 +56,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
@@ -63,6 +68,8 @@ class GroupService:
         self,
         group_id: UUID,
         member_identity_ids: list[UUID],
+        *,
+        actor: User,
     ) -> None:
         """
         Removes members in batch to a group. Silently ignores missing members.
@@ -70,6 +77,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
 
         self._lock_group(group_id)
 
@@ -80,6 +88,8 @@ class GroupService:
         self,
         group_id: UUID,
         member_identity_ids: list[UUID],
+        *,
+        actor: User,
     ) -> None:
         """
         Allows a full replacement of the members of a group.
@@ -87,6 +97,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
@@ -112,7 +123,8 @@ class GroupService:
         self._add_members_auth(group_id, inserted_ids)
         self._remove_members_auth(group_id, removed_ids)
 
-    def delete_group(self, group_id: UUID) -> None:
+    def delete_group(self, group_id: UUID, *, actor: User) -> None:
+        AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
         group = ensure_group_exists(group_id, self.db)
         memberships = self.list_memberships(group.id)
 
@@ -126,7 +138,8 @@ class GroupService:
         self.db.delete(group)
         self.db.flush()
 
-    def delete_groups_batch(self, ids: list[UUID]) -> None:
+    def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
+        AdminService(self.db).ensure_may_change_groups(actor.id, ids)
         groups = self.db.scalars(
             select(Group)
             .where(Group.id.in_(ids))

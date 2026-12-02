@@ -7,6 +7,7 @@ import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { mockGroup, mockIdentitiesHttp, mockMachineUser } from '@/tests/mocks/identities.ts';
 import { mockUsers, mockUsersHttp } from '@/tests/mocks/users';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
+import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { DecisionStatus, Prototype, Scope } from '@/types/roles';
 import { getIdentityDisplayName, type Identity } from '@/utils/identity.ts';
@@ -94,27 +95,39 @@ describe('PeoplePage', () => {
         expect(screen.getByText(user2)).toBeInTheDocument();
     });
 
-    it('shows an existing Admin assignment without offering Admin as an assignable role', async () => {
-        const admin: Role = { ...member, id: 'admin-role', name: 'Admin', prototype: Prototype.ADMIN };
-        server.use(
-            http.get(endpoint, () => HttpResponse.json({ role_assignments: [globalAssignment(alice, admin)] })),
-            http.get('*/api/v2/authz/roles/global', () =>
-                HttpResponse.json({ roles: [everyone, member, editor, admin] }),
-            ),
-        );
-        const user = userEvent.setup();
-        renderWithProviders(<PeoplePage />);
-        const row = (await screen.findByText('Alice Smith')).closest('tr');
-        if (!row) throw new Error('Missing identity row');
-        expect(await within(row).findByText('Admin')).toBeInTheDocument();
-        expect(within(row).queryByText('Everyone')).not.toBeInTheDocument();
-        const select = row.querySelector('input');
-        if (!select) throw new Error('Missing global role selector');
-        await waitFor(() => expect(select).toBeEnabled());
-        await user.click(select);
-        expect(await screen.findByText('Member', { selector: '.ant-select-item-option-content' })).toBeVisible();
-        expect(screen.queryByText('Admin', { selector: '.ant-select-item-option-content' })).not.toBeInTheDocument();
-    });
+    it.each([
+        { isAdmin: false, enabled: false },
+        { isAdmin: true, enabled: true },
+    ])(
+        'locks an identity that may become admin unless the viewer is admin ($isAdmin)',
+        async ({ isAdmin, enabled }) => {
+            const eligible: Role = {
+                ...member,
+                id: 'eligible',
+                name: 'Can become admin',
+                permissions: [AuthorizationAction.GLOBAL__BECOME_ADMIN],
+            };
+            server.use(
+                http.get(endpoint, () => HttpResponse.json({ role_assignments: [globalAssignment(alice, eligible)] })),
+                http.get('*/api/v2/authz/roles/global', () =>
+                    HttpResponse.json({ roles: [everyone, member, eligible] }),
+                ),
+                http.get('*/api/v2/authz/admin', () =>
+                    HttpResponse.json({
+                        elevation: isAdmin ? ElevationStatus.Permanent : ElevationStatus.None,
+                        expiry: null,
+                    }),
+                ),
+            );
+            renderWithProviders(<PeoplePage />);
+            const row = (await screen.findByText('Alice Smith')).closest('tr');
+            if (!row) throw new Error('Missing identity row');
+            const select = row.querySelector('input');
+            if (!select) throw new Error('Missing global role selector');
+
+            await waitFor(() => (enabled ? expect(select).toBeEnabled() : expect(select).toBeDisabled()));
+        },
+    );
 
     it('filters users by search term', async () => {
         const user = userEvent.setup();
@@ -169,7 +182,6 @@ describe('PeoplePage', () => {
             'Identifier',
             'Type',
             'Global Role',
-            'Can become admin',
         ]);
         for (const identity of [alice, mockGroup, mockMachineUser]) {
             const row = screen.getByText(getIdentityDisplayName(identity)).closest('tr');
@@ -233,7 +245,6 @@ describe('PeoplePage', () => {
             await user.click(await screen.findByText('Everyone', { selector: '.ant-select-item-option-content' }));
             await waitFor(() => expect(within(row).getByText('Everyone')).toBeInTheDocument());
             expect(remove).toHaveBeenCalledExactlyOnceWith(`assignment-${identity.id}`);
-            expect(row.querySelector('input[type="checkbox"]') !== null).toBe(identity.type === 'user');
         },
     );
 
@@ -433,14 +444,13 @@ describe('PeoplePage', () => {
         expect(create).not.toHaveBeenCalled();
     });
 
-    it('keeps existing roles read-only without permission and hides admin eligibility', async () => {
+    it('keeps existing roles read-only without permission', async () => {
         server.use(
             http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({ allowed: false })),
             http.get(endpoint, () => HttpResponse.json({ role_assignments: [globalAssignment(mockMachineUser)] })),
         );
         renderWithProviders(<PeoplePage />);
         expect(await screen.findByText('Member')).toBeInTheDocument();
-        expect(screen.queryByText('Can become admin')).not.toBeInTheDocument();
         expect(screen.getByText('ETL Runner').closest('tr')?.querySelector('input')).toBeNull();
     });
 

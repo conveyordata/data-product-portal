@@ -20,7 +20,6 @@ class User:
         first_name (str):
         last_name (str):
         has_seen_tour (bool):
-        can_become_admin (bool):
     """
 
     id: UUID
@@ -29,7 +28,6 @@ class User:
     first_name: str
     last_name: str
     has_seen_tour: bool
-    can_become_admin: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -45,8 +43,6 @@ class User:
 
         has_seen_tour = self.has_seen_tour
 
-        can_become_admin = self.can_become_admin
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -57,7 +53,6 @@ class User:
                 "first_name": first_name,
                 "last_name": last_name,
                 "has_seen_tour": has_seen_tour,
-                "can_become_admin": can_become_admin,
             }
         )
 
@@ -78,8 +73,6 @@ class User:
 
         has_seen_tour = d.pop("has_seen_tour")
 
-        can_become_admin = d.pop("can_become_admin")
-
         user = cls(
             id=id,
             email=email,
@@ -87,7 +80,6 @@ class User:
             first_name=first_name,
             last_name=last_name,
             has_seen_tour=has_seen_tour,
-            can_become_admin=can_become_admin,
         )
 
         user.additional_properties = d

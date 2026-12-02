@@ -5,7 +5,13 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.authorization.admin.service import AdminService
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    sync_approved_role,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.model import (
     GlobalRoleAssignment as GlobalRoleAssignmentModel,
 )
@@ -15,8 +21,7 @@ from app.authorization.role_assignments.global_.schema import (
     UpdateGlobalRoleAssignment,
 )
 from app.authorization.roles.model import Role as RoleModel
-from app.authorization.roles.schema import Prototype, Scope
-from app.database.database import ensure_exists
+from app.authorization.roles.schema import Scope
 from app.shared.model import naive_utc_now
 from app.users.schema import User
 
@@ -24,9 +29,6 @@ from app.users.schema import User
 class RoleAssignmentService:
     def __init__(self, db: Session) -> None:
         self.db = db
-
-    def get_assignment(self, id_: UUID) -> GlobalRoleAssignment:
-        return ensure_exists(id_, self.db, GlobalRoleAssignmentModel)
 
     def list_assignments(
         self,
@@ -50,7 +52,7 @@ class RoleAssignmentService:
         self, request: RoleAssignmentRequest, *, actor: User
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
-        self.ensure_is_not_admin(request.role_id)
+        AdminService(self.db).ensure_may_assign_role(actor.id, request.role_id)
         role_assignment = GlobalRoleAssignmentModel(
             identity_id=request.identity_id,
             role_id=request.role_id,
@@ -61,39 +63,35 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
-    def delete_assignment(self, id_: UUID) -> GlobalRoleAssignment:
-        assignment = self.get_assignment(id_)
+    def delete_assignment(self, id_: UUID, *, actor: User) -> GlobalRoleAssignment:
+        assignment = AdminService(self.db).ensure_may_change_assignment(actor.id, id_)
 
         self.db.delete(assignment)
         self.db.flush()
+        if assignment.decision == DecisionStatus.APPROVED:
+            GlobalAuthAssignment(assignment).remove()
         return assignment
 
     def update_assignment(
         self, request: UpdateGlobalRoleAssignment, *, actor: User
     ) -> GlobalRoleAssignment:
-        assignment = self.get_assignment(request.id)
+        assignment = AdminService(self.db).ensure_may_change_assignment(
+            actor.id, request.id, new_role_id=request.role_id
+        )
+        previous_role_id = assignment.role_id
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_global_scope(role_id)
-            self.ensure_is_not_admin(role_id)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
-            if decision is DecisionStatus.APPROVED:
-                self.ensure_is_not_admin(assignment.role_id)
+            ensure_can_decide(assignment, decision)
             assignment.decision = decision
             assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
 
         self.db.flush()
+        sync_approved_role(GlobalAuthAssignment, assignment, previous_role_id)
         return assignment
-
-    def ensure_can_decide(self, id_: UUID, decision: DecisionStatus) -> None:
-        original = self.get_assignment(id_)
-        if original.decision not in (DecisionStatus.PENDING, decision):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="This assignment was already decided",
-            )
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:
         role = self.db.get(RoleModel, role_id)
@@ -101,12 +99,4 @@ class RoleAssignmentService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Role not found for this scope",
-            )
-
-    def ensure_is_not_admin(self, role_id: UUID) -> None:
-        role = self.db.get(RoleModel, role_id)
-        if role and role.prototype == Prototype.ADMIN:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                "Admin role assignments are no longer allowed",
             )

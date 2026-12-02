@@ -7,12 +7,20 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
+from app.authorization.admin.elevations import AdminElevations
+from app.authorization.role_assignments.data_product.auth import (
+    DataProductAuthAssignment,
+)
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment as DataProductRoleAssignmentModel,
 )
 from app.authorization.role_assignments.data_product.schema import (
     DataProductRoleAssignment,
     UpdateDataProductRoleAssignment,
+)
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
@@ -115,6 +123,27 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
+    def approve_if_actor_may(
+        self, assignment: DataProductRoleAssignment, *, actor: User
+    ) -> bool:
+        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
+            approver.id
+            for approver in self.users_with_authz_action(
+                data_product_id=assignment.data_product_id,
+                action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
+            )
+        }:
+            return False
+        self.update_assignment(
+            UpdateDataProductRoleAssignment(
+                id=assignment.id,
+                role_id=assignment.role_id,
+                decision=DecisionStatus.APPROVED,
+            ),
+            actor=actor,
+        )
+        return True
+
     def delete_assignment(self, id_: UUID) -> DataProductRoleAssignment:
         assignment = self.get_assignment(id_)
         self._guard_against_illegal_owner_removal(assignment)
@@ -122,13 +151,24 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
+        if result.decision == DecisionStatus.APPROVED:
+            DataProductAuthAssignment(result).remove()
         return result
 
     def update_assignment(
         self, request: UpdateDataProductRoleAssignment, *, actor: User
     ) -> DataProductRoleAssignment:
-        assignment = self.get_assignment(request.id)
+        assignment = ensure_exists(
+            request.id,
+            self.db,
+            DataProductRoleAssignmentModel,
+            with_for_update={"of": DataProductRoleAssignmentModel},
+            populate_existing=True,
+        )
+        if request.decision is not None:
+            ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
+        previous_role_id = assignment.role_id
 
         target_role_id = request.role_id or assignment.role_id
         if target_role_id is not None and (
@@ -146,20 +186,8 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
+        sync_approved_role(DataProductAuthAssignment, assignment, previous_role_id)
         return assignment
-
-    def ensure_can_decide(self, id_: UUID, decision: DecisionStatus) -> None:
-        original = self.get_assignment(id_)
-        if original.decision not in (DecisionStatus.PENDING, decision):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="This assignment was already decided",
-            )
-        if decision is DecisionStatus.APPROVED and original.role_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Cannot approve a request that does not have a role assignment",
-            )
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:
         role = self.db.get(Role, role_id)

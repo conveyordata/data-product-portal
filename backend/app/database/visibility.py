@@ -3,7 +3,11 @@ from typing import Iterable, Iterator, Optional
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, event, false, or_, select, true
-from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
+from sqlalchemy.orm import (
+    ORMExecuteState,
+    Session,
+    with_loader_criteria,
+)
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
@@ -26,6 +30,7 @@ from app.database.database import (
     SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER,
     UNFILTERED,
 )
+from app.database.session_state import TransactionFlag, is_marked, mark
 from app.groups.model import GroupMembership
 
 _CURRENT_USER = "current_user_id"
@@ -40,6 +45,8 @@ def acting_as(session: Session, user_id: Optional[UUID]) -> Iterator[Session]:
     """A session nobody acts as sees everything."""
     previous = session.info.get(_CURRENT_USER)
     session.info[_CURRENT_USER] = user_id
+    if user_id is not None:
+        mark(session, TransactionFlag.USER_ACTED)
     try:
         yield session
     finally:
@@ -162,6 +169,10 @@ def _filter_to_visible_rows(state: ORMExecuteState) -> None:
 
 def _current_user(db: Session) -> Optional[UUID]:
     return db.info.get(_CURRENT_USER)
+
+
+def user_acted_in_transaction(db: Session) -> bool:
+    return _current_user(db) is not None or is_marked(db, TransactionFlag.USER_ACTED)
 
 
 def _data_product_visible(data_product, user_id: UUID) -> ColumnElement[bool]:

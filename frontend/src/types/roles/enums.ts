@@ -9,7 +9,6 @@ export const Prototype = {
     CUSTOM: 0,
     EVERYONE: 1,
     OWNER: 2,
-    ADMIN: 3,
 } as const satisfies Record<string, ApiPrototype>;
 
 export type Prototype = (typeof Prototype)[keyof typeof Prototype];

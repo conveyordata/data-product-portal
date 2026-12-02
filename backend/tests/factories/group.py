@@ -1,6 +1,7 @@
 import factory
 from faker import Faker
 
+from app.core.authz.authorization import CasbinPolicies
 from app.groups.model import Group, GroupMembership
 
 from .identity import IdentityFactory
@@ -22,3 +23,10 @@ class GroupMembershipFactory(factory.alchemy.SQLAlchemyModelFactory):
 
     group = factory.SubFactory(GroupFactory)
     member = factory.SubFactory(UserFactory)
+
+    @factory.post_generation
+    def sync_membership(self, create, extracted, **kwargs):
+        if create:
+            CasbinPolicies().assign_group_memberships(
+                memberships=[(self.member_identity_id, self.group_id)]
+            )

@@ -22,7 +22,7 @@ from app.identities.schema_response import (
 from app.identities.service import validate_batch_create_items
 from app.users.model import User, ensure_user_exists, lock_user_email
 from app.users.model import User as UserModel
-from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
+from app.users.schema_request import UserCreate
 from app.users.schema_response import (
     MyRequestsResponse,
     PendingActionResponse,
@@ -179,20 +179,6 @@ class UserService:
     def mark_tour_as_seen(self, user_id: UUID) -> None:
         user = ensure_user_exists(user_id, self.db)
         user.has_seen_tour = True
-        self.db.flush()
-
-    def set_can_become_admin(self, request: CanBecomeAdminUpdate) -> None:
-        if not request.can_become_admin and (
-            len(
-                self.db.scalars(
-                    select(UserModel).where(UserModel.can_become_admin)
-                ).all()
-            )
-            <= 1
-        ):
-            raise ValueError("At least one user must be able to become admin.")
-        user = ensure_user_exists(request.user_id, self.db)
-        user.can_become_admin = request.can_become_admin
         self.db.flush()
 
     def get_user_pending_actions(self, user: User) -> PendingActionResponse:

@@ -2,10 +2,12 @@ import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { Button, Flex, Tooltip } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePrivilegedLock } from '@/hooks/use-privileged-lock.ts';
 import { DeleteRoleModal } from '@/pages/roles/components/delete-role-modal.component';
 import { ModifyRoleModal } from '@/pages/roles/components/modify-role-modal.component';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { Prototype } from '@/types/roles';
+import { isPrivilegedRole } from '@/utils/admin.helper.ts';
 
 type Props = {
     role: Role;
@@ -15,23 +17,33 @@ export function RoleDetailsMenu({ role }: Props) {
     const [modifyModalOpen, setModifyModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-    const disabled = role.prototype !== Prototype.CUSTOM;
+    const lockedReasonFor = usePrivilegedLock();
+    const lockedReason = lockedReasonFor(isPrivilegedRole(role));
+    const locked = !!lockedReason;
+    const mandatory = role.prototype !== Prototype.CUSTOM;
 
     return (
         <>
             <Flex vertical align="flex-start">
-                <Button type="text" icon={<EditOutlined />} onClick={() => setModifyModalOpen(true)}>
-                    {t('Modify')}
-                </Button>
+                <Tooltip title={lockedReason} placement="bottom">
+                    <Button
+                        type="text"
+                        icon={<EditOutlined />}
+                        onClick={() => setModifyModalOpen(true)}
+                        disabled={locked}
+                    >
+                        {t('Modify')}
+                    </Button>
+                </Tooltip>
                 <Tooltip
-                    title={disabled ? t('This role is mandatory and cannot be deleted.') : undefined}
+                    title={lockedReason ?? (mandatory ? t('This role is mandatory and cannot be deleted.') : undefined)}
                     placement="bottom"
                 >
                     <Button
                         type="text"
                         icon={<DeleteOutlined />}
                         onClick={() => setDeleteModalOpen(true)}
-                        disabled={disabled}
+                        disabled={locked || mandatory}
                         danger
                     >
                         {t('Delete')}

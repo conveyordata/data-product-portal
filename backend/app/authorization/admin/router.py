@@ -1,10 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.schema_request import BecomeAdmin
 from app.authorization.admin.schema_response import AdminElevationResponse
-from app.authorization.admin.service import AdminService
 from app.core.auth.auth import AuthenticatedUser
+from app.core.authz import Action, Authorization
+from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
 
 router = APIRouter(prefix="/v2/authz/admin", tags=["Authorization"])
@@ -18,13 +19,18 @@ def get_admin_elevation(
     return AdminElevations(db).current(user.id)
 
 
-@router.post("")
+@router.post(
+    "",
+    dependencies=[
+        Depends(Authorization.enforce(Action.GLOBAL__BECOME_ADMIN, EmptyResolver))
+    ],
+)
 def become_admin(
     request: BecomeAdmin,
     db: DbSession,
     user: AuthenticatedUser,
 ) -> None:
-    AdminService(db).become_admin(user.id, request.expiry)
+    AdminElevations(db).start(user.id, request.expiry)
 
 
 @router.delete("")

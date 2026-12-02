@@ -41,6 +41,7 @@ export enum TagTypes {
     AccessDuration = 'AccessDuration',
     AccessMode = 'AccessMode',
     Announcements = 'Announcements',
+    Access = 'Access',
     AdminElevation = 'AdminElevation',
 }
 

@@ -17,13 +17,25 @@ export const identitiesTags = {
         invalidatesTags: [TagTypes.Group],
     },
     deleteGroup: {
-        invalidatesTags: [TagTypes.Group],
+        invalidatesTags: [TagTypes.Group, TagTypes.Access],
     },
     createGroupsBatch: {
         invalidatesTags: [TagTypes.Group],
     },
     deleteGroupsBatch: {
-        invalidatesTags: [TagTypes.Group],
+        invalidatesTags: [TagTypes.Group, TagTypes.Access],
+    },
+    getGroupMembers: {
+        providesTags: [TagTypes.Group],
+    },
+    addGroupMembers: {
+        invalidatesTags: [TagTypes.Group, TagTypes.Access],
+    },
+    replaceGroupMembers: {
+        invalidatesTags: [TagTypes.Group, TagTypes.Access],
+    },
+    removeGroupMembers: {
+        invalidatesTags: [TagTypes.Group, TagTypes.Access],
     },
     getMachineUsers: {
         providesTags: [TagTypes.MachineUser],
