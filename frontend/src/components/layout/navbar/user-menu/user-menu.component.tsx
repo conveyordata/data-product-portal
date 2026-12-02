@@ -10,7 +10,6 @@ import { CartButton } from '@/components/cart/cart-button.component.tsx';
 import { Notifications } from '@/components/notifications/notifications';
 import { UserAvatar } from '@/components/user-avatar/user-avatar.component';
 import { AppConfig } from '@/config/app-config.ts';
-import { useAdminMenuItem } from '@/hooks/use-admin-menu-item.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import {
     type AdminElevationResponse,
@@ -20,6 +19,7 @@ import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
 import { temporaryExpiry } from '@/utils/admin.helper.ts';
 import { DownloadCLIButton } from '../cli-download/cli-download-button.component';
 import { SwitchUserModal } from './switch-user-modal.component';
+import { useAdminMenuItem } from './use-admin-menu-item';
 import { useReloadWhenAdminChanges } from './use-reload-when-admin-changes';
 
 const { Text } = Typography;

@@ -1,7 +1,7 @@
 import { Menu, type MenuProps } from 'antd';
 import { delay, HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { useAdminMenuItem } from '@/hooks/use-admin-menu-item.tsx';
+import { useAdminMenuItem } from '@/components/layout/navbar/user-menu/use-admin-menu-item.tsx';
 import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
