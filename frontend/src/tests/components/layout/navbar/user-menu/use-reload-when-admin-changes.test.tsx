@@ -17,7 +17,7 @@ function AdminStatus() {
 }
 
 function inMs(ms: number) {
-    return new Date(Date.now() + ms).toISOString().replace('Z', '');
+    return new Date(Date.now() + ms).toISOString();
 }
 
 describe('useReloadWhenAdminChanges', () => {
@@ -48,6 +48,29 @@ describe('useReloadWhenAdminChanges', () => {
         expect(reload).not.toHaveBeenCalled();
 
         await vi.advanceTimersByTimeAsync(1_000);
+        await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    });
+
+    it('keeps rechecking after a failed check until the server says the elevation ended', async () => {
+        const reload = vi.fn();
+        vi.stubGlobal('location', { ...window.location, reload });
+        const answers = [
+            () => HttpResponse.json({ elevation: ElevationStatus.Temporary, expiry: inMs(200) }),
+            () => HttpResponse.json({ detail: 'Unavailable' }, { status: 503 }),
+            () => HttpResponse.json({ elevation: ElevationStatus.None, expiry: null }),
+        ];
+        let calls = 0;
+        server.use(http.get('*/api/v2/authz/admin', () => answers[Math.min(calls++, answers.length - 1)]()));
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+
+        renderWithProviders(<AdminStatus />);
+
+        await waitFor(() => expect(calls).toBe(1));
+        await vi.advanceTimersByTimeAsync(1_000);
+        await waitFor(() => expect(calls).toBe(2));
+        expect(reload).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(60_000);
         await waitFor(() => expect(reload).toHaveBeenCalledOnce());
     });
 

@@ -39,7 +39,7 @@ function mockAdmin({ allowed, elevation }: { allowed: boolean; elevation: Elevat
         http.get('*/api/v2/authz/admin', () =>
             HttpResponse.json({
                 elevation,
-                expiry: elevation === ElevationStatus.Temporary ? '2099-01-01T00:00:00' : null,
+                expiry: elevation === ElevationStatus.Temporary ? '2099-01-01T00:00:00Z' : null,
             }),
         ),
     );

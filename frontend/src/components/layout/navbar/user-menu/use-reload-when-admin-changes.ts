@@ -6,7 +6,7 @@ import { isElevated, temporaryExpiry } from '@/utils/admin.helper.ts';
 const PAST_EXPIRY_RECHECK_MS = 60_000;
 
 export function useReloadWhenAdminChanges() {
-    const { data: admin, fulfilledTimeStamp, refetch: recheckAdmin } = useGetAdminElevationQuery();
+    const { data: admin, refetch: recheckAdmin } = useGetAdminElevationQuery();
     const wasAdmin = useRef<boolean | undefined>(undefined);
 
     useEffect(() => {
@@ -24,13 +24,19 @@ export function useReloadWhenAdminChanges() {
             return;
         }
 
-        const fetchedAt = fulfilledTimeStamp ?? Date.now();
-        const msUntilAdminExpiry = expiry.getTime() - fetchedAt;
+        const msUntilAdminExpiry = expiry.getTime() - Date.now();
+        let recheckUntilAdminChanges: ReturnType<typeof setInterval> | undefined;
         const recheckAtExpiry = setTimeout(
-            recheckAdmin,
+            () => {
+                recheckAdmin();
+                recheckUntilAdminChanges = setInterval(recheckAdmin, PAST_EXPIRY_RECHECK_MS);
+            },
             msUntilAdminExpiry > 0 ? msUntilAdminExpiry : PAST_EXPIRY_RECHECK_MS,
         );
 
-        return () => clearTimeout(recheckAtExpiry);
-    }, [admin, fulfilledTimeStamp, recheckAdmin]);
+        return () => {
+            clearTimeout(recheckAtExpiry);
+            clearInterval(recheckUntilAdminChanges);
+        };
+    }, [admin, recheckAdmin]);
 }

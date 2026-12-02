@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -43,7 +43,8 @@ class AdminElevations:
         if elevation.expiry is None:
             return AdminElevationResponse(elevation=ElevationStatus.PERMANENT)
         return AdminElevationResponse(
-            elevation=ElevationStatus.TEMPORARY, expiry=elevation.expiry
+            elevation=ElevationStatus.TEMPORARY,
+            expiry=elevation.expiry.replace(tzinfo=timezone.utc),
         )
 
     def start(self, user_id: UUID, expiry: datetime) -> None:

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -132,7 +132,8 @@ class TestAdminRouter:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["elevation"] == "temporary"
-        assert datetime.fromisoformat(response.json()["expiry"]).tzinfo is None
+        assert response.json()["expiry"].endswith("Z")
+        assert datetime.fromisoformat(response.json()["expiry"]).tzinfo == timezone.utc
 
     def test_get_admin_elevation__permanent_wins_over_temporary(
         self, client: TestClient, admin
