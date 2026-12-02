@@ -82,6 +82,26 @@ describe('useAdminMenuItem', () => {
         expect(await screen.findByText(HIDDEN)).toBeInTheDocument();
     });
 
+    it('disables the item while the request to become admin runs', async () => {
+        let posts = 0;
+        mockAdmin({ allowed: true, elevation: ElevationStatus.None });
+        server.use(
+            http.post('*/api/v2/authz/admin', async () => {
+                posts++;
+                await delay('infinite');
+                return HttpResponse.json({});
+            }),
+        );
+
+        renderWithProviders(<AdminMenuItem />);
+        await userEvent.click(await screen.findByText(BECOME));
+        await waitFor(() => expect(posts).toBe(1));
+        await userEvent.click(screen.getByText(BECOME));
+
+        expect(screen.getByText(BECOME).closest('li')).toHaveAttribute('aria-disabled', 'true');
+        expect(posts).toBe(1);
+    });
+
     it('handles a failed request to become admin', async () => {
         let posted = false;
         mockAdmin({ allowed: true, elevation: ElevationStatus.None });

@@ -19,8 +19,8 @@ type MenuItem = Required<MenuProps>['items'][number];
 export function useAdminMenuItem(): MenuItem {
     const { t } = useTranslation();
     const posthog = usePostHog();
-    const [becomeAdmin] = useBecomeAdminMutation();
-    const [revokeAdmin] = useRevokeAdminMutation();
+    const [becomeAdmin, { isLoading: isBecomingAdmin }] = useBecomeAdminMutation();
+    const [revokeAdmin, { isLoading: isRevokingAdmin }] = useRevokeAdminMutation();
     const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const { data: admin } = useGetAdminElevationQuery();
     if (!admin || !eligibility) return null;
@@ -43,6 +43,7 @@ export function useAdminMenuItem(): MenuItem {
         key: 'BecomeAdmin',
         icon: <CrownOutlined />,
         label: isTemporaryAdmin ? t('Remove admin privileges') : t('Gain temporary admin privileges'),
+        disabled: isBecomingAdmin || isRevokingAdmin,
         onClick: handleAdminAction,
     };
 }
