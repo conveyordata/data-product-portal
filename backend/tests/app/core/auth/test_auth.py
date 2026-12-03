@@ -9,7 +9,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException, status
 from jwt.algorithms import RSAAlgorithm
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 
 from app.core.auth import jwt as jwt_module
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
@@ -467,19 +467,24 @@ class TestUserinfoIdentitySource:
             == 1
         )
 
-    def test_get_authenticated_user__email_links_exact_case_match_first(
+    def test_get_authenticated_user__email_of_several_users_is_refused(
         self, idp, session
     ):
         idp(audience="portal")
-        UserFactory(external_id="upper-sub", email="Karel@Example.com")
-        exact = UserFactory(external_id="exact-sub", email="karel@example.com")
+        upper = UserFactory(external_id="upper-sub", email="Karel@Example.com")
+        lower = UserFactory(external_id="lower-sub", email="karel@example.com")
         bearer = sign(KEYCLOAK_ACCESS_TOKEN)
 
-        with userinfo_returns(200, KEYCLOAK_ACCESS_TOKEN):
+        with (
+            userinfo_returns(200, KEYCLOAK_ACCESS_TOKEN),
+            pytest.raises(HTTPException) as exc_info,
+        ):
             log_in(bearer, session)
 
-        session.refresh(exact)
-        assert exact.external_id == "keycloak-sub-1"
+        assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+        session.refresh(upper)
+        session.refresh(lower)
+        assert (upper.external_id, lower.external_id) == ("upper-sub", "lower-sub")
 
     def test_authorize_user__case_only_email_change_keeps_stored_email(
         self, idp, session
@@ -539,6 +544,26 @@ class TestUserinfoIdentitySource:
         assert existing.external_id == "keycloak-sub-1"
 
 
+def hide_rows_from_first_lookup(session, monkeypatch, *, of_subject):
+    real_scalar, real_scalars = session.scalar, session.scalars
+    hidden = {"scalar": of_subject, "scalars": True}
+
+    def scalar(statement, *args, **kwargs):
+        if hidden["scalar"]:
+            hidden["scalar"] = False
+            return None
+        return real_scalar(statement, *args, **kwargs)
+
+    def scalars(statement, *args, **kwargs):
+        if hidden["scalars"]:
+            hidden["scalars"] = False
+            statement = statement.where(false())
+        return real_scalars(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "scalar", scalar)
+    monkeypatch.setattr(session, "scalars", scalars)
+
+
 def test_update_db_user__parallel_first_sign_in_returns_existing_user(
     session, monkeypatch
 ):
@@ -547,16 +572,7 @@ def test_update_db_user__parallel_first_sign_in_returns_existing_user(
     from app.core.auth.oidc import OIDCIdentity
 
     existing = UserFactory(external_id="race-sub", email="race@example.com")
-    real_scalar = session.scalar
-    calls = []
-
-    def scalar_missing_the_parallel_insert(statement, *args, **kwargs):
-        calls.append(statement)
-        if len(calls) <= 2:
-            return None
-        return real_scalar(statement, *args, **kwargs)
-
-    monkeypatch.setattr(session, "scalar", scalar_missing_the_parallel_insert)
+    hide_rows_from_first_lookup(session, monkeypatch, of_subject=True)
     identity = OIDCIdentity(
         sub="race-sub", name="Race", given_name="Race", email="race@example.com"
     )
@@ -564,6 +580,25 @@ def test_update_db_user__parallel_first_sign_in_returns_existing_user(
     user = update_db_user(identity, JWTToken(sub="race-sub", token=""), session)
 
     assert user.id == existing.id
+
+
+def test_update_db_user__parallel_email_claim_keeps_old_email(session, monkeypatch):
+    from app.core.auth.auth import update_db_user
+    from app.core.auth.jwt import JWTToken
+    from app.core.auth.oidc import OIDCIdentity
+
+    known = UserFactory(external_id="known-sub", email="old@example.com")
+    UserFactory(external_id="new-sub", email="new@example.com")
+    hide_rows_from_first_lookup(session, monkeypatch, of_subject=False)
+    identity = OIDCIdentity(
+        sub="known-sub", name="Known", given_name="Known", email="new@example.com"
+    )
+
+    user = update_db_user(identity, JWTToken(sub="known-sub", token=""), session)
+
+    assert user.id == known.id
+    session.refresh(known)
+    assert known.email == "old@example.com"
 
 
 class TestAccessTokenIdentitySource:

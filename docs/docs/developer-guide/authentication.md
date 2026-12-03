@@ -119,9 +119,10 @@ Without any name, the part of the email before the @ becomes the first name.
 A user who signs in for the first time can already exist in the portal with the same email, for example because they were created before their first sign-in.
 The backend links the two only when the `email` claim holds that address and `email_verified` is true, both read from the userinfo response with `userinfo` and from the access token with `access_token`.
 Otherwise, the sign-in is rejected, so nobody can claim an account just by putting its email in a token.
-Emails are matched regardless of case.
+Emails are matched regardless of case. When several users have the same email in different cases, the sign-in is rejected until an admin removes the duplicates.
 With `userinfo`, a user's portal email also only changes to a new email from the identity provider when that email is verified.
 With `userinfo`, a first sign-in with an unverified email is also refused when no portal user has that email, so nobody can reserve someone else's address before they sign in.
+With `access_token`, the backend trusts the provider's email for new users and email changes, because providers such as Entra ID never send `email_verified` and control every email themselves.
 
 Set `OIDC_TRUST_UNVERIFIED_EMAIL=true` only when the provider controls every email itself, for example a Cognito user pool whose users sign in through SAML or are created by an admin without a verified email.
 The backend then treats every email as verified, for both sources: it creates users, links them to existing users and follows email changes without checking `email_verified`.

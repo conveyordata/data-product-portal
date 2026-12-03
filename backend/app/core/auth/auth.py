@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Annotated, Optional
 
 import httpx
@@ -27,9 +28,15 @@ def update_db_user(
     require_verified: bool = False,
 ) -> User:
     try:
-        db_user = _upsert_user(oidc_user, token, db, email_verified, require_verified)
+        with db.begin_nested():
+            db_user = _upsert_user(
+                oidc_user, token, db, email_verified, require_verified
+            )
     except IntegrityError:
-        db_user = _upsert_user(oidc_user, token, db, email_verified, require_verified)
+        with db.begin_nested():
+            db_user = _upsert_user(
+                oidc_user, token, db, email_verified, require_verified
+            )
     db.commit()
 
     User.model_validate(db_user)
@@ -47,14 +54,14 @@ def _upsert_user(
     email_changed = not db_user or (db_user.email or "").lower() != (
         oidc_user.email.lower()
     )
-    email_owner = None
+    email_owners: Sequence[UserModel] = []
     if email_changed:
-        email_owner = db.scalar(
+        email_owners = db.scalars(
             select(UserModel)
             .where(func.lower(UserModel.email) == oidc_user.email.lower())
-            .order_by((UserModel.email == oidc_user.email).desc())
-            .limit(1)
-        )
+            .limit(2)
+        ).all()
+    email_owner = email_owners[0] if email_owners else None
     if db_user:
         if email_owner:
             logger.warning(
@@ -69,6 +76,13 @@ def _upsert_user(
         db_user.first_name = oidc_user.given_name
         db_user.last_name = oidc_user.family_name
     elif email_owner:
+        if len(email_owners) > 1:
+            logger.warning("Identity email matches several users")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Several portal accounts use this email. "
+                "Ask a portal admin for help",
+            )
         if not email_verified:
             logger.warning("Identity email belongs to a user with another subject")
             raise HTTPException(
@@ -95,9 +109,8 @@ def _upsert_user(
             first_name=oidc_user.given_name,
             last_name=oidc_user.family_name,
         )
-        with db.begin_nested():
-            db_user = UserModel(**created_user.model_dump())
-            db.add(db_user)
+        db_user = UserModel(**created_user.model_dump())
+        db.add(db_user)
     return db_user
 
 
