@@ -25,6 +25,11 @@ Follow the project’s established ADR structure and tone:
 - If a topic is still unresolved, add an `## Open Questions` section or call it out explicitly as a future follow-up.
 - Keep the final answer readable by human reviewers and engineers who will implement the decision later.
 
+## Decision and implementation
+
+The ADR records the decision and its contract: behaviour, permissions, API routes, events, and the facts that prove the options can be built (one sentence each, such as "needs no change to the Casbin matcher").
+Code mechanics (function, class and file names, Casbin rules, UI component lists) and the follow-up stories go to `docs/adr/reference/NNNN-<slug>-implementation.md`, linked from Decision Outcome. ADR-0019 and ADR-0031 do this. The reference file goes stale as the code changes; the ADR stays true.
+
 ## Good ADR checklist
 
 Before finishing, verify:
@@ -36,6 +41,8 @@ Before finishing, verify:
 - The chosen option is clearly identified and justified.
 - The consequences are weighed with pros/cons.
 - The ADR reads like a stable record of a real decision, not a design note or brainstorming document.
+- Every domain noun is defined in `CONTEXT.md`, or added to it in the same change, and no `_Avoid_` term appears.
+- Every worked example agrees with its own table and rules, and every permission, route and current-behaviour claim matches the code.
 
 ## Workflow for drafting an ADR
 
@@ -44,7 +51,7 @@ Before finishing, verify:
 3. List 3–6 decision drivers, grounded in business or technical realities.
 4. Enumerate realistic options without inventing unrealistic alternatives.
 5. Choose the preferred option and explain the reasoning.
-6. Add the confirmation section describing the implementation implications.
+6. Add the confirmation section: one paragraph naming the follow-up work, linking the implementation reference file for the details.
 7. Review the ADR for clarity, completeness, and consistency with the repository’s prior ADRs.
 8. Save it in `docs/adr/` with the project’s naming convention and ensure the file is well-structured and readable.
 
@@ -56,6 +63,6 @@ Use these as the main style references:
 - `docs/adr/0010-improve-search.md` — concise but decision-focused ADR with an explicit chosen option and confirmation section
 - `docs/adr/0014-slow-queries.md` — shorter ADR that is practical and implementation-aware, with appendices when useful
 - `docs/adr/0017-versioning.md` — long-form reasoning, clear drivers, detailed option comparisons
-- `docs/adr/0021-input-ports-and-input-port-requests.md` — concrete design details and confirmation section
+- `docs/adr/0021-input-ports-and-input-port-requests.md` — behaviour pinned down as observable outcomes: an edge-case table of scenarios and results, and a backward-compatibility section. Its table-by-table Design Details predate the implementation reference files and would now go in one.
 
 These examples show that ADRs in this repo do not all need to be equally long or formal. The key pattern is consistent: state the problem clearly, list the drivers, compare realistic options, explain the decision, and make the trade-offs visible.
