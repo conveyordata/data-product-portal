@@ -9,15 +9,12 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException, status
 from jwt.algorithms import RSAAlgorithm
-from sqlalchemy import false, func, select
+from sqlalchemy import func, select
 
 from app.core.auth import jwt as jwt_module
-from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID, update_db_user
-from app.core.auth.jwt import JWTToken
-from app.core.auth.oidc import OIDCIdentity
+from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.settings import settings
 from app.users.model import User
-from tests import engine
 from tests.factories import UserFactory
 
 
@@ -604,79 +601,6 @@ class TestUserinfoIdentitySource:
 
         session.refresh(existing)
         assert existing.external_id == "keycloak-sub-1"
-
-
-def hide_rows_from_first_lookup(session, monkeypatch, *, of_subject):
-    real_scalar, real_scalars = session.scalar, session.scalars
-    hidden = {"scalar": of_subject, "scalars": True}
-
-    def scalar(statement, *args, **kwargs):
-        if hidden["scalar"]:
-            hidden["scalar"] = False
-            return None
-        return real_scalar(statement, *args, **kwargs)
-
-    def scalars(statement, *args, **kwargs):
-        if hidden["scalars"]:
-            hidden["scalars"] = False
-            statement = statement.where(false())
-        return real_scalars(statement, *args, **kwargs)
-
-    monkeypatch.setattr(session, "scalar", scalar)
-    monkeypatch.setattr(session, "scalars", scalars)
-
-
-@pytest.mark.parametrize("email_verified", [True, False])
-def test_update_db_user__parallel_first_sign_in_returns_existing_user(
-    session, monkeypatch, email_verified
-):
-    existing = UserFactory(external_id="race-sub", email="race@example.com")
-    hide_rows_from_first_lookup(session, monkeypatch, of_subject=True)
-    identity = OIDCIdentity(
-        sub="race-sub", name="Race", given_name="Race", email="race@example.com"
-    )
-
-    user = update_db_user(
-        identity,
-        JWTToken(sub="race-sub", token=""),
-        session,
-        email_verified=email_verified,
-        require_verified=True,
-    )
-
-    assert user.id == existing.id
-
-
-def test_update_db_user__parallel_email_claim_keeps_old_email(session, monkeypatch):
-    known = UserFactory(external_id="known-sub", email="old@example.com")
-    UserFactory(external_id="new-sub", email="new@example.com")
-    hide_rows_from_first_lookup(session, monkeypatch, of_subject=False)
-    identity = OIDCIdentity(
-        sub="known-sub", name="Known", given_name="Known", email="new@example.com"
-    )
-
-    user = update_db_user(identity, JWTToken(sub="known-sub", token=""), session)
-
-    assert user.id == known.id
-    session.refresh(known)
-    assert known.email == "old@example.com"
-
-
-def test_update_db_user__first_sign_in_locks_email_in_any_case(session):
-    identity = OIDCIdentity(
-        sub="new-sub", name="Karel", given_name="Karel", email="Karel@Example.com"
-    )
-
-    update_db_user(identity, JWTToken(sub="new-sub", token=""), session)
-
-    with engine.connect() as other:
-        assert not other.scalar(
-            select(
-                func.pg_try_advisory_xact_lock(
-                    func.hashtext("user_email"), func.hashtext("karel@example.com")
-                )
-            )
-        )
 
 
 @pytest.mark.usefixtures("entra_idp")

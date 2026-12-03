@@ -1,0 +1,2 @@
+class SignInRefusedError(Exception):
+    pass
