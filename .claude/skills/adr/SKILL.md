@@ -41,7 +41,7 @@ Before finishing, verify:
 - The chosen option is clearly identified and justified.
 - The consequences are weighed with pros/cons.
 - The ADR reads like a stable record of a real decision, not a design note or brainstorming document.
-- Every domain noun is defined in `CONTEXT.md`, or added to it in the same change, and no `_Avoid_` term appears.
+- Every domain noun is defined in `CONTEXT.md`, or its addition is part of the story that implements the decision, and no `_Avoid_` term appears. `CONTEXT.md` describes the portal as it works today: a term for something that already exists is added with the ADR, a term for what the decision introduces waits for its story.
 - Every worked example agrees with its own table and rules, and every permission, route and current-behaviour claim matches the code.
 
 ## Workflow for drafting an ADR
