@@ -23,10 +23,10 @@ export function useAdminMenuItem(): MenuItem {
     const [revokeAdmin, { isLoading: isRevokingAdmin }] = useRevokeAdminMutation();
     const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const { data: admin } = useGetAdminElevationQuery();
-    if (!admin || !eligibility) return null;
+    if (!admin) return null;
     const isTemporaryAdmin = admin.elevation === ElevationStatus.Temporary;
 
-    if (admin.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility.allowed)) return null;
+    if (admin.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility?.allowed)) return null;
 
     const handleAdminAction = async () => {
         posthog.capture(

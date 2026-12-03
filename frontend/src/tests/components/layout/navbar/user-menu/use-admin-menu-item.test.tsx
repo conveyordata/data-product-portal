@@ -29,6 +29,13 @@ function AdminMenuItemOnceEligibilityIsKnown() {
     return <Label item={item} />;
 }
 
+function AdminMenuItemOnceAdminIsKnown() {
+    const item = useAdminMenuItem();
+    const admin = useGetAdminElevationQuery();
+    if (!admin.isSuccess) return null;
+    return <Label item={item} />;
+}
+
 function Label({ item }: { item: MenuItem }) {
     return item ? <Menu items={[item]} /> : <span>{HIDDEN}</span>;
 }
@@ -66,6 +73,15 @@ describe('useAdminMenuItem', () => {
         renderWithProviders(<AdminMenuItem />);
 
         expect(await screen.findByText(expected)).toBeInTheDocument();
+    });
+
+    it('lets a temporary admin revoke when the eligibility check fails', async () => {
+        mockAdmin({ allowed: false, elevation: ElevationStatus.Temporary });
+        server.use(http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({}, { status: 500 })));
+
+        renderWithProviders(<AdminMenuItemOnceAdminIsKnown />);
+
+        expect(await screen.findByText(REVOKE)).toBeInTheDocument();
     });
 
     it('offers nothing until it knows whether the user is admin', async () => {

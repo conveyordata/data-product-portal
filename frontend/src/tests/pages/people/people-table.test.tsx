@@ -104,7 +104,7 @@ describe('PeoplePage', () => {
             const eligible: Role = {
                 ...member,
                 id: 'eligible',
-                name: 'Can become admin',
+                name: 'Admin',
                 permissions: [AuthorizationAction.GLOBAL__BECOME_ADMIN],
             };
             server.use(

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.authorization.admin.service import AdminService
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
+    remove_approved_role,
     sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -68,8 +69,7 @@ class RoleAssignmentService:
 
         self.db.delete(assignment)
         self.db.flush()
-        if assignment.decision == DecisionStatus.APPROVED:
-            GlobalAuthAssignment(assignment).remove()
+        remove_approved_role(GlobalAuthAssignment, assignment)
         return assignment
 
     def update_assignment(

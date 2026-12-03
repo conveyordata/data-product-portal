@@ -183,6 +183,14 @@ class TestAdminService:
             == EventType.ADMIN_ACCESS_RECOVERED
         )
 
+    def test_recover_admin__ignores_email_case(self, session):
+        _system_account()
+        user = UserFactory(email="Jane.Doe@Example.com")
+
+        AdminService(session).recover_admin("jane.doe@example.com")
+
+        assert AdminElevations(session).is_admin(user.id)
+
     def test_recover_admin__refuses_unknown_email(self, session):
         _system_account()
 

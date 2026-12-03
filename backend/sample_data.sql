@@ -451,7 +451,7 @@ INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, 
 INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, updated_on) VALUES ('{{ analytics_group_id }}'::uuid, '{{ reporting_machine_user_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
 
 -- PLATFORM ADMINS: members may become admin
-INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Can become admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY[116], timezone('utc'::text, current_timestamp), NULL, NULL) ON CONFLICT (name, scope) DO NOTHING;
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY[116], timezone('utc'::text, current_timestamp), NULL, NULL) ON CONFLICT (name, scope) DO NOTHING;
 INSERT INTO public.identities (id, type, external_id) VALUES (gen_random_uuid(), 'group', 'portal-platform-admins') ON CONFLICT (type, external_id) DO NOTHING;
 INSERT INTO public.groups (id, display_name) SELECT
     id,
@@ -462,7 +462,7 @@ INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, 
     SELECT id FROM public.identities
     WHERE type = 'group' AND external_id = 'portal-platform-admins'), (
     SELECT id FROM public.roles
-    WHERE name = 'Can become admin' AND scope = 'global'
+    WHERE name = 'Admin' AND scope = 'global'
 ), 'APPROVED', timezone('utc'::text, current_timestamp
 ));
 INSERT INTO public.group_memberships (group_id, member_identity_id)

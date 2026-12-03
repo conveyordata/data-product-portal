@@ -77,7 +77,9 @@ class AdminService:
         self._ensure_may_change(actor_id, group_ids=group_ids)
 
     def recover_admin(self, email: str) -> None:
-        user = self.db.scalar(select(User).where(User.email == email))
+        user = self.db.scalar(
+            select(User).where(func.lower(User.email) == func.lower(email))
+        )
         if user is None:
             raise LookupError(f"No user with email {email}")
         system_account = self.db.scalar(
@@ -118,7 +120,7 @@ class AdminService:
         if (
             AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
             or not privileged.isdisjoint(role_ids)
-            or self._holds_any_role(list(group_ids), privileged)
+            or self._groups_hold_any_role(list(group_ids), privileged)
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -136,12 +138,12 @@ class AdminService:
             )
         )
 
-    def _holds_any_role(self, identity_ids: list[UUID], role_ids: set[UUID]) -> bool:
-        return bool(identity_ids and role_ids) and bool(
+    def _groups_hold_any_role(self, group_ids: list[UUID], role_ids: set[UUID]) -> bool:
+        return bool(group_ids and role_ids) and bool(
             self.db.scalar(
                 select(
                     exists().where(
-                        GlobalRoleAssignment.identity_id.in_(identity_ids),
+                        GlobalRoleAssignment.identity_id.in_(group_ids),
                         GlobalRoleAssignment.role_id.in_(role_ids),
                         GlobalRoleAssignment.decision.in_(
                             (DecisionStatus.APPROVED, DecisionStatus.PENDING)

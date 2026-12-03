@@ -122,11 +122,11 @@ begin
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY [413], timezone('utc'::text, CURRENT_TIMESTAMP + INTERVAL '2 seconds'), NULL, NULL);
 
     -- PLATFORM ADMINS: members may become admin
-    INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Can become admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY [116], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) ON CONFLICT (name, scope) DO NOTHING;
+    INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY [116], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) ON CONFLICT (name, scope) DO NOTHING;
     INSERT INTO public.identities (id, type, external_id) VALUES (gen_random_uuid(), 'group', 'portal-platform-admins') ON CONFLICT (type, external_id) DO NOTHING;
     SELECT id FROM public.identities WHERE type = 'group' AND external_id = 'portal-platform-admins' INTO platform_admins_id;
     INSERT INTO public.groups (id, display_name) VALUES (platform_admins_id, 'Platform admins') ON CONFLICT (id) DO NOTHING;
-    INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) VALUES (gen_random_uuid(), platform_admins_id, (SELECT id FROM public.roles WHERE name = 'Can become admin' AND scope = 'global'), 'APPROVED', timezone('utc'::text, CURRENT_TIMESTAMP));
+    INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) VALUES (gen_random_uuid(), platform_admins_id, (SELECT id FROM public.roles WHERE name = 'Admin' AND scope = 'global'), 'APPROVED', timezone('utc'::text, CURRENT_TIMESTAMP));
     INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT platform_admins_id, id FROM public.users WHERE email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
 
     -- PLATFORMS

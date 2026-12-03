@@ -89,8 +89,8 @@ Groups cannot contain other groups.
 To access and configure RBAC settings, you need temporary admin privileges:
 
 1. **Verify Admin Eligibility**: Your global role, or the role of one of your groups, must carry the **Become admin** permission
-   - The **Platform admins** group holds the **Can become admin** role, which carries it
-   - Ask an admin to add you to that group or to give you such a role. The portal has no screen for group members: an admin adds you through the API (`POST /api/v2/groups/{id}/members`) or the SDK's `add_group_members`, or assigns you **Can become admin** on the People page, which replaces your current global role
+   - The **Platform admins** group holds the **Admin** role, which carries it
+   - Ask an admin to add you to that group or to give you such a role. The portal has no screen for group members: an admin adds you through the API (`POST /api/v2/groups/{id}/members`) or the SDK's `add_group_members`, or assigns you **Admin** on the People page, which replaces your current global role
 
 2. **Activate Temporary Admin Privileges**:
    - Click your user menu in the top-right corner of the portal

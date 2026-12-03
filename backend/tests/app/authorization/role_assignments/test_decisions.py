@@ -80,7 +80,7 @@ KINDS = [
 
 
 @pytest.mark.parametrize("kind", KINDS)
-class TestResourceRoleAssignmentService:
+class TestRoleAssignmentDecisions:
     @pytest.mark.parametrize(
         ("decision", "has_rule"),
         [(DecisionStatus.APPROVED, True), (DecisionStatus.DENIED, False)],

@@ -15,38 +15,20 @@ down_revision: Union[str, None] = "0e3a7c5d9b21"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-_CAN_BECOME_ADMIN = sa.text(
-    "SELECT id FROM roles WHERE name = 'Can become admin' AND scope = 'global'"
-)
-_PLATFORM_ADMINS = sa.text(
-    "SELECT id FROM identities WHERE type = 'group' AND external_id = 'portal-platform-admins'"
-)
-
 
 def upgrade() -> None:
     connection = op.get_bind()
-    if connection.scalar(_CAN_BECOME_ADMIN) is not None:
-        raise RuntimeError(
-            "A global role named 'Can become admin' already exists; rename it and upgrade again"
-        )
-    op.execute(
-        """
-        INSERT INTO roles (id, name, scope, prototype, description, permissions)
-        VALUES (
-            gen_random_uuid(), 'Can become admin', 'global', 0,
-            'Lets its holders become admin for at most one hour', ARRAY[116]
-        )
-        """
-    )
-    op.execute(
-        """
-        INSERT INTO identities (id, type, external_id)
-        VALUES (gen_random_uuid(), 'group', 'portal-platform-admins')
-        ON CONFLICT (type, external_id) DO NOTHING
-        """
-    )
     ids = {
-        "platform_admins": connection.scalar(_PLATFORM_ADMINS),
+        "platform_admins": connection.scalar(
+            sa.text(
+                """
+                INSERT INTO identities (id, type, external_id)
+                VALUES (gen_random_uuid(), 'group', 'portal-platform-admins')
+                ON CONFLICT (type, external_id) DO UPDATE SET external_id = excluded.external_id
+                RETURNING id
+                """
+            )
+        ),
         "admin_role": connection.scalar(
             sa.text("SELECT id FROM roles WHERE prototype = 3 AND scope = 'global'")
         ),
@@ -64,16 +46,6 @@ def upgrade() -> None:
     connection.execute(
         sa.text(
             "DELETE FROM role_assignments_global WHERE identity_id = :platform_admins"
-        ),
-        ids,
-    )
-    connection.execute(
-        sa.text(
-            """
-            INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
-            SELECT gen_random_uuid(), :platform_admins, id, 'APPROVED', timezone('utc', now())
-            FROM roles WHERE name = 'Can become admin' AND scope = 'global'
-            """
         ),
         ids,
     )
@@ -100,7 +72,25 @@ def upgrade() -> None:
     connection.execute(
         sa.text("DELETE FROM role_assignments_global WHERE role_id = :admin_role"), ids
     )
-    connection.execute(sa.text("DELETE FROM roles WHERE id = :admin_role"), ids)
+    connection.execute(
+        sa.text(
+            """
+            UPDATE roles SET prototype = 0, permissions = array_append(permissions, 116),
+                description = 'Lets its holders become admin for at most one hour'
+            WHERE id = :admin_role
+            """
+        ),
+        ids,
+    )
+    connection.execute(
+        sa.text(
+            """
+            INSERT INTO role_assignments_global (id, identity_id, role_id, decision, decided_on)
+            VALUES (gen_random_uuid(), :platform_admins, :admin_role, 'APPROVED', timezone('utc', now()))
+            """
+        ),
+        ids,
+    )
     op.drop_column("users", "can_become_admin")
 
 
@@ -143,18 +133,17 @@ def downgrade() -> None:
         INSERT INTO roles (id, name, scope, prototype, description, permissions)
         VALUES (
             '00000000-0000-0000-0000-000000000000', 'Admin', 'global', 3,
-            'Global admin role', ARRAY[]::integer[]
+            'Administrators have blanket permissions', ARRAY[]::integer[]
         )
-        ON CONFLICT (id) DO NOTHING
+        ON CONFLICT (id) DO UPDATE SET name = excluded.name, prototype = excluded.prototype,
+            description = excluded.description, permissions = excluded.permissions
         """
     )
     op.execute(
         """
-        DELETE FROM role_assignments_global WHERE role_id IN (
-            SELECT id FROM roles WHERE name = 'Can become admin' AND scope = 'global'
-        )
+        DELETE FROM role_assignments_global
+        WHERE role_id = '00000000-0000-0000-0000-000000000000'
         """
     )
-    op.execute("DELETE FROM roles WHERE name = 'Can become admin' AND scope = 'global'")
     op.execute("UPDATE roles SET permissions = array_remove(permissions, 116)")
     op.execute("DELETE FROM events WHERE name = 'admin_access_recovered'")

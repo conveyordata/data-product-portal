@@ -6,9 +6,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
+    lock_assignment,
+    may_approve,
+    remove_approved_role,
     sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -103,13 +105,14 @@ class RoleAssignmentService:
     def approve_if_actor_may(
         self, assignment: DatasetRoleAssignmentModel, *, actor: User
     ) -> bool:
-        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
-            approver.id
-            for approver in self.users_with_authz_action(
+        if not may_approve(
+            self.db,
+            actor,
+            lambda: self.users_with_authz_action(
                 dataset_id=assignment.output_port_id,
                 action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
-            )
-        }:
+            ),
+        ):
             return False
         self.update_assignment(
             UpdateOutputPortRoleAssignment(
@@ -128,20 +131,13 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        if result.decision == DecisionStatus.APPROVED:
-            DatasetAuthAssignment(result).remove()
+        remove_approved_role(DatasetAuthAssignment, result)
         return result
 
     def update_assignment(
         self, request: UpdateOutputPortRoleAssignment, *, actor: User
     ) -> DatasetRoleAssignmentModel:
-        assignment = ensure_exists(
-            request.id,
-            self.db,
-            DatasetRoleAssignmentModel,
-            with_for_update={"of": DatasetRoleAssignmentModel},
-            populate_existing=True,
-        )
+        assignment = lock_assignment(self.db, DatasetRoleAssignmentModel, request.id)
         if request.decision is not None:
             ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
