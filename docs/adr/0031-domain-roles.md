@@ -19,9 +19,9 @@ Wider domain work (glossary, metrics, ontology, goals, budgets, domain lifecycle
 
 ## Decision Drivers
 
-* Let a tenant restrict Data Product and Exploration creation per Domain.
-* Let tenants that do not want domain-level control keep the global model, without migration effort.
-* Least privilege and no bypass: every way to put a Data Product in a Domain (API, CLI, SDK, Explorations, changing a product's domain) must pass the same check.
+* Let an organisation restrict Data Product and Exploration creation per Domain.
+* Let organisations that do not want domain-level control keep the global model, without migration effort.
+* Least privilege and no bypass: every way to put a Data Product in a Domain (API, CLI, SDK, Explorations, changing a product's domain) must pass the same check, except the Domain migration behind `GLOBAL__UPDATE_CONFIGURATION`.
 * Make the Domain an organisational unit that grants access to its Data Products, so a team managing a Domain does not have to be added to every product.
 * One way to get permissions on a lower level, so "why do I have this access?" stays answerable.
 * Reuse the existing role, assignment, event and Casbin patterns instead of a parallel mechanism.
@@ -38,7 +38,7 @@ The ADR combines four decisions. Each lists its options.
 
 ### B. Create permission
 
-* **Option B1: Domain only**: replace the global create permission by a domain permission. Every tenant must assign domain roles.
+* **Option B1: Domain only**: replace the global create permission by a domain permission. Every organisation must assign domain roles.
 * **Option B2: Global or domain, one action**: one action, `DOMAIN__CREATE_DATA_PRODUCT`, checked against the target domain. A global role (including Everyone) holding it allows creation in every Domain; a domain role holding it allows creation in that Domain.
 * **Option B3: Open or restricted Domains**: a per-domain flag that decides whether Everyone may create there.
 
@@ -63,7 +63,7 @@ The ADR combines four decisions. Each lists its options.
 Domains become a role scope like Data Products and Output Ports.
 Admins define `Scope.DOMAIN` roles on the Roles page, and a `DomainRoleAssignment` mirrors `DataProductRoleAssignment`.
 Domain roles can be assigned to users, groups and machine users ([ADR-0023](./0023-external-identities-group-based-auth.md)); group members inherit them like any other role.
-Admins and holders of the domain management permissions assign them. Requesting a domain role is not part of this decision.
+Admins and holders of `DOMAIN__CREATE_USER`, `DOMAIN__UPDATE_USER` and `DOMAIN__DELETE_USER` on the Domain assign them. Requesting a domain role is not part of this decision.
 
 New domain actions:
 
@@ -89,10 +89,10 @@ Creating an Exploration checks `DOMAIN__CREATE_EXPLORATION` in the same way, so 
 Deleting an Exploration checks `GLOBAL__CREATE_EXPLORATION` today. That is a bug: deletion must check a delete permission, not the create permission. It is fixed before the migration, or Exploration owners lose the right to delete once the global action is gone.
 
 A Domain without role assignments is neither open nor closed: creating there depends only on the global grant.
-After the migration every tenant behaves as today, because Everyone still holds the create action.
-This default is not least privilege. It is chosen so existing tenants see no change; restricting creation is an explicit admin action.
+After the migration every organisation behaves as today, because Everyone still holds the create action.
+This default is not least privilege. It is chosen so existing organisations see no change; restricting creation is an explicit admin action.
 To manage creation per Domain, an admin removes `DOMAIN__CREATE_DATA_PRODUCT` from Everyone (and from any other global role) and gives each Domain's team the domain Owner role or a custom domain role holding it.
-A tenant that restricts per Domain must also keep the global grant restricted. This is a deliberate trade-off for keeping the global model available.
+An organisation that restricts per Domain must also keep the global grant restricted. This is a deliberate trade-off for keeping the global model available.
 
 Changing a Data Product's domain moves to its own endpoint. The general update endpoint no longer accepts a domain change, so `domain_id` leaves `DataProductUpdate` (it stays on `DataProductCreate`), with the edit form, SDK and CLI following.
 The endpoint requires both `DATA_PRODUCT__UPDATE_PROPERTIES` on the product and `DOMAIN__CREATE_DATA_PRODUCT` on the target domain, as two `Authorization.enforce` dependencies; the second resolves the domain from the request body.
@@ -101,7 +101,7 @@ Without the target check, a user could create a product in a Domain where they m
 A move replaces the access inherited from the old Domain with the access inherited from the new one.
 
 Data Products are created only through `POST /data_products` and Explorations only through `POST /explorations`; the CLI and SDK call the same API, and MCP does not create either.
-One more route moves products between Domains: `PUT /domains/migrate/{from_id}/{to_id}` moves every Data Product and Exploration of a Domain to another.
+One more route moves products between Domains: `PUT /domains/migrate/{from_id}/{to_id}` moves every Data Product and Exploration of a Domain to another, so a Domain that still has products can be deleted.
 It keeps its `GLOBAL__UPDATE_CONFIGURATION` check. Holders of that action can already rename and delete Domains, so moving their products is the same level of trust, and it deliberately overrides per-Domain restrictions.
 These four routes are the complete set of entry points to protect.
 
@@ -117,10 +117,29 @@ Existing Data Products, Explorations and their role assignments are untouched. T
 A role holds only permissions of its own scope.
 Lower-level permissions come only from links between role definitions:
 
-* A domain role can link to one Data Product role. Holding domain role A on Domain D implies the linked Data Product role X on every Data Product in D, including ones created later. Explorations keep their user-specific ownership ([ADR-0023](./0023-external-identities-group-based-auth.md)) and do not inherit roles.
-* A Data Product role can link to one Output Port role. Holding X on a Data Product implies the linked Output Port role on every Output Port of that product.
-* Links chain: domain role A on D implies the Output Port role on every Output Port of every product in D.
+* A domain role can link to one Data Product role. Holding a domain role such as Domain Lead on a Domain implies its linked Data Product role, such as Domain Steward, on every Data Product in that Domain, including ones created later. Explorations keep their user-specific ownership ([ADR-0023](./0023-external-identities-group-based-auth.md)) and do not inherit roles.
+* A Data Product role can link to one Output Port role. Holding Domain Steward on a Data Product implies its linked Output Port role, such as Port Steward, on every Output Port of that product.
+* Links chain: Domain Lead on a Domain implies Port Steward on every Output Port of every product in that Domain.
 * Each role links to at most one role, exactly one level down. Several roles may link to the same role.
+
+For example, an admin defines three roles and links them:
+
+* Domain role "Domain Lead", linked to Data Product role "Domain Steward".
+* Data Product role "Domain Steward" (`DATA_PRODUCT__UPDATE_PROPERTIES`), linked to Output Port role "Port Steward".
+* Output Port role "Port Steward" (`OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST`).
+
+Alice holds Domain Lead on the Finance Domain. Finance has the Data Products Invoices (Discoverable) and Payroll (Hidden); Invoices has the Output Port "Paid invoices". Marketing has the Data Product Campaigns.
+
+| Alice wants to                                       | Result  | Why                                                                         |
+|------------------------------------------------------|---------|-----------------------------------------------------------------------------|
+| Edit the description of Invoices                     | Allowed | Domain Lead on Finance implies Domain Steward on Invoices                   |
+| See Payroll in the product list                      | Allowed | A linked domain role counts as membership                                   |
+| Approve a Data Product's request for "Paid invoices" | Allowed | Domain Steward on Invoices implies Port Steward on its Output Ports         |
+| Edit a product created in Finance next week          | Allowed | Links apply to every product in the Domain, including later ones            |
+| Edit Campaigns                                       | Denied  | Her role is held on Finance only                                            |
+| Add an Owner to Invoices                             | Denied  | Domain Steward holds no user actions, and ownership is never inherited      |
+
+When an admin unlinks Domain Steward from Port Steward, Alice can no longer approve requests on "Paid invoices" and needs no other change. When Invoices moves to Marketing, she can no longer edit Invoices or approve requests on "Paid invoices".
 
 Links belong to the role system, not to a Domain or product: an admin sets them once on the role definitions.
 A role that is the target of a link cannot be deleted; the admin removes the link first, so access never disappears without the admin seeing why. Deleting the source role removes its own link. Either way the link rules are cleared in both `g` and `g2`.
@@ -130,7 +149,7 @@ Changing a link changes access wherever the upper role is assigned, as fast as a
 Today it uses domain `*` when the client sends none, which almost every UI check does, so inherited access would never show; and a client-supplied domain could claim a role from another Domain.
 
 Access is the union of direct and inherited roles: a user with a direct role on a product, an inherited one, or both, has the matching access; a user with neither has none.
-The UI shows an inherited role on the product or Output Port with its source ("Domain Steward, via domain role A on Finance"). It cannot be removed there; you remove the domain assignment instead.
+The UI shows an inherited role on the product or Output Port with its source ("Domain Steward, via Domain Lead on Finance"). It cannot be removed there; you remove the domain assignment instead.
 
 Inherited roles count as membership for visibility ([ADR-0022](./0022-data-product-visibility.md)).
 Opening a single hidden product goes through Casbin, which links cover.
@@ -151,15 +170,15 @@ Custom roles may do this, and so do the built-in ones: `Role.validate_permission
 Links are role-to-role grouping rules in the wildcard domain, so the matcher in `rbac_model.conf` stays unchanged:
 
 ```
-g2, domain_role_A, dp_role_X, *     -- domain role A implies X in every domain
-g,  dp_role_X, op_role_Z, *         -- X on a product implies Z on its Output Ports (through r.parent)
-g2, dp_role_X, op_role_Z, *         -- lets the chain A -> X -> Z continue for domain assignments
-g2, member, group, *                -- group members inherit the group's domain roles
+g2, domain_lead, domain_steward, *     -- Domain Lead implies Domain Steward in every domain
+g,  domain_steward, port_steward, *    -- Domain Steward on a product implies Port Steward on its Output Ports (through r.parent)
+g2, domain_steward, port_steward, *    -- lets the chain Domain Lead -> Domain Steward -> Port Steward continue for domain assignments
+g2, member, group, *                    -- group members inherit the group's domain roles
 ```
 
 The enforcer registers `key_match` as the domain matching function for `g2`, as it already does for `g`, so a rule in domain `*` applies in every domain.
-A domain role A held on Domain D then grants X's permissions on every Data Product in D through the existing `g2(r.sub, p.sub, r.dom)` term, and Z's permissions on every Output Port in D because Output Port checks resolve the same domain.
-A Data Product role X held on product P grants Z's permissions on P's Output Ports through the existing `g(r.sub, p.sub, r.parent)` term.
+Domain Lead held on Finance then grants Domain Steward's permissions on every Data Product in Finance through the existing `g2(r.sub, p.sub, r.dom)` term, and Port Steward's permissions on every Output Port in Finance because Output Port checks resolve the same domain.
+Domain Steward held on Invoices grants Port Steward's permissions on the Output Ports of Invoices through the existing `g(r.sub, p.sub, r.parent)` term.
 Because a role holds only permissions of its own scope, the wildcard links grant nothing outside the resources the upper role is assigned to.
 
 `CasbinSync` rebuilds every rule type from the database (`replace_all`), so domain assignments, link rules and `g2` membership rules must be built there too, with a `g2` rule type in `core/authz/rules.py`. Otherwise every rebuild removes them.
@@ -169,9 +188,10 @@ The rebuild only runs at startup and when seeding, so every write also updates t
 
 Ownership stays a direct assignment.
 A role with the Owner prototype cannot be a link target, at any level.
-This follows the current rule that a group cannot own a Data Product: a Domain acts like a group of identities, so ownership is not inherited through it either.
+This follows the current rule that a group cannot own a Data Product, and for the same reason: ownership names the specific users responsible for a product. Inherited through a Domain, it would spread to everyone holding the domain role, and no one would really own the product.
 All existing owner rules keep working on direct assignments only: the owners named at creation become direct Owners, a product needs at least one direct Owner, Owners are users, and the owner list drives notifications.
-A tenant that wants domain-level control over its products links its domain role to a custom Data Product role, such as "Domain Steward", with the permissions it needs.
+An organisation that wants domain-level control over its products links its domain role to a custom Data Product role, such as "Domain Steward", with the permissions it needs.
+A linked role may hold user actions such as `DATA_PRODUCT__CREATE_USER`. Its holders can then add direct Owners, themselves included, to every product in the Domain; an admin who puts user actions on a linked role delegates ownership on purpose.
 
 ### Events
 
@@ -217,13 +237,13 @@ The decision is implemented in these follow-up stories:
 ### Option B1: Domain only
 
 * **Good, because** creation is always managed per Domain.
-* **Bad, because** every tenant must assign domain roles before anyone can create a Data Product, which is a breaking change for tenants that do not care.
+* **Bad, because** every organisation must assign domain roles before anyone can create a Data Product, which is a breaking change for organisations that do not care.
 
 ### Option B2: Global or domain, one action
 
-* **Good, because** tenants choose: nothing changes until an admin removes the global grant.
+* **Good, because** organisations choose: nothing changes until an admin removes the global grant.
 * **Good, because** it is one action and one check, with no change to the Casbin matcher.
-* **Bad, because** a tenant restricting per Domain must remember to remove the action from every global role; a forgotten global grant silently allows creation everywhere.
+* **Bad, because** an organisation restricting per Domain must remember to remove the action from every global role; a forgotten global grant silently allows creation everywhere.
 * **Neutral, because** it bends the "own scope only" rule for global roles.
 
 ### Option B3: Open or restricted Domains
@@ -243,25 +263,26 @@ The decision is implemented in these follow-up stories:
 * **Good, because** existing Data Product and Output Port roles are reused as they are.
 * **Bad, because** it changes today's behaviour for custom roles that mix scopes and needs a migration.
 * **Bad, because** inherited roles are not stored, so the SQL visibility filter has to work them out from domain assignments and links.
-* **Neutral, because** one link per role rules out a domain role that implies two Data Product roles; a tenant needing that defines a role combining them.
+* **Neutral, because** one link per role rules out a domain role that implies two Data Product roles; an organisation needing that defines a role combining them.
 
 ### Option D1: Owners are direct assignments only
 
 * **Good, because** the owner rules keep working unchanged, and they are computed in several places from the assignment tables.
 * **Good, because** a product never loses its last Owner through a domain change.
 * **Bad, because** domain stewards do not get owner notifications or appear as owners.
+* **Neutral, because** ownership can still be delegated through a Domain by putting user actions on a linked role. Organisations that want this use it as a feature; others leave user actions off linked roles. The Owners added this way are direct assignments, so the owner rules hold, but they stay when the domain assignment is removed.
 
 ### Option D2: Inherited Owners always count
 
-* **Good, because** a tenant can manage ownership fully through Domains.
+* **Good, because** an organisation can manage ownership fully through Domains.
 * **Bad, because** every owner rule must include inherited owners, removing a domain assignment can leave products without an owner, and it conflicts with assigning domain roles to groups.
 
 ### Option D3: Per-link ownership flag
 
-* **Good, because** each tenant chooses.
+* **Good, because** each organisation chooses.
 * **Bad, because** it has the costs of Option D2 plus a setting that is hard to explain.
 
 ### Option D4: The linked role decides
 
-* **Good, because** tenants choose without an extra setting.
+* **Good, because** organisations choose without an extra setting.
 * **Bad, because** it has the implementation costs of Option D2 for every link to an Owner role.
