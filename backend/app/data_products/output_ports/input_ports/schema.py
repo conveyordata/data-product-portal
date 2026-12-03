@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 from typing import Optional
 from uuid import UUID
 
@@ -9,7 +9,7 @@ from app.abstract_data_product.input_ports.enums import (
 )
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_modes.schema_response import AccessMode
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
@@ -24,10 +24,10 @@ class InputPortRequestBase(ORMModel):
     requested_by: User
     decided_by: Optional[User] = None
     decision: InputPortRequestDecision
-    revoked_at: Optional[datetime] = None
+    revoked_at: Optional[ApiDateTime] = None
     revoked_by: Optional[User] = None
-    created_on: datetime
-    requested_on: datetime
+    created_on: ApiDateTime
+    requested_on: ApiDateTime
     access_mode: Optional[AccessMode] = None
 
 

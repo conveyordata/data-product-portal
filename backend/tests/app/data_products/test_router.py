@@ -113,7 +113,7 @@ class TestDataProductsRouter:
         assert str(events[0].data_product_id) == product["id"]
         assert events[0].environment == environment.acronym
         assert (
-            events[0].creation_date.isoformat()
+            events[0].model_dump(mode="json")["creation_date"]
             == product["environments"][0]["creation_date"]
         )
         environment.is_global = False

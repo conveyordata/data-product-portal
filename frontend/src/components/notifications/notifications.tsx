@@ -9,7 +9,7 @@ import {
     useGetUserNotificationsQuery,
     useRemoveAllUserNotificationsMutation,
 } from '@/store/api/services/generated/usersNotificationsApi.ts';
-import { formatDateToNowFromUTCString } from '@/utils/date.helper';
+import { formatDateToNowFromISOString } from '@/utils/date.helper';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { AnnouncementNotification } from './announcement-notification';
 import { NotificationDescription } from './notification-description';
@@ -55,7 +55,7 @@ export function Notifications() {
                                     {event.actor
                                         ? `${event.actor.first_name} ${event.actor.last_name}`
                                         : (event.deleted_actor_identifier ?? '')}
-                                    , {formatDateToNowFromUTCString(notification.event.created_on)}:
+                                    , {formatDateToNowFromISOString(notification.event.created_on)}:
                                 </Tag>
                             </Flex>
                         )}

@@ -14,6 +14,7 @@ Extends the root [AGENTS.md](../AGENTS.md) — read that first.
 ## Schemas & Data
 
 *   Strictly use Pydantic v2 for validation. Differentiate between request (`schema_request.py`) and response (`schema_response.py`) schemas.
+*   Type datetime fields in schemas as `ApiDateTime` (`app/shared/schema.py`), not `datetime`: the database stores naive UTC, and `ApiDateTime` sends it with its timezone. `tests/app/shared/test_schema.py` fails on any route field that misses it.
 
 
 ## Authorization

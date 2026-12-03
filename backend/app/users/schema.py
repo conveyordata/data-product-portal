@@ -1,10 +1,9 @@
-from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
 from pydantic import EmailStr
 
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 
 
 class User(ORMModel):
@@ -15,4 +14,4 @@ class User(ORMModel):
     last_name: str
     has_seen_tour: bool
     can_become_admin: bool
-    admin_expiry: Optional[datetime] = None
+    admin_expiry: Optional[ApiDateTime] = None

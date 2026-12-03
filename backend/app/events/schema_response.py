@@ -1,8 +1,6 @@
 from typing import Optional, Sequence
 from uuid import UUID
 
-from pydantic import NaiveDatetime
-
 from app.data_products.output_ports.announcements.schema_response import (
     Announcement,
 )
@@ -12,7 +10,7 @@ from app.data_products.technical_assets.schema import TechnicalAsset
 from app.events.enums import EventEntityType
 from app.explorations.schema_response import Exploration
 from app.identities.schema import IdentityGet
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
@@ -24,7 +22,7 @@ class GetEventHistoryResponseItem(ORMModel):
     subject_type: EventEntityType
     target_type: Optional[EventEntityType] = None
     actor_id: UUID
-    created_on: NaiveDatetime
+    created_on: ApiDateTime
     deleted_subject_identifier: Optional[str] = None
     deleted_target_identifier: Optional[str] = None
     deleted_actor_identifier: Optional[str] = None
