@@ -2,7 +2,7 @@ from itertools import chain
 from typing import Any, Final, Sequence
 from uuid import UUID
 
-from sqlalchemy import asc, or_, select
+from sqlalchemy import String, asc, column, func, or_, select, values
 from sqlalchemy.orm import Session, selectinload
 
 from app.authorization.role_assignments.data_product.service import (
@@ -20,7 +20,7 @@ from app.identities.schema_response import (
     IdentityBatchCreateResponse,
 )
 from app.identities.service import validate_batch_create_items
-from app.users.model import User, ensure_user_exists
+from app.users.model import User, ensure_user_exists, lock_user_email
 from app.users.model import User as UserModel
 from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
 from app.users.schema_response import (
@@ -85,6 +85,13 @@ class UserService:
         self.db.delete(user)
 
     def create_user(self, user: UserCreate) -> UserCreateResponse:
+        lock_user_email(self.db, user.email)
+        if self.db.scalar(
+            select(UserModel.id).where(
+                func.lower(UserModel.email) == func.lower(user.email)
+            )
+        ):
+            raise ValueError("A user with this email already exists.")
         user = UserModel(**user.parse_pydantic_schema())
         self.db.add(user)
         self.db.flush()
@@ -105,11 +112,14 @@ class UserService:
             emails.add(user.email)
             external_ids.add(user.external_id)
 
+        email_keys = self._email_keys(emails)
+        for key in sorted(set(email_keys.values())):
+            lock_user_email(self.db, key)
         existing_users = (
             self.db.execute(
-                select(UserModel.email, UserModel.external_id).where(
+                select(func.lower(UserModel.email), UserModel.external_id).where(
                     or_(
-                        UserModel.email.in_(emails),
+                        func.lower(UserModel.email).in_(email_keys.values()),
                         UserModel.external_id.in_(external_ids),
                     )
                 )
@@ -128,7 +138,7 @@ class UserService:
         for user in validated_users:
             item_errors: list[str] = []
 
-            if user.email in unavailable_emails:
+            if email_keys[user.email] in unavailable_emails:
                 item_errors.append("A user with this email already exists.")
 
             if user.external_id in unavailable_external_ids:
@@ -144,7 +154,7 @@ class UserService:
                 continue
 
             # Reserve the ID's so later duplicates in this request are rejected.
-            unavailable_emails.add(user.email)
+            unavailable_emails.add(email_keys[user.email])
             unavailable_external_ids.add(user.external_id)
             users.append(UserModel(**user.parse_pydantic_schema()))
 
@@ -154,6 +164,16 @@ class UserService:
         return IdentityBatchCreateResponse(
             ids=[user.id for user in users],
             errors=errors,
+        )
+
+    def _email_keys(self, emails: set[str]) -> dict[str, str]:
+        if not emails:
+            return {}
+        rows = values(column("email", String), name="emails").data(
+            [(email,) for email in emails]
+        )
+        return dict(
+            self.db.execute(select(rows.c.email, func.lower(rows.c.email))).all()
         )
 
     def mark_tour_as_seen(self, user_id: UUID) -> None:

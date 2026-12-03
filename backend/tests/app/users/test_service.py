@@ -2,11 +2,13 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.authz import CasbinPolicies
 from app.users.model import User
+from app.users.schema_request import UserCreate
 from app.users.service import UserService
+from tests import engine
 from tests.factories import (
     GroupFactory,
     GroupMembershipFactory,
@@ -160,6 +162,80 @@ class TestUserService:
         created_user = session.get(User, result.ids[0])
         assert created_user is not None
         assert created_user.first_name == "First"
+
+    def test_create_users_batch__reports_existing_email_in_any_case(self, session):
+        UserFactory(email="Karel@Example.com")
+
+        result = UserService(session).create_users_batch(
+            [
+                {
+                    "email": "karel@example.com",
+                    "external_id": "new-user",
+                    "first_name": "Karel",
+                    "last_name": "User",
+                }
+            ]
+        )
+
+        assert result.ids == []
+        assert result.errors[0].errors == ["A user with this email already exists."]
+
+    def test_create_users_batch__rejects_later_request_duplicates_in_any_case(
+        self, session
+    ):
+        result = UserService(session).create_users_batch(
+            [
+                {
+                    "email": "Karel@Example.com",
+                    "external_id": "first-user",
+                    "first_name": "First",
+                    "last_name": "User",
+                },
+                {
+                    "email": "karel@example.com",
+                    "external_id": "second-user",
+                    "first_name": "Second",
+                    "last_name": "User",
+                },
+            ]
+        )
+
+        assert len(result.ids) == 1
+        assert result.errors[0].errors == ["A user with this email already exists."]
+
+    def test_create_users_batch__locks_each_email_in_any_case(self, session):
+        UserService(session).create_users_batch(
+            [
+                {
+                    "email": "Karel@Example.com",
+                    "external_id": "new-user",
+                    "first_name": "Karel",
+                    "last_name": "User",
+                }
+            ]
+        )
+
+        with engine.connect() as other:
+            assert not other.scalar(
+                select(
+                    func.pg_try_advisory_xact_lock(
+                        func.hashtext("user_email"), func.hashtext("karel@example.com")
+                    )
+                )
+            )
+
+    def test_create_user__rejects_email_of_existing_user_in_any_case(self, session):
+        UserFactory(email="Karel@Example.com")
+
+        with pytest.raises(ValueError, match="already exists"):
+            UserService(session).create_user(
+                UserCreate(
+                    email="karel@example.com",
+                    external_id="new-user",
+                    first_name="Karel",
+                    last_name="User",
+                )
+            )
 
     def test_remove_users_batch__removes_matching_users(self, session):
         first = UserFactory()

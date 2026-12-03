@@ -116,11 +116,14 @@ class OIDCIdentity(BaseModel):
 
 
 def is_address(value: object) -> TypeGuard[str]:
+    return normalized_address(value) is not None
+
+
+def normalized_address(value: object) -> Optional[str]:
     try:
-        _email.validate_python(value)
+        return _email.validate_python(value)
     except ValidationError:
-        return False
-    return True
+        return None
 
 
 _email = TypeAdapter(EmailStr)
