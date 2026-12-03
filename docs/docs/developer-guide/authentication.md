@@ -125,7 +125,7 @@ With `userinfo`, a first sign-in with an unverified email is also refused when n
 With `access_token`, the backend trusts the provider's email for new users and email changes, because providers such as Entra ID never send `email_verified` and control every email themselves.
 
 Set `OIDC_TRUST_UNVERIFIED_EMAIL=true` only when the provider controls every email itself, for example a Cognito user pool whose users sign in through SAML or are created by an admin without a verified email.
-The backend then treats every email as verified, for both sources: it creates users, links them to existing users and follows email changes without checking `email_verified`.
+The backend then treats every email as verified, for both sources: it creates users, links them to existing users and follows email changes without checking `email_verified` or the `email` claim.
 
 ### Microsoft Entra ID
 
