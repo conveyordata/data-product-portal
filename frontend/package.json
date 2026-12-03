@@ -87,7 +87,7 @@
         "esbuild": "^0.28.2",
         "i18next-cli": "^1.95.3",
         "jsdom": "^31.0.1",
-        "knip": "^6.48.0",
+        "knip": "^6.49.0",
         "msw": "^3.0.7",
         "patch-package": "^8.0.1",
         "rollup-plugin-visualizer": "^7.3.0",
