@@ -58,6 +58,8 @@ The ADR combines four decisions. Each lists its options.
 
 **Chosen options:** *Option A1: Reuse the existing domain scope*, *Option B2: Global or domain, one action*, *Option C2: Role links* and *Option D1: Owners are direct assignments only*.
 
+How this maps onto the current code (Casbin rules, resolvers, the visibility filter, UI gates) and the follow-up stories are in [the implementation reference](./reference/0031-domain-roles-implementation.md).
+
 ### Domain roles
 
 Domains become a role scope like Data Products and Output Ports.
@@ -80,13 +82,12 @@ Deleting a Domain removes its role assignments and emits a delete event for each
 
 Creating a Data Product checks `DOMAIN__CREATE_DATA_PRODUCT` against the domain in the request body.
 The check passes when the user holds the action through the Everyone role, through a global role (every Domain), or through a domain role on that Domain.
-This needs no change to the Casbin matcher: `p.sub == "*"` and `g3` already ignore the domain.
-It needs a new `DomainResolver` whose domain is the resolved id itself: the existing resolvers look up `model.domain_id` of the object and fall back to `*`, where domain roles never match.
+This needs no change to the Casbin matcher, only a resolver that takes the domain from the request.
 This is an exception to "a role holds only permissions of its own scope" (see Role links): a global role may hold domain actions, meaning "in every Domain".
 
 `GLOBAL__CREATE_DATAPRODUCT` and `GLOBAL__CREATE_EXPLORATION` are migrated into `DOMAIN__CREATE_DATA_PRODUCT` and `DOMAIN__CREATE_EXPLORATION` on the same roles.
 Creating an Exploration checks `DOMAIN__CREATE_EXPLORATION` in the same way, so a Domain can allow Explorations without allowing Data Products.
-Deleting an Exploration checks `GLOBAL__CREATE_EXPLORATION` today. That is a bug: deletion must check a delete permission, not the create permission. It is fixed before the migration, or Exploration owners lose the right to delete once the global action is gone.
+Deleting an Exploration wrongly checks the create permission today; that is fixed first, or Exploration owners lose the right to delete.
 
 A Domain without role assignments is neither open nor closed: creating there depends only on the global grant.
 After the migration every organisation behaves as today, because Everyone still holds the create action.
@@ -95,7 +96,7 @@ To manage creation per Domain, an admin removes `DOMAIN__CREATE_DATA_PRODUCT` fr
 An organisation that restricts per Domain must also keep the global grant restricted. This is a deliberate trade-off for keeping the global model available.
 
 Changing a Data Product's domain moves to its own endpoint. The general update endpoint no longer accepts a domain change, so `domain_id` leaves `DataProductUpdate` (it stays on `DataProductCreate`), with the edit form, SDK and CLI following.
-The endpoint requires both `DATA_PRODUCT__UPDATE_PROPERTIES` on the product and `DOMAIN__CREATE_DATA_PRODUCT` on the target domain, as two `Authorization.enforce` dependencies; the second resolves the domain from the request body.
+The endpoint requires both `DATA_PRODUCT__UPDATE_PROPERTIES` on the product and `DOMAIN__CREATE_DATA_PRODUCT` on the target domain.
 It is the only route that combines two permissions.
 Without the target check, a user could create a product in a Domain where they may create and move it into one where they may not. Without the product check, anyone who may create in a Domain could pull any product into it, and role links would give that Domain's role holders access to it.
 A move replaces the access inherited from the old Domain with the access inherited from the new one.
@@ -105,10 +106,7 @@ One more route moves products between Domains: `PUT /domains/migrate/{from_id}/{
 It keeps its `GLOBAL__UPDATE_CONFIGURATION` check. Holders of that action can already rename and delete Domains, so moving their products is the same level of trust, and it deliberately overrides per-Domain restrictions.
 These four routes are the complete set of entry points to protect.
 
-The create form lists only the Domains where the user may create, through a filter on the domain list endpoint (`GET /domains?action=...`).
-Every UI gate that checks the create permission without a domain uses the same filter and shows its create button when the list is not empty: the create form and the Data Products and Output Ports tabs in Product Studio.
-The Exploration create flows (the new-exploration form in the cart and the Explorations tab) do the same with `DOMAIN__CREATE_EXPLORATION`.
-A check with domain `*` passes only for Everyone and global roles, so without this, users who may create only through a domain role would see no create button.
+The UI offers only the Domains where the user may create, and shows a create button when there is at least one.
 
 Existing Data Products, Explorations and their role assignments are untouched. The new check applies to creating and to changing a domain, not to products already in a Domain.
 
@@ -142,47 +140,28 @@ Alice holds Domain Lead on the Finance Domain. Finance has the Data Products Inv
 When an admin unlinks Domain Steward from Port Steward, Alice can no longer approve requests on "Paid invoices" and needs no other change. When Invoices moves to Marketing, she can no longer edit Invoices or approve requests on "Paid invoices".
 
 Links belong to the role system, not to a Domain or product: an admin sets them once on the role definitions.
-A role that is the target of a link cannot be deleted; the admin removes the link first, so access never disappears without the admin seeing why. Deleting the source role removes its own link. Either way the link rules are cleared in both `g` and `g2`.
+A role that is the target of a link cannot be deleted; the admin removes the link first, so access never disappears without the admin seeing why. Deleting the source role removes its own link.
 Changing a link changes access wherever the upper role is assigned, as fast as any other role change reaches every backend replica. Inherited roles are not stored, so there is nothing to keep in sync beyond the link rules themselves.
 
-`/authz/access`, which the UI uses to show or hide actions, resolves the domain and parent from the resource on the server instead of taking the domain from the client.
-Today it uses domain `*` when the client sends none, which almost every UI check does, so inherited access would never show; and a client-supplied domain could claim a role from another Domain.
+The access checks the UI uses to show or hide actions resolve the Domain from the resource on the server, so inherited access shows and a client cannot claim a role from another Domain.
 
 Access is the union of direct and inherited roles: a user with a direct role on a product, an inherited one, or both, has the matching access; a user with neither has none.
 The UI shows an inherited role on the product or Output Port with its source ("Domain Steward, via Domain Lead on Finance"). It cannot be removed there; you remove the domain assignment instead.
 
-Inherited roles count as membership for visibility ([ADR-0022](./0022-data-product-visibility.md)).
-Opening a single hidden product goes through Casbin, which links cover.
-Lists and search use the SQL visibility filter (`_member` in `database/visibility.py`), which today only reads direct assignments; it is extended with domain assignments of roles that link to a Data Product role, so their holders see the hidden products in their Domain.
+Inherited roles count as membership for visibility ([ADR-0022](./0022-data-product-visibility.md)), in lists and search as well as when opening a single product, so holders of a linked domain role see the hidden products in their Domain.
 A domain role without a link, such as the built-in domain Owner, does not count as membership, so lists and single-product reads always agree.
-`_member` is also used by `_consumes`, so a holder of a linked domain role sees the Invite only Output Ports that products in their Domain consume, exactly like a direct Member of those products.
+A holder of a linked domain role also sees the Invite only Output Ports that products in their Domain consume, exactly like a direct Member of those products.
 The Member definition and the Invite only rule in `CONTEXT.md` change to "held directly, through a group, or through a linked domain role".
 
-Today a Data Product role can hold Output Port permissions, which the `parent` matcher (`g(r.sub, p.sub, r.parent)`) applies to the product's Output Ports.
-Custom roles may do this, and so do the built-in ones: `Role.validate_permissions` adds `HIDDEN__OUTPUT_PORT__READ` to every Data Product role, and the Data Product Owner holds `OUTPUT_PORT__UPDATE_QUERY_STATS`.
+Today a Data Product role can hold Output Port permissions, which apply to the product's Output Ports.
+Custom roles may do this, and so do the built-in ones: every Data Product role gets `HIDDEN__OUTPUT_PORT__READ`, and the Data Product Owner holds `OUTPUT_PORT__UPDATE_QUERY_STATS`.
 
 * The hidden read actions (`HIDDEN__DATA_PRODUCT__READ`, `HIDDEN__OUTPUT_PORT__READ`) are a second exception to "own scope only". Admins cannot edit them; the system adds them so Members can read their own hidden products and private Output Ports.
 * Every other Output Port permission on a Data Product role moves into an Output Port role that the original role links to, so access is the same before and after. The Data Product Owner links to a new built-in Output Port role holding `OUTPUT_PORT__UPDATE_QUERY_STATS`. An Owner role can be the source of a link, only not its target.
 * The existing Output Port roles are reviewed as part of this migration, so the roles that result from it form a coherent set rather than one generated role per mixed role.
 
-#### Casbin
-
-Links are role-to-role grouping rules in the wildcard domain, so the matcher in `rbac_model.conf` stays unchanged:
-
-```
-g2, domain_lead, domain_steward, *     -- Domain Lead implies Domain Steward in every domain
-g,  domain_steward, port_steward, *    -- Domain Steward on a product implies Port Steward on its Output Ports (through r.parent)
-g2, domain_steward, port_steward, *    -- lets the chain Domain Lead -> Domain Steward -> Port Steward continue for domain assignments
-g2, member, group, *                    -- group members inherit the group's domain roles
-```
-
-The enforcer registers `key_match` as the domain matching function for `g2`, as it already does for `g`, so a rule in domain `*` applies in every domain.
-Domain Lead held on Finance then grants Domain Steward's permissions on every Data Product in Finance through the existing `g2(r.sub, p.sub, r.dom)` term, and Port Steward's permissions on every Output Port in Finance because Output Port checks resolve the same domain.
-Domain Steward held on Invoices grants Port Steward's permissions on the Output Ports of Invoices through the existing `g(r.sub, p.sub, r.parent)` term.
-Because a role holds only permissions of its own scope, the wildcard links grant nothing outside the resources the upper role is assigned to.
-
-`CasbinSync` rebuilds every rule type from the database (`replace_all`), so domain assignments, link rules and `g2` membership rules must be built there too, with a `g2` rule type in `core/authz/rules.py`. Otherwise every rebuild removes them.
-The rebuild only runs at startup and when seeding, so every write also updates the enforcer itself: creating and deleting domain role assignments, adding and removing link rules in both `g` and `g2`, and the `g2` membership rule in `assign_group_memberships` and `revoke_group_memberships`.
+Links are role-to-role grouping rules in Casbin, so the matcher in `rbac_model.conf` stays unchanged.
+Because a role holds only permissions of its own scope, a link grants nothing outside the resources the upper role is assigned to.
 
 ### Ownership
 
@@ -204,17 +183,7 @@ Provisioning domain roles into platforms (for example syncing them to platform g
 
 ### Confirmation
 
-The decision is implemented in these follow-up stories:
-
-1. Bug: deleting an Exploration checks the create permission instead of a delete permission. Prerequisite for story 3.
-2. Domain role assignments: table, API, Casbin `g2` rules built in `CasbinSync` and written on every change, `domain_role_assignment.event`, and `g2` membership rules so group members inherit domain roles.
-3. `DOMAIN__CREATE_DATA_PRODUCT` and `DOMAIN__CREATE_EXPLORATION`: migration from the `GLOBAL__*` actions (including `backend/sample_data.sql` and `demo/*/portal_seed.sql`), the `DomainResolver`, and the create checks against the target domain.
-4. A separate endpoint to change a Data Product's domain, checked on the product and on the target domain; `domain_id` removed from `DataProductUpdate`, the edit form, SDK and CLI.
-5. Role links: model, link rules built in `CasbinSync` and written on every change, `g2` domain matching, `/authz/access` resolving the domain from the resource, the seed files, the SQL visibility filter, no links to Owner roles, no deleting a link target, the new `role.event`, the migration of roles that mix scopes together with a review of the Output Port roles, and the `CONTEXT.md` update for Member and Invite only.
-6. Domain roles UI: assignments on the Domain page; on the Roles page a Domain tab with the domain actions, `DOMAIN__CREATE_*` in the Global table instead of the `GLOBAL__CREATE_*` actions, Output Port permissions removed from the Data Product table, and links; inherited roles with their source on products and Output Ports. Needs mockups.
-7. Create buttons and forms: Domains filtered by permission, in the Data Product create form, the Product Studio tabs and the Exploration create flows. Needs mockups.
-8. Demo: the `demo/basic` Provisioner creates and removes a Postgres schema per Domain from `domain.event`.
-9. Docs: domain roles, role links, and the recipe to restrict creation per Domain.
+The decision is implemented in nine follow-up stories, listed in [the implementation reference](./reference/0031-domain-roles-implementation.md#stories): the Exploration delete fix, domain role assignments, the domain create actions, the endpoint to change a product's Domain, role links with the migration of roles that mix scopes, the domain roles UI, the create flows, the demo Provisioner and the docs.
 
 ## Pros and Cons of the Options
 
