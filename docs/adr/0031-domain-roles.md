@@ -74,7 +74,9 @@ New domain actions:
 * `DOMAIN__CREATE_USER`, `DOMAIN__UPDATE_USER`, `DOMAIN__DELETE_USER`, mirroring `DATA_PRODUCT__*_USER`, to manage domain role assignments
 
 There is a built-in domain Owner role holding all five.
-Like the other Owner roles it can only be given to users, and it links to no Data Product role. Nobody receives it automatically when a Domain is created, because Domains are created by holders of `GLOBAL__UPDATE_CONFIGURATION`, not by the team that will use them.
+Like the other Owner roles it can only be given to users, and it links to no Data Product role.
+Its holders can still assign any domain role on their Domain, themselves included, so a domain Owner can give themselves a linked role and with it access to every product in the Domain, Hidden ones too. This is accepted, like delegated ownership (see Ownership): an admin who gives out user actions on a Domain trusts the holder with the Domain's products.
+Nobody receives it automatically when a Domain is created, because Domains are created by holders of `GLOBAL__UPDATE_CONFIGURATION`, not by the team that will use them.
 Editing and deleting the Domain itself stays behind `GLOBAL__UPDATE_CONFIGURATION`, as today.
 Deleting a Domain removes its role assignments and emits a delete event for each.
 
@@ -87,7 +89,6 @@ This is an exception to "a role holds only permissions of its own scope" (see Ro
 
 `GLOBAL__CREATE_DATAPRODUCT` and `GLOBAL__CREATE_EXPLORATION` are migrated into `DOMAIN__CREATE_DATA_PRODUCT` and `DOMAIN__CREATE_EXPLORATION` on the same roles.
 Creating an Exploration checks `DOMAIN__CREATE_EXPLORATION` in the same way, so a Domain can allow Explorations without allowing Data Products.
-Deleting an Exploration wrongly checks the create permission today; that is fixed first, or Exploration owners lose the right to delete.
 
 A Domain without role assignments is neither open nor closed: creating there depends only on the global grant.
 After the migration every organisation behaves as today, because Everyone still holds the create action.
@@ -151,6 +152,7 @@ The UI shows an inherited role on the product or Output Port with its source ("D
 Inherited roles count as membership for visibility ([ADR-0022](./0022-data-product-visibility.md)), in lists and search as well as when opening a single product, so holders of a linked domain role see the hidden products in their Domain.
 A domain role without a link, such as the built-in domain Owner, does not count as membership, so lists and single-product reads always agree.
 A holder of a linked domain role also sees the Invite only Output Ports that products in their Domain consume, exactly like a direct Member of those products.
+Inherited roles also count for notifications: a holder of a linked domain role receives the approval requests and Announcements that a direct holder of the inherited role receives.
 The Member definition and the Invite only rule in `CONTEXT.md` change to "held directly, through a group, or through a linked domain role".
 
 Today a Data Product role can hold Output Port permissions, which apply to the product's Output Ports.
@@ -183,7 +185,7 @@ Provisioning domain roles into platforms (for example syncing them to platform g
 
 ### Confirmation
 
-The decision is implemented in nine follow-up stories, listed in [the implementation reference](./reference/0031-domain-roles-implementation.md#stories): the Exploration delete fix, domain role assignments, the domain create actions, the endpoint to change a product's Domain, role links with the migration of roles that mix scopes, the domain roles UI, the create flows, the demo Provisioner and the docs.
+The decision is implemented in eight follow-up stories, listed in [the implementation reference](./reference/0031-domain-roles-implementation.md#stories): domain role assignments, the endpoint to change a product's Domain, the domain create actions, role links with the migration of roles that mix scopes, the domain roles UI, the create flows, the demo Provisioner and the docs.
 
 ## Pros and Cons of the Options
 
@@ -233,6 +235,7 @@ The decision is implemented in nine follow-up stories, listed in [the implementa
 * **Bad, because** it changes today's behaviour for custom roles that mix scopes and needs a migration.
 * **Bad, because** inherited roles are not stored, so the SQL visibility filter has to work them out from domain assignments and links.
 * **Neutral, because** one link per role rules out a domain role that implies two Data Product roles; an organisation needing that defines a role combining them.
+* **Neutral, because** whoever may assign domain roles on a Domain can give themselves a linked role and reach every product in it. Organisations that trust their domain Owners with the Domain's products use it as a feature; others give the domain Owner role and other roles with domain user actions to no one, and leave assigning to admins.
 
 ### Option D1: Owners are direct assignments only
 
