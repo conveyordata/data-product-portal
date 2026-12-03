@@ -31,7 +31,7 @@ We can advise companies to reserve a special user for this or to provide a non-a
 
 ### Confirmation
 
-Proposed to be superseded by [ADR-0029](0029-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
+Proposed to be superseded by [ADR-0030](0030-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
 
 Description how this will be reflected in the application.
 

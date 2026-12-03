@@ -19,10 +19,10 @@ This shape has caused these problems:
 * A group holding the Admin role makes its members admin in Casbin, while `admin.py` does not look through group membership. Routes let those members through; visibility, approvers and notifications treat them as regular users.
 * `create_assignment` refused the Admin role, but changing an existing assignment to `"admin"` or approving a pending Admin assignment did not, so anyone with `GLOBAL__CREATE_USER` could still make an identity a permanent admin.
 * `become_admin` accepted any future expiry. The 10-minute limit only existed in the frontend.
-
-The two points above are fixed in the same release, ahead of this redesign.
 * Eligibility cannot be given to a group or a role, does not show in the Roles UI, and is guarded by the unrelated `GLOBAL__CREATE_USER`. A customer needs a group whose members may become admin.
 * `ADMIN_UUID` and the `"*"` admin rule are special-cased in about eight places.
+
+The assignment loophole and the missing expiry cap are fixed in the same release, ahead of this redesign.
 
 ## Decision Drivers
 
@@ -58,8 +58,8 @@ Admin status has a clock in it. A copy of it in Casbin drifts unless something k
 
 Elevation:
 
-* A new table `admin_elevations (id, user_id, started_at, until, revoked_at)` is the only record of admin status. `user_id` references `users.id` with `ON DELETE CASCADE`. Only users can be admin; groups and machine users cannot.
-* An elevation is active when `revoked_at` is null and `until` is null or in the future. The system account holds the only row without `until`. API-key calls log in as the system account and stay admin.
+* A new table `admin_elevations (id, user_id, started_at, expiry, revoked_at)` is the only record of admin status. `user_id` references `users.id` with `ON DELETE CASCADE`, so only a user can be admin. A group's global role can make its members eligible, but each member elevates on their own; the group itself is never admin, and neither is a machine user.
+* An elevation is active when `revoked_at` is null and `expiry` is null or in the future. The system account holds the only row without `expiry`. API-key calls log in as the system account and stay admin.
 * Rows are never updated except to set `revoked_at`. Extending an elevation ends the active row and inserts a new one, so the table is the history of elevations. What a user did while admin stays in `events`.
 * `become_admin` rejects an expiry more than `ADMIN_MAX_ELEVATION` (1 hour) away.
 * `Authorization.has_access` asks Casbin first. If Casbin denies, it asks `admin.py` whether the user is admin, at most once per request session, then falls back to the existing consumer-access check.
