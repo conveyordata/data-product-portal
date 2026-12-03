@@ -1,7 +1,6 @@
 import { Select, type TableColumnsType, Tooltip } from 'antd';
 import type { TFunction } from 'i18next';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
-import type { PrivilegedLock } from '@/hooks/use-privileged-lock.ts';
 import type { GlobalRoleAssignmentResponse } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { DecisionStatus, type GlobalRoleAssignment, Prototype } from '@/types/roles';
@@ -46,7 +45,7 @@ export const getPeopleTableColumns = ({
     canAssignRole,
     canDeleteRole,
     allRoles,
-    lockedReasonFor,
+    adminOnly,
     onChange,
     isSaving,
 }: {
@@ -56,7 +55,7 @@ export const getPeopleTableColumns = ({
     canAssignRole: boolean;
     canDeleteRole: boolean;
     allRoles: Role[];
-    lockedReasonFor: PrivilegedLock;
+    adminOnly: string | undefined;
     onChange: (identity_id: string, value: string, original: GlobalRoleAssignment | null) => void;
     isSaving: boolean;
 }): TableColumnsType<Identity> => {
@@ -64,7 +63,7 @@ export const getPeopleTableColumns = ({
     const assignmentsByIdentity = new Map(assignments.map((assignment) => [assignment.identity.id, assignment]));
     const roleFor = (identity: Identity) => assignmentsByIdentity.get(identity.id) ?? null;
     const everyone = allRoles.find((role) => role.prototype === Prototype.EVERYONE);
-    const lockedReason = (role: Role | undefined) => lockedReasonFor(isPrivilegedRole(role));
+    const lockedReason = (role: Role | undefined) => (isPrivilegedRole(role) ? adminOnly : undefined);
     const options = allRoles.map((role) => ({
         label: role.name,
         value: role.prototype === Prototype.EVERYONE ? '' : role.id,

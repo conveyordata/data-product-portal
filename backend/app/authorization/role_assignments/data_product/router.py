@@ -217,9 +217,7 @@ def decide_data_product_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> DataProductRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-
-    assignment = service.update_assignment(
+    assignment = RoleAssignmentService(db).update_assignment(
         UpdateDataProductRoleAssignment(id=id, decision=request.decision), actor=user
     )
 

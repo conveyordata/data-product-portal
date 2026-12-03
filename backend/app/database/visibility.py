@@ -3,11 +3,7 @@ from typing import Iterable, Iterator, Optional
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, event, false, or_, select, true
-from sqlalchemy.orm import (
-    ORMExecuteState,
-    Session,
-    with_loader_criteria,
-)
+from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort

@@ -46,9 +46,7 @@ class RoleService:
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
         update = request.model_dump(exclude_unset=True, exclude_none=True)
         permissions = request.permissions or []
-        granted = AdminService(self.db).ensure_may_change_role(
-            actor.id, id, permissions=permissions
-        )
+        granted = AdminService(self.db).ensure_may_change_role(actor.id, id)
         self._ensure_scope_allows(Scope(granted.row.scope), permissions)
         for k, v in update.items():
             setattr(granted.row, k, v)
@@ -64,10 +62,8 @@ class RoleService:
                 detail="This role cannot be deleted",
             )
 
-        auth_role = AuthRole(granted.row)
-        role = granted.delete()
-        auth_role.remove()
-        return role
+        AuthRole(granted.delete()).remove()
+        return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:
         return self.db.scalars(

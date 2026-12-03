@@ -45,12 +45,6 @@ def upgrade() -> None:
     )
     connection.execute(
         sa.text(
-            "DELETE FROM role_assignments_global WHERE identity_id = :platform_admins"
-        ),
-        ids,
-    )
-    connection.execute(
-        sa.text(
             """
             INSERT INTO group_memberships (group_id, member_identity_id)
             SELECT :platform_admins, id FROM users
@@ -70,7 +64,13 @@ def upgrade() -> None:
         ids,
     )
     connection.execute(
-        sa.text("DELETE FROM role_assignments_global WHERE role_id = :admin_role"), ids
+        sa.text(
+            """
+            DELETE FROM role_assignments_global
+            WHERE role_id = :admin_role OR identity_id = :platform_admins
+            """
+        ),
+        ids,
     )
     connection.execute(
         sa.text(

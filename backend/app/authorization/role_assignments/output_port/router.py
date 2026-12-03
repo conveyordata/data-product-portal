@@ -204,9 +204,7 @@ def decide_output_port_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-
-    assignment = service.update_assignment(
+    assignment = RoleAssignmentService(db).update_assignment(
         UpdateOutputPortRoleAssignment(id=id, decision=request.decision), actor=user
     )
 

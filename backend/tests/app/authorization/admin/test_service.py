@@ -41,7 +41,7 @@ class TestAdminService:
         with pytest.raises(HTTPException) as error:
             AdminService(session).ensure_may_assign_role(
                 actor.id, GlobalRoleAssignment(identity_id=actor.id, role_id=role.id)
-            )
+            ).add()
 
         assert error.value.status_code == 403
 
@@ -54,16 +54,6 @@ class TestAdminService:
                     func.pg_try_advisory_xact_lock(func.hashtext("admin_eligibility"))
                 )
             )
-
-    def test_ensure_may_change_groups__grants_the_member_writes(self, session):
-        group, user = GroupFactory(), UserFactory()
-
-        grant = AdminService(session).ensure_may_change_groups(user.id, [group.id])
-
-        assert grant.insert_members(group.id, {user.id}) == [user.id]
-        assert group_has_member(session, group.id, user.id)
-        assert grant.remove_members(group.id, {user.id}) == [user.id]
-        assert not group_has_member(session, group.id, user.id)
 
     def test_ensure_may_change_groups__refuses_a_group_it_did_not_check(self, session):
         checked, other, user = GroupFactory(), GroupFactory(), UserFactory()

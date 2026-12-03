@@ -105,18 +105,11 @@ class AdminService:
 
     def ensure_may_create_role(self, actor_id: UUID, role: Role) -> GrantedRow[Role]:
         self._lock()
-        self._ensure_may_change(actor_id, permissions=role.permissions)
         return self._granted_role(actor_id, role)
 
-    def ensure_may_change_role(
-        self,
-        actor_id: UUID,
-        role_id: UUID,
-        *,
-        permissions: Iterable[AuthorizationAction] = (),
-    ) -> GrantedRow[Role]:
+    def ensure_may_change_role(self, actor_id: UUID, role_id: UUID) -> GrantedRow[Role]:
         self._lock()
-        self._ensure_may_change(actor_id, role_ids=[role_id], permissions=permissions)
+        self._ensure_may_change(actor_id, role_ids=[role_id])
         return self._granted_role(
             actor_id, ensure_exists(role_id, self.db, Role, populate_existing=True)
         )
@@ -125,20 +118,16 @@ class AdminService:
         self, actor_id: UUID, assignment: GlobalRoleAssignment
     ) -> GrantedRow[GlobalRoleAssignment]:
         self._lock()
-        self._ensure_may_change(actor_id, role_ids=[assignment.role_id])
         return self._granted_assignment(actor_id, assignment)
 
     def ensure_may_change_assignment(
-        self, actor_id: UUID, assignment_id: UUID, *, new_role_id: UUID | None = None
+        self, actor_id: UUID, assignment_id: UUID
     ) -> GrantedRow[GlobalRoleAssignment]:
         self._lock()
         assignment = ensure_exists(
             assignment_id, self.db, GlobalRoleAssignment, populate_existing=True
         )
-        role_ids = [assignment.role_id]
-        if new_role_id is not None:
-            role_ids.append(new_role_id)
-        self._ensure_may_change(actor_id, role_ids=role_ids)
+        self._ensure_may_change(actor_id, role_ids=[assignment.role_id])
         return self._granted_assignment(actor_id, assignment)
 
     def ensure_may_change_groups(

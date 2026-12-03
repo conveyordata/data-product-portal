@@ -87,9 +87,7 @@ def decide_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-
-    return service.update_assignment(
+    return RoleAssignmentService(db).update_assignment(
         UpdateGlobalRoleAssignment(id=id, decision=request.decision), actor=user
     )
 

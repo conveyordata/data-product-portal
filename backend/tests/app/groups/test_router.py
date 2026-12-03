@@ -765,43 +765,23 @@ class TestGroupMembershipRouter:
 
 class TestPrivilegedGroupRouter:
     @pytest.mark.parametrize(
-        ("method", "path"),
+        ("method", "path", "body"),
         [
-            ("POST", "/members"),
-            ("PUT", "/members"),
-            ("DELETE", "/members"),
+            ("POST", "/{id}/members", lambda _: {"member_identity_ids": [_user()]}),
+            ("PUT", "/{id}/members", lambda _: {"member_identity_ids": [_user()]}),
+            ("DELETE", "/{id}/members", lambda _: {"member_identity_ids": [_user()]}),
+            ("DELETE", "/{id}", lambda _: None),
+            ("DELETE", "/batch", lambda group: {"ids": [str(group.id)]}),
         ],
     )
-    def test_add_replace_remove_group_members__refused_for_non_admin(
-        self, client, method, path
+    def test_changing_a_privileged_group__refused_for_non_admin(
+        self, client, method, path, body
     ):
         _group_manager()
         group = _privileged_group()
 
         response = client.request(
-            method,
-            f"{ENDPOINT}/{group.id}{path}",
-            json={"member_identity_ids": [str(UserFactory().id)]},
-        )
-
-        assert response.status_code == 403, response.text
-
-    def test_delete_group__non_admin_cannot_delete_privileged_group(self, client):
-        _group_manager()
-        group = _privileged_group()
-
-        response = client.delete(f"{ENDPOINT}/{group.id}")
-
-        assert response.status_code == 403, response.text
-
-    def test_delete_groups_batch__non_admin_cannot_delete_privileged_group(
-        self, client
-    ):
-        _group_manager()
-        group = _privileged_group()
-
-        response = client.request(
-            "DELETE", f"{ENDPOINT}/batch", json={"ids": [str(group.id)]}
+            method, ENDPOINT + path.format(id=group.id), json=body(group)
         )
 
         assert response.status_code == 403, response.text
@@ -848,3 +828,7 @@ def _privileged_group():
     group = GroupFactory()
     GlobalRoleAssignmentFactory(identity_id=group.id, role_id=privileged_role().id)
     return group
+
+
+def _user() -> str:
+    return str(UserFactory().id)

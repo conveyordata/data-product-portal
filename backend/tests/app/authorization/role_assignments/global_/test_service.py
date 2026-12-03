@@ -9,29 +9,27 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
 from app.authorization.roles.schema import Scope
-from app.core.authz.actions import AuthorizationAction
+from tests.admin_util import privileged_role
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
 
 
 class TestRoleAssignmentService:
-    def test_update_assignment__checks_the_role_it_finds_after_the_lock(self, session):
-        assignment, actor = _pending_assignment_whose_role_turns_privileged(session)
-
-        with pytest.raises(HTTPException) as error:
-            RoleAssignmentService(session).update_assignment(
-                UpdateGlobalRoleAssignment(
-                    id=assignment.id, decision=DecisionStatus.APPROVED
-                ),
+    @pytest.mark.parametrize(
+        "change",
+        [
+            lambda service, id_, actor: service.update_assignment(
+                UpdateGlobalRoleAssignment(id=id_, decision=DecisionStatus.APPROVED),
                 actor=actor,
-            )
-
-        assert error.value.status_code == 403
-
-    def test_delete_assignment__checks_the_role_it_finds_after_the_lock(self, session):
+            ),
+            lambda service, id_, actor: service.delete_assignment(id_, actor=actor),
+        ],
+        ids=["update", "delete"],
+    )
+    def test_change__checks_the_role_it_finds_after_the_lock(self, session, change):
         assignment, actor = _pending_assignment_whose_role_turns_privileged(session)
 
         with pytest.raises(HTTPException) as error:
-            RoleAssignmentService(session).delete_assignment(assignment.id, actor=actor)
+            change(RoleAssignmentService(session), assignment.id, actor)
 
         assert error.value.status_code == 403
 
@@ -125,9 +123,7 @@ def _pending_assignment_whose_role_turns_privileged(session):
         role_id=RoleFactory(scope=Scope.GLOBAL).id,
         decision=DecisionStatus.PENDING,
     )
-    privileged = RoleFactory(
-        scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
-    )
+    privileged = privileged_role()
     actor = UserFactory()
     loaded = session.get(GlobalRoleAssignment, assignment.id)
     session.execute(

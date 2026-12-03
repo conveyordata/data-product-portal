@@ -78,7 +78,7 @@ class RoleAssignmentService:
         self, request: UpdateGlobalRoleAssignment, *, actor: User
     ) -> GlobalRoleAssignment:
         granted = AdminService(self.db).ensure_may_change_assignment(
-            actor.id, request.id, new_role_id=request.role_id
+            actor.id, request.id
         )
         assignment = granted.row
         previous_role_id = assignment.role_id

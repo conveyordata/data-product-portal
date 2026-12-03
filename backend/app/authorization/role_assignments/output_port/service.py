@@ -6,10 +6,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
-    may_approve,
     remove_approved_role,
     sync_approved_role,
 )
@@ -105,20 +105,17 @@ class RoleAssignmentService:
     def approve_if_actor_may(
         self, assignment: DatasetRoleAssignmentModel, *, actor: User
     ) -> bool:
-        if not may_approve(
-            self.db,
-            actor,
-            lambda: self.users_with_authz_action(
+        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
+            approver.id
+            for approver in self.users_with_authz_action(
                 dataset_id=assignment.output_port_id,
                 action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
-            ),
-        ):
+            )
+        }:
             return False
         self.update_assignment(
             UpdateOutputPortRoleAssignment(
-                id=assignment.id,
-                role_id=assignment.role_id,
-                decision=DecisionStatus.APPROVED,
+                id=assignment.id, decision=DecisionStatus.APPROVED
             ),
             actor=actor,
         )

@@ -1,10 +1,9 @@
-from typing import Callable, Iterable, Optional, TypeVar, Union
+from typing import Callable, Optional, Union
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.auth import AuthAssignment
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -14,31 +13,17 @@ from app.authorization.role_assignments.global_.model import GlobalRoleAssignmen
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
-from app.database.database import ensure_exists
-from app.users.schema import User
+from app.database.database import OM, ensure_exists
 
 RoleAssignment = Union[
     DataProductRoleAssignment, DatasetRoleAssignment, GlobalRoleAssignment
 ]
-LockedAssignment = TypeVar(
-    "LockedAssignment", DataProductRoleAssignment, DatasetRoleAssignment
-)
 
 
-def lock_assignment(
-    db: Session, model: type[LockedAssignment], id_: UUID
-) -> LockedAssignment:
+def lock_assignment(db: Session, model: type[OM], id_: UUID) -> OM:
     return ensure_exists(
         id_, db, model, with_for_update={"of": model}, populate_existing=True
     )
-
-
-def may_approve(
-    db: Session, actor: User, approvers: Callable[[], Iterable[User]]
-) -> bool:
-    return AdminElevations(db).is_admin(actor.id) or actor.id in {
-        approver.id for approver in approvers()
-    }
 
 
 def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> None:

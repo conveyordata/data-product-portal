@@ -12,6 +12,7 @@ from app.core.authz.authorization import CasbinPolicies
 from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, OUTPUT_PORT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
+from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
     DataProductFactory,
@@ -128,9 +129,7 @@ class TestCasbinSync:
     def test_rebuild__writes_no_admin_rules(self, policies: CasbinPolicies, session):
         AdminElevationFactory(user_id=UserFactory().id, expiry=None)
         admin_group = GroupFactory()
-        eligible = RoleFactory(
-            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__BECOME_ADMIN]
-        )
+        eligible = privileged_role()
         GlobalRoleAssignmentFactory(identity_id=admin_group.id, role_id=eligible.id)
         group_member = UserFactory()
         GroupMembershipFactory(group=admin_group, member=group_member)

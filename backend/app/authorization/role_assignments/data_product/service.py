@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.data_product.auth import (
     DataProductAuthAssignment,
 )
@@ -20,7 +21,6 @@ from app.authorization.role_assignments.data_product.schema import (
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
-    may_approve,
     remove_approved_role,
     sync_approved_role,
 )
@@ -128,20 +128,17 @@ class RoleAssignmentService:
     def approve_if_actor_may(
         self, assignment: DataProductRoleAssignment, *, actor: User
     ) -> bool:
-        if not may_approve(
-            self.db,
-            actor,
-            lambda: self.users_with_authz_action(
+        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
+            approver.id
+            for approver in self.users_with_authz_action(
                 data_product_id=assignment.data_product_id,
                 action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
-            ),
-        ):
+            )
+        }:
             return False
         self.update_assignment(
             UpdateDataProductRoleAssignment(
-                id=assignment.id,
-                role_id=assignment.role_id,
-                decision=DecisionStatus.APPROVED,
+                id=assignment.id, decision=DecisionStatus.APPROVED
             ),
             actor=actor,
         )

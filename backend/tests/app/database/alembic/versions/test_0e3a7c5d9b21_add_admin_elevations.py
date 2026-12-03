@@ -3,7 +3,6 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import column, delete, insert, select, table
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from tests import engine
 from tests.migration_util import before_migration
@@ -111,26 +110,13 @@ def test_downgrade__gives_permanent_admins_the_admin_role():
 
 
 def _seed_admins(connection, now):
-    connection.execute(
-        pg_insert(roles)
-        .values(
-            id=ADMIN_ROLE_ID,
-            name="Admin",
-            scope="global",
-            prototype=3,
-            description="",
-            permissions=[],
-        )
-        .on_conflict_do_nothing(index_elements=["id"])
+    _insert_user(
+        connection,
+        uuid4(),
+        SYSTEM_ACCOUNT,
+        eligible=True,
+        external_id=SYSTEM_ACCOUNT_EXTERNAL_ID,
     )
-    if not connection.scalar(select(users.c.id).where(users.c.email == SYSTEM_ACCOUNT)):
-        _insert_user(
-            connection,
-            uuid4(),
-            SYSTEM_ACCOUNT,
-            eligible=True,
-            external_id=SYSTEM_ACCOUNT_EXTERNAL_ID,
-        )
     _insert_user(connection, uuid4(), "active@x.com", now + timedelta(minutes=5))
     _insert_user(connection, uuid4(), "expired@x.com", now - timedelta(minutes=5))
     _insert_user(connection, uuid4(), "far@x.com", now + timedelta(days=30))
@@ -168,28 +154,10 @@ def _give_system_account_another_global_role(connection):
     system_account = connection.scalar(
         select(users.c.id).where(users.c.email == SYSTEM_ACCOUNT)
     )
-    other_role = uuid4()
     connection.execute(
         delete(assignments).where(assignments.c.identity_id == system_account)
     )
-    connection.execute(
-        insert(roles).values(
-            id=other_role,
-            name="Other",
-            scope="global",
-            prototype=0,
-            description="",
-            permissions=[],
-        )
-    )
-    connection.execute(
-        insert(assignments).values(
-            id=uuid4(),
-            identity_id=system_account,
-            role_id=other_role,
-            decision="APPROVED",
-        )
-    )
+    _give_another_global_role(connection, system_account)
 
 
 def _insert_user(

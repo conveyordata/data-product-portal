@@ -135,7 +135,7 @@ If nobody who may become admin can still log in, there are two ways back:
   python -m app.db_tool recover-admin <email>
   ```
 
-  It makes the user with that email admin for one hour, without checking whether they may become admin. It refuses an unknown email, and every use is logged and recorded as an event on the user. It changes no role, assignment or group: as admin, the user then repairs who may become admin, for example by adding people to the **Platform admins** group (`POST /api/v2/groups/{id}/members`) or assigning a role that carries **Become admin**.
+  It makes the user with that email admin for one hour, without checking whether they may become admin. It refuses an unknown email, and every use is logged and recorded as an event on the user. It changes no role, assignment or group: as admin, the user then repairs who may become admin (see [Gaining Admin Rights](#gaining-admin-rights)).
 
 You can see what the RBAC settings page looks like below:
 ![An overview of the RBAC settings for the Data Product scope](./img/rbac.png)

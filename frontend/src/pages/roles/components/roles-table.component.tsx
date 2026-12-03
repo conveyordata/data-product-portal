@@ -83,7 +83,7 @@ export function RolesTable({ scope }: RolesTableProps) {
     const { data: { roles: rawRoles = [] } = {}, isFetching: isFetchingRoles } = useGetRolesQuery(scope);
     const isFetching = isFetchingGlobalRoles || isFetchingRoles;
     const [updateRole, { isLoading }] = useUpdateRoleMutation();
-    const lockedReasonFor = usePrivilegedLock();
+    const adminOnly = usePrivilegedLock();
     const { t } = useTranslation();
 
     const roles = useMemo(() => {
@@ -140,9 +140,10 @@ export function RolesTable({ scope }: RolesTableProps) {
                 throw new Error('Role not found');
             }
 
-            const lockedReason = lockedReasonFor(
-                isPrivilegedRole(role) || record.id === AuthorizationAction.GLOBAL__BECOME_ADMIN,
-            );
+            const lockedReason =
+                isPrivilegedRole(role) || record.id === AuthorizationAction.GLOBAL__BECOME_ADMIN
+                    ? adminOnly
+                    : undefined;
 
             return (
                 <Flex justify="center">

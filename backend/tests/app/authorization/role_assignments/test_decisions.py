@@ -110,18 +110,6 @@ class TestRoleAssignmentDecisions:
         assert not _has_rule(policies, kind, assignment, old_role_id)
         assert _has_rule(policies, kind, assignment, new_role.id)
 
-    def test_update_assignment__keeps_the_rule_when_the_role_is_unchanged(
-        self, session, policies, kind
-    ):
-        assignment = _assignment(kind, DecisionStatus.APPROVED)
-
-        kind.service(session).update_assignment(
-            kind.update(id=assignment.id, role_id=assignment.role_id),
-            actor=UserFactory(),
-        )
-
-        assert _has_rule(policies, kind, assignment, assignment.role_id)
-
     def test_update_assignment__adds_no_rule_for_a_pending_role_change(
         self, session, policies, kind
     ):

@@ -28,7 +28,7 @@ In principle should always be present on non GET endpoints and sensitive GET end
 * When a write changes role assignments or group membership, update the Casbin enforcer in that write, not only on reload. Mirror new `AuthorizationAction`s in `frontend/src/types/authorization/rbac-actions.ts`.
 * Who sees a Data Product, Exploration, Technical Asset or Output Port is decided in `app/database/visibility.py`, and who is an admin in `app/authorization/admin/elevations.py`. Don't read `session.info` or write visibility or admin predicates elsewhere.
 * Who a signed-in caller becomes (create, link, sync or refuse) is decided in `SignInService` (`app/core/auth/sign_in/service.py`); the dependencies in `app/core/auth/auth.py` only gather the identity and its claims.
-* Write roles, global role assignments and group members only with what an `AdminService.ensure_may_*` check returns, so only an admin changes who may become admin: pass the role or assignment you add to the check and write the `GrantedRow` it returns (`.add()`, or change `.row` and call `.save()`, or `.delete()`), and change members or delete groups through the `GroupGrant`, which refuses groups it did not check. The check takes the eligibility lock and reads the current state first. Deleting a user or machine user is exempt.
+* Write roles, global role assignments and group members only through the `GrantedRow` or `GroupGrant` an `AdminService.ensure_may_*` check returns; never through `self.db`. Deleting a user or machine user is exempt. See [ADR-0030](../docs/adr/0030-admin-elevation-and-eligibility.md).
 
 ## SQLAlchemy
 *   SQLAlchemy: use `joined` lazy loading for 1:1 relationships; otherwise use `raise` and specify explicit eager loading.
