@@ -1,7 +1,8 @@
 # Admin privilege should be toggleable
 
 ## Context and Problem Statement
-Currently the admin role is granted permanently to users. This means that they always have blanket permissions.
+
+Currently, the admin role is granted permanently to users. This means that they always have blanket permissions.
 Any action they take within the frontend or API will be allowed. This can be a source of confusion because you can e.g. take actions on products where you are not part of the team, ... and you also don't get the 'normal user' experience as an admin dev.
 
 To solve this we should allow for the admin privilege to be acquired for a period of time.
@@ -29,7 +30,10 @@ We can advise companies to reserve a special user for this or to provide a non-a
 **Chosen option:** *Option 1: Within portal*. Lack of auditability and shared users are too much of a disadvantage compared to the required rework of RBAC.
 
 ### Confirmation
-Description how this will be reflected in the appliction.
+
+Proposed to be superseded by [ADR-0030](0030-admin-elevation-and-eligibility.md), which changes how elevation is stored and who may elevate.
+
+Description how this will be reflected in the application.
 
 Users will log in with normal access rights as any other user. They might have the right to elevate towards admin rights.
 This is done for a temporary amount of time (5 minutes?)

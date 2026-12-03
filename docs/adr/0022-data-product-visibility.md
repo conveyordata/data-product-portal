@@ -127,6 +127,8 @@ We rejected skipping the filters for loads made while the ORM flushes: SQLAlchem
 
 ### The database decides, Casbin enforces routes
 
+[ADR-0030](0030-admin-elevation-and-eligibility.md) proposes to supersede the admin parts of this section: admin status would no longer be copied into Casbin but decided by the database inside `has_access`.
+
 We chose Casbin to decide visibility because every route check already went through it. A second permission system could drift from it or be forgotten on nested routes.
 
 Adding ORM based visibility created that second system anyway. Lists were filtered in SQL, while routes and redaction asked Casbin, and nothing kept the two in line.

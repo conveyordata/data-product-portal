@@ -50,8 +50,18 @@ A user with an approved role on a Data Product, held directly or through one of 
 _Avoid_: owner, team member (when meaning any role)
 
 **Admin**:
-A user who sees and may do everything. Users allowed to become admin elevate themselves until an expiry or until they revoke it; the system account is a permanent admin.
+A user with an active Elevation, who sees and may do everything. The system account holds a permanent Elevation. Groups and machine users are never admin.
 _Avoid_: superuser
+
+**Elevation**:
+A period during which a user is Admin, from when they elevate until its expiry (at most one hour) or until they revoke it.
+
+**Eligible**:
+A user whose global role, held directly or through a group, carries the permission to become admin. Being Eligible does not make someone Admin; they must elevate.
+_Avoid_: can become admin (as a user setting)
+
+**Privileged Role**:
+A global role that carries the permission to become admin. Only an Admin may change it, its assignments, or the members of a group that holds it.
 
 **Access Function**:
 One of three fixed behaviours that governs an Output Port: Auto-approve, Approval required, or Invite only (hidden and approval required).
