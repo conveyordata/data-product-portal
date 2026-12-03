@@ -51,10 +51,18 @@ api.enhanceEndpoints({
             invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }, TagTypes.Access],
         },
         removeRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }, TagTypes.Access],
+            invalidatesTags: [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
         },
         updateRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }, TagTypes.Access],
+            invalidatesTags: [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
         },
 
         listGlobalRoleAssignments: {

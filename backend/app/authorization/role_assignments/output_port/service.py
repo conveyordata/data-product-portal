@@ -125,7 +125,7 @@ class RoleAssignmentService:
         return True
 
     def delete_assignment(self, id_: UUID) -> RoleAssignmentOld:
-        assignment = self.get_assignment(id_)
+        assignment = lock_assignment(self.db, DatasetRoleAssignmentModel, id_)
         self._guard_against_illegal_owner_removal(assignment)
 
         result = copy.deepcopy(assignment)

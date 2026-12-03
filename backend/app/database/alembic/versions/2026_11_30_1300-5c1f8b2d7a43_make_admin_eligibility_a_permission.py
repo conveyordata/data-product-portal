@@ -123,7 +123,7 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        UPDATE roles SET name = 'Admin (custom)'
+        UPDATE roles SET name = 'Admin (' || id || ')'
         WHERE name = 'Admin' AND scope = 'global'
         AND id != '00000000-0000-0000-0000-000000000000'
         """

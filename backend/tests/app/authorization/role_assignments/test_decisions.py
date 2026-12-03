@@ -202,6 +202,28 @@ class TestRoleAssignmentDecisions:
 
         assert not _has_rule(policies, kind, assignment, assignment.role_id)
 
+    def test_delete_assignment__removes_the_rule_of_an_approval_made_before_the_lock(
+        self, session, policies, kind
+    ):
+        assignment = _assignment(kind, DecisionStatus.PENDING)
+        loaded = kind.service(session).get_assignment(assignment.id)
+        assert loaded.decision == DecisionStatus.PENDING
+        session.execute(
+            update(kind.model)
+            .where(kind.model.id == assignment.id)
+            .values(decision=DecisionStatus.APPROVED)
+            .execution_options(synchronize_session=False)
+        )
+        policies.assign_resource_role(
+            user_id=str(getattr(assignment, kind.identity_field)),
+            role_id=str(assignment.role_id),
+            resource_id=str(getattr(assignment, kind.resource_field)),
+        )
+
+        kind.service(session).delete_assignment(loaded.id)
+
+        assert not _has_rule(policies, kind, assignment, assignment.role_id)
+
 
 def _assignment(kind: _Kind, decision: DecisionStatus):
     return kind.assignment_factory(

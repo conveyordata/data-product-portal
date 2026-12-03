@@ -77,11 +77,18 @@ class AdminService:
         self._ensure_may_change(actor_id, group_ids=group_ids)
 
     def recover_admin(self, email: str) -> None:
-        user = self.db.scalar(
+        matches = self.db.scalars(
             select(User).where(func.lower(User.email) == func.lower(email))
-        )
-        if user is None:
+        ).all()
+        exact = [match for match in matches if match.email == email]
+        if not matches:
             raise LookupError(f"No user with email {email}")
+        if len(exact) != 1 and len(matches) > 1:
+            raise LookupError(
+                f"Several users have email {email} in different capitals; "
+                "type it exactly as stored"
+            )
+        user = exact[0] if exact else matches[0]
         system_account = self.db.scalar(
             select(User).where(User.external_id == SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
         )

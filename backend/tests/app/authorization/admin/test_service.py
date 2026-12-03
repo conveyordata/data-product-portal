@@ -191,6 +191,26 @@ class TestAdminService:
 
         assert AdminElevations(session).is_admin(user.id)
 
+    def test_recover_admin__prefers_the_exact_email(self, session):
+        _system_account()
+        UserFactory(email="jane.doe@example.com")
+        exact = UserFactory(email="Jane.Doe@example.com")
+
+        AdminService(session).recover_admin("Jane.Doe@example.com")
+
+        assert AdminElevations(session).is_admin(exact.id)
+
+    def test_recover_admin__refuses_an_ambiguous_email(self, session):
+        _system_account()
+        first = UserFactory(email="jane.doe@example.com")
+        second = UserFactory(email="Jane.Doe@example.com")
+
+        with pytest.raises(LookupError, match="Several users"):
+            AdminService(session).recover_admin("JANE.DOE@example.com")
+
+        assert not AdminElevations(session).is_admin(first.id)
+        assert not AdminElevations(session).is_admin(second.id)
+
     def test_recover_admin__refuses_unknown_email(self, session):
         _system_account()
 

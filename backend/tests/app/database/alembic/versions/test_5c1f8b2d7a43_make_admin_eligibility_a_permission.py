@@ -316,6 +316,16 @@ def test_downgrade__renames_a_custom_global_admin_role():
                 permissions=[101],
             )
         )
+        connection.execute(
+            insert(roles).values(
+                id=uuid4(),
+                name="Admin (custom)",
+                scope="global",
+                prototype=0,
+                description="",
+                permissions=[],
+            )
+        )
 
     with before_migration(REVISION), engine.begin() as connection:
         names = dict(
@@ -326,7 +336,7 @@ def test_downgrade__renames_a_custom_global_admin_role():
             ).all()
         )
 
-    assert names == {custom: "Admin (custom)", ADMIN_ROLE_ID: "Admin"}
+    assert names == {custom: f"Admin ({custom})", ADMIN_ROLE_ID: "Admin"}
 
 
 def _ensure_admin_role(connection):
