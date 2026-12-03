@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional, Sequence
 from uuid import UUID
 from warnings import deprecated
@@ -12,13 +11,13 @@ from app.configuration.environments.schema_response import EnvironmentGetItem
 from app.configuration.tags.schema import Tag
 from app.data_products.model import DataProductVisibility
 from app.data_products.status import AbstractDataProductStatus
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 
 
 class DataProductEnvironment(ORMModel):
     environment_id: UUID
     environment: EnvironmentGetItem
-    creation_date: datetime
+    creation_date: ApiDateTime
 
 
 class BaseDataProductGet(ORMModel):

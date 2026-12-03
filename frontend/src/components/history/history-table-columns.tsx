@@ -1,8 +1,8 @@
 import type { TableColumnsType } from 'antd';
-import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
 import type { GetEventHistoryResponseItem } from '@/store/api/services/generated/dataProductsApi.ts';
 import type { EventReferenceEntity } from '@/types/events/event-reference-entity';
+import { DateFormat, formatDateFromISOString } from '@/utils/date.helper';
 import { HistoryTableEventName } from './history-table-event-name';
 
 export interface HistoryColumnsProps {
@@ -36,6 +36,6 @@ export const getHistoryColumns = ({
         dataIndex: 'created_on',
         key: 'created_on',
         width: '20%',
-        render: (created_on: string) => `${dayjs(created_on).format('YYYY-MM-DD HH:mm')} ${t('UTC')}`,
+        render: (created_on: string) => formatDateFromISOString(created_on, DateFormat.DD_MMM_YYYY_HH_MM),
     },
 ];

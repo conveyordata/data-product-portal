@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Literal, Optional, Sequence, Union
 from uuid import UUID
 
@@ -10,7 +9,7 @@ from app.authorization.role_assignments.global_.model import (
 )
 from app.authorization.roles.schema import Role
 from app.identities.schema import IdentityGet
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
@@ -20,7 +19,7 @@ class CreateGlobalRoleAssignment(BaseModel):
 
 
 class BecomeAdmin(BaseModel):
-    expiry: datetime
+    expiry: ApiDateTime
 
 
 class DecideGlobalRoleAssignment(BaseModel):
@@ -41,9 +40,9 @@ class GlobalRoleAssignmentResponse(ORMModel):
     identity: IdentityGet
     role: Role
     decision: DecisionStatus
-    requested_on: Optional[datetime]
+    requested_on: Optional[ApiDateTime]
     requested_by: Optional[User]
-    decided_on: Optional[datetime]
+    decided_on: Optional[ApiDateTime]
     decided_by: Optional[User]
 
     class Meta:
