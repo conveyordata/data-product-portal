@@ -9,7 +9,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException, status
 from jwt.algorithms import RSAAlgorithm
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.auth import jwt as jwt_module
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
@@ -383,6 +383,33 @@ class TestUserinfoIdentitySource:
         session.refresh(existing)
         assert existing.external_id == "keycloak-sub-1"
 
+    @pytest.mark.parametrize(
+        "claims",
+        [
+            pytest.param({}, id="missing"),
+            pytest.param({"email_verified": False}, id="false"),
+            pytest.param({"email_verified": "false"}, id="false-string"),
+        ],
+    )
+    def test_get_authenticated_user__unverified_userinfo_email_cannot_take_over_account(
+        self, idp, session, claims
+    ):
+        idp(audience="portal")
+        existing = UserFactory(external_id="admin-sub", email="karel@example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        unverified = {
+            k: v for k, v in KEYCLOAK_ACCESS_TOKEN.items() if k != "email_verified"
+        }
+        body = {**unverified, **claims}
+
+        with userinfo_returns(200, body), pytest.raises(HTTPException) as exc_info:
+            log_in(bearer, session)
+
+        assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+        session.refresh(existing)
+        assert existing.external_id == "admin-sub"
+        assert stored_user(session, "keycloak-sub-1") is None
+
     def test_authorize_user__email_change_to_taken_address_keeps_old_email(
         self, idp, session
     ):
@@ -401,6 +428,100 @@ class TestUserinfoIdentitySource:
         session.refresh(other)
         assert (known.email, other.email) == ("karel@example.com", "taken@example.com")
         assert (known.first_name, known.last_name) == ("Karel", "Token")
+
+    def test_authorize_user__unverified_email_change_keeps_old_email(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        known = UserFactory(external_id="keycloak-sub-1", email="karel@example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        unverified = {
+            k: v for k, v in KEYCLOAK_ACCESS_TOKEN.items() if k != "email_verified"
+        }
+        body = {**unverified, "email": "victim@example.com"}
+        from app.core.auth.auth import authorize_user, secured_call
+
+        with userinfo_returns(200, body):
+            authorize_user(token=secured_call(token=bearer), db=session)
+
+        session.refresh(known)
+        assert known.email == "karel@example.com"
+
+    def test_get_authenticated_user__email_links_regardless_of_case(self, idp, session):
+        idp(audience="portal")
+        existing = UserFactory(external_id="old-sub", email="Karel@Example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+
+        with userinfo_returns(200, KEYCLOAK_ACCESS_TOKEN):
+            log_in(bearer, session)
+
+        session.refresh(existing)
+        assert existing.external_id == "keycloak-sub-1"
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(User)
+                .where(func.lower(User.email) == "karel@example.com")
+            )
+            == 1
+        )
+
+    def test_get_authenticated_user__email_links_exact_case_match_first(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        UserFactory(external_id="upper-sub", email="Karel@Example.com")
+        exact = UserFactory(external_id="exact-sub", email="karel@example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+
+        with userinfo_returns(200, KEYCLOAK_ACCESS_TOKEN):
+            log_in(bearer, session)
+
+        session.refresh(exact)
+        assert exact.external_id == "keycloak-sub-1"
+
+    def test_authorize_user__case_only_email_change_keeps_stored_email(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        known = UserFactory(external_id="keycloak-sub-1", email="karel@example.com")
+        UserFactory(external_id="other-sub", email="Karel@Example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email": "Karel@Example.com"}
+        from app.core.auth.auth import authorize_user, secured_call
+
+        with userinfo_returns(200, body):
+            authorize_user(token=secured_call(token=bearer), db=session)
+
+        session.refresh(known)
+        assert known.email == "karel@example.com"
+
+
+def test_update_db_user__parallel_first_sign_in_returns_existing_user(
+    session, monkeypatch
+):
+    from app.core.auth.auth import update_db_user
+    from app.core.auth.jwt import JWTToken
+    from app.core.auth.oidc import OIDCIdentity
+
+    existing = UserFactory(external_id="race-sub", email="race@example.com")
+    real_scalar = session.scalar
+    calls = []
+
+    def scalar_missing_the_parallel_insert(statement, *args, **kwargs):
+        calls.append(statement)
+        if len(calls) <= 2:
+            return None
+        return real_scalar(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "scalar", scalar_missing_the_parallel_insert)
+    identity = OIDCIdentity(
+        sub="race-sub", name="Race", given_name="Race", email="race@example.com"
+    )
+
+    user = update_db_user(identity, JWTToken(sub="race-sub", token=""), session)
+
+    assert user.id == existing.id
 
 
 class TestAccessTokenIdentitySource:
@@ -425,6 +546,22 @@ class TestAccessTokenIdentitySource:
             "Anna van",
             "Dijk",
         )
+
+    def test_authorize_user__entra_email_change_updates_email(self, idp, session):
+        idp(
+            audience=ENTRA_AUDIENCE,
+            source="access_token",
+            user_id_claim="oid",
+            email_claim="preferred_username",
+        )
+        known = UserFactory(external_id="object-id-1", email="old@contoso.com")
+        bearer = sign(ENTRA_ACCESS_TOKEN)
+        from app.core.auth.auth import authorize_user, secured_call
+
+        authorize_user(token=secured_call(token=bearer), db=session)
+
+        session.refresh(known)
+        assert known.email == "anna@contoso.com"
 
     def test_get_authenticated_user__entra_uses_optional_email_and_name_claims(
         self, idp, session

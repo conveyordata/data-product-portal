@@ -2,7 +2,8 @@ from typing import Annotated, Optional
 
 import httpx
 from fastapi import Depends, Header, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.auth.api_key import secured_api_key
@@ -19,21 +20,52 @@ SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
 
 
 def update_db_user(
-    oidc_user: OIDCIdentity, token: JWTToken, db: Session, link_by_email: bool = True
+    oidc_user: OIDCIdentity,
+    token: JWTToken,
+    db: Session,
+    link_by_email: bool = True,
+    sync_email: bool = True,
 ) -> User:
+    try:
+        db_user = _upsert_user(oidc_user, token, db, link_by_email, sync_email)
+    except IntegrityError:
+        db_user = _upsert_user(oidc_user, token, db, link_by_email, sync_email)
+    db.commit()
+
+    User.model_validate(db_user)
+    return db_user
+
+
+def _upsert_user(
+    oidc_user: OIDCIdentity,
+    token: JWTToken,
+    db: Session,
+    link_by_email: bool,
+    sync_email: bool,
+) -> UserModel:
     db_user = db.scalar(select(UserModel).where(UserModel.external_id == token.sub))
+    email_changed = not db_user or (db_user.email or "").lower() != (
+        oidc_user.email.lower()
+    )
     email_owner = None
-    if not db_user or db_user.email != oidc_user.email:
+    if email_changed:
         email_owner = db.scalar(
-            select(UserModel).where(UserModel.email == oidc_user.email)
+            select(UserModel)
+            .where(func.lower(UserModel.email) == oidc_user.email.lower())
+            .order_by((UserModel.email == oidc_user.email).desc())
+            .limit(1)
         )
     if db_user:
         if email_owner:
             logger.warning(
                 f"Kept the email of user {db_user.id}: the new one belongs to another user"
             )
-        else:
+        elif email_changed and sync_email:
             db_user.email = oidc_user.email
+        elif email_changed:
+            logger.debug(
+                f"Kept the email of user {db_user.id}: the new one is not verified"
+            )
         db_user.first_name = oidc_user.given_name
         db_user.last_name = oidc_user.family_name
     elif email_owner:
@@ -41,7 +73,9 @@ def update_db_user(
             logger.warning("Identity email belongs to a user with another subject")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="This email belongs to another account",
+                detail="Your identity provider has not verified this email, "
+                "so it can't be linked to the portal account that uses it. "
+                "Ask a portal admin for help",
             )
         db_user = email_owner
         db_user.external_id = token.sub
@@ -54,12 +88,9 @@ def update_db_user(
             first_name=oidc_user.given_name,
             last_name=oidc_user.family_name,
         )
-        db_user = UserModel(**created_user.model_dump())
-        db.add(db_user)
-
-    db.commit()
-
-    User.model_validate(db_user)
+        with db.begin_nested():
+            db_user = UserModel(**created_user.model_dump())
+            db.add(db_user)
     return db_user
 
 
@@ -105,9 +136,13 @@ if settings.OIDC_ENABLED:
                 db,
                 link_by_email=_email_verified(token.claims, oidc_user.email),
             )
-        return update_db_user(_identity_from_userinfo(token), token, db)
+        oidc_user, body = _identity_from_userinfo(token)
+        verified = _email_verified(body, oidc_user.email)
+        return update_db_user(
+            oidc_user, token, db, link_by_email=verified, sync_email=verified
+        )
 
-    def _identity_from_userinfo(token: JWTToken) -> OIDCIdentity:
+    def _identity_from_userinfo(token: JWTToken) -> tuple[OIDCIdentity, dict]:
         try:
             response = httpx.post(
                 url=oidc.userinfo_endpoint, headers={"Authorization": token.token}
@@ -135,7 +170,7 @@ if settings.OIDC_ENABLED:
             )
             raise _identity_provider_unavailable()
         try:
-            return OIDCIdentity.model_validate(body)
+            return OIDCIdentity.model_validate(body), body
         except ValueError as e:
             logger.warning(f"Userinfo returned no usable identity: {type(e).__name__}")
             raise HTTPException(
