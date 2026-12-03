@@ -318,10 +318,11 @@ class TestExplorationRouter:
         )
         assert response.status_code == 403, response.text
 
-    def test_delete_exploration(self, client):
+    def test_delete_exploration(self, client, everyone_role_permissions):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         exploration = ExplorationFactory(owner=user)
-        response = client.delete(f"{ROUTE}/{exploration.id}")
+        with everyone_role_permissions(permissions=[]):
+            response = client.delete(f"{ROUTE}/{exploration.id}")
         assert response.status_code == 200, response.text
 
     def test_delete_exploration_not_owner_with_create_permission_returns_403(
@@ -337,10 +338,13 @@ class TestExplorationRouter:
         response = client.delete(f"{ROUTE}/{exploration.id}")
         assert response.status_code == 403, response.text
 
-    def test_delete_exploration_with_finalizers_returns_202(self, client):
+    def test_delete_exploration_with_finalizers_returns_202(
+        self, client, everyone_role_permissions
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         exploration = ExplorationFactory(owner=user, finalizers=["some-system"])
-        response = client.delete(f"{ROUTE}/{exploration.id}")
+        with everyone_role_permissions(permissions=[]):
+            response = client.delete(f"{ROUTE}/{exploration.id}")
         assert response.status_code == 202, response.text
 
     def test_add_finalizer_to_exploration(self, client):
