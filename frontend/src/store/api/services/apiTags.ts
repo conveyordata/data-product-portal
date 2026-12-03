@@ -19,11 +19,15 @@ api.enhanceEndpoints({
     addTagTypes: Object.values(TagTypes),
 
     endpoints: {
+        getAdminElevation: {
+            providesTags: [TagTypes.AdminElevation],
+        },
         becomeAdmin: {
             invalidatesTags: (_, __) => [
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.CurrentUser },
+                TagTypes.AdminElevation,
             ],
         },
         revokeAdmin: {
@@ -31,6 +35,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.CurrentUser },
+                TagTypes.AdminElevation,
             ],
         },
 

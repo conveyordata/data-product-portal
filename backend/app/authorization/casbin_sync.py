@@ -9,10 +9,6 @@ from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import (
-    admin_identity_ids,
-    is_admin_role,
-)
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
@@ -27,7 +23,6 @@ from app.core.authz.rules import (
     Permission,
     ResourceRole,
     Rule,
-    admin_rule,
     everyone_reads_data_product,
     everyone_reads_output_port,
     membership_rules,
@@ -104,14 +99,9 @@ class CasbinSync:
         for identity_id, role_id in self._rows(
             select(
                 GlobalRoleAssignment.identity_id, GlobalRoleAssignment.role_id
-            ).where(
-                GlobalRoleAssignment.decision == DecisionStatus.APPROVED,
-                ~is_admin_role(GlobalRoleAssignment.role_id),
-            )
+            ).where(GlobalRoleAssignment.decision == DecisionStatus.APPROVED)
         ):
             yield GlobalRole(identity_id, role_id)
-        for (identity_id,) in self._rows(admin_identity_ids()):
-            yield admin_rule(identity_id)
 
     def _group_members(self) -> Iterator[Rule]:
         for member_id, group_id in self._rows(

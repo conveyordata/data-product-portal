@@ -238,6 +238,20 @@ func encodeCreateExplorationRequest(
 	return nil
 }
 
+func encodeCreateGlobalRoleAssignmentRequest(
+	req *CreateGlobalRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateGroupRequest(
 	req *GroupCreate,
 	r *http.Request,
@@ -597,6 +611,20 @@ func encodeLinkOutputPortToTechnicalAssetRequest(
 
 func encodeModifyDataProductRoleAssignmentRequest(
 	req *ModifyDataProductRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeModifyGlobalRoleAssignmentRequest(
+	req *ModifyGlobalRoleAssignment,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

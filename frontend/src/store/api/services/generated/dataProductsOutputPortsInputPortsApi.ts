@@ -144,7 +144,6 @@ export type User = {
   last_name: string;
   has_seen_tour: boolean;
   can_become_admin: boolean;
-  admin_expiry?: string | null;
 };
 export type AccessMode = {
   id: string;

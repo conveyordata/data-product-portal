@@ -4,10 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
 from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.schema import (
     CreateOutputPortRoleAssignment,
@@ -190,15 +188,15 @@ def create_output_port_role_assignment(
     )
 
     approvers: Sequence[User] = ()
-    if not (
-        is_admin := GlobalRoleAssignmentService(db).is_admin(authenticated_user.id)
-    ):
+    if not (caller_is_admin := AdminElevations(db).is_admin(authenticated_user.id)):
         approvers = service.users_with_authz_action(
             dataset_id=role_assignment.output_port_id,
             action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
         )
 
-    if is_admin or authenticated_user.id in (approver.id for approver in approvers):
+    if caller_is_admin or authenticated_user.id in (
+        approver.id for approver in approvers
+    ):
         assignment = service.update_assignment(
             UpdateOutputPortRoleAssignment(
                 id=role_assignment.id,

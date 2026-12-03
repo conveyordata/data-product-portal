@@ -18,9 +18,6 @@ from app.abstract_data_product.input_ports.background_tasks import (
     expire_input_ports_task,
 )
 from app.authorization.casbin_sync import CasbinSync
-from app.authorization.role_assignments.global_.background_tasks import (
-    check_expired_admins,
-)
 from app.core.auth.device_flows.background_tasks import cleanup_device_flow_table_task
 from app.core.auth.jwt import get_oidc
 from app.core.auth.router import router as auth
@@ -100,7 +97,6 @@ async def lifespan(app: FastAPI):
 
     backend_analytics(API_VERSION)
     background_tasks = [
-        _create_supervised_task(check_expired_admins(), name="check_expired_admins"),
         _create_supervised_task(
             cleanup_device_flow_table_task(),
             name="cleanup_device_flow_table_task",

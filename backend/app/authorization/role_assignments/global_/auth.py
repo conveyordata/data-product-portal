@@ -3,7 +3,6 @@ from typing import Optional
 from uuid import UUID
 
 from app.authorization.role_assignments.auth import AuthAssignment
-from app.authorization.roles import ADMIN_UUID
 from app.core.authz.authorization import CasbinPolicies
 
 from .schema import GlobalRoleAssignment
@@ -31,53 +30,25 @@ class GlobalAuthAssignment(_GlobalAuthAssignment):
             previous_role_id=previous_role_id,
         )
 
-    def is_admin(self) -> bool:
-        return self.role_id == ADMIN_UUID
-
-    def was_admin(self) -> bool:
-        return self.previous_role_id == ADMIN_UUID
-
     def add(self) -> bool:
-        policies = CasbinPolicies()
-
-        if self.is_admin():
-            return policies.assign_admin_role(user_id=str(self.user_id))
-        else:
-            return policies.assign_global_role(
-                user_id=str(self.user_id),
-                role_id=str(self.role_id),
-            )
+        return CasbinPolicies().assign_global_role(
+            user_id=str(self.user_id), role_id=str(self.role_id)
+        )
 
     def remove(self) -> bool:
-        policies = CasbinPolicies()
-        if self.is_admin():
-            return policies.revoke_admin_role(user_id=str(self.user_id))
-        else:
-            return policies.revoke_global_role(
-                user_id=str(self.user_id),
-                role_id=str(self.role_id),
-            )
+        return CasbinPolicies().revoke_global_role(
+            user_id=str(self.user_id), role_id=str(self.role_id)
+        )
 
     def swap(self) -> tuple[bool, bool]:
         if self.previous_role_id is None:
             raise ValueError("Cannot swap roles without a previous role")
 
         policies = CasbinPolicies()
-
-        if self.was_admin():
-            revoke = policies.revoke_admin_role(user_id=str(self.user_id))
-        else:
-            revoke = policies.revoke_global_role(
-                user_id=str(self.user_id),
-                role_id=str(self.previous_role_id),
-            )
-
-        if self.is_admin():
-            assign = policies.assign_admin_role(user_id=str(self.user_id))
-        else:
-            assign = policies.assign_global_role(
-                user_id=str(self.user_id),
-                role_id=str(self.role_id),
-            )
-
+        revoke = policies.revoke_global_role(
+            user_id=str(self.user_id), role_id=str(self.previous_role_id)
+        )
+        assign = policies.assign_global_role(
+            user_id=str(self.user_id), role_id=str(self.role_id)
+        )
         return revoke, assign

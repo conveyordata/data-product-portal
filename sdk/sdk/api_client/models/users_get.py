@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import datetime
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
-
-from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.global_role_assignment_response import GlobalRoleAssignmentResponse
@@ -29,7 +26,6 @@ class UsersGet:
         has_seen_tour (bool):
         can_become_admin (bool):
         global_role (GlobalRoleAssignmentResponse | None):
-        admin_expiry (datetime.datetime | None | Unset):
     """
 
     id: UUID
@@ -40,7 +36,6 @@ class UsersGet:
     has_seen_tour: bool
     can_become_admin: bool
     global_role: GlobalRoleAssignmentResponse | None
-    admin_expiry: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -68,14 +63,6 @@ class UsersGet:
         else:
             global_role = self.global_role
 
-        admin_expiry: None | str | Unset
-        if isinstance(self.admin_expiry, Unset):
-            admin_expiry = UNSET
-        elif isinstance(self.admin_expiry, datetime.datetime):
-            admin_expiry = self.admin_expiry.isoformat()
-        else:
-            admin_expiry = self.admin_expiry
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -90,8 +77,6 @@ class UsersGet:
                 "global_role": global_role,
             }
         )
-        if admin_expiry is not UNSET:
-            field_dict["admin_expiry"] = admin_expiry
 
         return field_dict
 
@@ -131,23 +116,6 @@ class UsersGet:
 
         global_role = _parse_global_role(d.pop("global_role"))
 
-        def _parse_admin_expiry(data: object) -> datetime.datetime | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                admin_expiry_type_0 = datetime.datetime.fromisoformat(data)
-
-                return admin_expiry_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(datetime.datetime | None | Unset, data)
-
-        admin_expiry = _parse_admin_expiry(d.pop("admin_expiry", UNSET))
-
         users_get = cls(
             id=id,
             email=email,
@@ -157,7 +125,6 @@ class UsersGet:
             has_seen_tour=has_seen_tour,
             can_become_admin=can_become_admin,
             global_role=global_role,
-            admin_expiry=admin_expiry,
         )
 
         users_get.additional_properties = d

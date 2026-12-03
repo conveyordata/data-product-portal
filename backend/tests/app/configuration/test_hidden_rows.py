@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Callable
 
 import pytest
@@ -18,6 +17,7 @@ from app.database.database import UNFILTERED
 from app.settings import settings
 from tests.factories import (
     AccessModeFactory,
+    AdminElevationFactory,
     DataProductFactory,
     DataProductSettingFactory,
     DataProductSettingValueFactory,
@@ -313,7 +313,7 @@ def test_configuration_write__with_rows_hidden_from_user(
     case, admin, configuration_manager, hidden, client, session
 ):
     if admin:
-        configuration_manager.admin_expiry = datetime(2099, 1, 1)
+        AdminElevationFactory(user_id=configuration_manager.id)
     params = case.setup(hidden)
     session.commit()  # allow-commit
 

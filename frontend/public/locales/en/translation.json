@@ -95,7 +95,7 @@
     "Add to cart": "Add to cart",
     "Add Type": "Add Type",
     "Add User": "Add User",
-    "Admin powers until ": "Admin powers until ",
+    "Admin powers until {{time}}": "Admin powers until {{time}}",
     "All available environments are already selected": "All available environments are already selected",
     "All Data Products": "All $t(Data Products)",
     "All Explorations": "All Explorations",

@@ -73,7 +73,7 @@ Role assignments link identities to roles within a specific scope. Global and Da
 - **Data Product roles** are assigned when adding team members to a data product
 - **Output Port roles** are assigned when granting access to output ports
 - Identities can have different roles in different scopes simultaneously
-- Each identity can have only **one global role** at a time (excluding temporary admin privileges)
+- Each identity can have only **one global role** at a time
 
 #### Group Role Assignments
 

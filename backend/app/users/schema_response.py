@@ -16,7 +16,7 @@ from app.data_products.output_port_technical_assets_link.schema_response import 
 )
 from app.data_products.output_ports.input_ports.schema import InputPortRequestBase
 from app.data_products.output_ports.schema import OutputPort
-from app.shared.schema import ApiDateTime, ORMModel
+from app.shared.schema import ORMModel
 from app.users.enums import RequestTypes
 
 
@@ -28,7 +28,6 @@ class BaseUserGet(ORMModel):
     last_name: str
     has_seen_tour: bool
     can_become_admin: bool
-    admin_expiry: Optional[ApiDateTime] = None
 
 
 class UserGet(BaseUserGet):
