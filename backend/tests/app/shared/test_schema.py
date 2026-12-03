@@ -50,7 +50,7 @@ def test_api_datetime__used_by_every_route_field():
     routes = [r for r in iter_app_routes() if hasattr(r, "dependant")]
     assert routes
     for route in routes:
-        offenders |= set(
+        offenders.update(
             _bare_datetimes(getattr(route, "response_model", None), route.path, seen)
         )
         for dependant in _iter_dependants(route.dependant):
@@ -60,7 +60,7 @@ def test_api_datetime__used_by_every_route_field():
                 *dependant.header_params,
                 *dependant.body_params,
             ]:
-                offenders |= set(
+                offenders.update(
                     _field_bare_datetimes(
                         param.field_info, f"{route.path} {param.name}", seen
                     )
