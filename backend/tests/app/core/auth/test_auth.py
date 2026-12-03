@@ -504,6 +504,19 @@ class TestUserinfoIdentitySource:
             == 1
         )
 
+    def test_get_authenticated_user__email_links_where_postgres_lowers_differently(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        existing = UserFactory(external_id="old-sub", email="ΣΟΦΙΑΣ@example.com")
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email": "ΣΟΦΙΑΣ@example.com"}
+
+        with userinfo_returns(200, body):
+            log_in(sign(KEYCLOAK_ACCESS_TOKEN), session)
+
+        session.refresh(existing)
+        assert existing.external_id == "keycloak-sub-1"
+
     def test_get_authenticated_user__email_of_several_users_is_refused(
         self, idp, session
     ):

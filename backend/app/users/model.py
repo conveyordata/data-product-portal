@@ -1,7 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING, Any, Sequence
 
-from sqlalchemy import UUID, Boolean, Column, ForeignKey, String
+from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, func, select
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
@@ -112,3 +112,13 @@ class User(Identity):
 
 def ensure_user_exists(user_id: UUID, db: Session, options: Sequence[Any] = ()) -> User:
     return ensure_exists(user_id, db, User, options=options)
+
+
+def lock_user_email(db: Session, email: str) -> None:
+    db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                func.hashtext("user_email"), func.hashtext(func.lower(email))
+            )
+        )
+    )

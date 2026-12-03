@@ -14,6 +14,7 @@ from app.core.logging import logger
 from app.database.database import SystemDbSession
 from app.settings import settings
 from app.users.model import User as UserModel
+from app.users.model import lock_user_email
 from app.users.schema import User
 from app.users.schema_request import UserCreate
 
@@ -53,14 +54,14 @@ def _upsert_user(
     by_subject = select(UserModel).where(UserModel.external_id == token.sub)
     db_user = db.scalar(by_subject)
     if _email_changed(db_user, oidc_user):
-        _lock_email_ignoring_case(db, oidc_user.email)
+        lock_user_email(db, oidc_user.email)
         db_user = db_user or db.scalar(by_subject)
     email_changed = _email_changed(db_user, oidc_user)
     email_owners: Sequence[UserModel] = []
     if email_changed:
         email_owners = db.scalars(
             select(UserModel)
-            .where(func.lower(UserModel.email) == oidc_user.email.lower())
+            .where(func.lower(UserModel.email) == func.lower(oidc_user.email))
             .limit(2)
         ).all()
     email_owner = email_owners[0] if email_owners else None
@@ -126,16 +127,6 @@ def _upsert_user(
 
 def _email_changed(db_user: Optional[UserModel], oidc_user: OIDCIdentity) -> bool:
     return not db_user or (db_user.email or "").lower() != oidc_user.email.lower()
-
-
-def _lock_email_ignoring_case(db: Session, email: str) -> None:
-    db.execute(
-        select(
-            func.pg_advisory_xact_lock(
-                func.hashtext("user_email"), func.hashtext(email.lower())
-            )
-        )
-    )
 
 
 if settings.OIDC_ENABLED:
