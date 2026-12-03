@@ -7,6 +7,16 @@ _FLAGS = "transaction_flags"
 
 
 class TransactionFlag(Enum):
+    """Markers that last until the outermost transaction ends.
+
+    They let `app.authorization.admin.service` refuse a write to roles, global
+    role assignments or group members that a user made without an
+    `AdminService.ensure_may_*` check.
+
+    USER_ACTED: a user acted in this transaction (set by `acting_as`).
+    ELIGIBILITY_GUARDED: an `AdminService.ensure_may_*` check ran.
+    """
+
     USER_ACTED = "user_acted"
     ELIGIBILITY_GUARDED = "eligibility_guarded"
 
