@@ -542,6 +542,18 @@ class TestUserinfoIdentitySource:
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
         assert stored_user(session, "keycloak-sub-1") is None
 
+    def test_get_authenticated_user__verified_punycode_email_creates_user(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email": "karel@xn--bcher-kva.de"}
+
+        with userinfo_returns(200, body):
+            log_in(bearer, session)
+
+        assert stored_user(session, "keycloak-sub-1").email == "karel@bücher.de"
+
     def test_get_authenticated_user__trusted_unverified_email_creates_user(
         self, idp, session, monkeypatch
     ):

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth.api_key import secured_api_key
 from app.core.auth.jwt import JWTToken, JWTTokenValid
-from app.core.auth.oidc import OIDCIdentity, is_address
+from app.core.auth.oidc import OIDCIdentity, normalized_address
 from app.core.logging import logger
 from app.database.database import SystemDbSession
 from app.settings import settings
@@ -238,8 +238,8 @@ if settings.OIDC_ENABLED:
         verified = claims.get("email_verified")
         if verified is not True and verified != "true":
             return False
-        verified_email = claims.get("email")
-        return is_address(verified_email) and verified_email.lower() == email.lower()
+        verified_email = normalized_address(claims.get("email"))
+        return verified_email is not None and verified_email.lower() == email.lower()
 
     def _identity_provider_unavailable() -> HTTPException:
         return HTTPException(
