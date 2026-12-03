@@ -407,6 +407,39 @@ class TestDataProductRoleAssignmentsRouter:
         assert {approver.id for approver in approvers} == {other_approver.id}
         assert requester.id not in {approver.id for approver in approvers}
 
+    @patch(
+        "app.authorization.role_assignments.data_product.router.email.send_role_assignment_request_email"
+    )
+    def test_create_assignment__emails_the_approvers_when_left_pending(
+        self, mock_send_email, client: TestClient
+    ):
+        data_product: DataProduct = DataProductFactory()
+        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        approver = UserFactory()
+        for user, action in [
+            (me, Action.DATA_PRODUCT__CREATE_USER),
+            (approver, Action.DATA_PRODUCT__APPROVE_USER_REQUEST),
+        ]:
+            DataProductRoleAssignmentFactory(
+                identity_id=user.id,
+                role_id=RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[action]).id,
+                data_product_id=data_product.id,
+            )
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "data_product_id": str(data_product.id),
+                "identity_id": str(UserFactory().id),
+                "role_id": str(RoleFactory(scope=Scope.DATA_PRODUCT).id),
+            },
+        )
+
+        assert response.status_code == 200
+        assert response.json()["decision"] == DecisionStatus.PENDING
+        mock_send_email.assert_called_once()
+        assert [user.id for user in mock_send_email.call_args.args[2]] == [approver.id]
+
     def test_request_assignment_no_right(
         self, client: TestClient, everyone_role_permissions
     ):

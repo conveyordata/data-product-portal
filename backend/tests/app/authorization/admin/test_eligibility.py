@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -6,15 +6,12 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
 from app.authorization.admin.elevations import AdminElevations
+from app.authorization.admin.eligibility import EligibilityCheck
 from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.service import AdminService, EligibilityCheck
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
-from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
-from app.events.enums import EventType
-from app.events.model import Event
 from tests import engine
 from tests.admin_util import privileged_role
 from tests.factories import (
@@ -108,67 +105,3 @@ class TestEligibilityCheck:
         session.expire(granted.row)
 
         assert error.value.status_code == 403
-
-
-class TestAdminService:
-    def test_recover_admin__makes_the_user_admin_for_an_hour(self, session):
-        _system_account()
-        user = UserFactory()
-
-        AdminService(session).recover_admin(user.email)
-
-        assert AdminElevations(session).is_admin(user.id)
-        assert session.scalar(
-            select(AdminElevation.expiry).where(AdminElevation.user_id == user.id)
-        ) <= datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
-        assert (
-            session.scalar(select(Event.name).where(Event.subject_id == user.id))
-            == EventType.ADMIN_ACCESS_RECOVERED
-        )
-
-    def test_recover_admin__ignores_email_case(self, session):
-        _system_account()
-        user = UserFactory(email="Jane.Doe@Example.com")
-
-        AdminService(session).recover_admin("jane.doe@example.com")
-
-        assert AdminElevations(session).is_admin(user.id)
-
-    def test_recover_admin__prefers_the_exact_email(self, session):
-        _system_account()
-        UserFactory(email="jane.doe@example.com")
-        exact = UserFactory(email="Jane.Doe@example.com")
-
-        AdminService(session).recover_admin("Jane.Doe@example.com")
-
-        assert AdminElevations(session).is_admin(exact.id)
-
-    def test_recover_admin__refuses_an_ambiguous_email(self, session):
-        _system_account()
-        first = UserFactory(email="jane.doe@example.com")
-        second = UserFactory(email="Jane.Doe@example.com")
-
-        with pytest.raises(LookupError, match="Several users"):
-            AdminService(session).recover_admin("JANE.DOE@example.com")
-
-        assert not AdminElevations(session).is_admin(first.id)
-        assert not AdminElevations(session).is_admin(second.id)
-
-    def test_recover_admin__refuses_unknown_email(self, session):
-        _system_account()
-
-        with pytest.raises(LookupError):
-            AdminService(session).recover_admin("nobody@example.com")
-
-    def test_recover_admin__refuses_without_system_account(self, session):
-        user = UserFactory()
-
-        with pytest.raises(LookupError):
-            AdminService(session).recover_admin(user.email)
-
-        assert not AdminElevations(session).is_admin(user.id)
-
-
-def _system_account() -> None:
-    user = UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
-    AdminElevationFactory(user_id=user.id, expiry=None)

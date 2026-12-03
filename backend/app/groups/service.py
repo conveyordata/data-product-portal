@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.authorization.admin.service import EligibilityCheck
+from app.authorization.admin.eligibility import EligibilityCheck
 from app.core.authz import CasbinPolicies
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate

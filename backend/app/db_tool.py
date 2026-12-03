@@ -8,7 +8,7 @@ from app.core.helpers.local import add_additional_env_vars
 
 add_additional_env_vars()
 
-from app.authorization.admin.service import AdminService  # noqa: E402
+from app.authorization.admin.recovery import recover_admin  # noqa: E402
 from app.core.logging import logger  # noqa: E402
 from app.database.database import (  # noqa: E402
     db_session,
@@ -91,7 +91,7 @@ def recover_admin_cmd(
     """
     try:
         with db_session() as db:
-            AdminService(db).recover_admin(email)
+            recover_admin(db, email)
     except LookupError as error:
         logger.error(str(error))
         raise typer.Exit(1)

@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.service import EligibilityCheck
+from app.authorization.admin.eligibility import EligibilityCheck
 from app.authorization.roles.auth import AuthRole
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (

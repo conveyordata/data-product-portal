@@ -6,24 +6,13 @@ from sqlalchemy import ColumnElement, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.elevations import (
-    ADMIN_MAX_ELEVATION,
-    AdminElevations,
-    user_is_admin_clause,
-)
+from app.authorization.admin.elevations import user_is_admin_clause
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
-from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
-from app.core.logging import logger
 from app.database.database import ensure_exists
-from app.events.enums import EventEntityType, EventType
-from app.events.schema import CreateEvent
-from app.events.service import EventService
 from app.groups.model import Group, GroupMembership
-from app.shared.model import naive_utc_now
-from app.users.model import User
 
 _ELIGIBILITY_LOCK = "admin_eligibility"
 _PRIVILEGED: ColumnElement[bool] = Role.permissions.contains(
@@ -192,40 +181,4 @@ class EligibilityCheck:
                     .where(GlobalRoleAssignment.role_id == Role.id)
                 )
             )
-        )
-
-
-class AdminService:
-    def __init__(self, db: Session) -> None:
-        self.db = db
-
-    def recover_admin(self, email: str) -> None:
-        matches = self.db.scalars(
-            select(User).where(func.lower(User.email) == func.lower(email))
-        ).all()
-        exact = [match for match in matches if match.email == email]
-        if not matches:
-            raise LookupError(f"No user with email {email}")
-        if len(exact) != 1 and len(matches) > 1:
-            raise LookupError(
-                f"Several users have email {email} in different capitals; "
-                "type it exactly as stored"
-            )
-        user = exact[0] if exact else matches[0]
-        system_account = self.db.scalar(
-            select(User).where(User.external_id == SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
-        )
-        if system_account is None:
-            raise LookupError("The system account is missing")
-        AdminElevations(self.db).start(user.id, naive_utc_now() + ADMIN_MAX_ELEVATION)
-        EventService(self.db).create_event(
-            CreateEvent(
-                name=EventType.ADMIN_ACCESS_RECOVERED,
-                actor_id=system_account.id,
-                subject_id=user.id,
-                subject_type=EventEntityType.USER,
-            )
-        )
-        logger.warning(
-            f"{email} is admin for one hour, recovered from the command line"
         )
