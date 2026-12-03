@@ -3,26 +3,24 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import func, select, update
 
 from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.service import AdminService, EligibilityGuardSkipped
+from app.authorization.admin.service import AdminService
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
-from app.core.authz.authorization import CasbinPolicies
-from app.database.visibility import acting_as
+from app.core.authz.actions import AuthorizationAction
 from app.events.enums import EventType
 from app.events.model import Event
-from app.groups.model import GroupMembership
 from tests import engine
 from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
+    GlobalRoleAssignmentFactory,
     GroupFactory,
-    GroupMembershipFactory,
     RoleFactory,
     UserFactory,
 )
@@ -41,7 +39,9 @@ class TestAdminService:
         )
 
         with pytest.raises(HTTPException) as error:
-            AdminService(session).ensure_may_assign_role(actor.id, role.id)
+            AdminService(session).ensure_may_assign_role(
+                actor.id, GlobalRoleAssignment(identity_id=actor.id, role_id=role.id)
+            )
 
         assert error.value.status_code == 403
 
@@ -55,118 +55,67 @@ class TestAdminService:
                 )
             )
 
-    def test_ensure_may_change_groups__allows_the_write_it_guards(self, session):
+    def test_ensure_may_change_groups__grants_the_member_writes(self, session):
         group, user = GroupFactory(), UserFactory()
 
-        with acting_as(session, user.id):
-            AdminService(session).ensure_may_change_groups(user.id, [group.id])
-            session.add(GroupMembership(group_id=group.id, member_identity_id=user.id))
-            session.flush()
+        grant = AdminService(session).ensure_may_change_groups(user.id, [group.id])
 
+        assert grant.insert_members(group.id, {user.id}) == [user.id]
         assert group_has_member(session, group.id, user.id)
-
-    def test_ensure_may_change_groups__guards_only_the_current_transaction(
-        self, session
-    ):
-        group, user = GroupFactory(), UserFactory()
-        AdminService(session).ensure_may_change_groups(user.id, [group.id])
-
-        session.rollback()
-
-        with acting_as(session, user.id):
-            membership = GroupMembership(group_id=group.id, member_identity_id=user.id)
-            session.add(membership)
-            with pytest.raises(EligibilityGuardSkipped):
-                session.flush()
-            session.expunge(membership)
-
-    def test_ensure_may_change_groups__guards_beyond_a_savepoint(self, session):
-        group, first, second = GroupFactory(), UserFactory(), UserFactory()
-
-        with acting_as(session, first.id):
-            AdminService(session).ensure_may_change_groups(first.id, [group.id])
-            with session.begin_nested():
-                session.add(
-                    GroupMembership(group_id=group.id, member_identity_id=first.id)
-                )
-            session.add(
-                GroupMembership(group_id=group.id, member_identity_id=second.id)
-            )
-            session.flush()
-
-        assert group_has_member(session, group.id, second.id)
-
-    def test_require_guard_for_flush__refuses_an_unguarded_insert(self, session):
-        group, user = GroupFactory(), UserFactory()
-
-        with acting_as(session, user.id):
-            membership = GroupMembership(group_id=group.id, member_identity_id=user.id)
-            session.add(membership)
-            with pytest.raises(EligibilityGuardSkipped):
-                session.flush()
-            session.expunge(membership)
-
-    def test_require_guard_for_flush__checks_a_write_flushed_after_acting_ends(
-        self, session
-    ):
-        group, user = GroupFactory(), UserFactory()
-        with acting_as(session, user.id):
-            membership = GroupMembership(group_id=group.id, member_identity_id=user.id)
-            session.add(membership)
-
-        with pytest.raises(EligibilityGuardSkipped):
-            session.flush()
-        session.expunge(membership)
-
-    def test_require_guard_for_flush__refuses_an_unguarded_update(self, session):
-        role, user = RoleFactory(scope=Scope.GLOBAL), UserFactory()
-        loaded = session.get(Role, role.id)
-
-        with acting_as(session, user.id):
-            loaded.description = "changed"
-            with pytest.raises(EligibilityGuardSkipped):
-                session.flush()
-            session.expire(loaded)
-
-    def test_require_guard_for_flush__refuses_an_unguarded_assignment(self, session):
-        role, user = RoleFactory(scope=Scope.GLOBAL), UserFactory()
-
-        with acting_as(session, user.id):
-            assignment = GlobalRoleAssignment(identity_id=user.id, role_id=role.id)
-            session.add(assignment)
-            with pytest.raises(EligibilityGuardSkipped):
-                session.flush()
-            session.expunge(assignment)
-
-    def test_require_guard_for_flush__allows_an_unguarded_delete(self, session):
-        group, user = GroupFactory(), UserFactory()
-        GroupMembershipFactory(group=group, member=user)
-        membership = session.get(GroupMembership, (group.id, user.id))
-
-        with acting_as(session, user.id):
-            session.delete(membership)
-            session.flush()
-        CasbinPolicies().revoke_group_memberships(memberships=[(user.id, group.id)])
-
+        assert grant.remove_members(group.id, {user.id}) == [user.id]
         assert not group_has_member(session, group.id, user.id)
 
-    def test_require_guard_for_statement__refuses_an_unguarded_insert(self, session):
-        group, user = GroupFactory(), UserFactory()
+    def test_ensure_may_change_groups__refuses_a_group_it_did_not_check(self, session):
+        checked, other, user = GroupFactory(), GroupFactory(), UserFactory()
 
-        with acting_as(session, user.id), pytest.raises(EligibilityGuardSkipped):
-            session.execute(
-                insert(GroupMembership).values(
-                    group_id=group.id, member_identity_id=user.id
-                )
-            )
+        grant = AdminService(session).ensure_may_change_groups(user.id, [checked.id])
 
-    def test_require_guard_for_statement__refuses_an_unguarded_update(self, session):
-        role, user = RoleFactory(scope=Scope.GLOBAL), UserFactory()
+        with pytest.raises(ValueError, match="was not checked"):
+            grant.insert_members(other.id, {user.id})
+        assert not group_has_member(session, other.id, user.id)
 
-        with acting_as(session, user.id), pytest.raises(EligibilityGuardSkipped):
-            session.execute(
-                update(Role).where(Role.id == role.id).values(description="changed")
-            )
+    def test_ensure_may_change_role__reloads_the_role_after_the_lock(self, session):
+        role, actor = RoleFactory(scope=Scope.GLOBAL), UserFactory()
+        stale = session.get(Role, role.id)
+        assert stale.description != "changed"
+        session.execute(
+            update(Role)
+            .where(Role.id == role.id)
+            .values(description="changed")
+            .execution_options(synchronize_session=False)
+        )
+
+        loaded = AdminService(session).ensure_may_change_role(actor.id, role.id).row
+
+        assert loaded is stale
+        assert loaded.description == "changed"
+
+    def test_ensure_may_change_role__checks_the_permissions_it_saves(self, session):
+        role, actor = RoleFactory(scope=Scope.GLOBAL), UserFactory()
+        granted = AdminService(session).ensure_may_change_role(actor.id, role.id)
+        granted.row.permissions = [AuthorizationAction.GLOBAL__BECOME_ADMIN]
+
+        with pytest.raises(HTTPException) as error:
+            granted.save()
+        session.expire(granted.row)
+
+        assert error.value.status_code == 403
+
+    def test_ensure_may_change_assignment__checks_the_role_it_saves(self, session):
+        actor = UserFactory()
+        assignment = GlobalRoleAssignmentFactory(
+            identity_id=actor.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
+        )
+        granted = AdminService(session).ensure_may_change_assignment(
+            actor.id, assignment.id
+        )
+        granted.row.role_id = privileged_role().id
+
+        with pytest.raises(HTTPException) as error:
+            granted.save()
+        session.expire(granted.row)
+
+        assert error.value.status_code == 403
 
     def test_recover_admin__makes_the_user_admin_for_an_hour(self, session):
         _system_account()

@@ -152,6 +152,18 @@ class TestRolesRouter:
         assert data["description"] == "updated_description"
         assert data["permissions"] == [101, 102]
 
+    @pytest.mark.usefixtures("admin")
+    def test_update_role__ignores_null_permissions(self, client: TestClient):
+        role: Role = RoleFactory(scope=Scope.GLOBAL)
+
+        response = client.put(
+            f"{ENDPOINT}/{role.id}",
+            json={"permissions": None, "description": "updated_description"},
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["permissions"] == sorted(role.permissions)
+
     def test_create_role__non_admin_cannot_grant_become_admin(self, client: TestClient):
         _configurator()
 

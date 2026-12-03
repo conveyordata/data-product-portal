@@ -1,9 +1,10 @@
-from typing import Any, Iterable
+from typing import Callable, Generic, Iterable, Sequence, TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import event, exists, func, select
-from sqlalchemy.orm import ORMExecuteState, Session
+from sqlalchemy import delete, exists, func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from app.authorization.admin.elevations import (
     ADMIN_MAX_ELEVATION,
@@ -17,49 +18,119 @@ from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.core.authz.actions import AuthorizationAction
 from app.core.logging import logger
 from app.database.database import ensure_exists
-from app.database.session_state import TransactionFlag, is_marked, mark
-from app.database.visibility import user_acted_in_transaction
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
-from app.groups.model import GroupMembership
+from app.groups.model import Group, GroupMembership
 from app.shared.model import naive_utc_now
 from app.users.model import User
 
 _ELIGIBILITY_LOCK = "admin_eligibility"
-_GUARDED_MODELS = (Role, GlobalRoleAssignment, GroupMembership)
-_GUARDED_TABLES = {model.__tablename__ for model in _GUARDED_MODELS}
+Row = TypeVar("Row", Role, GlobalRoleAssignment)
 
 
-class EligibilityGuardSkipped(RuntimeError):
-    pass
+class GrantedRow(Generic[Row]):
+    def __init__(
+        self, db: Session, row: Row, ensure_may_write: Callable[[Row], None]
+    ) -> None:
+        self._db = db
+        self._ensure_may_write: Callable[[Row], None] = ensure_may_write
+        self.row: Row = row
+
+    def add(self) -> Row:
+        self._db.add(self.row)
+        return self.save()
+
+    def save(self) -> Row:
+        with self._db.no_autoflush:
+            self._ensure_may_write(self.row)
+        self._db.flush()
+        return self.row
+
+    def delete(self) -> Row:
+        self._db.delete(self.row)
+        self._db.flush()
+        return self.row
+
+
+class GroupGrant:
+    def __init__(self, db: Session, group_ids: frozenset[UUID]) -> None:
+        self._db = db
+        self._group_ids = group_ids
+
+    def insert_members(self, group_id: UUID, member_ids: set[UUID]) -> Sequence[UUID]:
+        self._ensure_checked(group_id)
+        return self._db.scalars(
+            insert(GroupMembership)
+            .values(
+                [
+                    {"group_id": group_id, "member_identity_id": member_id}
+                    for member_id in member_ids
+                ]
+            )
+            .on_conflict_do_nothing(
+                index_elements=[
+                    GroupMembership.group_id,
+                    GroupMembership.member_identity_id,
+                ]
+            )
+            .returning(GroupMembership.member_identity_id)
+        ).all()
+
+    def remove_members(self, group_id: UUID, member_ids: set[UUID]) -> Sequence[UUID]:
+        self._ensure_checked(group_id)
+        return self._db.scalars(
+            delete(GroupMembership)
+            .where(
+                GroupMembership.group_id == group_id,
+                GroupMembership.member_identity_id.in_(member_ids),
+            )
+            .returning(GroupMembership.member_identity_id)
+        ).all()
+
+    def delete(self, *groups: Group) -> None:
+        for group in groups:
+            self._ensure_checked(group.id)
+            self._db.delete(group)
+        self._db.flush()
+
+    def _ensure_checked(self, group_id: UUID) -> None:
+        if group_id not in self._group_ids:
+            raise ValueError(f"Group {group_id} was not checked for this change")
 
 
 class AdminService:
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    def ensure_may_create_role(self, actor_id: UUID, role: Role) -> GrantedRow[Role]:
+        self._lock()
+        self._ensure_may_change(actor_id, permissions=role.permissions)
+        return self._granted_role(actor_id, role)
+
     def ensure_may_change_role(
         self,
         actor_id: UUID,
+        role_id: UUID,
         *,
-        role_id: UUID | None = None,
         permissions: Iterable[AuthorizationAction] = (),
-    ) -> None:
+    ) -> GrantedRow[Role]:
         self._lock()
-        self._ensure_may_change(
-            actor_id,
-            role_ids=[role_id] if role_id else (),
-            permissions=permissions,
+        self._ensure_may_change(actor_id, role_ids=[role_id], permissions=permissions)
+        return self._granted_role(
+            actor_id, ensure_exists(role_id, self.db, Role, populate_existing=True)
         )
 
-    def ensure_may_assign_role(self, actor_id: UUID, role_id: UUID) -> None:
+    def ensure_may_assign_role(
+        self, actor_id: UUID, assignment: GlobalRoleAssignment
+    ) -> GrantedRow[GlobalRoleAssignment]:
         self._lock()
-        self._ensure_may_change(actor_id, role_ids=[role_id])
+        self._ensure_may_change(actor_id, role_ids=[assignment.role_id])
+        return self._granted_assignment(actor_id, assignment)
 
     def ensure_may_change_assignment(
         self, actor_id: UUID, assignment_id: UUID, *, new_role_id: UUID | None = None
-    ) -> GlobalRoleAssignment:
+    ) -> GrantedRow[GlobalRoleAssignment]:
         self._lock()
         assignment = ensure_exists(
             assignment_id, self.db, GlobalRoleAssignment, populate_existing=True
@@ -68,13 +139,15 @@ class AdminService:
         if new_role_id is not None:
             role_ids.append(new_role_id)
         self._ensure_may_change(actor_id, role_ids=role_ids)
-        return assignment
+        return self._granted_assignment(actor_id, assignment)
 
     def ensure_may_change_groups(
         self, actor_id: UUID, group_ids: Iterable[UUID]
-    ) -> None:
+    ) -> GroupGrant:
+        checked = frozenset(group_ids)
         self._lock()
-        self._ensure_may_change(actor_id, group_ids=group_ids)
+        self._ensure_may_change(actor_id, group_ids=checked)
+        return GroupGrant(self.db, checked)
 
     def recover_admin(self, email: str) -> None:
         matches = self.db.scalars(
@@ -107,11 +180,26 @@ class AdminService:
             f"{email} is admin for one hour, recovered from the command line"
         )
 
+    def _granted_role(self, actor_id: UUID, role: Role) -> GrantedRow[Role]:
+        return GrantedRow(
+            self.db,
+            role,
+            lambda row: self._ensure_may_change(actor_id, permissions=row.permissions),
+        )
+
+    def _granted_assignment(
+        self, actor_id: UUID, assignment: GlobalRoleAssignment
+    ) -> GrantedRow[GlobalRoleAssignment]:
+        return GrantedRow(
+            self.db,
+            assignment,
+            lambda row: self._ensure_may_change(actor_id, role_ids=[row.role_id]),
+        )
+
     def _lock(self) -> None:
         self.db.execute(
             select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
         )
-        mark(self.db, TransactionFlag.ELIGIBILITY_GUARDED)
 
     def _ensure_may_change(
         self,
@@ -158,32 +246,4 @@ class AdminService:
                     )
                 )
             )
-        )
-
-
-@event.listens_for(Session, "before_flush")
-def _require_guard_for_flush(session: Session, *_: Any) -> None:
-    if any(isinstance(obj, _GUARDED_MODELS) for obj in session.new) or any(
-        isinstance(obj, _GUARDED_MODELS) and session.is_modified(obj)
-        for obj in session.dirty
-    ):
-        _require_guard(session)
-
-
-@event.listens_for(Session, "do_orm_execute")
-def _require_guard_for_statement(state: ORMExecuteState) -> None:
-    table = getattr(state.statement, "table", None)
-    if (state.is_insert or state.is_update) and (
-        getattr(table, "name", None) in _GUARDED_TABLES
-    ):
-        _require_guard(state.session)
-
-
-def _require_guard(session: Session) -> None:
-    if user_acted_in_transaction(session) and not is_marked(
-        session, TransactionFlag.ELIGIBILITY_GUARDED
-    ):
-        raise EligibilityGuardSkipped(
-            "Call an AdminService guard before changing roles, global role "
-            "assignments or group members"
         )

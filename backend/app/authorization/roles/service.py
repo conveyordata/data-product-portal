@@ -16,7 +16,6 @@ from app.authorization.roles.schema import (
     UpdateRole,
 )
 from app.core.authz.actions import AuthorizationAction
-from app.database.database import ensure_exists
 from app.users.schema import User
 
 
@@ -37,44 +36,36 @@ class RoleService:
         actor: User,
         prototype: Prototype = Prototype.CUSTOM,
     ) -> Role:
-        AdminService(self.db).ensure_may_change_role(
-            actor.id, permissions=role.permissions
-        )
-        self._ensure_scope_allows(role.scope, role.permissions)
         model = RoleModel(**role.parse_pydantic_schema())
         model.prototype = prototype
-        self.db.add(model)
-        self.db.flush()
-        AuthRole(model).sync()
+        granted = AdminService(self.db).ensure_may_create_role(actor.id, model)
+        self._ensure_scope_allows(role.scope, role.permissions)
+        AuthRole(granted.add()).sync()
         return model
 
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
-        update = request.model_dump(exclude_unset=True)
+        update = request.model_dump(exclude_unset=True, exclude_none=True)
         permissions = request.permissions or []
-        AdminService(self.db).ensure_may_change_role(
-            actor.id, role_id=id, permissions=permissions
+        granted = AdminService(self.db).ensure_may_change_role(
+            actor.id, id, permissions=permissions
         )
-        role = ensure_exists(id, self.db, RoleModel, populate_existing=True)
-        self._ensure_scope_allows(Scope(role.scope), permissions)
+        self._ensure_scope_allows(Scope(granted.row.scope), permissions)
         for k, v in update.items():
-            setattr(role, k, v)
-
-        self.db.flush()
+            setattr(granted.row, k, v)
+        role = granted.save()
         AuthRole(role).sync()
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
-        AdminService(self.db).ensure_may_change_role(actor.id, role_id=id_)
-        role = ensure_exists(id_, self.db, RoleModel, populate_existing=True)
-        if role.prototype != Prototype.CUSTOM:
+        granted = AdminService(self.db).ensure_may_change_role(actor.id, id_)
+        if granted.row.prototype != Prototype.CUSTOM:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This role cannot be deleted",
             )
 
-        auth_role = AuthRole(role)
-        self.db.delete(role)
-        self.db.flush()
+        auth_role = AuthRole(granted.row)
+        role = granted.delete()
         auth_role.remove()
         return role
 

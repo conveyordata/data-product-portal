@@ -53,31 +53,34 @@ class RoleAssignmentService:
         self, request: RoleAssignmentRequest, *, actor: User
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
-        AdminService(self.db).ensure_may_assign_role(actor.id, request.role_id)
-        role_assignment = GlobalRoleAssignmentModel(
-            identity_id=request.identity_id,
-            role_id=request.role_id,
-            requested_on=naive_utc_now(),
-            requested_by_id=actor.id,
+        return (
+            AdminService(self.db)
+            .ensure_may_assign_role(
+                actor.id,
+                GlobalRoleAssignmentModel(
+                    identity_id=request.identity_id,
+                    role_id=request.role_id,
+                    requested_on=naive_utc_now(),
+                    requested_by_id=actor.id,
+                ),
+            )
+            .add()
         )
-        self.db.add(role_assignment)
-        self.db.flush()
-        return role_assignment
 
     def delete_assignment(self, id_: UUID, *, actor: User) -> GlobalRoleAssignment:
-        assignment = AdminService(self.db).ensure_may_change_assignment(actor.id, id_)
-
-        self.db.delete(assignment)
-        self.db.flush()
+        assignment = (
+            AdminService(self.db).ensure_may_change_assignment(actor.id, id_).delete()
+        )
         remove_approved_role(GlobalAuthAssignment, assignment)
         return assignment
 
     def update_assignment(
         self, request: UpdateGlobalRoleAssignment, *, actor: User
     ) -> GlobalRoleAssignment:
-        assignment = AdminService(self.db).ensure_may_change_assignment(
+        granted = AdminService(self.db).ensure_may_change_assignment(
             actor.id, request.id, new_role_id=request.role_id
         )
+        assignment = granted.row
         previous_role_id = assignment.role_id
 
         if (role_id := request.role_id) is not None:
@@ -89,7 +92,7 @@ class RoleAssignmentService:
             assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
 
-        self.db.flush()
+        granted.save()
         sync_approved_role(GlobalAuthAssignment, assignment, previous_role_id)
         return assignment
 
