@@ -1,5 +1,5 @@
 import uuid
-from typing import TYPE_CHECKING, Any, Sequence
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, func, select
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
@@ -33,9 +33,9 @@ class User(Identity):
         ForeignKey("identities.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    email = Column(String, unique=True)
-    first_name = Column(String)
-    last_name = Column(String)
+    email: Mapped[Optional[str]] = mapped_column(String, unique=True)
+    first_name: Mapped[Optional[str]] = mapped_column(String)
+    last_name: Mapped[Optional[str]] = mapped_column(String)
     events: Mapped[list[Event]] = relationship(
         "Event",
         back_populates="actor",
