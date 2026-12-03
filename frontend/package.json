@@ -55,7 +55,7 @@
         "cypress": "^16.3.0",
         "date-fns": "^4.4.0",
         "dayjs": "^1.11.23",
-        "elkjs": "^0.12.1",
+        "elkjs": "^0.12.2",
         "esbuild-runner": "^2.2.2",
         "framer-motion": "^14.14.0",
         "i18next": "^27.2.9",
