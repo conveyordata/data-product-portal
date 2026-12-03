@@ -50,13 +50,14 @@ def _upsert_user(
     email_verified: bool,
     require_verified: bool,
 ) -> UserModel:
-    db_user = db.scalar(select(UserModel).where(UserModel.external_id == token.sub))
-    email_changed = not db_user or (db_user.email or "").lower() != (
-        oidc_user.email.lower()
-    )
+    by_subject = select(UserModel).where(UserModel.external_id == token.sub)
+    db_user = db.scalar(by_subject)
+    if _email_changed(db_user, oidc_user):
+        _lock_email_ignoring_case(db, oidc_user.email)
+        db_user = db_user or db.scalar(by_subject)
+    email_changed = _email_changed(db_user, oidc_user)
     email_owners: Sequence[UserModel] = []
     if email_changed:
-        _lock_email_ignoring_case(db, oidc_user.email)
         email_owners = db.scalars(
             select(UserModel)
             .where(func.lower(UserModel.email) == oidc_user.email.lower())
@@ -121,6 +122,10 @@ def _upsert_user(
         db_user = UserModel(**created_user.model_dump())
         db.add(db_user)
     return db_user
+
+
+def _email_changed(db_user: Optional[UserModel], oidc_user: OIDCIdentity) -> bool:
+    return not db_user or (db_user.email or "").lower() != oidc_user.email.lower()
 
 
 def _lock_email_ignoring_case(db: Session, email: str) -> None:

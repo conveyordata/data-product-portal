@@ -141,6 +141,16 @@ def idp(monkeypatch, force_oidc_enabled):
     return configure
 
 
+@pytest.fixture
+def entra_idp(idp):
+    idp(
+        audience=ENTRA_AUDIENCE,
+        source="access_token",
+        user_id_claim="oid",
+        email_claim="preferred_username",
+    )
+
+
 def sign(claims, key=SIGNING_KEY, expires_in=300):
     now = int(time.time())
     payload = {"iss": ISSUER, "iat": now, "exp": now + expires_in, **claims}
@@ -603,8 +613,9 @@ def hide_rows_from_first_lookup(session, monkeypatch, *, of_subject):
     monkeypatch.setattr(session, "scalars", scalars)
 
 
+@pytest.mark.parametrize("email_verified", [True, False])
 def test_update_db_user__parallel_first_sign_in_returns_existing_user(
-    session, monkeypatch
+    session, monkeypatch, email_verified
 ):
     existing = UserFactory(external_id="race-sub", email="race@example.com")
     hide_rows_from_first_lookup(session, monkeypatch, of_subject=True)
@@ -612,7 +623,13 @@ def test_update_db_user__parallel_first_sign_in_returns_existing_user(
         sub="race-sub", name="Race", given_name="Race", email="race@example.com"
     )
 
-    user = update_db_user(identity, JWTToken(sub="race-sub", token=""), session)
+    user = update_db_user(
+        identity,
+        JWTToken(sub="race-sub", token=""),
+        session,
+        email_verified=email_verified,
+        require_verified=True,
+    )
 
     assert user.id == existing.id
 
@@ -649,16 +666,11 @@ def test_update_db_user__first_sign_in_locks_email_in_any_case(session):
         )
 
 
+@pytest.mark.usefixtures("entra_idp")
 class TestAccessTokenIdentitySource:
     def test_get_authenticated_user__entra_reads_identity_from_token_claims(
-        self, idp, session
+        self, session
     ):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
         bearer = sign(ENTRA_ACCESS_TOKEN)
 
         with userinfo_returns(200, {}) as post:
@@ -672,13 +684,7 @@ class TestAccessTokenIdentitySource:
             "Dijk",
         )
 
-    def test_authorize_user__entra_email_change_updates_email(self, idp, session):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
+    def test_authorize_user__entra_email_change_updates_email(self, session):
         known = UserFactory(external_id="object-id-1", email="old@contoso.com")
         bearer = sign(ENTRA_ACCESS_TOKEN)
         from app.core.auth.auth import authorize_user, secured_call
@@ -689,14 +695,8 @@ class TestAccessTokenIdentitySource:
         assert known.email == "anna@contoso.com"
 
     def test_get_authenticated_user__trusted_entra_email_links_existing_user(
-        self, idp, session, monkeypatch
+        self, session, monkeypatch
     ):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
         monkeypatch.setattr(settings, "OIDC_TRUST_UNVERIFIED_EMAIL", True)
         existing = UserFactory(external_id="old-sub", email="anna@contoso.com")
         bearer = sign(ENTRA_ACCESS_TOKEN)
@@ -707,9 +707,9 @@ class TestAccessTokenIdentitySource:
         assert existing.external_id == "object-id-1"
 
     def test_get_authenticated_user__entra_uses_optional_email_and_name_claims(
-        self, idp, session
+        self, session, monkeypatch
     ):
-        idp(audience=ENTRA_AUDIENCE, source="access_token", user_id_claim="oid")
+        monkeypatch.setattr(settings, "OIDC_EMAIL_CLAIM", "email")
         bearer = sign(
             {
                 **ENTRA_ACCESS_TOKEN,
@@ -737,9 +737,9 @@ class TestAccessTokenIdentitySource:
         ],
     )
     def test_get_authenticated_user__token_without_configured_email_is_rejected(
-        self, idp, session, claims
+        self, session, monkeypatch, claims
     ):
-        idp(audience=ENTRA_AUDIENCE, source="access_token", user_id_claim="oid")
+        monkeypatch.setattr(settings, "OIDC_EMAIL_CLAIM", "email")
         bearer = sign({**ENTRA_ACCESS_TOKEN, **claims})
 
         with pytest.raises(HTTPException) as exc_info:
@@ -749,14 +749,8 @@ class TestAccessTokenIdentitySource:
         assert stored_user(session, "object-id-1") is None
 
     def test_get_authenticated_user__email_domain_case_matches_existing_user(
-        self, idp, session
+        self, session
     ):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
         existing = UserFactory(external_id="old-sub", email="anna@contoso.com")
         bearer = sign(
             {
@@ -773,14 +767,8 @@ class TestAccessTokenIdentitySource:
         assert existing.external_id == "object-id-1"
 
     def test_get_authenticated_user__configured_user_id_claim_replaces_sub(
-        self, idp, session
+        self, session
     ):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
         claims = {k: v for k, v in ENTRA_ACCESS_TOKEN.items() if k != "sub"}
 
         log_in(sign(claims), session)
@@ -788,18 +776,14 @@ class TestAccessTokenIdentitySource:
         assert stored_user(session, "object-id-1").email == "anna@contoso.com"
 
     @pytest.mark.parametrize("value", [12345, ["object-id-1"], {"id": "1"}])
-    def test_secured_call__non_string_user_id_claim_is_rejected(
-        self, idp, session, value
-    ):
-        idp(audience=ENTRA_AUDIENCE, source="access_token", user_id_claim="oid")
+    def test_secured_call__non_string_user_id_claim_is_rejected(self, session, value):
 
         with pytest.raises(HTTPException) as exc_info:
             log_in(sign({**ENTRA_ACCESS_TOKEN, "oid": value}), session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
 
-    def test_secured_call__token_without_user_id_claim_is_rejected(self, idp, session):
-        idp(audience=ENTRA_AUDIENCE, source="access_token", user_id_claim="oid")
+    def test_secured_call__token_without_user_id_claim_is_rejected(self, session):
         claims = {k: v for k, v in ENTRA_ACCESS_TOKEN.items() if k != "oid"}
 
         with pytest.raises(HTTPException) as exc_info:
@@ -817,14 +801,8 @@ class TestAccessTokenIdentitySource:
         ],
     )
     def test_get_authenticated_user__verified_email_links_existing_user(
-        self, idp, session, verified, email
+        self, session, verified, email
     ):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
         existing = UserFactory(external_id="old-sub", email="anna@contoso.com")
         bearer = sign(
             {
@@ -853,14 +831,8 @@ class TestAccessTokenIdentitySource:
         ],
     )
     def test_get_authenticated_user__unverified_email_cannot_take_over_account(
-        self, idp, session, claims
+        self, session, claims
     ):
-        idp(
-            audience=ENTRA_AUDIENCE,
-            source="access_token",
-            user_id_claim="oid",
-            email_claim="preferred_username",
-        )
         existing = UserFactory(external_id="admin-sub", email="anna@contoso.com")
         bearer = sign({**ENTRA_ACCESS_TOKEN, **claims})
 
