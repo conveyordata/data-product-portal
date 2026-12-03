@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.service import AdminService
+from app.authorization.admin.service import EligibilityCheck
 from app.authorization.roles.auth import AuthRole
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (
@@ -38,7 +38,7 @@ class RoleService:
     ) -> Role:
         model = RoleModel(**role.parse_pydantic_schema())
         model.prototype = prototype
-        granted = AdminService(self.db).ensure_may_create_role(actor.id, model)
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
         self._ensure_scope_allows(role.scope, role.permissions)
         AuthRole(granted.add()).sync()
         return model
@@ -46,7 +46,7 @@ class RoleService:
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
         update = request.model_dump(exclude_unset=True, exclude_none=True)
         permissions = request.permissions or []
-        granted = AdminService(self.db).ensure_may_change_role(actor.id, id)
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_change_role(id)
         self._ensure_scope_allows(Scope(granted.row.scope), permissions)
         for k, v in update.items():
             setattr(granted.row, k, v)
@@ -55,7 +55,7 @@ class RoleService:
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
-        granted = AdminService(self.db).ensure_may_change_role(actor.id, id_)
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_change_role(id_)
         if granted.row.prototype != Prototype.CUSTOM:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

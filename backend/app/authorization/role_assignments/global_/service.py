@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.service import AdminService
+from app.authorization.admin.service import EligibilityCheck
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     remove_approved_role,
@@ -54,9 +54,8 @@ class RoleAssignmentService:
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
         return (
-            AdminService(self.db)
+            EligibilityCheck(self.db, actor.id)
             .ensure_may_assign_role(
-                actor.id,
                 GlobalRoleAssignmentModel(
                     identity_id=request.identity_id,
                     role_id=request.role_id,
@@ -69,7 +68,9 @@ class RoleAssignmentService:
 
     def delete_assignment(self, id_: UUID, *, actor: User) -> GlobalRoleAssignment:
         assignment = (
-            AdminService(self.db).ensure_may_change_assignment(actor.id, id_).delete()
+            EligibilityCheck(self.db, actor.id)
+            .ensure_may_change_assignment(id_)
+            .delete()
         )
         remove_approved_role(GlobalAuthAssignment, assignment)
         return assignment
@@ -77,8 +78,8 @@ class RoleAssignmentService:
     def update_assignment(
         self, request: UpdateGlobalRoleAssignment, *, actor: User
     ) -> GlobalRoleAssignment:
-        granted = AdminService(self.db).ensure_may_change_assignment(
-            actor.id, request.id
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_change_assignment(
+            request.id
         )
         assignment = granted.row
         previous_role_id = assignment.role_id

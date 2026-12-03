@@ -17,8 +17,8 @@ export function RoleDetailsMenu({ role }: Props) {
     const [modifyModalOpen, setModifyModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-    const adminOnly = usePrivilegedLock();
-    const lockedReason = isPrivilegedRole(role) ? adminOnly : undefined;
+    const lockReasonFor = usePrivilegedLock();
+    const lockedReason = lockReasonFor(isPrivilegedRole(role));
     const locked = !!lockedReason;
     const mandatory = role.prototype !== Prototype.CUSTOM;
 

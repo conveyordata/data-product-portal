@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.authorization.admin.service import AdminService
+from app.authorization.admin.service import EligibilityCheck
 from app.core.authz import CasbinPolicies
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
@@ -55,7 +55,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        grant = AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
+        grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
@@ -76,7 +76,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        grant = AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
+        grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
 
         self._lock_group(group_id)
 
@@ -96,7 +96,7 @@ class GroupService:
         requested_ids = set(member_identity_ids)
         if not requested_ids:
             return
-        grant = AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
+        grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
@@ -121,7 +121,7 @@ class GroupService:
         self._remove_members_auth(group_id, removed_ids)
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
-        grant = AdminService(self.db).ensure_may_change_groups(actor.id, [group_id])
+        grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
         group = ensure_group_exists(group_id, self.db)
         memberships = [
             (membership.member_identity_id, group_id)
@@ -133,7 +133,7 @@ class GroupService:
         self.policies.revoke_group_memberships(memberships=memberships)
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
-        grant = AdminService(self.db).ensure_may_change_groups(actor.id, ids)
+        grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
         groups = self.db.scalars(
             select(Group)
             .where(Group.id.in_(ids))

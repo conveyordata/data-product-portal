@@ -182,7 +182,7 @@ def create_output_port_role_assignment(
         )
     )
 
-    service.approve_if_actor_may(role_assignment, actor=authenticated_user)
+    service.submit(role_assignment, actor=authenticated_user)
 
     return convert_to_role_assignment(role_assignment)
 

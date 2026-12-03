@@ -6,11 +6,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
     remove_approved_role,
+    submit_for_approval,
     sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -102,24 +102,23 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
-    def approve_if_actor_may(
+    def submit(
         self, assignment: DatasetRoleAssignmentModel, *, actor: User
-    ) -> bool:
-        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
-            approver.id
-            for approver in self.users_with_authz_action(
+    ) -> Sequence[User]:
+        return submit_for_approval(
+            self.db,
+            actor,
+            lambda: self.users_with_authz_action(
                 dataset_id=assignment.output_port_id,
                 action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
-            )
-        }:
-            return False
-        self.update_assignment(
-            UpdateOutputPortRoleAssignment(
-                id=assignment.id, decision=DecisionStatus.APPROVED
             ),
-            actor=actor,
+            lambda: self.update_assignment(
+                UpdateOutputPortRoleAssignment(
+                    id=assignment.id, decision=DecisionStatus.APPROVED
+                ),
+                actor=actor,
+            ),
         )
-        return True
 
     def delete_assignment(self, id_: UUID) -> RoleAssignmentOld:
         assignment = lock_assignment(self.db, DatasetRoleAssignmentModel, id_)

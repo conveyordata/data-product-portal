@@ -7,7 +7,7 @@ from sqlalchemy import func, select, update
 
 from app.authorization.admin.elevations import AdminElevations
 from app.authorization.admin.model import AdminElevation
-from app.authorization.admin.service import AdminService
+from app.authorization.admin.service import AdminService, EligibilityCheck
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
@@ -27,7 +27,7 @@ from tests.factories import (
 from tests.groups_util import group_has_member
 
 
-class TestAdminService:
+class TestEligibilityCheck:
     def test_ensure_may_assign_role__reads_admin_status_after_the_lock(self, session):
         actor, role = UserFactory(), privileged_role()
         AdminElevationFactory(user_id=actor.id)
@@ -39,14 +39,14 @@ class TestAdminService:
         )
 
         with pytest.raises(HTTPException) as error:
-            AdminService(session).ensure_may_assign_role(
-                actor.id, GlobalRoleAssignment(identity_id=actor.id, role_id=role.id)
+            EligibilityCheck(session, actor.id).ensure_may_assign_role(
+                GlobalRoleAssignment(identity_id=actor.id, role_id=role.id)
             ).add()
 
         assert error.value.status_code == 403
 
     def test_ensure_may_change_groups__holds_the_eligibility_lock(self, session):
-        AdminService(session).ensure_may_change_groups(uuid4(), [])
+        EligibilityCheck(session, uuid4()).ensure_may_change_groups([])
 
         with engine.connect() as other:
             assert not other.scalar(
@@ -58,7 +58,9 @@ class TestAdminService:
     def test_ensure_may_change_groups__refuses_a_group_it_did_not_check(self, session):
         checked, other, user = GroupFactory(), GroupFactory(), UserFactory()
 
-        grant = AdminService(session).ensure_may_change_groups(user.id, [checked.id])
+        grant = EligibilityCheck(session, user.id).ensure_may_change_groups(
+            [checked.id]
+        )
 
         with pytest.raises(ValueError, match="was not checked"):
             grant.insert_members(other.id, {user.id})
@@ -75,14 +77,14 @@ class TestAdminService:
             .execution_options(synchronize_session=False)
         )
 
-        loaded = AdminService(session).ensure_may_change_role(actor.id, role.id).row
+        loaded = EligibilityCheck(session, actor.id).ensure_may_change_role(role.id).row
 
         assert loaded is stale
         assert loaded.description == "changed"
 
     def test_ensure_may_change_role__checks_the_permissions_it_saves(self, session):
         role, actor = RoleFactory(scope=Scope.GLOBAL), UserFactory()
-        granted = AdminService(session).ensure_may_change_role(actor.id, role.id)
+        granted = EligibilityCheck(session, actor.id).ensure_may_change_role(role.id)
         granted.row.permissions = [AuthorizationAction.GLOBAL__BECOME_ADMIN]
 
         with pytest.raises(HTTPException) as error:
@@ -96,8 +98,8 @@ class TestAdminService:
         assignment = GlobalRoleAssignmentFactory(
             identity_id=actor.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
         )
-        granted = AdminService(session).ensure_may_change_assignment(
-            actor.id, assignment.id
+        granted = EligibilityCheck(session, actor.id).ensure_may_change_assignment(
+            assignment.id
         )
         granted.row.role_id = privileged_role().id
 
@@ -107,6 +109,8 @@ class TestAdminService:
 
         assert error.value.status_code == 403
 
+
+class TestAdminService:
     def test_recover_admin__makes_the_user_admin_for_an_hour(self, session):
         _system_account()
         user = UserFactory()

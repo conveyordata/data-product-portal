@@ -1,9 +1,10 @@
-from typing import Callable, Optional, Union
+from typing import Callable, Optional, Sequence, Union
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.auth import AuthAssignment
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -14,6 +15,7 @@ from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
 from app.database.database import OM, ensure_exists
+from app.users.model import User
 
 RoleAssignment = Union[
     DataProductRoleAssignment, DatasetRoleAssignment, GlobalRoleAssignment
@@ -57,3 +59,17 @@ def remove_approved_role(
 ) -> None:
     if assignment.decision == DecisionStatus.APPROVED:
         auth(assignment).remove()
+
+
+def submit_for_approval(
+    db: Session,
+    actor: User,
+    approvers: Callable[[], Sequence[User]],
+    approve: Callable[[], object],
+) -> Sequence[User]:
+    if not AdminElevations(db).is_admin(actor.id):
+        found = approvers()
+        if actor.id not in {approver.id for approver in found}:
+            return found
+    approve()
+    return ()

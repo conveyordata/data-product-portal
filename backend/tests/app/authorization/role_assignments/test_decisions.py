@@ -156,27 +156,25 @@ class TestRoleAssignmentDecisions:
             session, kind.model.__table__, assignment.id
         )
 
-    def test_approve_if_actor_may__approves_for_an_admin(self, session, kind):
+    def test_submit__approves_for_an_admin(self, session, kind):
         assignment = _assignment(kind, DecisionStatus.PENDING)
         admin = UserFactory()
         AdminElevationFactory(user_id=admin.id)
 
-        approved = kind.service(session).approve_if_actor_may(assignment, actor=admin)
+        approvers = kind.service(session).submit(assignment, actor=admin)
 
-        assert approved is True
+        assert approvers == ()
         assert (
             kind.service(session).get_assignment(assignment.id).decision
             == DecisionStatus.APPROVED
         )
 
-    def test_approve_if_actor_may__leaves_others_pending(self, session, kind):
+    def test_submit__leaves_others_pending(self, session, kind):
         assignment = _assignment(kind, DecisionStatus.PENDING)
 
-        approved = kind.service(session).approve_if_actor_may(
-            assignment, actor=UserFactory()
-        )
+        approvers = kind.service(session).submit(assignment, actor=UserFactory())
 
-        assert approved is False
+        assert list(approvers) == []
         assert (
             kind.service(session).get_assignment(assignment.id).decision
             == DecisionStatus.PENDING

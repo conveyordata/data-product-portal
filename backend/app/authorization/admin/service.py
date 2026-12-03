@@ -2,7 +2,7 @@ from typing import Callable, Generic, Iterable, Sequence, TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import ColumnElement, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,9 @@ from app.shared.model import naive_utc_now
 from app.users.model import User
 
 _ELIGIBILITY_LOCK = "admin_eligibility"
+_PRIVILEGED: ColumnElement[bool] = Role.permissions.contains(
+    [AuthorizationAction.GLOBAL__BECOME_ADMIN]
+)
 Row = TypeVar("Row", Role, GlobalRoleAssignment)
 
 
@@ -99,44 +102,102 @@ class GroupGrant:
             raise ValueError(f"Group {group_id} was not checked for this change")
 
 
-class AdminService:
-    def __init__(self, db: Session) -> None:
+class EligibilityCheck:
+    def __init__(self, db: Session, actor_id: UUID) -> None:
         self.db = db
+        self.actor_id = actor_id
 
-    def ensure_may_create_role(self, actor_id: UUID, role: Role) -> GrantedRow[Role]:
+    def ensure_may_create_role(self, role: Role) -> GrantedRow[Role]:
         self._lock()
-        return self._granted_role(actor_id, role)
+        return self._granted_role(role)
 
-    def ensure_may_change_role(self, actor_id: UUID, role_id: UUID) -> GrantedRow[Role]:
+    def ensure_may_change_role(self, role_id: UUID) -> GrantedRow[Role]:
         self._lock()
-        self._ensure_may_change(actor_id, role_ids=[role_id])
+        self._ensure_admin_if(self._is_privileged(role_id))
         return self._granted_role(
-            actor_id, ensure_exists(role_id, self.db, Role, populate_existing=True)
+            ensure_exists(role_id, self.db, Role, populate_existing=True)
         )
 
     def ensure_may_assign_role(
-        self, actor_id: UUID, assignment: GlobalRoleAssignment
+        self, assignment: GlobalRoleAssignment
     ) -> GrantedRow[GlobalRoleAssignment]:
         self._lock()
-        return self._granted_assignment(actor_id, assignment)
+        return self._granted_assignment(assignment)
 
     def ensure_may_change_assignment(
-        self, actor_id: UUID, assignment_id: UUID
+        self, assignment_id: UUID
     ) -> GrantedRow[GlobalRoleAssignment]:
         self._lock()
         assignment = ensure_exists(
             assignment_id, self.db, GlobalRoleAssignment, populate_existing=True
         )
-        self._ensure_may_change(actor_id, role_ids=[assignment.role_id])
-        return self._granted_assignment(actor_id, assignment)
+        self._ensure_admin_if(self._is_privileged(assignment.role_id))
+        return self._granted_assignment(assignment)
 
-    def ensure_may_change_groups(
-        self, actor_id: UUID, group_ids: Iterable[UUID]
-    ) -> GroupGrant:
+    def ensure_may_change_groups(self, group_ids: Iterable[UUID]) -> GroupGrant:
         checked = frozenset(group_ids)
         self._lock()
-        self._ensure_may_change(actor_id, group_ids=checked)
+        self._ensure_admin_if(self._groups_hold_privileged_role(checked))
         return GroupGrant(self.db, checked)
+
+    def _granted_role(self, role: Role) -> GrantedRow[Role]:
+        return GrantedRow(
+            self.db,
+            role,
+            lambda row: self._ensure_admin_if(
+                AuthorizationAction.GLOBAL__BECOME_ADMIN in row.permissions
+            ),
+        )
+
+    def _granted_assignment(
+        self, assignment: GlobalRoleAssignment
+    ) -> GrantedRow[GlobalRoleAssignment]:
+        return GrantedRow(
+            self.db,
+            assignment,
+            lambda row: self._ensure_admin_if(self._is_privileged(row.role_id)),
+        )
+
+    def _lock(self) -> None:
+        self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
+        )
+
+    def _ensure_admin_if(self, touches_privilege: bool) -> None:
+        if touches_privilege and not self.db.scalar(
+            select(user_is_admin_clause(self.actor_id))
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only an admin can change who may become admin",
+            )
+
+    def _is_privileged(self, role_id: UUID) -> bool:
+        return bool(
+            self.db.scalar(select(exists().where(Role.id == role_id, _PRIVILEGED)))
+        )
+
+    def _groups_hold_privileged_role(self, group_ids: frozenset[UUID]) -> bool:
+        return bool(group_ids) and bool(
+            self.db.scalar(
+                select(
+                    exists()
+                    .where(
+                        GlobalRoleAssignment.identity_id.in_(group_ids),
+                        GlobalRoleAssignment.decision.in_(
+                            (DecisionStatus.APPROVED, DecisionStatus.PENDING)
+                        ),
+                        _PRIVILEGED,
+                    )
+                    .where(GlobalRoleAssignment.role_id == Role.id)
+                )
+            )
+        )
+
+
+class AdminService:
+    def __init__(self, db: Session) -> None:
+        self.db = db
 
     def recover_admin(self, email: str) -> None:
         matches = self.db.scalars(
@@ -167,72 +228,4 @@ class AdminService:
         )
         logger.warning(
             f"{email} is admin for one hour, recovered from the command line"
-        )
-
-    def _granted_role(self, actor_id: UUID, role: Role) -> GrantedRow[Role]:
-        return GrantedRow(
-            self.db,
-            role,
-            lambda row: self._ensure_may_change(actor_id, permissions=row.permissions),
-        )
-
-    def _granted_assignment(
-        self, actor_id: UUID, assignment: GlobalRoleAssignment
-    ) -> GrantedRow[GlobalRoleAssignment]:
-        return GrantedRow(
-            self.db,
-            assignment,
-            lambda row: self._ensure_may_change(actor_id, role_ids=[row.role_id]),
-        )
-
-    def _lock(self) -> None:
-        self.db.execute(
-            select(func.pg_advisory_xact_lock(func.hashtext(_ELIGIBILITY_LOCK)))
-        )
-
-    def _ensure_may_change(
-        self,
-        actor_id: UUID,
-        *,
-        role_ids: Iterable[UUID] = (),
-        group_ids: Iterable[UUID] = (),
-        permissions: Iterable[AuthorizationAction] = (),
-    ) -> None:
-        if self.db.scalar(select(user_is_admin_clause(actor_id))):
-            return
-        privileged = self._privileged_role_ids()
-        if (
-            AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
-            or not privileged.isdisjoint(role_ids)
-            or self._groups_hold_any_role(list(group_ids), privileged)
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only an admin can change who may become admin",
-            )
-
-    def _privileged_role_ids(self) -> set[UUID]:
-        return set(
-            self.db.scalars(
-                select(Role.id).where(
-                    Role.permissions.contains(
-                        [AuthorizationAction.GLOBAL__BECOME_ADMIN]
-                    )
-                )
-            )
-        )
-
-    def _groups_hold_any_role(self, group_ids: list[UUID], role_ids: set[UUID]) -> bool:
-        return bool(group_ids and role_ids) and bool(
-            self.db.scalar(
-                select(
-                    exists().where(
-                        GlobalRoleAssignment.identity_id.in_(group_ids),
-                        GlobalRoleAssignment.role_id.in_(role_ids),
-                        GlobalRoleAssignment.decision.in_(
-                            (DecisionStatus.APPROVED, DecisionStatus.PENDING)
-                        ),
-                    )
-                )
-            )
         )

@@ -7,7 +7,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
-from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.data_product.auth import (
     DataProductAuthAssignment,
 )
@@ -22,6 +21,7 @@ from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
     remove_approved_role,
+    submit_for_approval,
     sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -125,24 +125,23 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
-    def approve_if_actor_may(
+    def submit(
         self, assignment: DataProductRoleAssignment, *, actor: User
-    ) -> bool:
-        if not AdminElevations(self.db).is_admin(actor.id) and actor.id not in {
-            approver.id
-            for approver in self.users_with_authz_action(
+    ) -> Sequence[User]:
+        return submit_for_approval(
+            self.db,
+            actor,
+            lambda: self.users_with_authz_action(
                 data_product_id=assignment.data_product_id,
                 action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
-            )
-        }:
-            return False
-        self.update_assignment(
-            UpdateDataProductRoleAssignment(
-                id=assignment.id, decision=DecisionStatus.APPROVED
             ),
-            actor=actor,
+            lambda: self.update_assignment(
+                UpdateDataProductRoleAssignment(
+                    id=assignment.id, decision=DecisionStatus.APPROVED
+                ),
+                actor=actor,
+            ),
         )
-        return True
 
     def delete_assignment(self, id_: UUID) -> DataProductRoleAssignment:
         assignment = lock_assignment(self.db, DataProductRoleAssignmentModel, id_)

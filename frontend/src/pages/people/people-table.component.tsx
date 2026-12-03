@@ -41,7 +41,7 @@ export function PeoplePage() {
     const assignmentsQuery = useListGlobalRoleAssignmentsQuery({});
     const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_USER });
     const { data: deleteAccess } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__DELETE_USER });
-    const adminOnly = usePrivilegedLock();
+    const lockReasonFor = usePrivilegedLock();
     const [searchTerm, setSearchTerm] = useQueryState('search', parseAsString.withDefault(''));
     const [createGlobalRoleAssignment, { isLoading: isCreating }] = useCreateGlobalRoleAssignmentMutation();
     const [updateGlobalRoleAssignment, { isLoading: isUpdating }] = useModifyGlobalRoleAssignmentMutation();
@@ -133,7 +133,7 @@ export function PeoplePage() {
                                     canAssignRole: access?.allowed ?? false,
                                     canDeleteRole: deleteAccess?.allowed ?? false,
                                     allRoles: rolesQuery.currentData?.roles ?? [],
-                                    adminOnly,
+                                    lockReasonFor,
                                     onChange: onChangeGlobalRole,
                                     isSaving: isSaving || identitiesDisabled,
                                 })

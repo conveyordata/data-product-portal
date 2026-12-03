@@ -45,7 +45,7 @@ export const getPeopleTableColumns = ({
     canAssignRole,
     canDeleteRole,
     allRoles,
-    adminOnly,
+    lockReasonFor,
     onChange,
     isSaving,
 }: {
@@ -55,7 +55,7 @@ export const getPeopleTableColumns = ({
     canAssignRole: boolean;
     canDeleteRole: boolean;
     allRoles: Role[];
-    adminOnly: string | undefined;
+    lockReasonFor: (privileged: boolean) => string | undefined;
     onChange: (identity_id: string, value: string, original: GlobalRoleAssignment | null) => void;
     isSaving: boolean;
 }): TableColumnsType<Identity> => {
@@ -63,7 +63,7 @@ export const getPeopleTableColumns = ({
     const assignmentsByIdentity = new Map(assignments.map((assignment) => [assignment.identity.id, assignment]));
     const roleFor = (identity: Identity) => assignmentsByIdentity.get(identity.id) ?? null;
     const everyone = allRoles.find((role) => role.prototype === Prototype.EVERYONE);
-    const lockedReason = (role: Role | undefined) => (isPrivilegedRole(role) ? adminOnly : undefined);
+    const lockedReason = (role: Role | undefined) => lockReasonFor(isPrivilegedRole(role));
     const options = allRoles.map((role) => ({
         label: role.name,
         value: role.prototype === Prototype.EVERYONE ? '' : role.id,

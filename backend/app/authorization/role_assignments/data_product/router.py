@@ -186,11 +186,7 @@ def create_data_product_role_assignment(
         )
     )
 
-    if not service.approve_if_actor_may(role_assignment, actor=user):
-        approvers = service.users_with_authz_action(
-            data_product_id=role_assignment.data_product_id,
-            action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
-        )
+    if approvers := service.submit(role_assignment, actor=user):
         background_tasks.add_task(
             email.send_role_assignment_request_email,
             get_identity_display_name(role_assignment.identity),
