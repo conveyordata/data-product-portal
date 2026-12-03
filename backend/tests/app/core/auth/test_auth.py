@@ -12,9 +12,12 @@ from jwt.algorithms import RSAAlgorithm
 from sqlalchemy import false, func, select
 
 from app.core.auth import jwt as jwt_module
-from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
+from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID, update_db_user
+from app.core.auth.jwt import JWTToken
+from app.core.auth.oidc import OIDCIdentity
 from app.settings import settings
 from app.users.model import User
+from tests import engine
 from tests.factories import UserFactory
 
 
@@ -436,10 +439,34 @@ class TestUserinfoIdentitySource:
         idp(audience="portal")
         known = UserFactory(external_id="keycloak-sub-1", email="karel@example.com")
         bearer = sign(KEYCLOAK_ACCESS_TOKEN)
-        unverified = {
-            k: v for k, v in KEYCLOAK_ACCESS_TOKEN.items() if k != "email_verified"
+        body = {
+            **KEYCLOAK_ACCESS_TOKEN,
+            "email": "victim@example.com",
+            "email_verified": False,
         }
-        body = {**unverified, "email": "victim@example.com"}
+        from app.core.auth.auth import authorize_user, secured_call
+
+        with userinfo_returns(200, body):
+            authorize_user(token=secured_call(token=bearer), db=session)
+
+        session.refresh(known)
+        assert known.email == "karel@example.com"
+
+    @pytest.mark.parametrize(
+        ("email_verified", "trusted"),
+        [
+            pytest.param(True, False, id="verified"),
+            pytest.param(False, True, id="trusted-unverified"),
+        ],
+    )
+    def test_authorize_user__email_change_updates_email(
+        self, idp, session, monkeypatch, email_verified, trusted
+    ):
+        idp(audience="portal")
+        monkeypatch.setattr(settings, "OIDC_TRUST_UNVERIFIED_EMAIL", trusted)
+        known = UserFactory(external_id="keycloak-sub-1", email="old@example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email_verified": email_verified}
         from app.core.auth.auth import authorize_user, secured_call
 
         with userinfo_returns(200, body):
@@ -567,10 +594,6 @@ def hide_rows_from_first_lookup(session, monkeypatch, *, of_subject):
 def test_update_db_user__parallel_first_sign_in_returns_existing_user(
     session, monkeypatch
 ):
-    from app.core.auth.auth import update_db_user
-    from app.core.auth.jwt import JWTToken
-    from app.core.auth.oidc import OIDCIdentity
-
     existing = UserFactory(external_id="race-sub", email="race@example.com")
     hide_rows_from_first_lookup(session, monkeypatch, of_subject=True)
     identity = OIDCIdentity(
@@ -583,10 +606,6 @@ def test_update_db_user__parallel_first_sign_in_returns_existing_user(
 
 
 def test_update_db_user__parallel_email_claim_keeps_old_email(session, monkeypatch):
-    from app.core.auth.auth import update_db_user
-    from app.core.auth.jwt import JWTToken
-    from app.core.auth.oidc import OIDCIdentity
-
     known = UserFactory(external_id="known-sub", email="old@example.com")
     UserFactory(external_id="new-sub", email="new@example.com")
     hide_rows_from_first_lookup(session, monkeypatch, of_subject=False)
@@ -599,6 +618,23 @@ def test_update_db_user__parallel_email_claim_keeps_old_email(session, monkeypat
     assert user.id == known.id
     session.refresh(known)
     assert known.email == "old@example.com"
+
+
+def test_update_db_user__first_sign_in_locks_email_in_any_case(session):
+    identity = OIDCIdentity(
+        sub="new-sub", name="Karel", given_name="Karel", email="Karel@Example.com"
+    )
+
+    update_db_user(identity, JWTToken(sub="new-sub", token=""), session)
+
+    with engine.connect() as other:
+        assert not other.scalar(
+            select(
+                func.pg_try_advisory_xact_lock(
+                    func.hashtext("user_email"), func.hashtext("karel@example.com")
+                )
+            )
+        )
 
 
 class TestAccessTokenIdentitySource:
@@ -820,6 +856,7 @@ class TestAccessTokenIdentitySource:
             log_in(bearer, session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "access token doesn't mark" in exc_info.value.detail
         session.refresh(existing)
         assert existing.external_id == "admin-sub"
         assert stored_user(session, "object-id-1") is None

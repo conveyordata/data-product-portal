@@ -56,6 +56,7 @@ def _upsert_user(
     )
     email_owners: Sequence[UserModel] = []
     if email_changed:
+        _lock_email_ignoring_case(db, oidc_user.email)
         email_owners = db.scalars(
             select(UserModel)
             .where(func.lower(UserModel.email) == oidc_user.email.lower())
@@ -84,12 +85,20 @@ def _upsert_user(
                 "Ask a portal admin for help",
             )
         if not email_verified:
-            logger.warning("Identity email belongs to a user with another subject")
+            if require_verified:
+                logger.warning("Identity email belongs to a user with another subject")
+                detail = "Your identity provider has not verified this email"
+            else:
+                logger.warning(
+                    "Identity email belongs to a user with another subject and the "
+                    "access token doesn't mark it verified. Set "
+                    "OIDC_TRUST_UNVERIFIED_EMAIL if your identity provider never does"
+                )
+                detail = "Your access token doesn't mark this email as verified"
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Your identity provider has not verified this email, "
-                "so it can't be linked to the portal account that uses it. "
-                "Ask a portal admin for help",
+                detail=f"{detail}, so it can't be linked to the portal account "
+                "that uses it. Ask a portal admin for help",
             )
         db_user = email_owner
         db_user.external_id = token.sub
@@ -112,6 +121,16 @@ def _upsert_user(
         db_user = UserModel(**created_user.model_dump())
         db.add(db_user)
     return db_user
+
+
+def _lock_email_ignoring_case(db: Session, email: str) -> None:
+    db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                func.hashtext("user_email"), func.hashtext(email.lower())
+            )
+        )
+    )
 
 
 if settings.OIDC_ENABLED:
