@@ -245,6 +245,7 @@ class TestUserinfoIdentitySource:
             "given_name": "Karel",
             "family_name": "Userinfo",
             "email": "karel.userinfo@example.com",
+            "email_verified": True,
             "preferred_username": "karel",
         }
 
@@ -496,6 +497,47 @@ class TestUserinfoIdentitySource:
         session.refresh(known)
         assert known.email == "karel@example.com"
 
+    def test_get_authenticated_user__unverified_first_sign_in_is_refused(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email_verified": False}
+
+        with userinfo_returns(200, body), pytest.raises(HTTPException) as exc_info:
+            log_in(bearer, session)
+
+        assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+        assert stored_user(session, "keycloak-sub-1") is None
+
+    def test_get_authenticated_user__trusted_unverified_email_creates_user(
+        self, idp, session, monkeypatch
+    ):
+        idp(audience="portal")
+        monkeypatch.setattr(settings, "OIDC_TRUST_UNVERIFIED_EMAIL", True)
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email_verified": False}
+
+        with userinfo_returns(200, body):
+            log_in(bearer, session)
+
+        assert stored_user(session, "keycloak-sub-1").email == "karel@example.com"
+
+    def test_get_authenticated_user__trusted_unverified_email_links_existing_user(
+        self, idp, session, monkeypatch
+    ):
+        idp(audience="portal")
+        monkeypatch.setattr(settings, "OIDC_TRUST_UNVERIFIED_EMAIL", True)
+        existing = UserFactory(external_id="old-sub", email="karel@example.com")
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        body = {**KEYCLOAK_ACCESS_TOKEN, "email_verified": False}
+
+        with userinfo_returns(200, body):
+            log_in(bearer, session)
+
+        session.refresh(existing)
+        assert existing.external_id == "keycloak-sub-1"
+
 
 def test_update_db_user__parallel_first_sign_in_returns_existing_user(
     session, monkeypatch
@@ -562,6 +604,24 @@ class TestAccessTokenIdentitySource:
 
         session.refresh(known)
         assert known.email == "anna@contoso.com"
+
+    def test_get_authenticated_user__trusted_entra_email_links_existing_user(
+        self, idp, session, monkeypatch
+    ):
+        idp(
+            audience=ENTRA_AUDIENCE,
+            source="access_token",
+            user_id_claim="oid",
+            email_claim="preferred_username",
+        )
+        monkeypatch.setattr(settings, "OIDC_TRUST_UNVERIFIED_EMAIL", True)
+        existing = UserFactory(external_id="old-sub", email="anna@contoso.com")
+        bearer = sign(ENTRA_ACCESS_TOKEN)
+
+        log_in(bearer, session)
+
+        session.refresh(existing)
+        assert existing.external_id == "object-id-1"
 
     def test_get_authenticated_user__entra_uses_optional_email_and_name_claims(
         self, idp, session

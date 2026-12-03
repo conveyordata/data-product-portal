@@ -23,13 +23,13 @@ def update_db_user(
     oidc_user: OIDCIdentity,
     token: JWTToken,
     db: Session,
-    link_by_email: bool = True,
-    sync_email: bool = True,
+    email_verified: bool = True,
+    require_verified: bool = False,
 ) -> User:
     try:
-        db_user = _upsert_user(oidc_user, token, db, link_by_email, sync_email)
+        db_user = _upsert_user(oidc_user, token, db, email_verified, require_verified)
     except IntegrityError:
-        db_user = _upsert_user(oidc_user, token, db, link_by_email, sync_email)
+        db_user = _upsert_user(oidc_user, token, db, email_verified, require_verified)
     db.commit()
 
     User.model_validate(db_user)
@@ -40,8 +40,8 @@ def _upsert_user(
     oidc_user: OIDCIdentity,
     token: JWTToken,
     db: Session,
-    link_by_email: bool,
-    sync_email: bool,
+    email_verified: bool,
+    require_verified: bool,
 ) -> UserModel:
     db_user = db.scalar(select(UserModel).where(UserModel.external_id == token.sub))
     email_changed = not db_user or (db_user.email or "").lower() != (
@@ -60,7 +60,7 @@ def _upsert_user(
             logger.warning(
                 f"Kept the email of user {db_user.id}: the new one belongs to another user"
             )
-        elif email_changed and sync_email:
+        elif email_changed and (email_verified or not require_verified):
             db_user.email = oidc_user.email
         elif email_changed:
             logger.debug(
@@ -69,7 +69,7 @@ def _upsert_user(
         db_user.first_name = oidc_user.given_name
         db_user.last_name = oidc_user.family_name
     elif email_owner:
-        if not link_by_email:
+        if not email_verified:
             logger.warning("Identity email belongs to a user with another subject")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -82,6 +82,13 @@ def _upsert_user(
         db_user.first_name = oidc_user.given_name
         db_user.last_name = oidc_user.family_name
     else:
+        if require_verified and not email_verified:
+            logger.warning("Refused a first sign-in with an unverified email")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Verify your email at your identity provider "
+                "before signing in to the portal",
+            )
         created_user = UserCreate(
             email=oidc_user.email,
             external_id=token.sub,
@@ -134,12 +141,15 @@ if settings.OIDC_ENABLED:
                 oidc_user,
                 token,
                 db,
-                link_by_email=_email_verified(token.claims, oidc_user.email),
+                email_verified=_email_verified(token.claims, oidc_user.email),
             )
         oidc_user, body = _identity_from_userinfo(token)
-        verified = _email_verified(body, oidc_user.email)
         return update_db_user(
-            oidc_user, token, db, link_by_email=verified, sync_email=verified
+            oidc_user,
+            token,
+            db,
+            email_verified=_email_verified(body, oidc_user.email),
+            require_verified=True,
         )
 
     def _identity_from_userinfo(token: JWTToken) -> tuple[OIDCIdentity, dict]:
@@ -191,6 +201,8 @@ if settings.OIDC_ENABLED:
             )
 
     def _email_verified(claims: dict, email: str) -> bool:
+        if settings.OIDC_TRUST_UNVERIFIED_EMAIL:
+            return True
         verified = claims.get("email_verified")
         if verified is not True and verified != "true":
             return False
