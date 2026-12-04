@@ -31,6 +31,25 @@ class InvalidEnvironmentConfigurationResponse(ORMModel):
     detail: str | list[EnvironmentFieldError]
 
 
+INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE = {
+    "model": InvalidEnvironmentConfigurationResponse,
+    "description": "Invalid environment configuration",
+    "content": {
+        "application/json": {
+            "example": {
+                "detail": [
+                    {
+                        "environment_id": "random environment id",
+                        "field": "size",
+                        "message": "Option is not allowed in this environment",
+                    }
+                ]
+            }
+        }
+    },
+}
+
+
 class TechnicalInfo(ORMModel):
     environment_id: UUID
     environment: str

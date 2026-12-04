@@ -1955,6 +1955,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4744,6 +4763,25 @@
                 },
                 "example": {
                   "id": "random id of the new technical asset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
                 }
               }
             }

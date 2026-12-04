@@ -8451,6 +8451,8 @@ func (s *InvalidEnvironmentConfigurationResponse) SetDetail(val InvalidEnvironme
 	s.Detail = val
 }
 
+func (*InvalidEnvironmentConfigurationResponse) createTechnicalAssetRes()                         {}
+func (*InvalidEnvironmentConfigurationResponse) updateDataProductRes()                            {}
 func (*InvalidEnvironmentConfigurationResponse) updateTechnicalAssetEnvironmentConfigurationRes() {}
 func (*InvalidEnvironmentConfigurationResponse) validateNewTechnicalAssetEnvironmentConfigurationRes() {
 }

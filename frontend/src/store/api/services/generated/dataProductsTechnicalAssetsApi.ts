@@ -366,6 +366,14 @@ export type GetTechnicalAssetsResponse = {
 export type CreateTechnicalAssetResponse = {
   id: string;
 };
+export type EnvironmentFieldError = {
+  environment_id: string;
+  field?: string | null;
+  message: string;
+};
+export type InvalidEnvironmentConfigurationResponse = {
+  detail: string | EnvironmentFieldError[];
+};
 export type CreateTechnicalAssetRequest = {
   name: string;
   description: string;
@@ -528,14 +536,6 @@ export type GetEventHistoryResponseItem = {
 };
 export type GetEventHistoryResponse = {
   events: GetEventHistoryResponseItem[];
-};
-export type EnvironmentFieldError = {
-  environment_id: string;
-  field?: string | null;
-  message: string;
-};
-export type InvalidEnvironmentConfigurationResponse = {
-  detail: string | EnvironmentFieldError[];
 };
 export type TechnicalAssetEnvironmentConfigurationUpdate = {
   environment_values: {

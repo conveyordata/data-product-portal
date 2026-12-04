@@ -126,11 +126,11 @@ def test_raw_status_codes__flags_integers():
     assert _raw_status_codes(tree) == [1, 2, 3, 4, 5, 6]
 
 
-def test_app__raises_422_only_with_validation_errors():
+def test_invalid_422_raises__none_in_app():
     assert _offenders(_invalid_422_raises) == [], (
         "Clients parse a 422 as HTTPValidationError: use 400 or 409"
     )
 
 
-def test_app__uses_status_constants():
+def test_raw_status_codes__none_in_app():
     assert _offenders(_raw_status_codes) == [], "Use fastapi.status constants"
