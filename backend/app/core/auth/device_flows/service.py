@@ -271,7 +271,7 @@ class DeviceFlowService:
         )
 
         return RedirectResponse(
-            status_code=302,
+            status_code=status.HTTP_302_FOUND,
             url=(
                 f"{oidc.authorization_endpoint}?"
                 f"response_type=code&client_id={client_id}"

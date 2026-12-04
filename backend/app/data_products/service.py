@@ -319,7 +319,9 @@ class DataProductService(AbstractDataProductService):
             )
         )
         if current_data_product is None:
-            raise HTTPException(status_code=404, detail="Data Product not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Data Product not found"
+            )
         self._ensure_not_deleting(current_data_product)
         update_data_product = data_product.model_dump(
             exclude_unset=True, exclude={"environment_ids"}
@@ -363,7 +365,8 @@ class DataProductService(AbstractDataProductService):
             requested_ids = set(environment_ids)
             if len(environment_ids) != len(requested_ids):
                 raise HTTPException(
-                    status_code=400, detail="Duplicate environment ids provided"
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Duplicate environment ids provided",
                 )
             query = query.where(EnvironmentModel.id.in_(requested_ids))
 
@@ -371,18 +374,19 @@ class DataProductService(AbstractDataProductService):
         resolved_ids = {environment.id for environment in environments}
         if environment_ids is not None and resolved_ids != requested_ids:
             raise HTTPException(
-                status_code=400, detail="Invalid environment ids provided"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid environment ids provided",
             )
         if not environments:
             raise HTTPException(
-                status_code=400,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Select at least one environment for the Data Product",
             )
 
         existing_ids = {item.environment_id for item in data_product.environments}
         if not existing_ids.issubset(resolved_ids):
             raise HTTPException(
-                status_code=400,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Environments cannot be removed from a Data Product",
             )
         additions = [
