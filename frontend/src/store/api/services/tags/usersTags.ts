@@ -13,9 +13,6 @@ export const usersTags = {
     removeUser: {
         invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.LIST }],
     },
-    setCanBecomeAdmin: {
-        invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.LIST }],
-    },
     markTourAsSeen: {
         invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.CURRENT_USER }],
     },

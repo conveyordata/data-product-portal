@@ -171,7 +171,6 @@ const (
 	RevokeOutputPortAsInputPortOperation                       OperationName = "RevokeOutputPortAsInputPort"
 	SanitizeResourceNameOperation                              OperationName = "SanitizeResourceName"
 	SearchDataProductsOperation                                OperationName = "SearchDataProducts"
-	SetCanBecomeAdminOperation                                 OperationName = "SetCanBecomeAdmin"
 	SetValueForDataProductOperation                            OperationName = "SetValueForDataProduct"
 	SetValueForOutputPortOperation                             OperationName = "SetValueForOutputPort"
 	UnlinkOutputPortFromTechnicalAssetOperation                OperationName = "UnlinkOutputPortFromTechnicalAsset"

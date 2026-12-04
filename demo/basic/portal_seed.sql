@@ -15,6 +15,7 @@ declare
     bob_id uuid;
     jane_id uuid;
     john_id uuid;
+    platform_admins_id uuid;
 
     -- PLATFORMS
     postgresql_id uuid;
@@ -107,9 +108,9 @@ begin
     INSERT INTO public.identities (id, type, external_id) VALUES ('35f2dd11-3119-4eb3-8f19-01b323131221', 'user', 'bob.johnson@pharma.com') ON CONFLICT (type, external_id) DO NOTHING;
     INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('bob.johnson@pharma.com', '35f2dd11-3119-4eb3-8f19-01b323131221', 'Bob', 'Johnson', NULL) ON CONFLICT (email) DO NOTHING returning id INTO bob_id;
     INSERT INTO public.identities (id, type, external_id) VALUES ('d9f3aae2-391e-46c1-aec6-a7ae1114a7da', 'user', 'jane.researcher@pharma.com') ON CONFLICT (type, external_id) DO NOTHING;
-    INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', 'd9f3aae2-391e-46c1-aec6-a7ae1114a7da', true, 'Jane', 'Researcher', NULL) ON CONFLICT (email) DO NOTHING returning id INTO jane_id;
+    INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', 'd9f3aae2-391e-46c1-aec6-a7ae1114a7da', 'Jane', 'Researcher', NULL) ON CONFLICT (email) DO NOTHING returning id INTO jane_id;
     INSERT INTO public.identities (id, type, external_id) VALUES ('b72fca38-17ff-4259-a075-5aaa5973343c', 'user', 'john.scientist@pharma.com') ON CONFLICT (type, external_id) DO NOTHING;
-    INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', 'b72fca38-17ff-4259-a075-5aaa5973343c', true, 'John', 'Scientist', NULL, True) ON CONFLICT (email) DO NOTHING returning id INTO john_id;
+    INSERT INTO public.users (email, id, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', 'b72fca38-17ff-4259-a075-5aaa5973343c', 'John', 'Scientist', NULL, True) ON CONFLICT (email) DO NOTHING returning id INTO john_id;
 
     -- ROLES
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('f80c101c-345c-4d5b-9524-57c55bd12d2d', 'Everyone', 'global', 1, 'This is the role that is used as fallback for users that don''t have another role', ARRAY [102, 104, 105], timezone('utc'::text, CURRENT_TIMESTAMP + INTERVAL '1 seconds'), NULL, NULL);
@@ -119,9 +120,14 @@ begin
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('9a9d7deb-14d9-4257-a986-7900aa70ef8f', 'Owner', 'dataset', 2, 'The owner of a Dataset', ARRAY [401, 402, 404, 405, 406, 407, 408, 411, 412, 413], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('2ae1b4e3-5b13-491a-912b-984e2e90b858', 'Solution Architect', 'dataset', 0, 'The Solution Architect for a Dataset', ARRAY [403, 409, 410], timezone('utc'::text, CURRENT_TIMESTAMP + INTERVAL '1 seconds'), NULL, NULL);
     INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY [413], timezone('utc'::text, CURRENT_TIMESTAMP + INTERVAL '2 seconds'), NULL, NULL);
-    INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at)
-    VALUES
-        ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 3, 'Global admin role', ARRAY[]::integer[], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
+
+    -- PLATFORM ADMINS: members may become admin
+    INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY [116], timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
+    INSERT INTO public.identities (id, type, external_id) VALUES (gen_random_uuid(), 'group', 'portal-platform-admins') ON CONFLICT (type, external_id) DO NOTHING;
+    SELECT id FROM public.identities WHERE type = 'group' AND external_id = 'portal-platform-admins' INTO platform_admins_id;
+    INSERT INTO public.groups (id, display_name) VALUES (platform_admins_id, 'Platform admins') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) VALUES (gen_random_uuid(), platform_admins_id, '00000000-0000-0000-0000-000000000000', 'APPROVED', timezone('utc'::text, CURRENT_TIMESTAMP));
+    INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT platform_admins_id, id FROM public.users WHERE email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
 
     -- PLATFORMS
     SELECT id FROM public.platforms WHERE lower(name) = 'postgresql' INTO postgresql_id;

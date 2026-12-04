@@ -4,7 +4,6 @@ import factory
 from faker import Faker
 from sqlalchemy import select
 
-from app.authorization.roles import ADMIN_UUID
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
 from app.core.authz.actions import AuthorizationAction
@@ -24,20 +23,20 @@ class RoleFactory(ModelFactory[Role]):
     scope = factory.Faker("random_element", elements=("global", "dataset"))
     description = factory.Faker("text")
     permissions = factory.Faker(
-        "random_elements", elements=list(map(int, AuthorizationAction)), unique=True
+        "random_elements",
+        elements=[
+            int(action)
+            for action in AuthorizationAction
+            if action is not AuthorizationAction.GLOBAL__BECOME_ADMIN
+        ],
+        unique=True,
     )
 
     @factory.post_generation
     def sync_role(self, create, extracted, **kwargs):
-        policies = CasbinPolicies()
-        if self.id != ADMIN_UUID:
-            policies.sync_role_permissions(
-                role_id=str(self.id), actions=self.permissions
-            )
-
-    @classmethod
-    def admin(cls):
-        return test_session.get(Role, ADMIN_UUID)
+        CasbinPolicies().sync_role_permissions(
+            role_id=str(self.id), actions=self.permissions
+        )
 
     @classmethod
     def data_product_owner(cls) -> Role:

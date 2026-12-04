@@ -2,11 +2,11 @@ import { Menu, type MenuProps } from 'antd';
 import { delay, HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { useAdminMenuItem } from '@/components/layout/navbar/user-menu/use-admin-menu-item.tsx';
-import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useCheckAccessQuery, useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { server } from '@/tests/mocks/server.ts';
-import { mockUsers } from '@/tests/mocks/users.ts';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
+import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
 const BECOME = 'Gain temporary admin privileges';
 const REVOKE = 'Remove admin privileges';
@@ -16,21 +16,33 @@ type MenuItem = Required<MenuProps>['items'][number];
 
 function AdminMenuItem() {
     const item = useAdminMenuItem();
+    const access = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const admin = useGetAdminElevationQuery();
-    if (!admin.isSuccess) return null;
+    if (!access.isSuccess || !admin.isSuccess) return null;
     return <Label item={item} />;
 }
 
-function AdminMenuItemRightAway() {
-    return <Label item={useAdminMenuItem()} />;
+function AdminMenuItemOnceEligibilityIsKnown() {
+    const item = useAdminMenuItem();
+    const access = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
+    if (!access.isSuccess) return null;
+    return <Label item={item} />;
+}
+
+function AdminMenuItemOnceAdminIsKnown() {
+    const item = useAdminMenuItem();
+    const admin = useGetAdminElevationQuery();
+    if (!admin.isSuccess) return null;
+    return <Label item={item} />;
 }
 
 function Label({ item }: { item: MenuItem }) {
     return item ? <Menu items={[item]} /> : <span>{HIDDEN}</span>;
 }
 
-function mockAdmin(elevation: ElevationStatus) {
+function mockAdmin({ allowed, elevation }: { allowed: boolean; elevation: ElevationStatus }) {
     server.use(
+        http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({ allowed })),
         http.get('*/api/v2/authz/admin', () =>
             HttpResponse.json({
                 elevation,
@@ -42,14 +54,12 @@ function mockAdmin(elevation: ElevationStatus) {
 
 describe('useAdminMenuItem', () => {
     it.each([
-        { canBecomeAdmin: true, expected: BECOME },
-        { canBecomeAdmin: false, expected: HIDDEN },
-    ])('offers to become admin only when the user may ($canBecomeAdmin)', async ({ canBecomeAdmin, expected }) => {
-        mockAdmin(ElevationStatus.None);
+        { allowed: true, expected: BECOME },
+        { allowed: false, expected: HIDDEN },
+    ])('offers to become admin only when the user may ($allowed)', async ({ allowed, expected }) => {
+        mockAdmin({ allowed, elevation: ElevationStatus.None });
 
-        renderWithProviders(<AdminMenuItem />, {
-            currentUser: { ...mockUsers[0], can_become_admin: canBecomeAdmin },
-        });
+        renderWithProviders(<AdminMenuItem />);
 
         expect(await screen.findByText(expected)).toBeInTheDocument();
     });
@@ -58,29 +68,39 @@ describe('useAdminMenuItem', () => {
         { elevation: ElevationStatus.Temporary, expected: REVOKE },
         { elevation: ElevationStatus.Permanent, expected: HIDDEN },
     ])('lets a temporary admin revoke, but not a permanent one ($elevation)', async ({ elevation, expected }) => {
-        mockAdmin(elevation);
+        mockAdmin({ allowed: false, elevation });
 
-        renderWithProviders(<AdminMenuItem />, { currentUser: { ...mockUsers[0], can_become_admin: false } });
+        renderWithProviders(<AdminMenuItem />);
 
         expect(await screen.findByText(expected)).toBeInTheDocument();
     });
 
+    it('lets a temporary admin revoke when the eligibility check fails', async () => {
+        mockAdmin({ allowed: false, elevation: ElevationStatus.Temporary });
+        server.use(http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({}, { status: 500 })));
+
+        renderWithProviders(<AdminMenuItemOnceAdminIsKnown />);
+
+        expect(await screen.findByText(REVOKE)).toBeInTheDocument();
+    });
+
     it('offers nothing until it knows whether the user is admin', async () => {
         server.use(
+            http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({ allowed: true })),
             http.get('*/api/v2/authz/admin', async () => {
                 await delay('infinite');
                 return HttpResponse.json({});
             }),
         );
 
-        renderWithProviders(<AdminMenuItemRightAway />, { currentUser: { ...mockUsers[0], can_become_admin: true } });
+        renderWithProviders(<AdminMenuItemOnceEligibilityIsKnown />);
 
         expect(await screen.findByText(HIDDEN)).toBeInTheDocument();
     });
 
     it('disables the item while the request to become admin runs', async () => {
         let posts = 0;
-        mockAdmin(ElevationStatus.None);
+        mockAdmin({ allowed: true, elevation: ElevationStatus.None });
         server.use(
             http.post('*/api/v2/authz/admin', async () => {
                 posts++;
@@ -89,7 +109,7 @@ describe('useAdminMenuItem', () => {
             }),
         );
 
-        renderWithProviders(<AdminMenuItem />, { currentUser: { ...mockUsers[0], can_become_admin: true } });
+        renderWithProviders(<AdminMenuItem />);
         await userEvent.click(await screen.findByText(BECOME));
         await waitFor(() => expect(posts).toBe(1));
         await userEvent.click(screen.getByText(BECOME));
@@ -100,7 +120,7 @@ describe('useAdminMenuItem', () => {
 
     it('handles a failed request to become admin', async () => {
         let posted = false;
-        mockAdmin(ElevationStatus.None);
+        mockAdmin({ allowed: true, elevation: ElevationStatus.None });
         server.use(
             http.post('*/api/v2/authz/admin', () => {
                 posted = true;
@@ -108,7 +128,7 @@ describe('useAdminMenuItem', () => {
             }),
         );
 
-        renderWithProviders(<AdminMenuItem />, { currentUser: { ...mockUsers[0], can_become_admin: true } });
+        renderWithProviders(<AdminMenuItem />);
         await userEvent.click(await screen.findByText(BECOME));
 
         await waitFor(() => expect(posted).toBe(true));

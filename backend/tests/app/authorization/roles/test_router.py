@@ -1,12 +1,31 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.authorization.roles import ADMIN_UUID
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
-from tests.factories import RoleFactory, UserFactory
+from app.settings import settings
+from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
 
 ENDPOINT = "/api/v2/authz/roles"
+BECOME_ADMIN = int(AuthorizationAction.GLOBAL__BECOME_ADMIN)
+
+
+def _configurator() -> None:
+    me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    role = RoleFactory(
+        scope=Scope.GLOBAL,
+        permissions=[AuthorizationAction.GLOBAL__UPDATE_CONFIGURATION],
+    )
+    GlobalRoleAssignmentFactory(identity_id=me.id, role_id=role.id)
+
+
+def _become_admin_role() -> dict:
+    return {
+        "name": "eligible",
+        "scope": Scope.GLOBAL,
+        "description": "",
+        "permissions": [BECOME_ADMIN],
+    }
 
 
 class TestRolesRouter:
@@ -22,7 +41,7 @@ class TestRolesRouter:
 
         assert response.status_code == 200
         data = response.json()
-        assert len(data["roles"]) == 2  # We return the 2 global roles
+        assert [role["name"] for role in data["roles"]] == ["Everyone"]
 
     @pytest.mark.usefixtures("admin")
     def test_create_role(self, client: TestClient):
@@ -134,31 +153,70 @@ class TestRolesRouter:
         assert data["permissions"] == [101, 102]
 
     @pytest.mark.usefixtures("admin")
-    def test_update_admin_role(self, client: TestClient):
-        illegal = client.put(
-            f"{ENDPOINT}/{ADMIN_UUID}",
-            json={
-                "permissions": [101, 102],
-            },
-        )
-        assert illegal.status_code == 403
-        assert (
-            illegal.json()["detail"]
-            == "You cannot change the permissions of the admin role"
+    def test_update_role__ignores_null_permissions(self, client: TestClient):
+        role: Role = RoleFactory(scope=Scope.GLOBAL)
+
+        response = client.put(
+            f"{ENDPOINT}/{role.id}",
+            json={"permissions": None, "description": "updated_description"},
         )
 
-        legal = client.put(
-            f"{ENDPOINT}/{ADMIN_UUID}",
-            json={
-                "description": "admins can have a custom description",
-            },
-        )
-        assert legal.status_code == 200
+        assert response.status_code == 200, response.text
+        assert response.json()["permissions"] == sorted(role.permissions)
 
-        data = legal.json()
-        assert data["id"] == str(ADMIN_UUID)
-        assert data["scope"] == Scope.GLOBAL
-        assert data["description"] == "admins can have a custom description"
+    def test_create_role__non_admin_cannot_grant_become_admin(self, client: TestClient):
+        _configurator()
+
+        response = client.post(ENDPOINT, json=_become_admin_role())
+
+        assert response.status_code == 403, response.text
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_role__admin_can_grant_become_admin(self, client: TestClient):
+        response = client.post(ENDPOINT, json=_become_admin_role())
+
+        assert response.status_code == 200, response.text
+        assert BECOME_ADMIN in response.json()["permissions"]
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_role__rejects_become_admin_outside_global_scope(
+        self, client: TestClient
+    ):
+        response = client.post(
+            ENDPOINT, json={**_become_admin_role(), "scope": Scope.DATA_PRODUCT}
+        )
+
+        assert response.status_code == 400, response.text
+
+    def test_update_role__non_admin_cannot_add_become_admin(self, client: TestClient):
+        _configurator()
+        role = RoleFactory(scope=Scope.GLOBAL, permissions=[101])
+
+        response = client.put(
+            f"{ENDPOINT}/{role.id}", json={"permissions": [101, BECOME_ADMIN]}
+        )
+
+        assert response.status_code == 403, response.text
+
+    def test_update_role__non_admin_cannot_change_privileged_role(
+        self, client: TestClient
+    ):
+        _configurator()
+        role = RoleFactory(scope=Scope.GLOBAL, permissions=[BECOME_ADMIN])
+
+        response = client.put(f"{ENDPOINT}/{role.id}", json={"description": "x"})
+
+        assert response.status_code == 403, response.text
+
+    def test_delete_role__non_admin_cannot_delete_privileged_role(
+        self, client: TestClient
+    ):
+        _configurator()
+        role = RoleFactory(scope=Scope.GLOBAL, permissions=[BECOME_ADMIN])
+
+        response = client.delete(f"{ENDPOINT}/{role.id}")
+
+        assert response.status_code == 403, response.text
 
     @pytest.mark.usefixtures("admin")
     @pytest.mark.seeds_casbin

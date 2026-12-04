@@ -24,7 +24,6 @@ class UsersGet:
         first_name (str):
         last_name (str):
         has_seen_tour (bool):
-        can_become_admin (bool):
         global_role (GlobalRoleAssignmentResponse | None):
     """
 
@@ -34,7 +33,6 @@ class UsersGet:
     first_name: str
     last_name: str
     has_seen_tour: bool
-    can_become_admin: bool
     global_role: GlobalRoleAssignmentResponse | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -55,8 +53,6 @@ class UsersGet:
 
         has_seen_tour = self.has_seen_tour
 
-        can_become_admin = self.can_become_admin
-
         global_role: dict[str, Any] | None
         if isinstance(self.global_role, GlobalRoleAssignmentResponse):
             global_role = self.global_role.to_dict()
@@ -73,7 +69,6 @@ class UsersGet:
                 "first_name": first_name,
                 "last_name": last_name,
                 "has_seen_tour": has_seen_tour,
-                "can_become_admin": can_become_admin,
                 "global_role": global_role,
             }
         )
@@ -99,8 +94,6 @@ class UsersGet:
 
         has_seen_tour = d.pop("has_seen_tour")
 
-        can_become_admin = d.pop("can_become_admin")
-
         def _parse_global_role(data: object) -> GlobalRoleAssignmentResponse | None:
             if data is None:
                 return data
@@ -123,7 +116,6 @@ class UsersGet:
             first_name=first_name,
             last_name=last_name,
             has_seen_tour=has_seen_tour,
-            can_become_admin=can_become_admin,
             global_role=global_role,
         )
 

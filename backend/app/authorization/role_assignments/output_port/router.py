@@ -1,12 +1,10 @@
-from typing import Annotated, Sequence
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.schema import (
     CreateOutputPortRoleAssignment,
     DecideOutputPortRoleAssignment,
@@ -31,7 +29,6 @@ from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
 from app.users.notifications.service import NotificationService
-from app.users.schema import User
 
 router = APIRouter(prefix="/v2/authz/role_assignments/output_port")
 
@@ -53,8 +50,6 @@ def delete_output_port_role_assignment(
     authenticated_user: AuthenticatedUser,
 ) -> DeleteOutputPortRoleAssignmentResponse:
     assignment = RoleAssignmentService(db).delete_assignment(id)
-    if assignment.decision is DecisionStatus.APPROVED:
-        DatasetAuthAssignment(assignment).remove()
 
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -187,25 +182,7 @@ def create_output_port_role_assignment(
         )
     )
 
-    approvers: Sequence[User] = ()
-    if not (caller_is_admin := AdminElevations(db).is_admin(authenticated_user.id)):
-        approvers = service.users_with_authz_action(
-            dataset_id=role_assignment.output_port_id,
-            action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
-        )
-
-    if caller_is_admin or authenticated_user.id in (
-        approver.id for approver in approvers
-    ):
-        assignment = service.update_assignment(
-            UpdateOutputPortRoleAssignment(
-                id=role_assignment.id,
-                role_id=role_assignment.role_id,
-                decision=DecisionStatus.APPROVED,
-            ),
-            actor=authenticated_user,
-        )
-        DatasetAuthAssignment(assignment).add()
+    service.submit(role_assignment, actor=authenticated_user)
 
     return convert_to_role_assignment(role_assignment)
 
@@ -227,14 +204,9 @@ def decide_output_port_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    service.ensure_can_decide(id, request.decision)
-
-    assignment = service.update_assignment(
+    assignment = RoleAssignmentService(db).update_assignment(
         UpdateOutputPortRoleAssignment(id=id, decision=request.decision), actor=user
     )
-    if assignment.decision is DecisionStatus.APPROVED:
-        DatasetAuthAssignment(assignment).add()
 
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -280,14 +252,9 @@ def modify_output_port_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> OutputPortRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    original_role = service.get_assignment(id).role_id
-
-    assignment = service.update_assignment(
+    assignment = RoleAssignmentService(db).update_assignment(
         UpdateOutputPortRoleAssignment(id=id, role_id=request.role_id), actor=user
     )
-    if assignment.decision is DecisionStatus.APPROVED:
-        DatasetAuthAssignment(assignment, previous_role_id=original_role).swap()
 
     event_id = EventService(db).create_event(
         CreateEvent(

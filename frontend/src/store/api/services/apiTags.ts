@@ -19,6 +19,9 @@ api.enhanceEndpoints({
     addTagTypes: Object.values(TagTypes),
 
     endpoints: {
+        checkAccess: {
+            providesTags: [TagTypes.Access],
+        },
         getAdminElevation: {
             providesTags: [TagTypes.AdminElevation],
         },
@@ -27,6 +30,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.CurrentUser },
+                TagTypes.Access,
                 TagTypes.AdminElevation,
             ],
         },
@@ -35,6 +39,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.CurrentUser },
+                TagTypes.Access,
                 TagTypes.AdminElevation,
             ],
         },
@@ -43,13 +48,21 @@ api.enhanceEndpoints({
             providesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
         },
         createRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
+            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }, TagTypes.Access],
         },
         removeRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
+            invalidatesTags: [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
         },
         updateRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
+            invalidatesTags: [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
         },
 
         listGlobalRoleAssignments: {
@@ -68,6 +81,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
                 { type: TagTypes.User, id: result?.identity?.type === 'user' ? result.identity.id : undefined },
+                TagTypes.Access,
             ],
         },
         modifyGlobalRoleAssignment: {
@@ -76,6 +90,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
                 { type: TagTypes.User, id: result?.identity?.type === 'user' ? result.identity.id : undefined },
+                TagTypes.Access,
             ],
         },
         decideGlobalRoleAssignment: {
@@ -84,6 +99,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
                 { type: TagTypes.User, id: result?.identity?.type === 'user' ? result.identity.id : undefined },
+                TagTypes.Access,
             ],
         },
         deleteGlobalRoleAssignment: {
@@ -91,6 +107,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
+                TagTypes.Access,
             ],
         },
         listDataProductRoleAssignments: {

@@ -5,6 +5,8 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.authorization.admin.eligibility import EligibilityCheck
+from app.authorization.roles.auth import AuthRole
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (
     CreateRole,
@@ -13,15 +15,13 @@ from app.authorization.roles.schema import (
     Scope,
     UpdateRole,
 )
-from app.database.database import ensure_exists
+from app.core.authz.actions import AuthorizationAction
+from app.users.schema import User
 
 
 class RoleService:
     def __init__(self, db: Session):
         self.db = db
-
-    def get_role(self, role_id: UUID) -> RoleModel:
-        return ensure_exists(role_id, self.db, RoleModel)
 
     def get_roles(self, scope: Optional[Scope] = None) -> Sequence[Role]:
         query = select(RoleModel)
@@ -30,44 +30,40 @@ class RoleService:
         return self.db.scalars(query.order_by(RoleModel.created_on)).all()
 
     def create_role(
-        self, role: CreateRole, *, prototype: Prototype = Prototype.CUSTOM
+        self,
+        role: CreateRole,
+        *,
+        actor: User,
+        prototype: Prototype = Prototype.CUSTOM,
     ) -> Role:
         model = RoleModel(**role.parse_pydantic_schema())
         model.prototype = prototype
-        self.db.add(model)
-        self.db.flush()
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
+        self._ensure_scope_allows(role.scope, role.permissions)
+        AuthRole(granted.add()).sync()
         return model
 
-    def update_role(self, id: UUID, request: UpdateRole) -> Role:
-        role = self.get_role(id)
-        update = request.model_dump(exclude_unset=True)
-
-        if (
-            Scope(role.scope) is Scope.GLOBAL
-            and Prototype(role.prototype) is Prototype.ADMIN
-            and "permissions" in update
-        ):
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
-                detail="You cannot change the permissions of the admin role",
-            )
+    def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
+        update = request.model_dump(exclude_unset=True, exclude_none=True)
+        permissions = request.permissions or []
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_change_role(id)
+        self._ensure_scope_allows(Scope(granted.row.scope), permissions)
         for k, v in update.items():
-            setattr(role, k, v)
-
-        self.db.flush()
+            setattr(granted.row, k, v)
+        role = granted.save()
+        AuthRole(role).sync()
         return role
 
-    def delete_role(self, id_: UUID) -> Role:
-        role = self.get_role(id_)
-        if role.prototype != Prototype.CUSTOM:
+    def delete_role(self, id_: UUID, *, actor: User) -> Role:
+        granted = EligibilityCheck(self.db, actor.id).ensure_may_change_role(id_)
+        if granted.row.prototype != Prototype.CUSTOM:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This role cannot be deleted",
             )
 
-        self.db.delete(role)
-        self.db.flush()
-        return role
+        AuthRole(granted.delete()).remove()
+        return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:
         return self.db.scalars(
@@ -75,3 +71,15 @@ class RoleService:
             .where(RoleModel.scope == scope)
             .where(RoleModel.prototype == prototype)
         ).one()
+
+    def _ensure_scope_allows(
+        self, scope: Scope, permissions: list[AuthorizationAction]
+    ) -> None:
+        if (
+            AuthorizationAction.GLOBAL__BECOME_ADMIN in permissions
+            and scope != Scope.GLOBAL
+        ):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                detail="Only global roles can let users become admin",
+            )

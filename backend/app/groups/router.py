@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
@@ -136,8 +137,9 @@ def create_groups_batch(
 def delete_groups_batch(
     request: IdentityBatchDeleteRequest,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> None:
-    GroupService(db).delete_groups_batch(request.ids)
+    GroupService(db).delete_groups_batch(request.ids, actor=user)
 
 
 @router.delete(
@@ -160,8 +162,9 @@ def delete_groups_batch(
 def delete_group(
     id: UUID,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> None:
-    GroupService(db).delete_group(group_id=id)
+    GroupService(db).delete_group(group_id=id, actor=user)
 
 
 @router.get(
@@ -222,10 +225,12 @@ def add_group_members(
     id: UUID,
     request: GroupMembersAdd,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> None:
     GroupService(db).add_members(
         group_id=id,
         member_identity_ids=request.member_identity_ids,
+        actor=user,
     )
 
 
@@ -265,10 +270,12 @@ def replace_group_members(
     id: UUID,
     request: GroupMembersReplace,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> None:
     GroupService(db).replace_members(
         group_id=id,
         member_identity_ids=request.member_identity_ids,
+        actor=user,
     )
 
 
@@ -298,8 +305,10 @@ def remove_group_members(
     id: UUID,
     request: GroupMembersRemove,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> None:
     GroupService(db).remove_members(
         group_id=id,
         member_identity_ids=request.member_identity_ids,
+        actor=user,
     )

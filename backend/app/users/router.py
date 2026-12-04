@@ -14,7 +14,7 @@ from app.identities.schema_request import (
 )
 from app.identities.schema_response import IdentityBatchCreateResponse
 from app.users.schema import User
-from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
+from app.users.schema_request import UserCreate
 from app.users.schema_response import (
     GetUsersResponse,
     MyRequestsResponse,
@@ -76,19 +76,6 @@ def remove_users_batch(
     db: DbSession,
 ) -> None:
     UserService(db).remove_users_batch(request.ids)
-
-
-@router.put(
-    "/set_can_become_admin",
-    dependencies=[
-        Depends(Authorization.enforce(Action.GLOBAL__CREATE_USER, EmptyResolver)),
-    ],
-)
-def set_can_become_admin(
-    request: CanBecomeAdminUpdate,
-    db: DbSession,
-) -> None:
-    UserService(db).set_can_become_admin(request)
 
 
 @router.get("/current")

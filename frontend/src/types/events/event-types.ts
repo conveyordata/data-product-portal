@@ -41,6 +41,8 @@ export const EventType = {
 
     ANNOUNCEMENT_CREATED: 'announcement_created',
     ANNOUNCEMENT_REMOVED: 'announcement_removed',
+
+    ADMIN_ACCESS_RECOVERED: 'admin_access_recovered',
 } as const;
 
 export function parseEventType(value?: string): EventType {

@@ -2,15 +2,15 @@ import { CrownOutlined } from '@ant-design/icons';
 import { usePostHog } from '@posthog/react';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
 import { PosthogEvents } from '@/constants/posthog.constants';
-import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import {
     useBecomeAdminMutation,
+    useCheckAccessQuery,
     useGetAdminElevationQuery,
     useRevokeAdminMutation,
 } from '@/store/api/services/generated/authorizationApi.ts';
 import { ElevationStatus } from '@/types/authorization/elevation-status.ts';
+import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 
 const ELEVATION_MS = 10 * 60_000;
 
@@ -21,13 +21,12 @@ export function useAdminMenuItem(): MenuItem {
     const posthog = usePostHog();
     const [becomeAdmin, { isLoading: isBecomingAdmin }] = useBecomeAdminMutation();
     const [revokeAdmin, { isLoading: isRevokingAdmin }] = useRevokeAdminMutation();
-    const currentUser = useSelector(selectCurrentUser);
+    const { data: eligibility } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__BECOME_ADMIN });
     const { data: admin } = useGetAdminElevationQuery();
-    if (!admin || !currentUser) return null;
+    if (!admin) return null;
     const isTemporaryAdmin = admin.elevation === ElevationStatus.Temporary;
 
-    if (admin.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || currentUser.can_become_admin))
-        return null;
+    if (admin.elevation === ElevationStatus.Permanent || !(isTemporaryAdmin || eligibility?.allowed)) return null;
 
     const handleAdminAction = async () => {
         posthog.capture(

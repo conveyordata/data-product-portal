@@ -5,7 +5,6 @@ from sqlalchemy import select
 
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.roles import ADMIN_UUID
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz.actions import AuthorizationAction
@@ -13,17 +12,19 @@ from app.core.authz.authorization import CasbinPolicies
 from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, OUTPUT_PORT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
+from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
+    GroupFactory,
+    GroupMembershipFactory,
     OutputPortFactory,
     RoleFactory,
     UserFactory,
 )
-from tests.factories.group import GroupFactory, GroupMembershipFactory
 
 
 class TestCasbinSync:
@@ -93,18 +94,15 @@ class TestCasbinSync:
             (Scope.DATA_PRODUCT, Prototype.OWNER),
             (Scope.DATASET, Prototype.OWNER),
             (Scope.GLOBAL, Prototype.EVERYONE),
-            (Scope.GLOBAL, Prototype.ADMIN),
         }
         data_product_owner = built_in_roles[(Scope.DATA_PRODUCT, Prototype.OWNER)]
         output_port_owner = built_in_roles[(Scope.DATASET, Prototype.OWNER)]
         everyone = built_in_roles[(Scope.GLOBAL, Prototype.EVERYONE)]
-        admin_role = built_in_roles[(Scope.GLOBAL, Prototype.ADMIN)]
         resource_role_id = str(resource_role.id)
         assert _rules(session) == {
             *_policies(data_product_owner.id, data_product_owner.permissions),
             *_policies(output_port_owner.id, output_port_owner.permissions),
             *_policies("*", everyone.permissions),
-            *_policies(admin_role.id, admin_role.permissions),
             *_policies(resource_role.id, resource_role.permissions),
             *_policies(global_role.id, global_role.permissions),
             *_policies(
@@ -131,7 +129,8 @@ class TestCasbinSync:
     def test_rebuild__writes_no_admin_rules(self, policies: CasbinPolicies, session):
         AdminElevationFactory(user_id=UserFactory().id, expiry=None)
         admin_group = GroupFactory()
-        GlobalRoleAssignmentFactory(identity_id=admin_group.id, role_id=ADMIN_UUID)
+        eligible = privileged_role()
+        GlobalRoleAssignmentFactory(identity_id=admin_group.id, role_id=eligible.id)
         group_member = UserFactory()
         GroupMembershipFactory(group=admin_group, member=group_member)
 
@@ -140,6 +139,12 @@ class TestCasbinSync:
         assert not [
             rule for rule in _rules(session) if rule[0] == "g3" and rule[2] == "*"
         ]
+        assert policies.allows(
+            sub=str(group_member.id),
+            dom="*",
+            obj="*",
+            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
+        )
         assert not policies.allows(
             sub=str(group_member.id),
             dom="*",
