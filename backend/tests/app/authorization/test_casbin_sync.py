@@ -33,7 +33,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import commit, plant
+from tests.session_util import commit, seed_rules
 
 
 class TestCasbinSync:
@@ -88,7 +88,7 @@ class TestCasbinSync:
         group_member = UserFactory()
         GroupMembershipFactory(group=group, member=group_member)
 
-        plant(ResourceRole("x", "y", "z"))
+        seed_rules(ResourceRole("x", "y", "z"))
 
         CasbinSync.rebuild(session)
 

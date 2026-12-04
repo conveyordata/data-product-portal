@@ -35,7 +35,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import commit, plant, row_lock_modes
+from tests.session_util import commit, row_lock_modes, seed_rules
 
 
 @dataclass(frozen=True)
@@ -219,7 +219,7 @@ class TestRoleAssignmentDecisions:
             .values(decision=DecisionStatus.APPROVED)
             .execution_options(synchronize_session=False)
         )
-        plant(
+        seed_rules(
             ResourceRole(
                 getattr(assignment, kind.identity_field),
                 assignment.role_id,

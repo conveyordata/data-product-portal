@@ -6,7 +6,7 @@ from app.core.authz.actions import AuthorizationAction
 from app.core.authz.rules import GlobalRole
 from app.settings import settings
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
-from tests.session_util import plant
+from tests.session_util import seed_rules
 
 ENDPOINT = "/api/v2/authz/roles"
 BECOME_ADMIN = int(AuthorizationAction.GLOBAL__BECOME_ADMIN)
@@ -227,8 +227,8 @@ class TestRolesRouter:
         role = RoleFactory(scope=Scope.GLOBAL)
         other_role = RoleFactory(scope=Scope.GLOBAL)
         role_id = role.id
-        plant(GlobalRole(user.id, role_id))
-        plant(GlobalRole(user.id, other_role.id))
+        seed_rules(GlobalRole(user.id, role_id))
+        seed_rules(GlobalRole(user.id, other_role.id))
 
         response = client.delete(f"{ENDPOINT}/{role_id}")
 

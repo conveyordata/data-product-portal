@@ -28,7 +28,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
-from tests.session_util import commit, plant, row_lock_modes
+from tests.session_util import commit, row_lock_modes, seed_rules
 
 
 class TestGroupService:
@@ -803,8 +803,8 @@ class TestGroupService:
             group_id=second_group_id,
             member_identity_ids=[second_member.id],
         )
-        plant(GlobalRole(first_group_id, "first-role"))
-        plant(ResourceRole(second_group_id, "second-role", "resource"))
+        seed_rules(GlobalRole(first_group_id, "first-role"))
+        seed_rules(ResourceRole(second_group_id, "second-role", "resource"))
 
         service.delete_groups_batch(
             [first_group_id, second_group_id], actor=UserFactory.build()

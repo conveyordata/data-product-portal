@@ -25,7 +25,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import plant
+from tests.session_util import seed_rules
 
 ANY: str = "does_not_matter"
 ANY_ACT: AuthorizationAction = cast("AuthorizationAction", 0)
@@ -121,7 +121,7 @@ class TestAuthorization:
         allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
         denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
 
-        plant(Permission("*", allowed))
+        seed_rules(Permission("*", allowed))
 
         assert policies.allows(sub=ANY, dom=ANY, obj=ANY, act=allowed) is True
         assert policies.allows(sub=ANY, dom=ANY, obj=ANY, act=denied) is False
@@ -130,7 +130,9 @@ class TestAuthorization:
         allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
         denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
 
-        plant(Permission("role", allowed), ResourceRole("user", "role", "resource"))
+        seed_rules(
+            Permission("role", allowed), ResourceRole("user", "role", "resource")
+        )
 
         assert policies.allows(sub="user", dom=ANY, obj="resource", act=allowed)
         assert not policies.allows(sub="user", dom=ANY, obj="resource", act=denied)
@@ -139,7 +141,9 @@ class TestAuthorization:
     def test_allows__a_resource_role_for_everyone(self, policies: CasbinPolicies):
         action = AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
 
-        plant(Permission("reader", action), ResourceRole("*", "reader", "resource"))
+        seed_rules(
+            Permission("reader", action), ResourceRole("*", "reader", "resource")
+        )
 
         assert policies.allows(sub="user_1", dom=ANY, obj="resource", act=action)
         assert policies.allows(sub="user_2", dom=ANY, obj="resource", act=action)
@@ -150,7 +154,9 @@ class TestAuthorization:
     ):
         action = AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES
 
-        plant(Permission("role", action), ResourceRole("user", "role", "data_product"))
+        seed_rules(
+            Permission("role", action), ResourceRole("user", "role", "data_product")
+        )
 
         assert policies.allows(
             sub="user", dom=ANY, obj="output_port", parent="data_product", act=action
@@ -165,16 +171,16 @@ class TestAuthorization:
         action = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
 
         with everyone_role_permissions(permissions=[]):
-            plant(Permission("role", action))
+            seed_rules(Permission("role", action))
             assert not policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
 
-            plant(GlobalRole("user", "role"))
+            seed_rules(GlobalRole("user", "role"))
             assert policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
 
     def test_allows__a_resource_role_of_a_group(self, policies: CasbinPolicies):
         action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
 
-        plant(
+        seed_rules(
             Permission("role", action),
             ResourceRole("group", "role", "data_product"),
             ResourceRole("user", "group", "*"),
@@ -190,7 +196,7 @@ class TestAuthorization:
         action = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
 
         with everyone_role_permissions(permissions=[]):
-            plant(
+            seed_rules(
                 Permission("role", action),
                 GlobalRole("group", "role"),
                 ResourceRole("user", "group", "*"),
@@ -204,7 +210,7 @@ class TestStore:
     def test_store__replaces_only_the_matching_rows(
         self, policies: CasbinPolicies, session: Session
     ):
-        plant(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
+        seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
 
         policies.store(
             session,
@@ -222,7 +228,7 @@ class TestRefresh:
     def test_refresh__follows_the_table_only_for_the_scopes(
         self, policies: CasbinPolicies, session: Session
     ):
-        plant(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
+        seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
         session.execute(text("DELETE FROM casbin_rule WHERE v0 = 'user'"))
         self._insert_resource_role(session, "user", "new", "resource")
 
@@ -235,6 +241,12 @@ class TestRefresh:
             user_id="user", role_id="new", resource_id="resource"
         )
         assert policies.has_global_role(user_id="user", role_id="other")
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM casbin_rule WHERE v0 = 'user'")
+            ).scalar_one()
+            == 1
+        )
 
     @staticmethod
     def _insert_resource_role(session: Session, *values: str) -> None:
@@ -257,7 +269,7 @@ class TestCrossWorkerStaleness:
         resource = "staleness_resource"
         action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
 
-        plant(Permission(role, action))
+        seed_rules(Permission(role, action))
         assert policies.allows(sub=user, dom="*", obj=resource, act=action) is False
 
         # Another worker writes the assignment directly to DB, bypassing the enforcer
