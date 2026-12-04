@@ -62,7 +62,7 @@ _KINDS: tuple[type[Rule], ...] = get_args(Rule)
 _EVERY_KIND = tuple(RuleScope(kind, ()) for kind in _KINDS)
 _QUEUED = "casbin_sync_queued"
 _STORED = "casbin_sync_stored"
-_CASBIN_RULE_LOCK = 0x636173
+_CASBIN_RULE_LOCK = int.from_bytes(b"casbin")
 _LOCK_TIMEOUT = "5s"
 
 type Change = (
@@ -91,6 +91,7 @@ class CasbinSync:
 
     @staticmethod
     def rebuild(db: Session) -> None:
+        _lock_rules(db)
         CasbinPolicies.keep_only(db, (kind.ptype for kind in _KINDS))
         CasbinSync(db)._queue(*_EVERY_KIND)
         db.commit()
@@ -160,6 +161,29 @@ def _approved(model: Any) -> ColumnElement[bool]:
     return model.decision == DecisionStatus.APPROVED
 
 
+def _readable_by_everyone(
+    model: type[DataProduct] | type[OutputPort],
+    role: str,
+    visible: Callable[[Any], ColumnElement[bool]],
+) -> _Source:
+    return _Source(
+        ResourceRole,
+        select(
+            literal(EVERYONE).label("identity"),
+            literal(role).label("role"),
+            model.id.label("resource"),
+        ).where(visible(model)),
+        model,
+        {"identity": _everyone, "resource": attrgetter("id")},
+    )
+
+
+_MEMBERSHIP_KEYS = {
+    "identity": attrgetter("member_identity_id"),
+    "role": attrgetter("group_id"),
+}
+
+
 _READERS = values(
     column("role", String), column("action", Integer), name="readers"
 ).data([(p.role, int(p.action)) for p in READER_PERMISSIONS])
@@ -201,25 +225,11 @@ _SOURCES: tuple[_Source, ...] = (
         DatasetRoleAssignment,
         {"identity": attrgetter("user_id"), "resource": attrgetter("output_port_id")},
     ),
-    _Source(
-        ResourceRole,
-        select(
-            literal(EVERYONE).label("identity"),
-            literal(DATA_PRODUCT_READER_ROLE).label("role"),
-            DataProduct.id.label("resource"),
-        ).where(data_product_visible_to_everyone(DataProduct)),
-        DataProduct,
-        {"identity": _everyone, "resource": attrgetter("id")},
+    _readable_by_everyone(
+        DataProduct, DATA_PRODUCT_READER_ROLE, data_product_visible_to_everyone
     ),
-    _Source(
-        ResourceRole,
-        select(
-            literal(EVERYONE).label("identity"),
-            literal(OUTPUT_PORT_READER_ROLE).label("role"),
-            OutputPort.id.label("resource"),
-        ).where(output_port_visible_to_everyone(OutputPort)),
-        OutputPort,
-        {"identity": _everyone, "resource": attrgetter("id")},
+    _readable_by_everyone(
+        OutputPort, OUTPUT_PORT_READER_ROLE, output_port_visible_to_everyone
     ),
     _Source(
         ResourceRole,
@@ -229,7 +239,7 @@ _SOURCES: tuple[_Source, ...] = (
             literal(ANY_RESOURCE).label("resource"),
         ),
         GroupMembership,
-        {"identity": attrgetter("member_identity_id"), "role": attrgetter("group_id")},
+        _MEMBERSHIP_KEYS,
     ),
     _Source(
         GlobalRole,
@@ -247,7 +257,7 @@ _SOURCES: tuple[_Source, ...] = (
             GroupMembership.group_id.label("role"),
         ),
         GroupMembership,
-        {"identity": attrgetter("member_identity_id"), "role": attrgetter("group_id")},
+        _MEMBERSHIP_KEYS,
     ),
 )
 
@@ -285,10 +295,14 @@ def _store_queued(session: Session) -> None:
         return
     if scopes := session.info.get(_QUEUED):
         session.flush()
-        session.execute(select(func.set_config("lock_timeout", _LOCK_TIMEOUT, True)))
-        session.execute(select(func.pg_advisory_xact_lock(_CASBIN_RULE_LOCK)))
+        _lock_rules(session)
         CasbinPolicies.store(session, scopes, _read(session, scopes))
         session.info[_STORED] = session.info.pop(_QUEUED)
+
+
+def _lock_rules(session: Session) -> None:
+    session.execute(select(func.set_config("lock_timeout", _LOCK_TIMEOUT, True)))
+    session.execute(select(func.pg_advisory_xact_lock(_CASBIN_RULE_LOCK)))
 
 
 @event.listens_for(Session, "after_commit")

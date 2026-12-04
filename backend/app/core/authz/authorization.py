@@ -2,9 +2,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 from threading import Lock
-from typing import (
-    Iterable,
-)
+from typing import Callable, Iterable, NamedTuple
 from uuid import UUID
 
 import sqlalchemy_adapter
@@ -165,7 +163,6 @@ class CasbinPolicies(metaclass=Singleton):
         """Makes this replica's rules that the scopes match equal to the table's."""
         scopes = list(scopes)
         enforcer: SyncedEnforcer = self._enforcer
-        groupings = enforcer.get_model()["g"]
         with self._refreshing:
             with self._adapter.session_local() as session:
                 stored = {
@@ -180,22 +177,14 @@ class CasbinPolicies(metaclass=Singleton):
                 fields = [
                     by_index.get(i, "") for i in range(max(by_index, default=-1) + 1)
                 ]
-                get = (
-                    enforcer.get_filtered_named_grouping_policy
-                    if ptype in groupings
-                    else enforcer.get_filtered_named_policy
-                )
-                held |= {(ptype, *rule) for rule in get(ptype, 0, *fields)}
+                held |= {
+                    (ptype, *rule)
+                    for rule in _named(enforcer, ptype).get(ptype, 0, *fields)
+                }
             for ptype, *rule in held - stored:
-                if ptype in groupings:
-                    enforcer.remove_named_grouping_policy(ptype, *rule)
-                else:
-                    enforcer.remove_named_policy(ptype, *rule)
+                _named(enforcer, ptype).remove(ptype, *rule)
             for ptype, *rule in stored - held:
-                if ptype in groupings:
-                    enforcer.add_named_grouping_policy(ptype, *rule)
-                else:
-                    enforcer.add_named_policy(ptype, *rule)
+                _named(enforcer, ptype).add(ptype, *rule)
             self._after_update()
 
 
@@ -235,6 +224,26 @@ def _matching(scope: RuleScope) -> ColumnElement[bool]:
 
 
 _VALUES = tuple(f"v{i}" for i in range(6))
+
+
+class _Named(NamedTuple):
+    get: Callable[..., list[list[str]]]
+    remove: Callable[..., bool]
+    add: Callable[..., bool]
+
+
+def _named(enforcer: SyncedEnforcer, ptype: str) -> _Named:
+    if ptype in enforcer.get_model()["g"]:
+        return _Named(
+            enforcer.get_filtered_named_grouping_policy,
+            enforcer.remove_named_grouping_policy,
+            enforcer.add_named_grouping_policy,
+        )
+    return _Named(
+        enforcer.get_filtered_named_policy,
+        enforcer.remove_named_policy,
+        enforcer.add_named_policy,
+    )
 
 
 def _row(rule: CasbinRule) -> _Row:

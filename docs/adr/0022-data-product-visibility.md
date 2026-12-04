@@ -153,6 +153,7 @@ Known gaps, where Casbin can still disagree with the database:
 
 * Each worker keeps its own copy of the Casbin rules, so a change made on one worker reaches the others only when they next reload.
 * If a worker fails to update its own copy after the commit, it is only logged, and that worker keeps the stale rule until it next reloads.
+* A worker's periodic reload can read the table before a commit and finish after that worker's update, putting the old rule back until the next reload.
 
 ### Consumer access is checked in the database
 
@@ -163,7 +164,7 @@ Casbin no longer stores these rules. `Authorization(db).has_access(...)` in `app
 1. asks Casbin;
 2. if Casbin says no and the user wants to read an Output Port, asks the database through `is_member_of_consuming_data_product` in `app/database/visibility.py`.
 
-Every access check goes through `has_access`: route checks, the access check endpoint and services. Ruff bans importing `CasbinPolicies` outside `CasbinSync`, so no other code can ask Casbin directly or write its rules.
+Every access check goes through `has_access`: route checks, the access check endpoint and services. Ruff bans importing `CasbinPolicies` outside `CasbinSync` and the tests and test helpers of Casbin itself, so no other code can ask Casbin directly or write its rules.
 
 The database is asked on every request, so revoked access ends right away, on every worker. Expired access ends when the daily expiry job marks the Input Port as expired. The known gaps above still apply to the rules Casbin does store.
 
