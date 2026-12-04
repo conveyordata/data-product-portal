@@ -140,10 +140,11 @@ class CasbinPolicies(metaclass=Singleton):
         self._cache.clear()
 
     @staticmethod
-    def store(
+    def replace(
         session: Session, scopes: Iterable[RuleScope], rules: Iterable[Rule]
     ) -> None:
-        """Replaces the casbin_rule rows the scopes match, in `session`'s transaction."""
+        """Deletes the casbin_rule rows the scopes match and inserts `rules`, in
+        `session`'s transaction."""
         table = CasbinRule.__table__
         if matches := [_matching(scope) for scope in scopes]:
             session.execute(delete(table).where(or_(*matches)))
@@ -173,10 +174,9 @@ class CasbinPolicies(metaclass=Singleton):
                 }
             held: set[_Row] = set()
             for scope in scopes:
-                ptype, by_index = scope.kind.ptype, scope.by_index()
-                fields = [
-                    by_index.get(i, "") for i in range(max(by_index, default=-1) + 1)
-                ]
+                ptype = scope.kind.ptype
+                # Casbin's filters match fields by position, and "" matches any value.
+                fields = [scope.fields.get(f, "") for f in scope.kind._fields]
                 held |= {
                     (ptype, *rule)
                     for rule in _named(enforcer, ptype).get(ptype, 0, *fields)

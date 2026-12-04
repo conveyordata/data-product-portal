@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import event, select
 from sqlalchemy_adapter import CasbinRule
 
+from app.authorization.casbin_rules import ALL_RULES, rules_in
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -333,7 +334,7 @@ class TestCasbinSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
-        monkeypatch.setattr(CasbinPolicies, "store", _fail)
+        monkeypatch.setattr(CasbinPolicies, "replace", _fail)
 
         CasbinSync(session).changed(assignment)
         with pytest.raises(RuntimeError):
@@ -452,7 +453,7 @@ def _granted(assignment: DataProductRoleAssignment) -> bool:
 def _in_step(session) -> bool:
     built = {
         (rule.ptype, *map(str, rule), *(None,) * (3 - len(rule)))
-        for rule in CasbinSync.rules(session)
+        for rule in rules_in(session, ALL_RULES)
     }
     return _rules(session) == built
 

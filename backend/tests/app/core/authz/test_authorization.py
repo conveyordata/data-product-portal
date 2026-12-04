@@ -212,9 +212,9 @@ class TestStore:
     ):
         seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
 
-        policies.store(
+        policies.replace(
             session,
-            [RuleScope(ResourceRole, (("identity", "user"), ("resource", "resource")))],
+            [RuleScope(ResourceRole, {"identity": "user", "resource": "resource"})],
             [ResourceRole("user", "new", "resource")],
         )
 
@@ -232,7 +232,7 @@ class TestRefresh:
         session.execute(text("DELETE FROM casbin_rule WHERE v0 = 'user'"))
         self._insert_resource_role(session, "user", "new", "resource")
 
-        policies.refresh([RuleScope(ResourceRole, (("identity", "user"),))])
+        policies.refresh([RuleScope(ResourceRole, {"identity": "user"})])
 
         assert not holds(ResourceRole("user", "old", "resource"))
         assert holds(ResourceRole("user", "new", "resource"))
@@ -253,7 +253,7 @@ class TestRefresh:
             )
         )
 
-        policies.refresh([RuleScope(ResourceRole, (("identity", "user"),))])
+        policies.refresh([RuleScope(ResourceRole, {"identity": "user"})])
 
         assert not holds(GlobalRole("user", "other"))
 
