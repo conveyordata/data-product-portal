@@ -1,7 +1,6 @@
 from sqlalchemy import select
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.core.authz import CasbinPolicies
 from app.core.authz.rules import ResourceRole
 from app.core.context import close_event_context, open_event_context, pop_events
 from app.data_products.model import DataProduct
@@ -21,7 +20,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
-from tests.session_util import commit, seed_rules
+from tests.session_util import commit, holds, seed_rules
 
 
 class TestDataProductService:
@@ -42,9 +41,7 @@ class TestDataProductService:
         assert session.get(configuration_type, configuration_id) is None
         assert session.get(TechnicalAssetConfiguration, configuration_id) is None
 
-    def test_remove_data_product__clears_output_port_authorization(
-        self, session, policies: CasbinPolicies
-    ):
+    def test_remove_data_product__clears_output_port_authorization(self, session):
         output_port = OutputPortFactory()
         user = UserFactory()
         seed_rules(ResourceRole(user.id, "role", output_port.id))
@@ -52,9 +49,7 @@ class TestDataProductService:
         DataProductService(session).remove_data_product(output_port.data_product_id)
         commit(session)
 
-        assert not policies.has_resource_role(
-            user_id=user.id, role_id="role", resource_id=output_port.id
-        )
+        assert not holds(ResourceRole(user.id, "role", output_port.id))
 
     def test_recalculate_search__sets_embeddings(self, session):
         data_product = DataProductFactory(name="Churn", description=None, about=None)

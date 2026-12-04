@@ -35,7 +35,7 @@ from app.authorization.role_assignments.output_port.model import (
 )
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
-from app.core.authz import CasbinPolicies
+from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
 from app.core.authz.rules import (
     ANY_RESOURCE,
     DATA_PRODUCT_READER_ROLE,
@@ -59,10 +59,22 @@ from app.database.visibility import (
 from app.groups.model import GroupMembership
 
 _KINDS: tuple[type[Rule], ...] = get_args(Rule)
+_EVERY_KIND = tuple(RuleScope(kind, ()) for kind in _KINDS)
 _QUEUED = "casbin_sync_queued"
 _STORED = "casbin_sync_stored"
 _CASBIN_RULE_LOCK = 0x636173
 _LOCK_TIMEOUT = "5s"
+
+type Change = (
+    Role
+    | DataProductRoleAssignment
+    | DatasetRoleAssignment
+    | GlobalRoleAssignment
+    | GroupMembership
+    | DataProduct
+    | OutputPort
+    | UUID
+)
 
 
 class CasbinSync:
@@ -79,19 +91,16 @@ class CasbinSync:
 
     @staticmethod
     def rebuild(db: Session) -> None:
-        CasbinSync(db)._queue(*(RuleScope(kind, ()) for kind in _KINDS))
+        CasbinPolicies.keep_only(db, (kind.ptype for kind in _KINDS))
+        CasbinSync(db)._queue(*_EVERY_KIND)
         db.commit()
         logger.info("Authorization rebuild done")
 
     @staticmethod
     def rules(db: Session) -> set[Rule]:
-        return {
-            source.kind(*row)
-            for source in _SOURCES
-            for row in db.execute(source.rules, execution_options=UNFILTERED)
-        }
+        return _read(db, _EVERY_KIND)
 
-    def changed(self, *changes: object) -> None:
+    def changed(self, *changes: Change) -> None:
         """Replaces the rules of each changed row, and every rule naming each id.
 
         Pass the row of a role, role assignment, group membership, Data Product or

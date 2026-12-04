@@ -4,7 +4,6 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
-from app.core.authz import CasbinPolicies
 from app.core.authz.rules import GlobalRole, ResourceRole
 from app.users.model import User
 from app.users.schema_request import UserCreate
@@ -15,7 +14,7 @@ from tests.factories import (
     GroupMembershipFactory,
     UserFactory,
 )
-from tests.session_util import commit, seed_rules
+from tests.session_util import commit, holds, seed_rules
 
 
 class TestUserService:
@@ -264,7 +263,6 @@ class TestUserService:
     @pytest.mark.seeds_casbin
     def test_remove_users_batch__clears_only_deleted_users_authorization(
         self,
-        policies: CasbinPolicies,
         session,
     ):
         removed_id = UserFactory().id
@@ -277,16 +275,6 @@ class TestUserService:
         UserService(session).remove_users_batch([removed_id])
         commit(session)
 
-        assert not policies.has_resource_role(
-            user_id=removed_id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        assert not policies.has_global_role(
-            user_id=removed_id,
-            role_id="global-role",
-        )
-        assert policies.has_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        assert not holds(ResourceRole(removed_id, "resource-role", "resource"))
+        assert not holds(GlobalRole(removed_id, "global-role"))
+        assert holds(GlobalRole(retained.id, "retained-role"))

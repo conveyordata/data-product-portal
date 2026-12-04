@@ -6,7 +6,7 @@ from app.core.authz.actions import AuthorizationAction
 from app.core.authz.rules import GlobalRole
 from app.settings import settings
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
-from tests.session_util import seed_rules
+from tests.session_util import holds, seed_rules
 
 ENDPOINT = "/api/v2/authz/roles"
 BECOME_ADMIN = int(AuthorizationAction.GLOBAL__BECOME_ADMIN)
@@ -222,7 +222,7 @@ class TestRolesRouter:
 
     @pytest.mark.usefixtures("admin")
     @pytest.mark.seeds_casbin
-    def test_delete_role__clears_global_assignments(self, client, policies):
+    def test_delete_role__clears_global_assignments(self, client):
         user = UserFactory()
         role = RoleFactory(scope=Scope.GLOBAL)
         other_role = RoleFactory(scope=Scope.GLOBAL)
@@ -233,8 +233,8 @@ class TestRolesRouter:
         response = client.delete(f"{ENDPOINT}/{role_id}")
 
         assert response.status_code == 200, response.text
-        assert not policies.has_global_role(user_id=user.id, role_id=role_id)
-        assert policies.has_global_role(user_id=user.id, role_id=other_role.id)
+        assert not holds(GlobalRole(user.id, role_id))
+        assert holds(GlobalRole(user.id, other_role.id))
 
     @pytest.mark.usefixtures("admin")
     def test_delete_role(self, client: TestClient):

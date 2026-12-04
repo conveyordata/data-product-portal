@@ -6,7 +6,7 @@ from sqlalchemy import text  # noqa: TID251
 from sqlalchemy.orm import Session
 
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import Authorization, CasbinPolicies
+from app.core.authz.authorization import Authorization, CasbinPolicies  # noqa: TID251
 from app.core.authz.rules import (
     GlobalRole,
     Permission,
@@ -25,7 +25,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import seed_rules
+from tests.session_util import holds, seed_rules
 
 ANY: str = "does_not_matter"
 ANY_ACT: AuthorizationAction = cast("AuthorizationAction", 0)
@@ -234,19 +234,28 @@ class TestRefresh:
 
         policies.refresh([RuleScope(ResourceRole, (("identity", "user"),))])
 
-        assert not policies.has_resource_role(
-            user_id="user", role_id="old", resource_id="resource"
-        )
-        assert policies.has_resource_role(
-            user_id="user", role_id="new", resource_id="resource"
-        )
-        assert policies.has_global_role(user_id="user", role_id="other")
+        assert not holds(ResourceRole("user", "old", "resource"))
+        assert holds(ResourceRole("user", "new", "resource"))
+        assert holds(GlobalRole("user", "other"))
         assert (
             session.execute(
                 text("SELECT count(*) FROM casbin_rule WHERE v0 = 'user'")
             ).scalar_one()
             == 1
         )
+
+    def test_refresh__leaves_rules_of_other_kinds_alone(
+        self, policies: CasbinPolicies, session: Session
+    ):
+        session.execute(
+            text(
+                "INSERT INTO casbin_rule (ptype, v0, v1) VALUES ('g3', 'user', 'other')"
+            )
+        )
+
+        policies.refresh([RuleScope(ResourceRole, (("identity", "user"),))])
+
+        assert not holds(GlobalRole("user", "other"))
 
     @staticmethod
     def _insert_resource_role(session: Session, *values: str) -> None:

@@ -11,8 +11,9 @@ from app.authorization.role_assignments.data_product.model import (
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import CasbinPolicies
+from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
 from app.core.authz.rules import (
     DATA_PRODUCT_READER_ROLE,
     OUTPUT_PORT_READER_ROLE,
@@ -33,11 +34,11 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import commit, seed_rules
+from tests.session_util import commit, holds, seed_rules
 
 
 class TestCasbinSync:
-    def test_rebuild__writes_every_rule_kind(self, policies: CasbinPolicies, session):
+    def test_rebuild__writes_every_rule_kind(self, session):
         resource_role = RoleFactory(
             scope="data_product",
             permissions=[
@@ -134,7 +135,15 @@ class TestCasbinSync:
             ("g3", str(group_member.id), str(group.id), None),
         }
 
-    def test_rebuild__writes_no_admin_rules(self, policies: CasbinPolicies, session):
+    def test_rebuild__removes_rows_of_kinds_it_does_not_build(self, session):
+        session.add(CasbinRule(ptype="g2", v0="user", v1="role", v2="domain"))
+        session.flush()
+
+        CasbinSync.rebuild(session)
+
+        assert not [rule for rule in _rules(session) if rule[0] == "g2"]
+
+    def test_rebuild__writes_no_admin_rules(self, session):
         AdminElevationFactory(user_id=UserFactory().id, expiry=None)
         admin_group = GroupFactory()
         eligible = privileged_role()
@@ -147,13 +156,13 @@ class TestCasbinSync:
         assert not [
             rule for rule in _rules(session) if rule[0] == "g3" and rule[2] == "*"
         ]
-        assert policies.allows(
+        assert Authorization(session).has_access(
             sub=str(group_member.id),
             dom="*",
             obj="*",
             act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
         )
-        assert not policies.allows(
+        assert not Authorization(session).has_access(
             sub=str(group_member.id),
             dom="*",
             obj="*",
@@ -177,9 +186,7 @@ class TestCasbinSync:
             "rebuild keeps exactly those reader rules"
         )
 
-    def test_rebuild__syncs_group_data_product_access(
-        self, policies: CasbinPolicies, session
-    ):
+    def test_rebuild__syncs_group_data_product_access(self, session):
         user = UserFactory()
         group = GroupFactory()
         GroupMembershipFactory(group=group, member=user)
@@ -196,26 +203,18 @@ class TestCasbinSync:
         )
 
         CasbinSync.rebuild(session)
-        assert policies.allows(
+        assert Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES,
         )
-        assert policies.has_resource_role(
-            user_id=str(user.id),
-            role_id=str(group.id),
-            resource_id="*",
-        )
-        assert not policies.has_resource_role(
-            user_id=str(user.id),
-            role_id=str(group.id),
-            resource_id=str(data_product.id),
+        assert holds(ResourceRole(str(user.id), str(group.id), "*"))
+        assert not holds(
+            ResourceRole(str(user.id), str(group.id), str(data_product.id))
         )
 
-    def test_rebuild__syncs_group_global_access(
-        self, policies: CasbinPolicies, session
-    ):
+    def test_rebuild__syncs_group_global_access(self, session):
         user = UserFactory()
         group = GroupFactory()
         GroupMembershipFactory(group=group, member=user)
@@ -232,16 +231,11 @@ class TestCasbinSync:
 
         CasbinSync.rebuild(session)
 
-        assert policies.allows(
-            sub=str(user.id),
-            dom="*",
-            obj="*",
-            act=action,
+        assert Authorization(session).has_access(
+            sub=str(user.id), dom="*", obj="*", act=action
         )
 
-    def test_rebuild__revokes_access_after_membership_removal(
-        self, policies: CasbinPolicies, session
-    ):
+    def test_rebuild__revokes_access_after_membership_removal(self, session):
         user = UserFactory()
         group = GroupFactory()
         membership = GroupMembershipFactory(group=group, member=user)
@@ -259,7 +253,7 @@ class TestCasbinSync:
 
         CasbinSync.rebuild(session)
 
-        assert policies.allows(
+        assert Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
@@ -270,7 +264,7 @@ class TestCasbinSync:
         session.flush()
         CasbinSync.rebuild(session)
 
-        assert not policies.allows(
+        assert not Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
@@ -446,10 +440,12 @@ def _fail(*_: object) -> None:
 
 
 def _granted(assignment: DataProductRoleAssignment) -> bool:
-    return CasbinPolicies().has_resource_role(
-        user_id=str(assignment.identity_id),
-        role_id=str(assignment.role_id),
-        resource_id=str(assignment.data_product_id),
+    return holds(
+        ResourceRole(
+            str(assignment.identity_id),
+            str(assignment.role_id),
+            str(assignment.data_product_id),
+        )
     )
 
 

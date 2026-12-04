@@ -39,7 +39,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
-from tests.session_util import seed_rules
+from tests.session_util import holds, seed_rules
 
 ENDPOINT = "/api/v2/users"
 
@@ -182,7 +182,7 @@ class TestUsersRouter:
 
     @pytest.mark.usefixtures("admin")
     @pytest.mark.seeds_casbin
-    def test_remove_user__clears_authorization(self, client, policies, session):
+    def test_remove_user__clears_authorization(self, client, session):
         user = UserFactory()
         other_user = UserFactory()
         group = GroupFactory()
@@ -197,15 +197,11 @@ class TestUsersRouter:
         response = client.delete(f"{ENDPOINT}/{user_id}")
 
         assert response.status_code == 200, response.text
-        assert not policies.has_resource_role(
-            user_id=user_id, role_id="resource-role", resource_id="resource"
-        )
-        assert not policies.has_global_role(user_id=user_id, role_id="global-role")
-        assert not policies.has_resource_role(
-            user_id=user_id, role_id=group_id, resource_id="*"
-        )
-        assert not policies.has_global_role(user_id=user_id, role_id=group_id)
-        assert policies.has_global_role(user_id=other_user.id, role_id="global-role")
+        assert not holds(ResourceRole(user_id, "resource-role", "resource"))
+        assert not holds(GlobalRole(user_id, "global-role"))
+        assert not holds(ResourceRole(user_id, group_id, "*"))
+        assert not holds(GlobalRole(user_id, group_id))
+        assert holds(GlobalRole(other_user.id, "global-role"))
 
     @pytest.mark.usefixtures("admin")
     def test_remove_user__with_data_product_role(self, client, session):

@@ -3,11 +3,11 @@ from uuid import UUID
 from sqlalchemy import Table, text  # noqa: TID251
 from sqlalchemy.orm import Session
 
-from app.core.authz import CasbinPolicies
-from app.core.authz.rules import Rule, RuleScope
+from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
+from app.core.authz.rules import GlobalRole, ResourceRole, Rule, RuleScope
 from app.database.visibility import acting_as as as_user
 
-__all__ = ["as_user", "commit", "seed_rules", "row_lock_modes"]
+__all__ = ["as_user", "commit", "holds", "row_lock_modes", "seed_rules"]
 
 
 def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
@@ -21,6 +21,13 @@ def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
             ),
             {"id": id},
         )
+    )
+
+
+def holds(rule: ResourceRole | GlobalRole) -> bool:
+    """Whether this worker's Casbin holds the rule."""
+    return CasbinPolicies()._enforcer.has_named_grouping_policy(
+        rule.ptype, *map(str, rule)
     )
 
 

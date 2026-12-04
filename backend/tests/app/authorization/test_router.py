@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.authorization.schema_response import AccessResponse
-from app.core.authz import Action, CasbinPolicies
+from app.core.authz import Action
 from app.core.authz.rules import Permission, ResourceRole
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
@@ -30,9 +30,7 @@ class TestAuthorizationRouter:
         assert access.allowed is False
 
     @pytest.mark.seeds_casbin
-    def test_check_access_authorized(
-        self, client: TestClient, policies: CasbinPolicies
-    ):
+    def test_check_access_authorized(self, client: TestClient):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role_id = uuid.uuid4()
         resource_id = uuid.uuid4()
@@ -47,9 +45,7 @@ class TestAuthorizationRouter:
         access = AccessResponse(**response.json())
         assert access.allowed is True
 
-    def test_check_access_authorized_by_data_product_role(
-        self, client: TestClient, policies: CasbinPolicies
-    ):
+    def test_check_access_authorized_by_data_product_role(self, client: TestClient):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         output_port = OutputPortFactory(data_product=data_product)
