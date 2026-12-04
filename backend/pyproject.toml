@@ -18,7 +18,7 @@ packages = [{ include = "app" }]
 python-dotenv = "^1.2.3"
 fastapi = "0.165.0"
 gunicorn = ">=27.0.1,<28.0"
-uvicorn = ">=0.52.4,<0.55.0"
+uvicorn = ">=0.55.0,<0.56.0"
 pydantic = { version = "^2.14.4", extras = ['email'] }
 pydantic-settings = "^2.16.3"
 typer = ">=0.29.2,<0.30.0"
