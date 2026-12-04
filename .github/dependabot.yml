@@ -121,7 +121,6 @@ updates:
           - "asyncpg"
           - "pgvector"
           - "greenlet"
-          - "casbin_sqlalchemy_adapter"
       python-dev-tooling:
         dependency-type: "development"
       per-dependency:

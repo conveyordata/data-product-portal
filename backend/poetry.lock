@@ -659,37 +659,6 @@ files = [
 develop = ["aiomisc-pytest", "coveralls", "pytest", "pytest-cov", "pytest-rerunfailures", "setuptools"]
 
 [[package]]
-name = "casbin"
-version = "1.43.0"
-description = "An authorization library that supports access control models like ACL, RBAC, ABAC in Python"
-optional = false
-python-versions = ">=3.3"
-groups = ["main"]
-files = [
-    {file = "casbin-1.43.0-py3-none-any.whl", hash = "sha256:63a3d1228870250e859ccd94133fe478821093f71dd37f05e0baa0c6fea26623"},
-    {file = "casbin-1.43.0.tar.gz", hash = "sha256:d2e90ce8e72f912877851e94d37999f32c558c6ba7aba0437d483275262e86e0"},
-]
-
-[package.dependencies]
-simpleeval = ">=0.9.11"
-
-[[package]]
-name = "casbin-sqlalchemy-adapter"
-version = "1.4.0"
-description = "SQLAlchemy Adapter for PyCasbin"
-optional = false
-python-versions = ">=3.3"
-groups = ["main"]
-files = [
-    {file = "casbin_sqlalchemy_adapter-1.4.0-py3-none-any.whl", hash = "sha256:a3e4e5d05e47fc6e04995ac26d36f53243f87ac9e3c66b24874ce6353e784897"},
-    {file = "casbin_sqlalchemy_adapter-1.4.0.tar.gz", hash = "sha256:3cc439e3911a0f0c0de66ffde7e0de0586be1e1c772302e003d84164f4bfe291"},
-]
-
-[package.dependencies]
-casbin = ">=0.8.1"
-SQLAlchemy = ">=1.2.18"
-
-[[package]]
 name = "certifi"
 version = "2026.10.23"
 description = "Python package for providing Mozilla's CA Bundle."
@@ -5341,6 +5310,22 @@ pymysql = ["pymysql"]
 sqlcipher = ["sqlcipher3_binary"]
 
 [[package]]
+name = "sqlalchemy-adapter"
+version = "1.9.0"
+description = "SQLAlchemy Adapter for PyCasbin"
+optional = false
+python-versions = ">=3.3"
+groups = ["main"]
+files = [
+    {file = "sqlalchemy_adapter-1.9.0-py3-none-any.whl", hash = "sha256:7c100e2f9c4ca82a2dad82b9b8e4a2f03f3aa2d0204732e138e41c46623da6f7"},
+    {file = "sqlalchemy_adapter-1.9.0.tar.gz", hash = "sha256:7a7f88c0ecda41ba3a6635197dd22f65cbf73e352bfb0f4a26207c24e683261a"},
+]
+
+[package.dependencies]
+pycasbin = ">=2.0.0"
+SQLAlchemy = ">=1.2.18"
+
+[[package]]
 name = "sqlalchemy-easy-softdelete"
 version = "2.0.0"
 description = "Easily add soft-deletion to your SQLAlchemy Models."
@@ -6137,4 +6122,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "cc87ad29d948deb92e23b8a22b036cc8bb298b11217f1de21a7648a5acf4b3a7"
+content-hash = "ca68c127da17d742bdc8163b7b5f655686dae65dbc963d97f3db6ff2fbbbadb6"
