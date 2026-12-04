@@ -14,6 +14,7 @@ from app.authorization.role_assignments.global_.model import GlobalRoleAssignmen
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
+from app.core.authz.on_commit import on_commit
 from app.database.database import OM, ensure_exists
 from app.users.model import User
 
@@ -42,6 +43,7 @@ def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> N
 
 
 def sync_approved_role(
+    db: Session,
     auth: Callable[..., AuthAssignment],
     assignment: RoleAssignment,
     previous_role_id: Optional[UUID],
@@ -49,16 +51,16 @@ def sync_approved_role(
     if assignment.decision != DecisionStatus.APPROVED:
         return
     if assignment.role_id == previous_role_id:
-        auth(assignment).add()
+        on_commit(db, auth(assignment).add)
     else:
-        auth(assignment, previous_role_id=previous_role_id).swap()
+        on_commit(db, auth(assignment, previous_role_id=previous_role_id).swap)
 
 
 def remove_approved_role(
-    auth: Callable[..., AuthAssignment], assignment: RoleAssignment
+    db: Session, auth: Callable[..., AuthAssignment], assignment: RoleAssignment
 ) -> None:
     if assignment.decision == DecisionStatus.APPROVED:
-        auth(assignment).remove()
+        on_commit(db, auth(assignment).remove)
 
 
 def submit_for_approval(

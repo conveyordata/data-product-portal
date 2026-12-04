@@ -34,7 +34,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import row_lock_modes
+from tests.session_util import commit, row_lock_modes
 
 
 @dataclass(frozen=True)
@@ -93,8 +93,23 @@ class TestRoleAssignmentDecisions:
         kind.service(session).update_assignment(
             kind.update(id=assignment.id, decision=decision), actor=UserFactory()
         )
+        commit(session)
 
         assert _has_rule(policies, kind, assignment, assignment.role_id) is has_rule
+
+    def test_update_assignment__adds_no_rule_when_rolled_back(
+        self, session, policies, kind
+    ):
+        assignment = _assignment(kind, DecisionStatus.PENDING)
+
+        kind.service(session).update_assignment(
+            kind.update(id=assignment.id, decision=DecisionStatus.APPROVED),
+            actor=UserFactory(),
+        )
+        session.rollback()
+        commit(session)
+
+        assert not _has_rule(policies, kind, assignment, assignment.role_id)
 
     def test_update_assignment__swaps_the_rule_when_the_role_changes(
         self, session, policies, kind
@@ -106,6 +121,7 @@ class TestRoleAssignmentDecisions:
         kind.service(session).update_assignment(
             kind.update(id=assignment.id, role_id=new_role.id), actor=UserFactory()
         )
+        commit(session)
 
         assert not _has_rule(policies, kind, assignment, old_role_id)
         assert _has_rule(policies, kind, assignment, new_role.id)
@@ -183,8 +199,10 @@ class TestRoleAssignmentDecisions:
     def test_delete_assignment__removes_the_rule(self, session, policies, kind):
         assignment = _assignment(kind, DecisionStatus.APPROVED)
         assert _has_rule(policies, kind, assignment, assignment.role_id)
+        session.expunge(assignment)
 
         kind.service(session).delete_assignment(assignment.id)
+        commit(session)
 
         assert not _has_rule(policies, kind, assignment, assignment.role_id)
 
@@ -205,8 +223,10 @@ class TestRoleAssignmentDecisions:
             role_id=str(assignment.role_id),
             resource_id=str(getattr(assignment, kind.resource_field)),
         )
+        session.expunge(assignment)
 
         kind.service(session).delete_assignment(loaded.id)
+        commit(session)
 
         assert not _has_rule(policies, kind, assignment, assignment.role_id)
 

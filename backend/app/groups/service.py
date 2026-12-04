@@ -1,3 +1,4 @@
+from functools import partial
 from typing import Any, Iterable, Sequence
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.authorization.admin.eligibility import EligibilityCheck
 from app.core.authz import CasbinPolicies
+from app.core.authz.on_commit import on_commit
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.schema_response import (
@@ -126,8 +128,13 @@ class GroupService:
         ]
         grant.delete(group)
 
-        self.policies.clear_assignments_for_user(user_id=group_id)
-        self.policies.revoke_group_memberships(memberships=memberships)
+        on_commit(
+            self.db, partial(self.policies.clear_assignments_for_user, user_id=group_id)
+        )
+        on_commit(
+            self.db,
+            partial(self.policies.revoke_group_memberships, memberships=memberships),
+        )
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
@@ -144,8 +151,16 @@ class GroupService:
         ]
         grant.delete(*groups)
 
-        self.policies.clear_assignments_for_identities(identity_ids=group_ids)
-        self.policies.revoke_group_memberships(memberships=memberships)
+        on_commit(
+            self.db,
+            partial(
+                self.policies.clear_assignments_for_identities, identity_ids=group_ids
+            ),
+        )
+        on_commit(
+            self.db,
+            partial(self.policies.revoke_group_memberships, memberships=memberships),
+        )
 
     def get_groups_ids_identity_is_member_of(self, identity_id: UUID) -> list[UUID]:
         return list(
@@ -275,7 +290,10 @@ class GroupService:
         memberships = [
             (member_identity_id, group_id) for member_identity_id in member_identity_ids
         ]
-        self.policies.assign_group_memberships(memberships=memberships)
+        on_commit(
+            self.db,
+            partial(self.policies.assign_group_memberships, memberships=memberships),
+        )
 
     def _remove_members_auth(
         self, group_id: UUID, member_identity_ids: Iterable[UUID]
@@ -283,7 +301,10 @@ class GroupService:
         memberships = [
             (member_identity_id, group_id) for member_identity_id in member_identity_ids
         ]
-        self.policies.revoke_group_memberships(memberships=memberships)
+        on_commit(
+            self.db,
+            partial(self.policies.revoke_group_memberships, memberships=memberships),
+        )
 
     def _lock_group(self, group_id: UUID) -> None:
         locked_group_id = self.db.scalar(
