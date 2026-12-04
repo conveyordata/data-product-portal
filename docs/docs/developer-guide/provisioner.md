@@ -273,6 +273,10 @@ It also helps you to manage updates to your provisioner code, when you update th
 by default, or you correct certain bugs in your provisioner, you can ensure that your provisioner is reconciled for every
 resource it manages.
 
+#### 2.4 Technical assets
+
+A provisioner that builds the resources behind Technical Assets reads their configuration and their settings per environment. Don't define those fields again in your provisioner: import them from the same `config.py` that your plugin builds on, so there is one definition of the Technical Asset Type. [Reuse your definition in a provisioner](./adding-integrations.md#step-5-reuse-your-definition-in-a-provisioner) shows how to set this up.
+
 ### 3. Wire everything into a FastAPI app
 
 ```python
