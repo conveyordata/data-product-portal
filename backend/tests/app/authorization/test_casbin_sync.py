@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy import event, select
 from sqlalchemy_adapter import CasbinRule
 
-from app.authorization.casbin_rules import ALL_RULES, rules_in
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -35,7 +34,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import commit, holds, seed_rules
+from tests.session_util import commit, holds, rules_out_of_step, seed_rules
 
 
 class TestCasbinSync:
@@ -283,7 +282,7 @@ class TestCasbinSyncChanges:
         commit(session)
 
         assert _granted(assignment)
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__grants_nothing_after_a_rollback(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
@@ -295,7 +294,7 @@ class TestCasbinSyncChanges:
         commit(session)
 
         assert not _granted(session.get(DataProductRoleAssignment, assignment_id))
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__reads_the_rows_when_committing(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
@@ -314,7 +313,7 @@ class TestCasbinSyncChanges:
         commit(session)
 
         assert _granted(assignment)
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__locks_before_reading_the_rules(self, session):
         CasbinSync(session).changed(_assignment(DecisionStatus.APPROVED))
@@ -383,7 +382,7 @@ class TestCasbinSyncChanges:
         CasbinSync(session).changed(everyone)
         commit(session)
 
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__replaces_the_rules_of_a_removed_membership(self, session):
         membership = GroupMembershipFactory()
@@ -392,7 +391,7 @@ class TestCasbinSyncChanges:
         CasbinSync(session).changed(membership)
         commit(session)
 
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__replaces_whether_everyone_reads(self, session):
         data_product = DataProductFactory(visibility=DataProductVisibility.DISCOVERABLE)
@@ -401,7 +400,7 @@ class TestCasbinSyncChanges:
         CasbinSync(session).changed(data_product)
         commit(session)
 
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__drops_every_rule_naming_a_removed_id(self, session):
         group = GroupFactory()
@@ -420,7 +419,7 @@ class TestCasbinSyncChanges:
         CasbinSync(session).changed(group_id)
         commit(session)
 
-        assert _in_step(session)
+        assert not rules_out_of_step(session)
 
     def test_changed__refuses_a_row_no_rules_stand_for(self, session):
         with pytest.raises(TypeError):
@@ -448,14 +447,6 @@ def _granted(assignment: DataProductRoleAssignment) -> bool:
             str(assignment.data_product_id),
         )
     )
-
-
-def _in_step(session) -> bool:
-    built = {
-        (rule.ptype, *map(str, rule), *(None,) * (3 - len(rule)))
-        for rule in rules_in(session, ALL_RULES)
-    }
-    return _rules(session) == built
 
 
 def _rules(session) -> set[tuple[str | None, ...]]:

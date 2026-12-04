@@ -10,7 +10,6 @@ from sqlalchemy import select, text  # noqa: TID251
 from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
-from app.authorization.casbin_rules import ALL_RULES, rules_in
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
@@ -27,7 +26,7 @@ from app.settings import settings
 from tests.factories import reset_unique_fakers
 from tests.factories.admin_elevation import AdminElevationFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
-from tests.session_util import commit
+from tests.session_util import commit, rules_out_of_step
 
 from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
 from .factories.data_product_type import DataProductTypeFactory
@@ -186,7 +185,7 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
             try:
                 yield
                 if not request.node.get_closest_marker("seeds_casbin"):
-                    drift = _rules_out_of_step()
+                    drift = rules_out_of_step(TestingSessionLocal())
             finally:
                 RollbackSession.rollback_connection = None
                 TestingSessionLocal.close()
@@ -201,24 +200,6 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
             " in app/authorization/casbin_rules.py."
         )
     reset_unique_fakers()
-
-
-def _rules_out_of_step() -> dict[str, list[tuple[str, ...]]]:
-    model = CasbinPolicies()._enforcer.get_model()
-    stored = {
-        (ptype, *rule)
-        for section in ("p", "g")
-        for ptype in model[section]
-        for rule in model[section][ptype].policy
-    }
-    session = TestingSessionLocal()
-    session.flush()
-    built = {(rule.ptype, *map(str, rule)) for rule in rules_in(session, ALL_RULES)}
-    return {
-        name: sorted(rules)
-        for name, rules in (("stale", stored - built), ("missing", built - stored))
-        if rules
-    }
 
 
 def _use_wall_clock_defaults(session: Session) -> None:
