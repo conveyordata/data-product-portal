@@ -11,6 +11,7 @@ from app.authorization.role_assignments.global_.service import RoleAssignmentSer
 from app.authorization.roles.schema import Scope
 from tests.admin_util import privileged_role
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
+from tests.session_util import commit
 
 
 class TestRoleAssignmentService:
@@ -71,6 +72,7 @@ class TestRoleAssignmentService:
             UpdateGlobalRoleAssignment(id=assignment.id, decision=decision),
             actor=UserFactory(),
         )
+        commit(session)
 
         assert _has_rule(policies, assignment, assignment.role_id) is has_rule
 
@@ -85,6 +87,7 @@ class TestRoleAssignmentService:
             UpdateGlobalRoleAssignment(id=assignment.id, role_id=new_role.id),
             actor=UserFactory(),
         )
+        commit(session)
 
         assert not _has_rule(policies, assignment, old_role_id)
         assert _has_rule(policies, assignment, new_role.id)
@@ -97,6 +100,7 @@ class TestRoleAssignmentService:
         RoleAssignmentService(session).delete_assignment(
             assignment.id, actor=UserFactory()
         )
+        commit(session)
 
         assert not policies.has_global_role(
             user_id=str(identity_id), role_id=str(role_id)

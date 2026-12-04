@@ -1,3 +1,4 @@
+from functools import partial
 from itertools import chain
 from typing import Any, Final, Sequence
 from uuid import UUID
@@ -9,6 +10,7 @@ from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
 from app.core.authz import CasbinPolicies
+from app.core.authz.on_commit import on_commit
 from app.data_products.output_port_technical_assets_link.service import (
     TechnicalAssetOutputPortService,
 )
@@ -52,7 +54,9 @@ class UserService:
         user = ensure_user_exists(
             id, self.db, options=[selectinload(User.data_product_roles)]
         )
-        self.policies.clear_assignments_for_user(user_id=user.id)
+        on_commit(
+            self.db, partial(self.policies.clear_assignments_for_user, user_id=user.id)
+        )
         self._remove_user(user)
         self.db.flush()
 
@@ -70,8 +74,12 @@ class UserService:
             )
         ).all()
 
-        self.policies.clear_assignments_for_identities(
-            identity_ids=[user.id for user in users],
+        on_commit(
+            self.db,
+            partial(
+                self.policies.clear_assignments_for_identities,
+                identity_ids=[user.id for user in users],
+            ),
         )
 
         for user in users:

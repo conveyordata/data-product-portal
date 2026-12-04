@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from functools import partial
 from typing import Any
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from sqlalchemy import asc, select
 from sqlalchemy.orm import Session
 
 from app.core.authz import CasbinPolicies
+from app.core.authz.on_commit import on_commit
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
@@ -116,7 +118,10 @@ class MachineUserService:
 
     def delete_machine_user(self, machine_user_id: UUID) -> None:
         machine_user = ensure_machine_user_exists(machine_user_id, self.db)
-        self.policies.clear_assignments_for_user(user_id=machine_user.id)
+        on_commit(
+            self.db,
+            partial(self.policies.clear_assignments_for_user, user_id=machine_user.id),
+        )
         self.db.delete(machine_user)
         self.db.flush()
 
@@ -126,8 +131,12 @@ class MachineUserService:
             select(MachineUser).where(MachineUser.id.in_(ids))
         ).all()
 
-        self.policies.clear_assignments_for_identities(
-            identity_ids=[machine_user.id for machine_user in machine_users],
+        on_commit(
+            self.db,
+            partial(
+                self.policies.clear_assignments_for_identities,
+                identity_ids=[machine_user.id for machine_user in machine_users],
+            ),
         )
 
         for machine_user in machine_users:

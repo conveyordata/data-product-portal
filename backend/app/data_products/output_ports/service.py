@@ -1,4 +1,5 @@
 import copy
+from functools import partial
 from typing import Iterable, Mapping, Optional, Sequence, assert_never
 from uuid import UUID
 
@@ -39,6 +40,7 @@ from app.configuration.output_port_access_types.model import (
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.core.authz import CasbinPolicies
+from app.core.authz.on_commit import on_commit
 from app.core.authz.rules import EVERYONE, OUTPUT_PORT_READER_ROLE
 from app.core.namespace.validation import (
     NamespaceValidator,
@@ -308,8 +310,13 @@ class OutputPortService:
             )
             self.db.expire(output_port, ["access_function"])
         self.db.flush()
-        self._sync_public_reader_grouping(
-            [output_port.id for output_port in output_ports], access_function
+        on_commit(
+            self.db,
+            partial(
+                self._sync_public_reader_grouping,
+                [output_port.id for output_port in output_ports],
+                access_function,
+            ),
         )
 
     def create_output_port(
@@ -342,7 +349,12 @@ class OutputPortService:
 
         self.db.add(model)
         self.db.flush()
-        self._sync_public_reader_grouping([model.id], model.access_function)
+        on_commit(
+            self.db,
+            partial(
+                self._sync_public_reader_grouping, [model.id], model.access_function
+            ),
+        )
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
 
@@ -357,7 +369,10 @@ class OutputPortService:
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
-        CasbinPolicies().clear_assignments_for_resource(resource_id=id)
+        on_commit(
+            self.db,
+            partial(CasbinPolicies().clear_assignments_for_resource, resource_id=id),
+        )
         return result
 
     def update_output_port(
@@ -401,8 +416,13 @@ class OutputPortService:
                 setattr(current_output_port, k, v) if v else None
         self.db.flush()
         if access_function_changed:
-            self._sync_public_reader_grouping(
-                [current_output_port.id], current_output_port.access_function
+            on_commit(
+                self.db,
+                partial(
+                    self._sync_public_reader_grouping,
+                    [current_output_port.id],
+                    current_output_port.access_function,
+                ),
             )
         DataProductService(self.db).recalculate_search(data_product_id)
 

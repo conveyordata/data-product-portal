@@ -20,6 +20,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
+from tests.session_util import commit
 
 
 class TestDataProductService:
@@ -50,6 +51,7 @@ class TestDataProductService:
         )
 
         DataProductService(session).remove_data_product(output_port.data_product_id)
+        commit(session)
 
         assert not policies.has_resource_role(
             user_id=user.id, role_id="role", resource_id=output_port.id

@@ -16,6 +16,7 @@ from app.authorization.roles.schema import (
     UpdateRole,
 )
 from app.core.authz.actions import AuthorizationAction
+from app.core.authz.on_commit import on_commit
 from app.users.schema import User
 
 
@@ -40,7 +41,7 @@ class RoleService:
         model.prototype = prototype
         granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
         self._ensure_scope_allows(role.scope, role.permissions)
-        AuthRole(granted.add()).sync()
+        on_commit(self.db, AuthRole(granted.add()).sync)
         return model
 
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
@@ -51,7 +52,7 @@ class RoleService:
         for k, v in update.items():
             setattr(granted.row, k, v)
         role = granted.save()
-        AuthRole(role).sync()
+        on_commit(self.db, AuthRole(role).sync)
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
@@ -62,7 +63,7 @@ class RoleService:
                 detail="This role cannot be deleted",
             )
 
-        AuthRole(granted.delete()).remove()
+        on_commit(self.db, AuthRole(granted.delete()).remove)
         return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:

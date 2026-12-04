@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database.visibility import acting_as as as_user
 
-__all__ = ["as_user", "row_lock_modes"]
+__all__ = ["as_user", "commit", "row_lock_modes"]
 
 
 def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
@@ -20,3 +20,8 @@ def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
             {"id": id},
         )
     )
+
+
+def commit(session: Session) -> None:
+    """Release the test's savepoint, which runs the Casbin changes queued for the commit."""
+    session.commit()  # allow-commit

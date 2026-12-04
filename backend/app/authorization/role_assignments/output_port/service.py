@@ -127,7 +127,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        remove_approved_role(DatasetAuthAssignment, result)
+        remove_approved_role(self.db, DatasetAuthAssignment, result)
         return result
 
     def update_assignment(
@@ -149,7 +149,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        sync_approved_role(DatasetAuthAssignment, assignment, previous_role_id)
+        sync_approved_role(self.db, DatasetAuthAssignment, assignment, previous_role_id)
         return assignment
 
     def _guard_against_illegal_owner_removal(

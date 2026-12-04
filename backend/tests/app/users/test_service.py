@@ -14,6 +14,7 @@ from tests.factories import (
     GroupMembershipFactory,
     UserFactory,
 )
+from tests.session_util import commit
 
 
 class TestUserService:
@@ -265,21 +266,21 @@ class TestUserService:
         policies: CasbinPolicies,
         session,
     ):
-        removed = UserFactory()
+        removed_id = UserFactory().id
         retained = UserFactory()
 
         policies.assign_resource_role(
-            user_id=removed.id,
+            user_id=removed_id,
             role_id="resource-role",
             resource_id="resource",
         )
         policies.assign_domain_role(
-            user_id=removed.id,
+            user_id=removed_id,
             role_id="domain-role",
             domain_id="domain",
         )
         policies.assign_global_role(
-            user_id=removed.id,
+            user_id=removed_id,
             role_id="global-role",
         )
         policies.assign_global_role(
@@ -287,20 +288,21 @@ class TestUserService:
             role_id="retained-role",
         )
 
-        UserService(session).remove_users_batch([removed.id])
+        UserService(session).remove_users_batch([removed_id])
+        commit(session)
 
         assert not policies.has_resource_role(
-            user_id=removed.id,
+            user_id=removed_id,
             role_id="resource-role",
             resource_id="resource",
         )
         assert not policies.has_domain_role(
-            user_id=removed.id,
+            user_id=removed_id,
             role_id="domain-role",
             domain_id="domain",
         )
         assert not policies.has_global_role(
-            user_id=removed.id,
+            user_id=removed_id,
             role_id="global-role",
         )
         assert policies.has_global_role(

@@ -1,4 +1,5 @@
 import copy
+from functools import partial
 from typing import Optional, Sequence, assert_never
 from uuid import UUID
 from warnings import deprecated
@@ -33,6 +34,7 @@ from app.configuration.tags.model import ensure_tag_exists
 from app.configuration.tags.schema import Tag
 from app.core import context
 from app.core.authz import CasbinPolicies
+from app.core.authz.on_commit import on_commit
 from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, EVERYONE
 from app.core.aws.get_url import _get_data_product_role_arn
 from app.core.context import discard_events
@@ -279,7 +281,10 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        self._sync_public_reader_grouping(model.id, model.visibility)
+        on_commit(
+            self.db,
+            partial(self._sync_public_reader_grouping, model.id, model.visibility),
+        )
         self.recalculate_search(model.id)
         return model
 
@@ -298,9 +303,14 @@ class DataProductService(AbstractDataProductService):
         ).all()
         self.db.delete(data_product)
         self.db.flush()
-        policies = CasbinPolicies()
         for resource_id in (id, *output_port_ids):
-            policies.clear_assignments_for_resource(resource_id=resource_id)
+            on_commit(
+                self.db,
+                partial(
+                    CasbinPolicies().clear_assignments_for_resource,
+                    resource_id=resource_id,
+                ),
+            )
         return result
 
     def update_data_product(
