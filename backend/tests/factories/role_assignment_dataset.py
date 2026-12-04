@@ -6,10 +6,12 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.output_port.model import DatasetRoleAssignment
 from app.data_products.output_ports.model import OutputPort
 from tests import test_session
-from tests.session_util import casbin_sync_now
+from tests.factories.model_factory import CasbinSyncedFactory
 
 
-class DatasetRoleAssignmentFactory(factory.alchemy.SQLAlchemyModelFactory):
+class DatasetRoleAssignmentFactory(
+    CasbinSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+):
     class Meta:
         model = DatasetRoleAssignment
         # Exclude `output_port` so it is consumed here and NOT forwarded to the model
@@ -39,8 +41,3 @@ class DatasetRoleAssignmentFactory(factory.alchemy.SQLAlchemyModelFactory):
     user_id = factory.Faker("uuid4")
     role_id = factory.Faker("uuid4")
     decision = DecisionStatus.APPROVED
-
-    @factory.post_generation
-    def sync_role(self, create, extracted, **kwargs):
-        if self.decision == DecisionStatus.APPROVED:
-            casbin_sync_now(test_session).assignment(self)

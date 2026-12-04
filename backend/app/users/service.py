@@ -51,7 +51,7 @@ class UserService:
         user = ensure_user_exists(
             id, self.db, options=[selectinload(User.data_product_roles)]
         )
-        CasbinSync.after_commit(self.db).removed(user.id)
+        CasbinSync(self.db).changed(user.id)
         self._remove_user(user)
         self.db.flush()
 
@@ -69,7 +69,7 @@ class UserService:
             )
         ).all()
 
-        CasbinSync.after_commit(self.db).removed(*(user.id for user in users))
+        CasbinSync(self.db).changed(*(user.id for user in users))
 
         for user in users:
             self._remove_user(user)

@@ -40,7 +40,7 @@ class RoleService:
         model.prototype = prototype
         granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
         self._ensure_scope_allows(role.scope, role.permissions)
-        CasbinSync.after_commit(self.db).role(granted.add())
+        CasbinSync(self.db).changed(granted.add())
         return model
 
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
@@ -51,7 +51,7 @@ class RoleService:
         for k, v in update.items():
             setattr(granted.row, k, v)
         role = granted.save()
-        CasbinSync.after_commit(self.db).role(role)
+        CasbinSync(self.db).changed(role)
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
@@ -62,7 +62,7 @@ class RoleService:
                 detail="This role cannot be deleted",
             )
 
-        CasbinSync.after_commit(self.db).removed(granted.delete().id)
+        CasbinSync(self.db).changed(granted.delete().id)
         return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:

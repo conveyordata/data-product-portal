@@ -1,21 +1,30 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
+from threading import Lock
 from typing import (
-    Callable,
     Iterable,
-    Sequence,
 )
 from uuid import UUID
 
 import sqlalchemy_adapter
 from cachetools import Cache, TTLCache, cachedmethod
 from casbin import SyncedEnforcer, util
-from casbin_sqlalchemy_adapter import CasbinRule
 from fastapi import HTTPException, Request, status
 from opentelemetry import trace
-from sqlalchemy import ColumnElement, and_, create_engine, delete, or_
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    create_engine,
+    delete,
+    insert,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy.orm import Session
+from sqlalchemy_adapter import CasbinRule
 
 from app.authorization.admin.elevations import AdminElevations
 from app.core.auth.auth import AuthenticatedUser
@@ -82,6 +91,7 @@ class CasbinPolicies(metaclass=Singleton):
         database.apply_auth(engine)
         self._adapter = sqlalchemy_adapter.Adapter(engine)
         self._enforcer: SyncedEnforcer = self._initialize(self._adapter)
+        self._refreshing = Lock()
         self._cache: Cache = TTLCache(
             maxsize=settings.AUTHORIZER_CACHE_SIZE,
             ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
@@ -102,7 +112,7 @@ class CasbinPolicies(metaclass=Singleton):
         enforcer = SyncedEnforcer(model, adapter)
         # Used to allow g(user, group, *) rules so users inherit group permissions
         enforcer.add_named_domain_matching_func("g", util.key_match)
-        # replace_all and replace_matching write the table themselves, in one transaction
+        # CasbinSync writes the table inside the request's transaction; memory follows it
         enforcer.enable_auto_save(False)
         if settings.AUTHORIZER_AUTOLOAD_ENABLED:
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
@@ -141,118 +151,59 @@ class CasbinPolicies(metaclass=Singleton):
             "g", str(user_id), str(role_id), str(resource_id)
         )
 
-    def replace_all(self, rules: Iterable[Rule]) -> tuple[int, int]:
-        enforcer: SyncedEnforcer = self._enforcer
-        model = enforcer.get_model()
-        rows: dict[str, set[_Row]] = {
-            ptype: set() for sec in ("p", "g") for ptype in model[sec]
-        }
-        for rule in rules:
-            rows[rule.ptype].add(tuple(str(value) for value in rule))
-        enforcer.stop_auto_load_policy()
-        # Per-rule link updates are slow, and build_role_links() below redoes them
-        enforcer.enable_auto_build_role_links(False)
-        try:
-            added = removed = 0
-            for ptype, desired in rows.items():
-                ptype_added, ptype_removed = self._replace(ptype, desired)
-                added += ptype_added
-                removed += ptype_removed
-            enforcer.build_role_links()  # Reconstructs the user → group → role graph to avoid stale user → group relationships
-            enforcer.save_policy()
-        except BaseException:
-            enforcer.enable_auto_build_role_links(True)
-            enforcer.load_policy()  # The table is unchanged on failure, so memory goes back to it
-            raise
-        finally:
-            enforcer.enable_auto_build_role_links(True)
-            self._cache.clear()
-            if settings.AUTHORIZER_AUTOLOAD_ENABLED:
-                enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
-        return added, removed
-
-    def replace_matching(
-        self, scopes: Iterable[RuleScope], rules: Iterable[Rule]
+    @staticmethod
+    def store(
+        session: Session, scopes: Iterable[RuleScope], rules: Iterable[Rule]
     ) -> None:
-        """Replaces the stored rules the scopes match.
-
-        Works on the table, not this replica's copy, which can miss rules other
-        replicas wrote, and in one transaction, so a reader never sees half of it.
-        Then makes the same change to this replica's copy; others pick it up when
-        they next reload.
-        """
-        scopes, rules = list(scopes), list(rules)
-        matches: dict[str, list[ColumnElement[bool]]] = defaultdict(list)
+        """Replaces the casbin_rule rows the scopes match, in `session`'s transaction."""
+        table = CasbinRule.__table__
+        by_ptype: dict[str, list[ColumnElement[bool]]] = defaultdict(list)
         for scope in scopes:
-            matches[scope.kind.ptype].append(
-                and_(
-                    *(
-                        getattr(CasbinRule, f"v{i}") == v
-                        for i, v in scope.by_index().items()
+            by_ptype[scope.kind.ptype].append(_matching(scope))
+        for ptype, matches in by_ptype.items():
+            session.execute(delete(table).where(table.c.ptype == ptype, or_(*matches)))
+        if rows := [
+            {"ptype": rule.ptype, **dict(zip_longest(_VALUES, map(str, rule)))}
+            for rule in rules
+        ]:
+            session.execute(insert(table), rows)
+
+    def refresh(self, scopes: Iterable[RuleScope]) -> None:
+        """Makes this replica's rules that the scopes match equal to the table's."""
+        scopes = list(scopes)
+        enforcer: SyncedEnforcer = self._enforcer
+        groupings = enforcer.get_model()["g"]
+        with self._refreshing:
+            with self._adapter.session_local() as session:
+                stored = {
+                    _row(rule)
+                    for rule in session.scalars(
+                        select(CasbinRule).where(or_(*map(_matching, scopes)))
                     )
+                }
+            held: set[_Row] = set()
+            for scope in scopes:
+                ptype, by_index = scope.kind.ptype, scope.by_index()
+                fields = [
+                    by_index.get(i, "") for i in range(max(by_index, default=-1) + 1)
+                ]
+                get = (
+                    enforcer.get_filtered_named_grouping_policy
+                    if ptype in groupings
+                    else enforcer.get_filtered_named_policy
                 )
-            )
-        with self._adapter.session_local() as session, session.begin():
-            for ptype, match in matches.items():
-                session.execute(
-                    delete(CasbinRule).where(CasbinRule.ptype == ptype, or_(*match))
-                )
-            session.add_all(
-                CasbinRule(
-                    ptype=rule.ptype,
-                    **{f"v{i}": str(v) for i, v in enumerate(rule)},
-                )
-                for rule in rules
-            )
-        for scope in scopes:
-            remove, _ = self._writes(scope.kind.ptype)
-            values = scope.by_index()
-            fields = (values.get(i, "") for i in range(max(values) + 1))
-            remove(scope.kind.ptype, 0, *fields)
-        for rule in rules:
-            _, add = self._writes(rule.ptype)
-            add(rule.ptype, *map(str, rule))
-        self._after_update()
-
-    def _writes(
-        self, ptype: str
-    ) -> tuple[Callable[..., object], Callable[..., object]]:
-        """The enforcer's remove-matching and add methods for this ptype."""
-        enforcer: SyncedEnforcer = self._enforcer
-        if ptype in enforcer.get_model()["g"]:
-            return (
-                enforcer.remove_filtered_named_grouping_policy,
-                enforcer.add_named_grouping_policy,
-            )
-        return enforcer.remove_filtered_named_policy, enforcer.add_named_policy
-
-    def _replace(self, ptype: str, desired: set[_Row]) -> tuple[int, int]:
-        enforcer: SyncedEnforcer = self._enforcer
-        if ptype in enforcer.get_model()["g"]:
-            rules = enforcer.get_named_grouping_policy(ptype)
-            remove = enforcer.remove_named_grouping_policies
-            add = enforcer.add_named_grouping_policies
-        else:
-            rules = enforcer.get_named_policy(ptype)
-            remove = enforcer.remove_named_policies
-            add = enforcer.add_named_policies
-        # Casbin matches rules by ==, and other writers store tuples, so remove the stored objects
-        current: dict[_Row, Sequence[str]] = {}
-        duplicates = []
-        for rule in rules:
-            if tuple(rule) in current:
-                duplicates.append(rule)
-            else:
-                current[tuple(rule)] = rule
-        for rule in duplicates:
-            remove(ptype, [rule])  # Returns False while another copy remains
-        stale = [current[row] for row in current.keys() - desired]
-        missing = [list(row) for row in desired - current.keys()]
-        if stale and not remove(ptype, stale):
-            raise RuntimeError(f"Casbin refused to remove stale {ptype} rules")
-        if missing and not add(ptype, missing):
-            raise RuntimeError(f"Casbin refused to add missing {ptype} rules")
-        return len(missing), len(stale) + len(duplicates)
+                held |= {(ptype, *rule) for rule in get(ptype, 0, *fields)}
+            for ptype, *rule in held - stored:
+                if ptype in groupings:
+                    enforcer.remove_named_grouping_policy(ptype, *rule)
+                else:
+                    enforcer.remove_named_policy(ptype, *rule)
+            for ptype, *rule in stored - held:
+                if ptype in groupings:
+                    enforcer.add_named_grouping_policy(ptype, *rule)
+                else:
+                    enforcer.add_named_policy(ptype, *rule)
+            self._after_update()
 
     def has_global_role(self, *, user_id: ID, role_id: ID) -> bool:
         """Determines whether this global role is assigned to the chosen user."""
@@ -285,3 +236,16 @@ class Enforcement:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You don't have permission to perform this action",
             )
+
+
+def _matching(scope: RuleScope) -> ColumnElement[bool]:
+    table = CasbinRule.__table__
+    return and_(true(), *(table.c[f"v{i}"] == v for i, v in scope.by_index().items()))
+
+
+_VALUES = tuple(f"v{i}" for i in range(6))
+
+
+def _row(rule: CasbinRule) -> _Row:
+    values = (rule.v0, rule.v1, rule.v2, rule.v3, rule.v4, rule.v5)
+    return (rule.ptype, *(v for v in values if v is not None))

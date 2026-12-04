@@ -26,7 +26,7 @@ from app.settings import settings
 from tests.factories import reset_unique_fakers
 from tests.factories.admin_elevation import AdminElevationFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
-from tests.session_util import casbin_sync_now
+from tests.session_util import commit
 
 from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
 from .factories.data_product_type import DataProductTypeFactory
@@ -126,7 +126,8 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        casbin_sync_now(session).role(role)
+        CasbinSync(session).changed(role)
+        commit(session)
 
         try:
             yield
@@ -134,7 +135,8 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            casbin_sync_now(session).role(role)
+            CasbinSync(session).changed(role)
+            commit(session)
 
     return _change_permissions
 
@@ -176,14 +178,14 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
         _use_wall_clock_defaults(TestingSessionLocal())
         _clear_database(TestingSessionLocal())
     else:
-        stale = []
+        drift: dict[str, list[tuple[str, ...]]] = {}
         with engine.connect() as connection:
             transaction = connection.begin()
             RollbackSession.rollback_connection = connection
             try:
                 yield
                 if not request.node.get_closest_marker("seeds_casbin"):
-                    stale = _rules_rebuild_would_remove()
+                    drift = _rules_out_of_step()
             finally:
                 RollbackSession.rollback_connection = None
                 TestingSessionLocal.close()
@@ -191,14 +193,15 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
         policies = CasbinPolicies()
         policies._enforcer.load_policy()
         policies._cache.clear()
-        assert not stale, (
-            f"Casbin holds rules that CasbinSync.rebuild() would remove: {stale}."
-            " Build them in app/authorization/casbin_sync.py, or clean them up."
+        assert not drift, (
+            f"Casbin differs from the rules the database stands for: {drift}."
+            " Report the write with CasbinSync(db).changed(...), or build the rule"
+            " in app/authorization/casbin_sync.py."
         )
     reset_unique_fakers()
 
 
-def _rules_rebuild_would_remove() -> list[tuple[str, ...]]:
+def _rules_out_of_step() -> dict[str, list[tuple[str, ...]]]:
     model = CasbinPolicies()._enforcer.get_model()
     stored = {
         (ptype, *rule)
@@ -209,7 +212,11 @@ def _rules_rebuild_would_remove() -> list[tuple[str, ...]]:
     session = TestingSessionLocal()
     session.flush()
     built = {(rule.ptype, *map(str, rule)) for rule in CasbinSync.rules(session)}
-    return sorted(stored - built)
+    return {
+        name: sorted(rules)
+        for name, rules in (("stale", stored - built), ("missing", built - stored))
+        if rules
+    }
 
 
 def _use_wall_clock_defaults(session: Session) -> None:

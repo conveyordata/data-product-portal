@@ -59,8 +59,7 @@ class GroupService:
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
 
-        inserted_ids = grant.insert_members(group_id, requested_ids)
-        CasbinSync.after_commit(self.db).membership(group_id, inserted_ids)
+        CasbinSync(self.db).changed(*grant.insert_members(group_id, requested_ids))
 
     def remove_members(
         self,
@@ -79,8 +78,7 @@ class GroupService:
 
         self._lock_group(group_id)
 
-        removed_ids = grant.remove_members(group_id, requested_ids)
-        CasbinSync.after_commit(self.db).membership(group_id, removed_ids)
+        CasbinSync(self.db).changed(*grant.remove_members(group_id, requested_ids))
 
     def replace_members(
         self,
@@ -111,21 +109,16 @@ class GroupService:
         ids_to_add = requested_ids - current_ids
         ids_to_remove = current_ids - requested_ids
 
-        inserted_ids = grant.insert_members(group_id, ids_to_add) if ids_to_add else []
-        removed_ids = (
-            grant.remove_members(group_id, ids_to_remove) if ids_to_remove else []
-        )
-
-        CasbinSync.after_commit(self.db).membership(
-            group_id, [*inserted_ids, *removed_ids]
-        )
+        inserted = grant.insert_members(group_id, ids_to_add) if ids_to_add else []
+        removed = grant.remove_members(group_id, ids_to_remove) if ids_to_remove else []
+        CasbinSync(self.db).changed(*inserted, *removed)
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
         group = ensure_group_exists(group_id, self.db)
         grant.delete(group)
 
-        CasbinSync.after_commit(self.db).removed(group_id)
+        CasbinSync(self.db).changed(group_id)
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
@@ -137,7 +130,7 @@ class GroupService:
         group_ids = [group.id for group in groups]
         grant.delete(*groups)
 
-        CasbinSync.after_commit(self.db).removed(*group_ids)
+        CasbinSync(self.db).changed(*group_ids)
 
     def get_groups_ids_identity_is_member_of(self, identity_id: UUID) -> list[UUID]:
         return list(

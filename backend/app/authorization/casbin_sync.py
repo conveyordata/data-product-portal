@@ -1,6 +1,7 @@
-from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
-from typing import Any, Self, get_args
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
+from operator import attrgetter
+from typing import Any, get_args
 from uuid import UUID
 
 from sqlalchemy import (
@@ -19,6 +20,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    true,
     values,
 )
 from sqlalchemy.orm import Session, SessionTransaction
@@ -56,155 +58,215 @@ from app.database.visibility import (
 )
 from app.groups.model import GroupMembership
 
-type RoleAssignment = (
-    DataProductRoleAssignment | DatasetRoleAssignment | GlobalRoleAssignment
-)
-
 _KINDS: tuple[type[Rule], ...] = get_args(Rule)
 _QUEUED = "casbin_sync_queued"
-_READ = "casbin_sync_read"
+_STORED = "casbin_sync_stored"
+_LOCK = 0x636173  # pg_advisory_xact_lock key shared by every writer of casbin_rule
+_LOCK_TIMEOUT = "5s"
 
 
 class CasbinSync:
     """Keeps the Casbin rules equal to the ones the database stands for.
 
-    `rebuild` replaces every rule. The other methods replace the rules of what a
-    write changed, read when its transaction commits. Pass only what the write
-    changed, which it holds locked, so no other transaction changes those rows
-    between the read and the commit; a wider set could restore a rule another
-    transaction just removed. Methods that read ids from objects flush first, so
-    objects created in this transaction have them.
+    `changed` queues what a write changed. When the transaction commits, under one
+    advisory lock, the rules of those scopes are read from the database and replace
+    the matching casbin_rule rows in the same transaction; after the commit this
+    replica's memory follows the table. The lock orders every replacement by commit,
+    so a scope wider than the change is safe, and a rollback leaves the rules alone.
     """
 
-    def __init__(self, db: Session, *, after_commit: bool) -> None:
+    def __init__(self, db: Session) -> None:
         self._db = db
-        self._after_commit = after_commit
-
-    @classmethod
-    def after_commit(cls, db: Session) -> Self:
-        """Replaces the rules after `db` commits, and not at all on a rollback."""
-        return cls(db, after_commit=True)
 
     @staticmethod
     def rebuild(db: Session) -> None:
-        rules = CasbinSync.rules(db)
-        added, removed = CasbinPolicies().replace_all(rules)
-        logger.info(
-            f"Authorization rebuild done - the casbin table now contains {len(rules)} rows"
-            f" ({added} added, {removed} removed)"
-        )
+        CasbinSync(db)._queue(*(RuleScope(kind, ()) for kind in _KINDS))
+        db.commit()
+        logger.info("Authorization rebuild done")
 
     @staticmethod
     def rules(db: Session) -> set[Rule]:
         return {
-            kind(*row)
-            for kind, statement in _sources()
-            for row in db.execute(statement, execution_options=UNFILTERED)
+            source.kind(*row)
+            for source in _SOURCES
+            for row in db.execute(source.rules, execution_options=UNFILTERED)
         }
 
-    def role(self, role: Role) -> None:
-        subject = EVERYONE if role.prototype == Prototype.EVERYONE else str(role.id)
-        self._replace(RuleScope(Permission, (("role", subject),)))
+    def changed(self, *changes: object) -> None:
+        """Replaces the rules of each changed row, and every rule naming each id.
 
-    def assignment(self, assignment: RoleAssignment) -> None:
+        Pass the row of a role, role assignment, group membership, Data Product or
+        Output Port; pass the id of something deleted.
+        """
         self._db.flush()
-        self._grants(assignment, [assignment.role_id])
+        scopes: list[RuleScope] = []
+        for change in changes:
+            if isinstance(change, UUID):
+                scopes += _naming(change)
+            elif of_row := [s.scope(change) for s in _SOURCES if s.reads(change)]:
+                scopes += of_row
+            else:
+                raise TypeError(f"No Casbin rules stand for {type(change).__name__}")
+        self._queue(*scopes)
 
-    @contextmanager
-    def changing(self, assignment: RoleAssignment) -> Iterator[None]:
-        """Replaces the grants of the assignment's roles before and after the block."""
-        previous_role_id = assignment.role_id
-        yield
-        self._db.flush()
-        self._grants(assignment, [previous_role_id, assignment.role_id])
-
-    def membership(self, group_id: UUID, member_ids: Iterable[UUID]) -> None:
-        self._replace(
-            *(
-                RuleScope(kind, _values(member_id, group_id))
-                for member_id in member_ids
-                for kind in (ResourceRole, GlobalRole)
-            )
-        )
-
-    def visibility(self, *resources: DataProduct | OutputPort) -> None:
-        self._db.flush()
-        self._replace(
-            *(
-                RuleScope(
-                    ResourceRole, (("identity", EVERYONE), ("resource", str(r.id)))
-                )
-                for r in resources
-            )
-        )
-
-    def removed(self, *ids: UUID) -> None:
-        """Replaces every rule naming a removed identity, role or resource."""
-        self._replace(
-            *(
-                RuleScope(kind, ((field, str(id_)),))
-                for id_ in ids
-                for kind in _KINDS
-                for field in kind._fields
-                if field != "action"
-            )
-        )
-
-    def _grants(self, assignment: RoleAssignment, role_ids: Iterable[object]) -> None:
-        identity: object
-        resource: object
-        match assignment:
-            case DataProductRoleAssignment():
-                identity, resource = assignment.identity_id, assignment.data_product_id
-            case DatasetRoleAssignment():
-                identity, resource = assignment.user_id, assignment.output_port_id
-            case GlobalRoleAssignment():
-                identity, resource = assignment.identity_id, None
-        self._replace(
-            *(
-                RuleScope(ResourceRole, _values(identity, role_id, resource))
-                if resource
-                else RuleScope(GlobalRole, _values(identity, role_id))
-                for role_id in set(role_ids)
-                if role_id
-            )
-        )
-
-    def _replace(self, *scopes: RuleScope) -> None:
-        if not self._after_commit:
-            self._db.flush()
-            CasbinPolicies().replace_matching(*_read(self._db, scopes))
-            return
+    def _queue(self, *scopes: RuleScope) -> None:
         if not self._db.in_transaction():
             self._db.begin()
         self._db.info.setdefault(_QUEUED, []).extend(scopes)
 
 
-def _values(
-    identity: object, role: object, resource: object = None
-) -> tuple[tuple[str, str], ...]:
-    named = {"identity": identity, "role": role, "resource": resource}
-    return tuple((field, str(value)) for field, value in named.items() if value)
+@dataclass(frozen=True)
+class _Source:
+    """One table's rows as rules of one kind.
+
+    `keys` reads rule fields from a changed row. A changed row replaces every rule of
+    `kind` whose key fields hold the row's values, so leave out fields a write can
+    change (an assignment's role): the rule of their old value is replaced too.
+    """
+
+    kind: type[Rule]
+    rules: Select[*tuple[Any, ...]]
+    model: type | None = None
+    keys: Mapping[str, Callable[[Any], object]] = field(default_factory=dict)
+
+    def reads(self, row: object) -> bool:
+        return self.model is not None and isinstance(row, self.model)
+
+    def scope(self, row: object) -> RuleScope:
+        return RuleScope(
+            self.kind, tuple((f, str(get(row))) for f, get in self.keys.items())
+        )
 
 
-type _Read = tuple[list[RuleScope], set[Rule]]
+def _naming(id_: UUID) -> list[RuleScope]:
+    return [
+        RuleScope(kind, ((f, str(id_)),))
+        for kind in _KINDS
+        for f in kind._fields
+        if f != "action"
+    ]
 
 
-def _read(db: Session, scopes: Iterable[RuleScope]) -> _Read:
-    scopes = list(scopes)
+def _subject(role: Role) -> str:
+    return EVERYONE if role.prototype == Prototype.EVERYONE else str(role.id)
+
+
+def _everyone(_: object) -> str:
+    return EVERYONE
+
+
+def _approved(model: Any) -> ColumnElement[bool]:
+    return model.decision == DecisionStatus.APPROVED
+
+
+_READERS = values(
+    column("role", String), column("action", Integer), name="readers"
+).data([(p.role, int(p.action)) for p in READER_PERMISSIONS])
+
+_SOURCES: tuple[_Source, ...] = (
+    _Source(
+        Permission,
+        select(
+            case(
+                (Role.prototype == Prototype.EVERYONE, literal(EVERYONE)),
+                else_=cast(Role.id, String),
+            ).label("role"),
+            func.unnest(Role.permissions).label("action"),
+        ),
+        Role,
+        {"role": _subject},
+    ),
+    _Source(Permission, select(_READERS.c.role, _READERS.c.action)),
+    _Source(
+        ResourceRole,
+        select(
+            DataProductRoleAssignment.identity_id.label("identity"),
+            DataProductRoleAssignment.role_id.label("role"),
+            DataProductRoleAssignment.data_product_id.label("resource"),
+        ).where(_approved(DataProductRoleAssignment)),
+        DataProductRoleAssignment,
+        {
+            "identity": attrgetter("identity_id"),
+            "resource": attrgetter("data_product_id"),
+        },
+    ),
+    _Source(
+        ResourceRole,
+        select(
+            DatasetRoleAssignment.user_id.label("identity"),
+            DatasetRoleAssignment.role_id.label("role"),
+            DatasetRoleAssignment.output_port_id.label("resource"),
+        ).where(_approved(DatasetRoleAssignment)),
+        DatasetRoleAssignment,
+        {"identity": attrgetter("user_id"), "resource": attrgetter("output_port_id")},
+    ),
+    _Source(
+        ResourceRole,
+        select(
+            literal(EVERYONE).label("identity"),
+            literal(DATA_PRODUCT_READER_ROLE).label("role"),
+            DataProduct.id.label("resource"),
+        ).where(data_product_visible_to_everyone(DataProduct)),
+        DataProduct,
+        {"identity": _everyone, "resource": attrgetter("id")},
+    ),
+    _Source(
+        ResourceRole,
+        select(
+            literal(EVERYONE).label("identity"),
+            literal(OUTPUT_PORT_READER_ROLE).label("role"),
+            OutputPort.id.label("resource"),
+        ).where(output_port_visible_to_everyone(OutputPort)),
+        OutputPort,
+        {"identity": _everyone, "resource": attrgetter("id")},
+    ),
+    _Source(
+        ResourceRole,
+        select(
+            GroupMembership.member_identity_id.label("identity"),
+            GroupMembership.group_id.label("role"),
+            literal(ANY_RESOURCE).label("resource"),
+        ),
+        GroupMembership,
+        {"identity": attrgetter("member_identity_id"), "role": attrgetter("group_id")},
+    ),
+    _Source(
+        GlobalRole,
+        select(
+            GlobalRoleAssignment.identity_id.label("identity"),
+            GlobalRoleAssignment.role_id.label("role"),
+        ).where(_approved(GlobalRoleAssignment)),
+        GlobalRoleAssignment,
+        {"identity": attrgetter("identity_id")},
+    ),
+    _Source(
+        GlobalRole,
+        select(
+            GroupMembership.member_identity_id.label("identity"),
+            GroupMembership.group_id.label("role"),
+        ),
+        GroupMembership,
+        {"identity": attrgetter("member_identity_id"), "role": attrgetter("group_id")},
+    ),
+)
+
+
+def _read(db: Session, scopes: Iterable[RuleScope]) -> set[Rule]:
     rules: set[Rule] = set()
-    for kind, statement in _sources():
-        if of_kind := [scope for scope in scopes if scope.kind is kind]:
-            source = statement.subquery()
+    for source in _SOURCES:
+        if of_kind := [scope for scope in scopes if scope.kind is source.kind]:
+            rows = source.rules.subquery()
             matches = (
-                and_(*(_equals(source.c[f], v) for f, v in scope.values))
+                and_(true(), *(_equals(rows.c[f], v) for f, v in scope.values))
                 for scope in of_kind
             )
-            rows = db.execute(
-                select(source).where(or_(*matches)), execution_options=UNFILTERED
+            rules.update(
+                source.kind(*row)
+                for row in db.execute(
+                    select(rows).where(or_(*matches)), execution_options=UNFILTERED
+                )
             )
-            rules.update(kind(*row) for row in rows)
-    return scopes, rules
+    return rules
 
 
 def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
@@ -216,103 +278,34 @@ def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
         return false()
 
 
-def _sources() -> Iterator[tuple[type[Rule], Select[*tuple[Any, ...]]]]:
-    approved = DecisionStatus.APPROVED
-    yield (
-        Permission,
-        select(
-            case(
-                (Role.prototype == Prototype.EVERYONE, literal(EVERYONE)),
-                else_=cast(Role.id, String),
-            ).label("role"),
-            func.unnest(Role.permissions).label("action"),
-        ),
-    )
-    readers = values(
-        column("role", String), column("action", Integer), name="readers"
-    ).data([(p.role, int(p.action)) for p in READER_PERMISSIONS])
-    yield Permission, select(readers.c.role, readers.c.action)
-    yield (
-        ResourceRole,
-        select(
-            DataProductRoleAssignment.identity_id.label("identity"),
-            DataProductRoleAssignment.role_id.label("role"),
-            DataProductRoleAssignment.data_product_id.label("resource"),
-        ).where(DataProductRoleAssignment.decision == approved),
-    )
-    yield (
-        ResourceRole,
-        select(
-            DatasetRoleAssignment.user_id.label("identity"),
-            DatasetRoleAssignment.role_id.label("role"),
-            DatasetRoleAssignment.output_port_id.label("resource"),
-        ).where(DatasetRoleAssignment.decision == approved),
-    )
-    yield (
-        ResourceRole,
-        select(
-            literal(EVERYONE).label("identity"),
-            literal(DATA_PRODUCT_READER_ROLE).label("role"),
-            DataProduct.id.label("resource"),
-        ).where(data_product_visible_to_everyone(DataProduct)),
-    )
-    yield (
-        ResourceRole,
-        select(
-            literal(EVERYONE).label("identity"),
-            literal(OUTPUT_PORT_READER_ROLE).label("role"),
-            OutputPort.id.label("resource"),
-        ).where(output_port_visible_to_everyone(OutputPort)),
-    )
-    yield (
-        ResourceRole,
-        select(
-            GroupMembership.member_identity_id.label("identity"),
-            GroupMembership.group_id.label("role"),
-            literal(ANY_RESOURCE).label("resource"),
-        ),
-    )
-    yield (
-        GlobalRole,
-        select(
-            GlobalRoleAssignment.identity_id.label("identity"),
-            GlobalRoleAssignment.role_id.label("role"),
-        ).where(GlobalRoleAssignment.decision == approved),
-    )
-    yield (
-        GlobalRole,
-        select(
-            GroupMembership.member_identity_id.label("identity"),
-            GroupMembership.group_id.label("role"),
-        ),
-    )
-
-
 @event.listens_for(Session, "before_commit")
-def _read_queued(session: Session) -> None:
+def _store_queued(session: Session) -> None:
     if session.in_nested_transaction():
         return
-    if scopes := session.info.pop(_QUEUED, None):
+    if scopes := session.info.get(_QUEUED):
         session.flush()
-        session.info[_READ] = _read(session, scopes)
+        session.execute(select(func.set_config("lock_timeout", _LOCK_TIMEOUT, True)))
+        session.execute(select(func.pg_advisory_xact_lock(_LOCK)))
+        CasbinPolicies.store(session, scopes, _read(session, scopes))
+        session.info[_STORED] = session.info.pop(_QUEUED)
 
 
 @event.listens_for(Session, "after_commit")
-def _apply_read(session: Session) -> None:
+def _refresh_stored(session: Session) -> None:
     if session.in_nested_transaction():
         return
-    if read := session.info.pop(_READ, None):
+    if scopes := session.info.pop(_STORED, None):
+        # shortcut: a failed refresh, or one that autoload's load_policy overtakes, leaves
+        # this replica stale until its next autoload (or restart when autoload is off);
+        # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
         try:
-            CasbinPolicies().replace_matching(*read)
+            CasbinPolicies().refresh(scopes)
         except Exception:
-            # shortcut: this failure, and two commits on the same rows whose replacements
-            # land out of order, leave a stale rule until the next startup rebuild;
-            # upgrade by writing the rows inside the request's transaction
-            logger.exception("Replacing Casbin rules failed after the commit")
+            logger.exception("Refreshing Casbin rules from the table failed")
 
 
 @event.listens_for(Session, "after_transaction_end")
 def _drop_queued(session: Session, transaction: SessionTransaction, *_: Any) -> None:
     if transaction.parent is None:
         session.info.pop(_QUEUED, None)
-        session.info.pop(_READ, None)
+        session.info.pop(_STORED, None)

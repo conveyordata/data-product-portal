@@ -306,7 +306,7 @@ class OutputPortService:
             )
             self.db.expire(output_port, ["access_function"])
         self.db.flush()
-        CasbinSync.after_commit(self.db).visibility(*output_ports)
+        CasbinSync(self.db).changed(*output_ports)
 
     def create_output_port(
         self, data_product_id: UUID, create_output_port_request: CreateOutputPortRequest
@@ -338,7 +338,7 @@ class OutputPortService:
 
         self.db.add(model)
         self.db.flush()
-        CasbinSync.after_commit(self.db).visibility(model)
+        CasbinSync(self.db).changed(model)
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
 
@@ -353,7 +353,7 @@ class OutputPortService:
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
-        CasbinSync.after_commit(self.db).removed(id)
+        CasbinSync(self.db).changed(id)
         return result
 
     def update_output_port(
@@ -397,7 +397,7 @@ class OutputPortService:
                 setattr(current_output_port, k, v) if v else None
         self.db.flush()
         if access_function_changed:
-            CasbinSync.after_commit(self.db).visibility(current_output_port)
+            CasbinSync(self.db).changed(current_output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
 
         return current_output_port.id

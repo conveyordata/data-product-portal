@@ -144,16 +144,15 @@ A test comparing the two found they disagreed:
 We therefore separate deciding from enforcing:
 
 * The database decides. `app/database/visibility.py` is the only place that defines who sees a Data Product, Exploration, Technical Asset or Output Port; the ORM filter, search, the Input Ports of a Data Product and the redaction of consumers all use it, and `acting_as` is the only way to act as a user on a session. Redaction no longer asks Casbin, whose cache lagged revocations.
-* Whether a user is an admin is decided by `app/authorization/role_assignments/global_/admin.py`: a permanent, approved admin role assignment, or a temporary elevation whose expiry is in the future.
-* Casbin is a copy of the database, used only to check routes. Changes to admin status and to who can read a Data Product are written to the database first. Only after the transaction commits does `CasbinSync` (`app/authorization/casbin_sync.py`) replace the Casbin rules of what the write changed with the rules the database stands for, read as the transaction commits; a rolled-back request leaves Casbin unchanged. When `AUTHORIZER_STARTUP_SYNC` is on, it rebuilds all rules from the database at startup, from the same queries.
+* Whether a user is an admin is decided by `app/authorization/admin/elevations.py`: a permanent, approved admin role assignment, or a temporary elevation whose expiry is in the future.
+* Casbin is a copy of the database, used only to check routes. Changes to admin status and to who can read a Data Product are written to the database first. As the transaction commits, `CasbinSync` (`app/authorization/casbin_sync.py`) replaces the Casbin rules of what the write changed with the rules the database stands for, in the same transaction and under one advisory lock, so Casbin table writes land in commit order and a failed write fails the request. After the commit the worker updates its own copy from the table; a rolled-back request leaves Casbin unchanged. When `AUTHORIZER_STARTUP_SYNC` is on, it rebuilds all rules from the database at startup, from the same queries and under the same lock.
 * Code that rebuilds Casbin rules reads the database with `UNFILTERED`, so it sees every row and not only the rows the current user can see.
 * Parity tests check, for every kind of user, that the database and Casbin give the same answer for Data Products and Output Ports.
 
 Known gaps, where Casbin can still disagree with the database:
 
 * Each worker keeps its own copy of the Casbin rules, so a change made on one worker reaches the others only when they next reload.
-* Casbin is written after the commit, in its own transaction. If that write fails, it is only logged. When two requests change the same rows, their Casbin writes can land in the opposite order of their commits. Either way Casbin keeps a stale rule until the next startup rebuild.
-* A worker's startup rebuild rewrites the whole table, so it can undo a change another worker writes at the same time.
+* If a worker fails to update its own copy after the commit, it is only logged, and that worker keeps the stale rule until it next reloads.
 
 ### Consumer access is checked in the database
 

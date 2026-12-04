@@ -5,7 +5,6 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.elevations import AdminElevations
-from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -39,11 +38,6 @@ def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> N
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot approve a request that does not have a role assignment",
         )
-
-
-def resync_approved_role(db: Session, assignment: RoleAssignment) -> None:
-    if assignment.decision == DecisionStatus.APPROVED:
-        CasbinSync.after_commit(db).assignment(assignment)
 
 
 def submit_for_approval(
