@@ -55,8 +55,8 @@ from app.database.visibility import (
 )
 from app.groups.model import GroupMembership
 
-KINDS: tuple[type[Rule], ...] = get_args(Rule)
-ALL_RULES = tuple(RuleScope(kind) for kind in KINDS)
+_KINDS: tuple[type[Rule], ...] = get_args(Rule)
+ALL_RULES = tuple(RuleScope(kind) for kind in _KINDS)
 
 type SourceRow = (
     Role
@@ -98,7 +98,7 @@ def scopes_of(row: SourceRow) -> list[RuleScope]:
 def scopes_mentioning(id_: UUID) -> list[RuleScope]:
     return [
         RuleScope(kind, {f: str(id_)})
-        for kind in KINDS
+        for kind in _KINDS
         for f in kind._fields
         if f != "action"
     ]

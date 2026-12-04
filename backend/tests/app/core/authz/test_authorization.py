@@ -206,8 +206,8 @@ class TestAuthorization:
             assert policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
 
 
-class TestStore:
-    def test_store__replaces_only_the_matching_rows(
+class TestReplace:
+    def test_replace__replaces_only_the_matching_rows(
         self, policies: CasbinPolicies, session: Session
     ):
         seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
@@ -230,7 +230,12 @@ class TestRefresh:
     ):
         seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
         session.execute(text("DELETE FROM casbin_rule WHERE v0 = 'user'"))
-        self._insert_resource_role(session, "user", "new", "resource")
+        session.execute(
+            text(
+                "INSERT INTO casbin_rule (ptype, v0, v1, v2)"
+                " VALUES ('g', 'user', 'new', 'resource')"
+            )
+        )
 
         policies.refresh([RuleScope(ResourceRole, {"identity": "user"})])
 
@@ -256,15 +261,6 @@ class TestRefresh:
         policies.refresh([RuleScope(ResourceRole, {"identity": "user"})])
 
         assert not holds(GlobalRole("user", "other"))
-
-    @staticmethod
-    def _insert_resource_role(session: Session, *values: str) -> None:
-        session.execute(
-            text(
-                "INSERT INTO casbin_rule (ptype, v0, v1, v2) VALUES ('g', :a, :b, :c)"
-            ),
-            dict(zip("abc", values, strict=True)),
-        )
 
 
 class TestCrossWorkerStaleness:

@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session, SessionTransaction
 
 from app.authorization.casbin_rules import (
     ALL_RULES,
-    KINDS,
     SourceRow,
     rules_in,
     scopes_mentioning,
@@ -15,8 +14,7 @@ from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
 from app.core.authz.rules import RuleScope
 from app.core.logging import logger
 
-_TO_WRITE = "casbin_sync_to_write"
-_TO_REFRESH = "casbin_sync_to_refresh"
+_CHANGED = "casbin_sync_changed"
 _CASBIN_RULE_LOCK = int.from_bytes(b"casbin")
 _LOCK_TIMEOUT = "5s"
 
@@ -39,8 +37,7 @@ class CasbinSync:
     @staticmethod
     def rebuild(db: Session) -> None:
         _lock_rules(db)
-        CasbinPolicies.keep_only(db, (kind.ptype for kind in KINDS))
-        # The rules of the kinds kept are replaced when this commits.
+        CasbinPolicies.clear(db)
         CasbinSync(db)._queue(*ALL_RULES)
         db.commit()
         logger.info("Authorization rebuild done")
@@ -63,7 +60,7 @@ class CasbinSync:
     def _queue(self, *scopes: RuleScope) -> None:
         if not self._db.in_transaction():
             self._db.begin()
-        self._db.info.setdefault(_TO_WRITE, []).extend(scopes)
+        self._db.info.setdefault(_CHANGED, []).extend(scopes)
 
 
 # SQLAlchemy calls these in this order: before_commit, after_commit, then
@@ -72,11 +69,10 @@ class CasbinSync:
 def _write_rules(session: Session) -> None:
     if session.in_nested_transaction():
         return
-    if scopes := session.info.get(_TO_WRITE):
+    if scopes := session.info.get(_CHANGED):
         session.flush()
         _lock_rules(session)
         CasbinPolicies.replace(session, scopes, rules_in(session, scopes))
-        session.info[_TO_REFRESH] = session.info.pop(_TO_WRITE)
 
 
 def _lock_rules(session: Session) -> None:
@@ -88,7 +84,7 @@ def _lock_rules(session: Session) -> None:
 def _refresh_worker(session: Session) -> None:
     if session.in_nested_transaction():
         return
-    if scopes := session.info.pop(_TO_REFRESH, None):
+    if scopes := session.info.pop(_CHANGED, None):
         # shortcut: a failed refresh, or one that autoload's load_policy overtakes, leaves
         # this replica stale until its next autoload (or restart when autoload is off);
         # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
@@ -101,5 +97,4 @@ def _refresh_worker(session: Session) -> None:
 @event.listens_for(Session, "after_transaction_end")
 def _drop_queued(session: Session, transaction: SessionTransaction) -> None:
     if transaction.parent is None:
-        session.info.pop(_TO_WRITE, None)
-        session.info.pop(_TO_REFRESH, None)
+        session.info.pop(_CHANGED, None)

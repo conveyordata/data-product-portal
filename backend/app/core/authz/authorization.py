@@ -113,11 +113,6 @@ class CasbinPolicies(metaclass=Singleton):
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
         return enforcer
 
-    @classmethod
-    def deregister(cls):
-        """Releases the enforcer from the singleton. Useful during testing."""
-        Singleton.deregister(cls)
-
     @cachedmethod(lambda self: self._cache)
     def allows(
         self,
@@ -132,12 +127,6 @@ class CasbinPolicies(metaclass=Singleton):
         with tracer.start_as_current_span("casbin_allows"):
             enforcer: SyncedEnforcer = self._enforcer
             return enforcer.enforce(sub, dom, obj, parent, str(act))
-
-    def _after_update(self) -> None:
-        """The cache should be purged when the casbin database is altered,
-        otherwise we risk returning stale results.
-        """
-        self._cache.clear()
 
     @staticmethod
     def replace(
@@ -155,10 +144,8 @@ class CasbinPolicies(metaclass=Singleton):
             session.execute(insert(table), rows)
 
     @staticmethod
-    def keep_only(session: Session, ptypes: Iterable[str]) -> None:
-        """Deletes the casbin_rule rows of every other ptype, in `session`'s transaction."""
-        table = CasbinRule.__table__
-        session.execute(delete(table).where(table.c.ptype.not_in(list(ptypes))))
+    def clear(session: Session) -> None:
+        session.execute(delete(CasbinRule.__table__))
 
     def refresh(self, scopes: Iterable[RuleScope]) -> None:
         """Makes this replica's rules that the scopes match equal to the table's."""
@@ -185,7 +172,7 @@ class CasbinPolicies(metaclass=Singleton):
                 _named(enforcer, ptype).remove(ptype, *rule)
             for ptype, *rule in stored - held:
                 _named(enforcer, ptype).add(ptype, *rule)
-            self._after_update()
+            self._cache.clear()
 
 
 @dataclass(frozen=True)
