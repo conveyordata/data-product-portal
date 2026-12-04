@@ -50,7 +50,9 @@ class GroupGrant:
         self._db = db
         self._group_ids = group_ids
 
-    def insert_members(self, group_id: UUID, member_ids: set[UUID]) -> Sequence[UUID]:
+    def insert_members(
+        self, group_id: UUID, member_ids: set[UUID]
+    ) -> Sequence[GroupMembership]:
         self._ensure_checked(group_id)
         return self._db.scalars(
             insert(GroupMembership)
@@ -66,10 +68,12 @@ class GroupGrant:
                     GroupMembership.member_identity_id,
                 ]
             )
-            .returning(GroupMembership.member_identity_id)
+            .returning(GroupMembership)
         ).all()
 
-    def remove_members(self, group_id: UUID, member_ids: set[UUID]) -> Sequence[UUID]:
+    def remove_members(
+        self, group_id: UUID, member_ids: set[UUID]
+    ) -> Sequence[GroupMembership]:
         self._ensure_checked(group_id)
         return self._db.scalars(
             delete(GroupMembership)
@@ -77,7 +81,7 @@ class GroupGrant:
                 GroupMembership.group_id == group_id,
                 GroupMembership.member_identity_id.in_(member_ids),
             )
-            .returning(GroupMembership.member_identity_id)
+            .returning(GroupMembership)
         ).all()
 
     def delete(self, *groups: Group) -> None:

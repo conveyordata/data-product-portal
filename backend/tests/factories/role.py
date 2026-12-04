@@ -8,13 +8,12 @@ from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
 from app.core.authz.actions import AuthorizationAction
 from tests import test_session
-from tests.factories.model_factory import ModelFactory
-from tests.session_util import casbin_sync_now
+from tests.factories.model_factory import CasbinSyncedFactory, ModelFactory
 
 faker: Final[Faker] = Faker()
 
 
-class RoleFactory(ModelFactory[Role]):
+class RoleFactory(CasbinSyncedFactory, ModelFactory[Role]):
     class Meta:
         model = Role
 
@@ -31,10 +30,6 @@ class RoleFactory(ModelFactory[Role]):
         ],
         unique=True,
     )
-
-    @factory.post_generation
-    def sync_role(self, create, extracted, **kwargs):
-        casbin_sync_now(test_session).role(self)
 
     @classmethod
     def data_product_owner(cls) -> Role:

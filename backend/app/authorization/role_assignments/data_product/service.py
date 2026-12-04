@@ -18,7 +18,6 @@ from app.authorization.role_assignments.data_product.schema import (
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
-    resync_approved_role,
     submit_for_approval,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -149,7 +148,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        resync_approved_role(self.db, result)
+        CasbinSync(self.db).changed(result)
         return result
 
     def update_assignment(
@@ -168,18 +167,18 @@ class RoleAssignmentService:
         ):
             self._ensure_owner_is_user(target_role_id, assignment.identity_id)
 
-        with CasbinSync.after_commit(self.db).changing(assignment):
-            if (role_id := request.role_id) is not None:
-                self.ensure_is_data_product_scope(role_id)
-                ensure_user_active(assignment.identity_id, self.db)
-                assignment.role_id = role_id
-            if (decision := request.decision) is not None:
-                assignment.decision = decision
-                assignment.decided_on = naive_utc_now()
-                assignment.decided_by_id = actor.id
+        if (role_id := request.role_id) is not None:
+            self.ensure_is_data_product_scope(role_id)
+            ensure_user_active(assignment.identity_id, self.db)
+            assignment.role_id = role_id
+        if (decision := request.decision) is not None:
+            assignment.decision = decision
+            assignment.decided_on = naive_utc_now()
+            assignment.decided_by_id = actor.id
 
-            self.db.flush()
-            self.db.refresh(assignment)
+        self.db.flush()
+        self.db.refresh(assignment)
+        CasbinSync(self.db).changed(assignment)
         return assignment
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:

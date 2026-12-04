@@ -3,12 +3,11 @@ from uuid import UUID
 from sqlalchemy import Table, func, literal_column, select
 from sqlalchemy.orm import Session
 
-from app.authorization.casbin_sync import CasbinSync
 from app.core.authz import CasbinPolicies
-from app.core.authz.rules import Rule
+from app.core.authz.rules import Rule, RuleScope
 from app.database.visibility import acting_as as as_user
 
-__all__ = ["as_user", "casbin_sync_now", "commit", "plant", "row_lock_modes"]
+__all__ = ["as_user", "commit", "plant", "row_lock_modes"]
 
 
 def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
@@ -30,9 +29,10 @@ def commit(session: Session) -> None:
 
 def plant(*rules: Rule) -> None:
     """Write Casbin rules without the rows they stand for, in `seeds_casbin` tests."""
-    CasbinPolicies().replace_matching((), rules)
-
-
-def casbin_sync_now(session: Session) -> CasbinSync:
-    """A CasbinSync that replaces the rules at once, for code that never commits."""
-    return CasbinSync(session, after_commit=False)
+    policies = CasbinPolicies()
+    with policies._adapter.session_local() as session, session.begin():
+        policies.store(session, (), rules)
+    policies.refresh(
+        RuleScope(type(rule), tuple(zip(rule._fields, map(str, rule))))
+        for rule in rules
+    )

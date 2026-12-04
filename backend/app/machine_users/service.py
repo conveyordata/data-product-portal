@@ -115,7 +115,7 @@ class MachineUserService:
 
     def delete_machine_user(self, machine_user_id: UUID) -> None:
         machine_user = ensure_machine_user_exists(machine_user_id, self.db)
-        CasbinSync.after_commit(self.db).removed(machine_user.id)
+        CasbinSync(self.db).changed(machine_user.id)
         self.db.delete(machine_user)
         self.db.flush()
 
@@ -125,7 +125,7 @@ class MachineUserService:
             select(MachineUser).where(MachineUser.id.in_(ids))
         ).all()
 
-        CasbinSync.after_commit(self.db).removed(*(m.id for m in machine_users))
+        CasbinSync(self.db).changed(*(m.id for m in machine_users))
 
         for machine_user in machine_users:
             self.db.delete(machine_user)

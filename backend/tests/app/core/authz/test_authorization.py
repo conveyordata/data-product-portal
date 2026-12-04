@@ -11,7 +11,6 @@ from app.core.authz.rules import (
     GlobalRole,
     Permission,
     ResourceRole,
-    Rule,
     RuleScope,
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
@@ -201,16 +200,33 @@ class TestAuthorization:
             assert policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
 
 
-class TestReplaceMatching:
-    def test_replace_matching__replaces_only_the_matching_rules(
-        self, policies: CasbinPolicies
+class TestStore:
+    def test_store__replaces_only_the_matching_rows(
+        self, policies: CasbinPolicies, session: Session
     ):
         plant(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
 
-        policies.replace_matching(
+        policies.store(
+            session,
             [RuleScope(ResourceRole, (("identity", "user"), ("resource", "resource")))],
             [ResourceRole("user", "new", "resource")],
         )
+
+        rows = session.execute(
+            text("SELECT ptype, v1 FROM casbin_rule WHERE v0 = 'user' ORDER BY v1")
+        ).all()
+        assert [tuple(row) for row in rows] == [("g", "new"), ("g3", "other")]
+
+
+class TestRefresh:
+    def test_refresh__follows_the_table_only_for_the_scopes(
+        self, policies: CasbinPolicies, session: Session
+    ):
+        plant(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
+        session.execute(text("DELETE FROM casbin_rule WHERE v0 = 'user'"))
+        self._insert_resource_role(session, "user", "new", "resource")
+
+        policies.refresh([RuleScope(ResourceRole, (("identity", "user"),))])
 
         assert not policies.has_resource_role(
             user_id="user", role_id="old", resource_id="resource"
@@ -220,23 +236,14 @@ class TestReplaceMatching:
         )
         assert policies.has_global_role(user_id="user", role_id="other")
 
-    def test_replace_matching__removes_rules_another_worker_wrote(
-        self, policies: CasbinPolicies, session: Session
-    ):
+    @staticmethod
+    def _insert_resource_role(session: Session, *values: str) -> None:
         session.execute(
             text(
-                "INSERT INTO casbin_rule (ptype, v0, v1, v2)"
-                " VALUES ('g', 'user', 'role', 'resource')"
-            )
+                "INSERT INTO casbin_rule (ptype, v0, v1, v2) VALUES ('g', :a, :b, :c)"
+            ),
+            dict(zip("abc", values, strict=True)),
         )
-
-        policies.replace_matching(
-            [RuleScope(ResourceRole, (("identity", "user"),))], []
-        )
-
-        assert not session.execute(
-            text("SELECT 1 FROM casbin_rule WHERE v0 = 'user'")
-        ).all()
 
 
 class TestCrossWorkerStaleness:
@@ -270,57 +277,3 @@ class TestCrossWorkerStaleness:
 
         # Access is now correctly granted
         assert policies.allows(sub=user, dom="*", obj=resource, act=action) is True
-
-
-class TestReplaceAll:
-    def test_replace_all__changes_nothing_when_in_sync(self, policies: CasbinPolicies):
-        rules: set[Rule] = {
-            Permission("role", AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES),
-            ResourceRole("user", "role", "resource"),
-            ResourceRole("user", "group", "*"),
-            GlobalRole("user", "group"),
-        }
-
-        policies.replace_all(rules)
-        policies._enforcer.load_policy()
-
-        assert policies.replace_all(rules) == (0, 0)
-
-    def test_replace_all__keeps_the_table_state_when_saving_fails(
-        self, policies: CasbinPolicies, monkeypatch
-    ):
-        action = AuthorizationAction.GLOBAL__CREATE_USER
-        permission = Permission("group", action)
-        policies.replace_all({permission, GlobalRole("member", "group")})
-
-        def fail() -> None:
-            raise RuntimeError("database unavailable")
-
-        monkeypatch.setattr(policies._enforcer, "save_policy", fail)
-        with pytest.raises(RuntimeError):
-            policies.replace_all({permission})
-
-        assert policies.allows(sub="member", dom="*", obj="*", act=action)
-
-    def test_replace_all__removes_duplicate_and_unloaded_rows(
-        self, policies: CasbinPolicies, session: Session
-    ):
-        kept = ("member", "group")
-        stale = ("member", "other-group")
-        self._insert_global_roles(session, kept, kept, stale, stale)
-        policies._enforcer.load_policy()
-        self._insert_global_roles(session, ("member", "unloaded-group"))
-        policies.replace_all({GlobalRole("member", "group")})
-
-        rows = session.execute(
-            text("SELECT v1 FROM casbin_rule WHERE ptype='g3' AND v0='member'")
-        ).all()
-        assert [row.v1 for row in rows] == ["group"]
-
-    @staticmethod
-    def _insert_global_roles(session: Session, *rows: tuple[str, str]) -> None:
-        for member, group in rows:
-            session.execute(
-                text("INSERT INTO casbin_rule (ptype, v0, v1) VALUES ('g3', :m, :g)"),
-                {"m": member, "g": group},
-            )

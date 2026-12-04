@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService as DataProductRoleAssignmentService,
 )
@@ -27,7 +28,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
-from tests.session_util import casbin_sync_now, commit, plant, row_lock_modes
+from tests.session_util import commit, plant, row_lock_modes
 
 
 class TestGroupService:
@@ -282,7 +283,8 @@ class TestGroupService:
         )
 
         session.delete(assignment)
-        casbin_sync_now(session).assignment(assignment)
+        CasbinSync(session).changed(assignment)
+        commit(session)
         assert not policies.allows(
             sub=str(user.id),
             dom=str(data_product.domain_id),

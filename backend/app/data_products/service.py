@@ -257,7 +257,7 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        CasbinSync.after_commit(self.db).visibility(model)
+        CasbinSync(self.db).changed(model)
         self.recalculate_search(model.id)
         return model
 
@@ -276,7 +276,7 @@ class DataProductService(AbstractDataProductService):
         ).all()
         self.db.delete(data_product)
         self.db.flush()
-        CasbinSync.after_commit(self.db).removed(id, *output_port_ids)
+        CasbinSync(self.db).changed(id, *output_port_ids)
         return result
 
     def update_data_product(
