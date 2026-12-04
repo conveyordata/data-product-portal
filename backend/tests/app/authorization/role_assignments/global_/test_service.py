@@ -11,9 +11,10 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
 from app.authorization.roles.schema import Scope
+from app.core.authz.rules import GlobalRole
 from tests.admin_util import privileged_role
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
-from tests.session_util import commit
+from tests.session_util import commit, holds
 
 
 class TestRoleAssignmentService:
@@ -66,7 +67,7 @@ class TestRoleAssignmentService:
         [(DecisionStatus.APPROVED, True), (DecisionStatus.DENIED, False)],
     )
     def test_update_assignment__adds_the_rule_only_when_approved(
-        self, session, policies, decision, has_rule
+        self, session, decision, has_rule
     ):
         assignment = _assignment(DecisionStatus.PENDING)
 
@@ -76,11 +77,9 @@ class TestRoleAssignmentService:
         )
         commit(session)
 
-        assert _has_rule(policies, assignment, assignment.role_id) is has_rule
+        assert _has_rule(assignment, assignment.role_id) is has_rule
 
-    def test_update_assignment__swaps_the_rule_when_the_role_changes(
-        self, session, policies
-    ):
+    def test_update_assignment__swaps_the_rule_when_the_role_changes(self, session):
         assignment = _assignment(DecisionStatus.APPROVED)
         old_role_id = assignment.role_id
         new_role = RoleFactory(scope=Scope.GLOBAL)
@@ -91,22 +90,20 @@ class TestRoleAssignmentService:
         )
         commit(session)
 
-        assert not _has_rule(policies, assignment, old_role_id)
-        assert _has_rule(policies, assignment, new_role.id)
+        assert not _has_rule(assignment, old_role_id)
+        assert _has_rule(assignment, new_role.id)
 
-    def test_delete_assignment__removes_the_rule(self, session, policies):
+    def test_delete_assignment__removes_the_rule(self, session):
         assignment = _assignment(DecisionStatus.APPROVED)
         identity_id, role_id = assignment.identity_id, assignment.role_id
-        assert policies.has_global_role(user_id=str(identity_id), role_id=str(role_id))
+        assert holds(GlobalRole(str(identity_id), str(role_id)))
 
         RoleAssignmentService(session).delete_assignment(
             assignment.id, actor=UserFactory()
         )
         commit(session)
 
-        assert not policies.has_global_role(
-            user_id=str(identity_id), role_id=str(role_id)
-        )
+        assert not holds(GlobalRole(str(identity_id), str(role_id)))
 
     def test_update_assignment__role_change_for_deactivated_user_is_refused(
         self, session
@@ -135,10 +132,8 @@ def _assignment(decision: DecisionStatus):
     )
 
 
-def _has_rule(policies, assignment, role_id) -> bool:
-    return policies.has_global_role(
-        user_id=str(assignment.identity_id), role_id=str(role_id)
-    )
+def _has_rule(assignment, role_id) -> bool:
+    return holds(GlobalRole(str(assignment.identity_id), str(role_id)))
 
 
 def _pending_assignment_whose_role_turns_privileged(session):

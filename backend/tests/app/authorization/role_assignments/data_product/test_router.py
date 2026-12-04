@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
-from app.core.authz import Action, CasbinPolicies
+from app.core.authz import Action
+from app.core.authz.rules import ResourceRole
 from app.identities.type import IdentityType
 from app.settings import settings
 from tests.factories import (
@@ -20,6 +21,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.factories.role_assignment_global import GlobalRoleAssignmentFactory
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 if TYPE_CHECKING:
@@ -214,10 +216,8 @@ class TestDataProductRoleAssignmentsRouter:
         assert response_identity[detail_field] == str(getattr(identity, detail_field))
         assert assignment["role"]["id"] == str(role.id)
 
-        assert CasbinPolicies().has_resource_role(
-            user_id=str(identity.id),
-            role_id=str(role.id),
-            resource_id=str(data_product.id),
+        assert holds(
+            ResourceRole(str(identity.id), str(role.id), str(data_product.id))
         ) is (Action.DATA_PRODUCT__APPROVE_USER_REQUEST in permissions)
 
     def test_create_assignment__conflicting_query_id(self, client: TestClient):

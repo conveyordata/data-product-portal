@@ -163,7 +163,7 @@ Casbin no longer stores these rules. `Authorization(db).has_access(...)` in `app
 1. asks Casbin;
 2. if Casbin says no and the user wants to read an Output Port, asks the database through `is_member_of_consuming_data_product` in `app/database/visibility.py`.
 
-Every access check goes through `has_access`: route checks, the access check endpoint and services. `CasbinPolicies()` only keeps the rules Casbin still stores in step with the database.
+Every access check goes through `has_access`: route checks, the access check endpoint and services. Ruff bans importing `CasbinPolicies` outside `CasbinSync`, so no other code can ask Casbin directly or write its rules.
 
 The database is asked on every request, so revoked access ends right away, on every worker. Expired access ends when the daily expiry job marks the Input Port as expired. The known gaps above still apply to the rules Casbin does store.
 

@@ -1,4 +1,3 @@
-from collections import defaultdict
 from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
@@ -21,7 +20,6 @@ from sqlalchemy import (
     insert,
     or_,
     select,
-    true,
 )
 from sqlalchemy.orm import Session
 from sqlalchemy_adapter import CasbinRule
@@ -36,7 +34,7 @@ from app.utils.singleton import Singleton
 
 from .actions import AuthorizationAction
 from .resolvers import SubjectResolver
-from .rules import ID, Rule, RuleScope
+from .rules import Rule, RuleScope
 
 tracer = trace.get_tracer(__name__)
 
@@ -143,29 +141,25 @@ class CasbinPolicies(metaclass=Singleton):
         """
         self._cache.clear()
 
-    def has_resource_role(self, *, user_id: ID, role_id: ID, resource_id: ID) -> bool:
-        """Determines whether this resource role is assigned to the chosen user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        return enforcer.has_named_grouping_policy(
-            "g", str(user_id), str(role_id), str(resource_id)
-        )
-
     @staticmethod
     def store(
         session: Session, scopes: Iterable[RuleScope], rules: Iterable[Rule]
     ) -> None:
         """Replaces the casbin_rule rows the scopes match, in `session`'s transaction."""
         table = CasbinRule.__table__
-        by_ptype: dict[str, list[ColumnElement[bool]]] = defaultdict(list)
-        for scope in scopes:
-            by_ptype[scope.kind.ptype].append(_matching(scope))
-        for ptype, matches in by_ptype.items():
-            session.execute(delete(table).where(table.c.ptype == ptype, or_(*matches)))
+        if matches := [_matching(scope) for scope in scopes]:
+            session.execute(delete(table).where(or_(*matches)))
         if rows := [
             {"ptype": rule.ptype, **dict(zip_longest(_VALUES, map(str, rule)))}
             for rule in rules
         ]:
             session.execute(insert(table), rows)
+
+    @staticmethod
+    def keep_only(session: Session, ptypes: Iterable[str]) -> None:
+        """Deletes the casbin_rule rows of every other ptype, in `session`'s transaction."""
+        table = CasbinRule.__table__
+        session.execute(delete(table).where(table.c.ptype.not_in(list(ptypes))))
 
     def refresh(self, scopes: Iterable[RuleScope]) -> None:
         """Makes this replica's rules that the scopes match equal to the table's."""
@@ -204,11 +198,6 @@ class CasbinPolicies(metaclass=Singleton):
                     enforcer.add_named_policy(ptype, *rule)
             self._after_update()
 
-    def has_global_role(self, *, user_id: ID, role_id: ID) -> bool:
-        """Determines whether this global role is assigned to the chosen user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        return enforcer.has_named_grouping_policy("g3", str(user_id), str(role_id))
-
 
 @dataclass(frozen=True)
 class Enforcement:
@@ -239,7 +228,10 @@ class Enforcement:
 
 def _matching(scope: RuleScope) -> ColumnElement[bool]:
     table = CasbinRule.__table__
-    return and_(true(), *(table.c[f"v{i}"] == v for i, v in scope.by_index().items()))
+    return and_(
+        table.c.ptype == scope.kind.ptype,
+        *(table.c[f"v{i}"] == v for i, v in scope.by_index().items()),
+    )
 
 
 _VALUES = tuple(f"v{i}" for i in range(6))

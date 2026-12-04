@@ -35,7 +35,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import commit, row_lock_modes, seed_rules
+from tests.session_util import commit, holds, row_lock_modes, seed_rules
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,7 @@ class TestRoleAssignmentDecisions:
         [(DecisionStatus.APPROVED, True), (DecisionStatus.DENIED, False)],
     )
     def test_update_assignment__adds_the_rule_only_when_approved(
-        self, session, policies, kind, decision, has_rule
+        self, session, kind, decision, has_rule
     ):
         assignment = _assignment(kind, DecisionStatus.PENDING)
 
@@ -96,11 +96,9 @@ class TestRoleAssignmentDecisions:
         )
         commit(session)
 
-        assert _has_rule(policies, kind, assignment, assignment.role_id) is has_rule
+        assert _has_rule(kind, assignment, assignment.role_id) is has_rule
 
-    def test_update_assignment__adds_no_rule_when_rolled_back(
-        self, session, policies, kind
-    ):
+    def test_update_assignment__adds_no_rule_when_rolled_back(self, session, kind):
         assignment = _assignment(kind, DecisionStatus.PENDING)
 
         kind.service(session).update_assignment(
@@ -110,10 +108,10 @@ class TestRoleAssignmentDecisions:
         session.rollback()
         commit(session)
 
-        assert not _has_rule(policies, kind, assignment, assignment.role_id)
+        assert not _has_rule(kind, assignment, assignment.role_id)
 
     def test_update_assignment__swaps_the_rule_when_the_role_changes(
-        self, session, policies, kind
+        self, session, kind
     ):
         assignment = _assignment(kind, DecisionStatus.APPROVED)
         old_role_id = assignment.role_id
@@ -124,11 +122,11 @@ class TestRoleAssignmentDecisions:
         )
         commit(session)
 
-        assert not _has_rule(policies, kind, assignment, old_role_id)
-        assert _has_rule(policies, kind, assignment, new_role.id)
+        assert not _has_rule(kind, assignment, old_role_id)
+        assert _has_rule(kind, assignment, new_role.id)
 
     def test_update_assignment__adds_no_rule_for_a_pending_role_change(
-        self, session, policies, kind
+        self, session, kind
     ):
         assignment = _assignment(kind, DecisionStatus.PENDING)
         new_role = RoleFactory(scope=kind.scope)
@@ -137,7 +135,7 @@ class TestRoleAssignmentDecisions:
             kind.update(id=assignment.id, role_id=new_role.id), actor=UserFactory()
         )
 
-        assert not _has_rule(policies, kind, assignment, new_role.id)
+        assert not _has_rule(kind, assignment, new_role.id)
 
     def test_update_assignment__refuses_a_decision_made_before_the_lock(
         self, session, kind
@@ -197,18 +195,18 @@ class TestRoleAssignmentDecisions:
             == DecisionStatus.PENDING
         )
 
-    def test_delete_assignment__removes_the_rule(self, session, policies, kind):
+    def test_delete_assignment__removes_the_rule(self, session, kind):
         assignment = _assignment(kind, DecisionStatus.APPROVED)
-        assert _has_rule(policies, kind, assignment, assignment.role_id)
+        assert _has_rule(kind, assignment, assignment.role_id)
         session.expunge(assignment)
 
         kind.service(session).delete_assignment(assignment.id)
         commit(session)
 
-        assert not _has_rule(policies, kind, assignment, assignment.role_id)
+        assert not _has_rule(kind, assignment, assignment.role_id)
 
     def test_delete_assignment__removes_the_rule_of_an_approval_made_before_the_lock(
-        self, session, policies, kind
+        self, session, kind
     ):
         assignment = _assignment(kind, DecisionStatus.PENDING)
         loaded = kind.service(session).get_assignment(assignment.id)
@@ -231,7 +229,7 @@ class TestRoleAssignmentDecisions:
         kind.service(session).delete_assignment(loaded.id)
         commit(session)
 
-        assert not _has_rule(policies, kind, assignment, assignment.role_id)
+        assert not _has_rule(kind, assignment, assignment.role_id)
 
 
 def _assignment(kind: _Kind, decision: DecisionStatus):
@@ -245,9 +243,11 @@ def _assignment(kind: _Kind, decision: DecisionStatus):
     )
 
 
-def _has_rule(policies, kind: _Kind, assignment, role_id) -> bool:
-    return policies.has_resource_role(
-        user_id=str(getattr(assignment, kind.identity_field)),
-        role_id=str(role_id),
-        resource_id=str(getattr(assignment, kind.resource_field)),
+def _has_rule(kind: _Kind, assignment, role_id) -> bool:
+    return holds(
+        ResourceRole(
+            str(getattr(assignment, kind.identity_field)),
+            str(role_id),
+            str(getattr(assignment, kind.resource_field)),
+        )
     )

@@ -8,7 +8,8 @@ from sqlalchemy import event
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
-from app.core.authz import Action, CasbinPolicies
+from app.core.authz import Action
+from app.core.authz.rules import ResourceRole
 from app.settings import settings
 from tests import engine
 from tests.factories import (
@@ -18,6 +19,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 if TYPE_CHECKING:
@@ -125,9 +127,7 @@ class TestDatasetRoleAssignmentsRouter:
         assert data["role"]["id"] == str(role.id)
 
         assert (
-            CasbinPolicies().has_resource_role(
-                user_id=str(user.id), role_id=str(role.id), resource_id=str(dataset.id)
-            )
+            holds(ResourceRole(str(user.id), str(role.id), str(dataset.id)))
             is should_update_casbin
         )
 
