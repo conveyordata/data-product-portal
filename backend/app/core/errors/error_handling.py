@@ -25,7 +25,7 @@ class ErrorHandler:
 
     def raise_validation_exception(self, exception: RequestValidationError):
         error = self._create_basic_error(exception)
-        error["status"] = 422
+        error["status"] = status.HTTP_422_UNPROCESSABLE_ENTITY
 
         self.logger.error(error)
         return JSONResponse(
@@ -41,7 +41,7 @@ class ErrorHandler:
 
     def raise_generic_exception(self, request: Request, exception: Exception):
         error = self._create_basic_error(exception)
-        error["status"] = 500
+        error["status"] = status.HTTP_500_INTERNAL_SERVER_ERROR
 
         self.logger.error(error)
         return JSONResponse(

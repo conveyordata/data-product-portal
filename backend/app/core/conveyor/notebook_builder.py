@@ -52,14 +52,14 @@ class NotebookBuilderConveyor:
             )
         except OSError:
             failed = True
-        if failed or result.status_code != 200:
+        if failed or result.status_code != status.HTTP_200_OK:
             self.token = self.authenticate()
         result = requests.get(
             f"{self.conveyor_api}/environments",
             headers={"Authorization": f"Bearer {self.token}"},
             timeout=conveyor_timeout,
         )
-        if result.status_code != 200:
+        if result.status_code != status.HTTP_200_OK:
             raise ValueError("still unauthenticated with conveyor after reauth attempt")
 
     def get_conveyor_data_product_id(self, data_product: str) -> str:

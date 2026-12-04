@@ -88,7 +88,7 @@ class TestAdminRouter:
             json={"expiry": "2024-12-31T23:59:59Z"},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert AdminElevations(session).is_admin(user.id) is False
 
     def test_become_admin__rejects_expiry_over_one_hour(
@@ -101,7 +101,7 @@ class TestAdminRouter:
             json={"expiry": in_minutes(61).isoformat()},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert AdminElevations(session).is_admin(user.id) is False
 
     def test_revoke_admin__succeeds_with_and_without_an_elevation(

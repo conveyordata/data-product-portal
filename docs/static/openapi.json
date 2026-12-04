@@ -1955,6 +1955,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4748,6 +4767,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid environment configuration",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "environment_id": "random environment id",
+                      "field": "size",
+                      "message": "Option is not allowed in this environment"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5057,7 +5095,7 @@
               }
             }
           },
-          "422": {
+          "400": {
             "description": "Invalid environment configuration",
             "content": {
               "application/json": {
@@ -5069,6 +5107,19 @@
                       "message": "Option is not allowed in this environment"
                     }
                   ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5134,7 +5185,7 @@
               }
             }
           },
-          "422": {
+          "400": {
             "description": "Invalid environment configuration",
             "content": {
               "application/json": {
@@ -5146,6 +5197,19 @@
                       "message": "Option is not allowed in this environment"
                     }
                   ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5335,7 +5399,7 @@
               }
             }
           },
-          "422": {
+          "400": {
             "description": "Invalid environment configuration",
             "content": {
               "application/json": {
@@ -5347,6 +5411,19 @@
                       "message": "Option is not allowed in this environment"
                     }
                   ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -13955,6 +14032,36 @@
         ],
         "title": "EnvironmentConfigsGetItem"
       },
+      "EnvironmentFieldError": {
+        "properties": {
+          "environment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Environment Id"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment_id",
+          "message"
+        ],
+        "title": "EnvironmentFieldError"
+      },
       "EnvironmentGetItem": {
         "properties": {
           "id": {
@@ -16594,6 +16701,29 @@
           "cancelled"
         ],
         "title": "InputPortStatus"
+      },
+      "InvalidEnvironmentConfigurationResponse": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EnvironmentFieldError"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "InvalidEnvironmentConfigurationResponse"
       },
       "LinkTechnicalAssetToOutputPortRequest": {
         "properties": {

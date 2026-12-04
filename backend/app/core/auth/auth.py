@@ -67,7 +67,11 @@ if settings.OIDC_ENABLED:
         except httpx.HTTPError as e:
             logger.warning(f"Userinfo unreachable: {type(e).__name__}")
             raise _identity_provider_unavailable()
-        if response.status_code in (400, 401, 403):
+        if response.status_code in (
+            status.HTTP_400_BAD_REQUEST,
+            status.HTTP_401_UNAUTHORIZED,
+            status.HTTP_403_FORBIDDEN,
+        ):
             logger.warning(
                 f"Userinfo rejected the access token: {response.status_code}"
             )

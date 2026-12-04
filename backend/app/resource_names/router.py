@@ -54,7 +54,7 @@ def validate_resource_name(
                 ensure_technical_asset_type(technical_asset_type)
             except ValueError as e:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
                 ) from e
             return ResourceNameValidation(
                 validity=TechnicalAssetService(db).validate_namespace(

@@ -225,7 +225,7 @@ class TestGlobalRoleAssignmentsRouter:
             json={"decision": DecisionStatus.APPROVED},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_409_CONFLICT
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):

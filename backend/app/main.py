@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from asgi_correlation_id import CorrelationIdMiddleware
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.routing import APIRoute
@@ -159,7 +159,7 @@ app.mount("/mcp", mcp_app)
     include_in_schema=False,
 )
 async def redirect_mcp_to_slash(request: Request):
-    return RedirectResponse(url="/mcp/", status_code=307)
+    return RedirectResponse(url="/mcp/", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 
 # We need to add the MCP well known authentication routes here.
