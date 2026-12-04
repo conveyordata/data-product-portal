@@ -4908,6 +4908,10 @@ func (s *GetAnnouncementsResponse) SetAnnouncements(val []Announcement) {
 
 func (*GetAnnouncementsResponse) getOutputPortAnnouncementsRes() {}
 
+type GetCurrentUserForbiddenApplicationJSON jx.Raw
+
+func (*GetCurrentUserForbiddenApplicationJSON) getCurrentUserRes() {}
+
 // Ref: #/components/schemas/GetDataProductInputPortsResponse
 type GetDataProductInputPortsResponse struct {
 	InputPorts []AbstractDataProductInputPort `json:"input_ports"`
@@ -7658,6 +7662,7 @@ func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
 func (*HTTPValidationError) modifyGlobalRoleAssignmentRes()               {}
 func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
 func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
+func (*HTTPValidationError) reactivateUserRes()                           {}
 func (*HTTPValidationError) removeAllUserNotificationsRes()               {}
 func (*HTTPValidationError) removeDataProductFinalizerRes()               {}
 func (*HTTPValidationError) removeDataProductLifecycleRes()               {}
@@ -13690,6 +13695,14 @@ func (s *QueryStatsGranularity) UnmarshalText(data []byte) error {
 	}
 }
 
+type ReactivateUserNotFoundApplicationJSON jx.Raw
+
+func (*ReactivateUserNotFoundApplicationJSON) reactivateUserRes() {}
+
+type ReactivateUserOKApplicationJSON jx.Raw
+
+func (*ReactivateUserOKApplicationJSON) reactivateUserRes() {}
+
 type RemoveAllUserNotificationsOKApplicationJSON jx.Raw
 
 func (*RemoveAllUserNotificationsOKApplicationJSON) removeAllUserNotificationsRes() {}
@@ -16881,12 +16894,13 @@ func (*UpdateThemeSettingsOKApplicationJSON) updateThemeSettingsRes() {}
 
 // Ref: #/components/schemas/User
 type User struct {
-	ID          uuid.UUID `json:"id"`
-	Email       string    `json:"email"`
-	ExternalID  string    `json:"external_id"`
-	FirstName   string    `json:"first_name"`
-	LastName    string    `json:"last_name"`
-	HasSeenTour bool      `json:"has_seen_tour"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
 }
 
 // GetID returns the value of ID.
@@ -16919,6 +16933,11 @@ func (s *User) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *User) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
+}
+
 // SetID sets the value of ID.
 func (s *User) SetID(val uuid.UUID) {
 	s.ID = val
@@ -16947,6 +16966,11 @@ func (s *User) SetLastName(val string) {
 // SetHasSeenTour sets the value of HasSeenTour.
 func (s *User) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
+}
+
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *User) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 func (*User) getCurrentUserRes() {}
@@ -17018,13 +17042,14 @@ func (*UserCreateResponse) createUserRes() {}
 
 // Ref: #/components/schemas/UserIdentity
 type UserIdentity struct {
-	ID          uuid.UUID `json:"id"`
-	Email       string    `json:"email"`
-	ExternalID  string    `json:"external_id"`
-	FirstName   string    `json:"first_name"`
-	LastName    string    `json:"last_name"`
-	HasSeenTour bool      `json:"has_seen_tour"`
-	Type        string    `json:"type"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
+	Type          string         `json:"type"`
 }
 
 // GetID returns the value of ID.
@@ -17055,6 +17080,11 @@ func (s *UserIdentity) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *UserIdentity) GetHasSeenTour() bool {
 	return s.HasSeenTour
+}
+
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UserIdentity) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetType returns the value of Type.
@@ -17092,6 +17122,11 @@ func (s *UserIdentity) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UserIdentity) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
+}
+
 // SetType sets the value of Type.
 func (s *UserIdentity) SetType(val string) {
 	s.Type = val
@@ -17099,13 +17134,14 @@ func (s *UserIdentity) SetType(val string) {
 
 // Ref: #/components/schemas/UsersGet
 type UsersGet struct {
-	ID          uuid.UUID                       `json:"id"`
-	Email       string                          `json:"email"`
-	ExternalID  string                          `json:"external_id"`
-	FirstName   string                          `json:"first_name"`
-	LastName    string                          `json:"last_name"`
-	HasSeenTour bool                            `json:"has_seen_tour"`
-	GlobalRole  NilGlobalRoleAssignmentResponse `json:"global_role"`
+	ID            uuid.UUID                       `json:"id"`
+	Email         string                          `json:"email"`
+	ExternalID    string                          `json:"external_id"`
+	FirstName     string                          `json:"first_name"`
+	LastName      string                          `json:"last_name"`
+	HasSeenTour   bool                            `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime                  `json:"deactivated_at"`
+	GlobalRole    NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
 // GetID returns the value of ID.
@@ -17136,6 +17172,11 @@ func (s *UsersGet) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *UsersGet) GetHasSeenTour() bool {
 	return s.HasSeenTour
+}
+
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UsersGet) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetGlobalRole returns the value of GlobalRole.
@@ -17171,6 +17212,11 @@ func (s *UsersGet) SetLastName(val string) {
 // SetHasSeenTour sets the value of HasSeenTour.
 func (s *UsersGet) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
+}
+
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UsersGet) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 // SetGlobalRole sets the value of GlobalRole.

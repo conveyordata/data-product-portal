@@ -476,6 +476,7 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
+  deactivated_at?: string | null;
 };
 export type AccessMode = {
   id: string;
@@ -584,6 +585,7 @@ export type UserIdentity = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
+  deactivated_at?: string | null;
   type: "user";
 };
 export type IdentityGet =

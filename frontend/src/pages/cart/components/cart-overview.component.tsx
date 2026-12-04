@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { useCartOverlapCheck } from '@/pages/cart/hooks/use-cart-overlap-check.ts';
 import { useAppDispatch } from '@/store';
 import { useGetAccessModesQuery } from '@/store/api/services/generated/configurationAccessModesApi.ts';
@@ -72,6 +73,7 @@ function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
                         title={`${getIdentityDisplayName(owner)} (${getIdentitySecondaryLabel(owner)})`}
                     >
                         <Tag>{owner.type === 'user' ? owner.email : getIdentityDisplayName(owner)}</Tag>
+                        {owner.type === 'user' && <DeactivatedTag user={owner} />}
                     </Tooltip>
                 ))}
                 {remainingCount > 0 && (

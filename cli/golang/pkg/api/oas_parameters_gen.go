@@ -369,6 +369,12 @@ type GetUserGroupsParams struct {
 	ID uuid.UUID
 }
 
+// GetUsersParams is parameters of get_users operation.
+type GetUsersParams struct {
+	// Also return deactivated users.
+	IncludeDeactivated OptBool `json:",omitempty,omitzero"`
+}
+
 // GrantOutputPortAccessParams is parameters of grant_output_port_access operation.
 type GrantOutputPortAccessParams struct {
 	DataProductID uuid.UUID
@@ -447,6 +453,11 @@ type OverwriteOutputPortDataQualitySummaryParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 	SummaryID     uuid.UUID
+}
+
+// ReactivateUserParams is parameters of reactivate_user operation.
+type ReactivateUserParams struct {
+	ID uuid.UUID
 }
 
 // RemoveDataProductParams is parameters of remove_data_product operation.

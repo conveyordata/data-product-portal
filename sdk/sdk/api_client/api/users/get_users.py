@@ -7,14 +7,24 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.get_users_response import GetUsersResponse
 from ...models.http_validation_error import HTTPValidationError
-from ...types import Response
+from ...types import UNSET, Response, Unset
 
 
-def _get_kwargs() -> dict[str, Any]:
+def _get_kwargs(
+    *,
+    include_deactivated: bool | Unset = False,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+
+    params["include_deactivated"] = include_deactivated
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
     _kwargs: dict[str, Any] = {
         "method": "get",
         "url": "/api/v2/users",
+        "params": params,
     }
 
     return _kwargs
@@ -53,8 +63,12 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
+    include_deactivated: bool | Unset = False,
 ) -> Response[GetUsersResponse | HTTPValidationError]:
     """Get Users
+
+    Args:
+        include_deactivated (bool | Unset): Also return deactivated users Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -64,7 +78,9 @@ def sync_detailed(
         Response[GetUsersResponse | HTTPValidationError]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        include_deactivated=include_deactivated,
+    )
 
     response = client.get_httpx_client().request(
         **kwargs,
@@ -76,8 +92,12 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
+    include_deactivated: bool | Unset = False,
 ) -> GetUsersResponse | HTTPValidationError | None:
     """Get Users
+
+    Args:
+        include_deactivated (bool | Unset): Also return deactivated users Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -89,14 +109,19 @@ def sync(
 
     return sync_detailed(
         client=client,
+        include_deactivated=include_deactivated,
     ).parsed
 
 
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
+    include_deactivated: bool | Unset = False,
 ) -> Response[GetUsersResponse | HTTPValidationError]:
     """Get Users
+
+    Args:
+        include_deactivated (bool | Unset): Also return deactivated users Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -106,7 +131,9 @@ async def asyncio_detailed(
         Response[GetUsersResponse | HTTPValidationError]
     """
 
-    kwargs = _get_kwargs()
+    kwargs = _get_kwargs(
+        include_deactivated=include_deactivated,
+    )
 
     response = await client.get_async_httpx_client().request(**kwargs)
 
@@ -116,8 +143,12 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
+    include_deactivated: bool | Unset = False,
 ) -> GetUsersResponse | HTTPValidationError | None:
     """Get Users
+
+    Args:
+        include_deactivated (bool | Unset): Also return deactivated users Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -130,5 +161,6 @@ async def asyncio(
     return (
         await asyncio_detailed(
             client=client,
+            include_deactivated=include_deactivated,
         )
     ).parsed

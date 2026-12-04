@@ -1,5 +1,7 @@
 import { usePostHog } from '@posthog/react';
+import { Button, Result } from 'antd';
 import { useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useSelector } from 'react-redux';
 import { Outlet, useLocation, useNavigate } from 'react-router';
@@ -13,6 +15,7 @@ const isOidcEnabled = AppConfig.isOidcEnabled();
 const oidcCognitoParams = AppConfig.getOidcCognitoLogoutParams();
 
 export const AuthLayout = () => {
+    const { t } = useTranslation();
     const posthog = usePostHog();
     const navigate = useNavigate();
     const location = useLocation();
@@ -21,7 +24,7 @@ export const AuthLayout = () => {
     const [getCurrentUser] = useLazyGetCurrentUserQuery();
     const { isAuthenticated, isLoading, signinRedirect, events, activeNavigator, signoutRedirect, signinSilent } =
         useAuth();
-    const { isLoading: isSettingUserCredentialsInStore, user } = useSelector(selectAuthState);
+    const { isLoading: isSettingUserCredentialsInStore, user, isDeactivated } = useSelector(selectAuthState);
 
     const redirectToSignIn = useCallback(async () => {
         const originalPath = location.pathname + location.search + location.hash;
@@ -117,6 +120,26 @@ export const AuthLayout = () => {
             posthog.reset();
         }
     }, [isSettingUserCredentialsInStore, userId, posthog]);
+
+    if (isDeactivated) {
+        return (
+            <Result
+                status="403"
+                title={t('Your account is deactivated')}
+                subTitle={t('Contact a Portal admin to get access again.')}
+                extra={
+                    isOidcEnabled && (
+                        <Button
+                            type="primary"
+                            onClick={() => signoutRedirect({ extraQueryParams: { ...oidcCognitoParams } })}
+                        >
+                            {t('Sign out')}
+                        </Button>
+                    )
+                }
+            />
+        );
+    }
 
     if (activeNavigator) {
         switch (activeNavigator) {

@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, emptyStateQueryProps, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import {
     type GetUserNotificationsResponseItem,
     useGetUserNotificationsQuery,
@@ -57,6 +58,7 @@ export function Notifications() {
                                         : (event.deleted_actor_identifier ?? '')}
                                     , {formatDateToNowFromISOString(notification.event.created_on)}:
                                 </Tag>
+                                <DeactivatedTag user={event.actor} />
                             </Flex>
                         )}
                         <Flex justify="space-between" className={styles.width}>

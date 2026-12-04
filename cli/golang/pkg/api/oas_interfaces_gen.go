@@ -489,6 +489,10 @@ type OverwriteOutputPortDataQualitySummaryRes interface {
 	overwriteOutputPortDataQualitySummaryRes()
 }
 
+type ReactivateUserRes interface {
+	reactivateUserRes()
+}
+
 type RemoveAllUserNotificationsRes interface {
 	removeAllUserNotificationsRes()
 }

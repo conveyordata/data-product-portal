@@ -6476,6 +6476,20 @@
         ],
         "summary": "Get Users",
         "operationId": "get_users",
+        "parameters": [
+          {
+            "name": "include_deactivated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also return deactivated users",
+              "default": false,
+              "title": "Include Deactivated"
+            },
+            "description": "Also return deactivated users"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6506,14 +6520,14 @@
         "summary": "Create User",
         "operationId": "create_user",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UserCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -6629,6 +6643,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "User is deactivated, contact a Portal admin",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "User is deactivated, contact a Portal admin"
                 }
               }
             }
@@ -6842,6 +6866,57 @@
         ],
         "summary": "Remove User",
         "operationId": "remove_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "User not found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/users/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Reactivate User",
+        "operationId": "reactivate_user",
         "parameters": [
           {
             "name": "id",
@@ -20438,6 +20513,18 @@
           "has_seen_tour": {
             "type": "boolean",
             "title": "Has Seen Tour"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
           }
         },
         "type": "object",
@@ -20521,6 +20608,18 @@
           "has_seen_tour": {
             "type": "boolean",
             "title": "Has Seen Tour"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
           },
           "type": {
             "type": "string",
@@ -20615,6 +20714,18 @@
           "has_seen_tour": {
             "type": "boolean",
             "title": "Has Seen Tour"
+          },
+          "deactivated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deactivated At"
           },
           "global_role": {
             "anyOf": [

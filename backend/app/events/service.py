@@ -21,35 +21,6 @@ from app.machine_users.model import MachineUser
 from app.users.model import User
 
 
-@sql_event.listens_for(User, "before_delete")
-def _backup_user_name_on_delete(mapper, connection, target):
-    connection.execute(
-        update(EventModel.__table__)
-        .where(EventModel.actor_id == target.id)
-        .values(deleted_actor_identifier=target.email)
-    )
-    connection.execute(
-        update(EventModel.__table__)
-        .where(
-            and_(
-                EventModel.subject_id == target.id,
-                EventModel.subject_type == EventEntityType.USER,
-            )
-        )
-        .values(deleted_subject_identifier=target.email)
-    )
-    connection.execute(
-        update(EventModel.__table__)
-        .where(
-            and_(
-                EventModel.target_id == target.id,
-                EventModel.target_type == EventEntityType.USER,
-            )
-        )
-        .values(deleted_target_identifier=target.email)
-    )
-
-
 @sql_event.listens_for(Identity, "before_delete", propagate=True)
 def _backup_identity_name_on_delete(mapper, connection, target):
     display_name = get_identity_display_name(target)

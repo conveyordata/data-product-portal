@@ -222,7 +222,8 @@ def test_identity_event_migration__converts_existing_user_references(
         subject_type=EventEntityType.USER,
         target_id=user_id,
         target_type=EventEntityType.USER,
-        deleted_subject_identifier=None,
+        deleted_subject_identifier=email if deleted else None,
+        deleted_target_identifier=email if deleted else None,
     )
     other_event = EventFactory(
         subject_type=EventEntityType.OUTPUT_PORT,

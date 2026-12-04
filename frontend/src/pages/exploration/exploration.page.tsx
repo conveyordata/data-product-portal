@@ -9,6 +9,7 @@ import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-la
 import { OutputPortOutlined } from '@/components/icons';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { useTabParam } from '@/hooks/use-tab-param.tsx';
 import { ExplorationInputPorts } from '@/pages/exploration/components/exploration-input-ports.tsx';
 import { ExplorationStart } from '@/pages/exploration/components/exploration-start.tsx';
@@ -79,6 +80,7 @@ export function ExplorationPage() {
                 <Flex gap="small">
                     <Typography.Text strong>{t('Owner')}</Typography.Text>
                     <Typography.Text>{`${exploration?.owner?.first_name} ${exploration?.owner?.last_name} <${exploration?.owner?.email}>`}</Typography.Text>
+                    <DeactivatedTag user={exploration?.owner} />
                 </Flex>
                 <Flex gap="small">
                     <Typography.Text strong>{t('Namespace')}</Typography.Text>

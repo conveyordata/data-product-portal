@@ -4,8 +4,14 @@ import { useGetMachineUsersQuery } from '@/store/api/services/generated/machineU
 import { useGetUsersQuery } from '@/store/api/services/generated/usersApi.ts';
 import type { Identity } from '@/utils/identity.ts';
 
-export function useIdentities(options: { skip?: boolean } = {}) {
-    const users = useGetUsersQuery(undefined, options);
+export function useIdentities({
+    includeDeactivatedUsers = false,
+    ...options
+}: {
+    skip?: boolean;
+    includeDeactivatedUsers?: boolean;
+} = {}) {
+    const users = useGetUsersQuery(includeDeactivatedUsers, options);
     const groups = useGetGroupsQuery(undefined, options);
     const machineUsers = useGetMachineUsersQuery(undefined, options);
 
