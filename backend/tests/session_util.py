@@ -36,8 +36,5 @@ def commit(session: Session) -> None:
 def seed_rules(*rules: Rule) -> None:
     policies = CasbinPolicies()
     with policies._adapter.session_local() as session, session.begin():
-        policies.store(session, (), rules)
-    policies.refresh(
-        RuleScope(type(rule), tuple(zip(rule._fields, map(str, rule))))
-        for rule in rules
-    )
+        policies.replace(session, (), rules)
+    policies.refresh(RuleScope.of(rule) for rule in rules)

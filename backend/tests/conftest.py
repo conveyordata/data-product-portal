@@ -10,6 +10,7 @@ from sqlalchemy import select, text  # noqa: TID251
 from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
+from app.authorization.casbin_rules import ALL_RULES, rules_in
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
@@ -190,13 +191,14 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
                 RollbackSession.rollback_connection = None
                 TestingSessionLocal.close()
                 transaction.rollback()
+        # Reload before asserting, so a drift doesn't leak into the next test.
         policies = CasbinPolicies()
         policies._enforcer.load_policy()
         policies._cache.clear()
         assert not drift, (
             f"Casbin differs from the rules the database stands for: {drift}."
             " Report the write with CasbinSync(db).changed(...), or build the rule"
-            " in app/authorization/casbin_sync.py."
+            " in app/authorization/casbin_rules.py."
         )
     reset_unique_fakers()
 
@@ -211,7 +213,7 @@ def _rules_out_of_step() -> dict[str, list[tuple[str, ...]]]:
     }
     session = TestingSessionLocal()
     session.flush()
-    built = {(rule.ptype, *map(str, rule)) for rule in CasbinSync.rules(session)}
+    built = {(rule.ptype, *map(str, rule)) for rule in rules_in(session, ALL_RULES)}
     return {
         name: sorted(rules)
         for name, rules in (("stale", stored - built), ("missing", built - stored))

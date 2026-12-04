@@ -1,80 +1,26 @@
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
-from operator import attrgetter
-from typing import Any, get_args
 from uuid import UUID
 
-from sqlalchemy import (
-    ColumnElement,
-    Integer,
-    Select,
-    String,
-    Uuid,
-    and_,
-    case,
-    cast,
-    column,
-    event,
-    false,
-    func,
-    literal,
-    or_,
-    select,
-    true,
-    values,
-)
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, SessionTransaction
 
-from app.authorization.role_assignments.data_product.model import (
-    DataProductRoleAssignment,
+from app.authorization.casbin_rules import (
+    ALL_RULES,
+    KINDS,
+    SourceRow,
+    rules_in,
+    scopes_mentioning,
+    scopes_of,
 )
-from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
-from app.authorization.role_assignments.output_port.model import (
-    DatasetRoleAssignment,
-)
-from app.authorization.roles.model import Role
-from app.authorization.roles.schema import Prototype
 from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
-from app.core.authz.rules import (
-    ANY_RESOURCE,
-    DATA_PRODUCT_READER_ROLE,
-    EVERYONE,
-    OUTPUT_PORT_READER_ROLE,
-    READER_PERMISSIONS,
-    GlobalRole,
-    Permission,
-    ResourceRole,
-    Rule,
-    RuleScope,
-)
+from app.core.authz.rules import RuleScope
 from app.core.logging import logger
-from app.data_products.model import DataProduct
-from app.data_products.output_ports.model import OutputPort
-from app.database.database import UNFILTERED
-from app.database.visibility import (
-    data_product_visible_to_everyone,
-    output_port_visible_to_everyone,
-)
-from app.groups.model import GroupMembership
 
-_KINDS: tuple[type[Rule], ...] = get_args(Rule)
-_EVERY_KIND = tuple(RuleScope(kind, ()) for kind in _KINDS)
-_QUEUED = "casbin_sync_queued"
-_STORED = "casbin_sync_stored"
+_TO_WRITE = "casbin_sync_to_write"
+_TO_REFRESH = "casbin_sync_to_refresh"
 _CASBIN_RULE_LOCK = int.from_bytes(b"casbin")
 _LOCK_TIMEOUT = "5s"
 
-type Change = (
-    Role
-    | DataProductRoleAssignment
-    | DatasetRoleAssignment
-    | GlobalRoleAssignment
-    | GroupMembership
-    | DataProduct
-    | OutputPort
-    | UUID
-)
+type Change = SourceRow | UUID
 
 
 class CasbinSync:
@@ -83,7 +29,8 @@ class CasbinSync:
     `changed` queues what a write changed. When the transaction commits, under one
     advisory lock, the rules of those scopes are read from the database and replace
     the matching casbin_rule rows in the same transaction; after the commit this
-    replica's memory follows the table. A rollback leaves the rules alone.
+    worker's memory follows the table, and other workers follow on their next
+    autoload. A rollback leaves the rules alone.
     """
 
     def __init__(self, db: Session) -> None:
@@ -92,14 +39,11 @@ class CasbinSync:
     @staticmethod
     def rebuild(db: Session) -> None:
         _lock_rules(db)
-        CasbinPolicies.keep_only(db, (kind.ptype for kind in _KINDS))
-        CasbinSync(db)._queue(*_EVERY_KIND)
+        CasbinPolicies.keep_only(db, (kind.ptype for kind in KINDS))
+        # The rules of the kinds kept are replaced when this commits.
+        CasbinSync(db)._queue(*ALL_RULES)
         db.commit()
         logger.info("Authorization rebuild done")
-
-    @staticmethod
-    def rules(db: Session) -> set[Rule]:
-        return _read(db, _EVERY_KIND)
 
     def changed(self, *changes: Change) -> None:
         """Replaces the rules of each changed row, and every rule naming each id.
@@ -111,193 +55,28 @@ class CasbinSync:
         scopes: list[RuleScope] = []
         for change in changes:
             if isinstance(change, UUID):
-                scopes += _naming(change)
-            elif of_row := [s.scope(change) for s in _SOURCES if s.reads(change)]:
-                scopes += of_row
+                scopes += scopes_mentioning(change)
             else:
-                raise TypeError(f"No Casbin rules stand for {type(change).__name__}")
+                scopes += scopes_of(change)
         self._queue(*scopes)
 
     def _queue(self, *scopes: RuleScope) -> None:
         if not self._db.in_transaction():
             self._db.begin()
-        self._db.info.setdefault(_QUEUED, []).extend(scopes)
+        self._db.info.setdefault(_TO_WRITE, []).extend(scopes)
 
 
-@dataclass(frozen=True)
-class _Source:
-    kind: type[Rule]
-    rules: Select[*tuple[Any, ...]]
-    model: type | None = None
-    keys: Mapping[str, Callable[[Any], object]] = field(default_factory=dict)
-
-    def reads(self, row: object) -> bool:
-        return self.model is not None and isinstance(row, self.model)
-
-    def scope(self, row: object) -> RuleScope:
-        return RuleScope(
-            self.kind, tuple((f, str(get(row))) for f, get in self.keys.items())
-        )
-
-
-def _naming(id_: UUID) -> list[RuleScope]:
-    return [
-        RuleScope(kind, ((f, str(id_)),))
-        for kind in _KINDS
-        for f in kind._fields
-        if f != "action"
-    ]
-
-
-def _subject(role: Role) -> str:
-    return EVERYONE if role.prototype == Prototype.EVERYONE else str(role.id)
-
-
-def _everyone(_: object) -> str:
-    return EVERYONE
-
-
-def _approved(model: Any) -> ColumnElement[bool]:
-    return model.decision == DecisionStatus.APPROVED
-
-
-def _readable_by_everyone(
-    model: type[DataProduct] | type[OutputPort],
-    role: str,
-    visible: Callable[[Any], ColumnElement[bool]],
-) -> _Source:
-    return _Source(
-        ResourceRole,
-        select(
-            literal(EVERYONE).label("identity"),
-            literal(role).label("role"),
-            model.id.label("resource"),
-        ).where(visible(model)),
-        model,
-        {"identity": _everyone, "resource": attrgetter("id")},
-    )
-
-
-_MEMBERSHIP_KEYS = {
-    "identity": attrgetter("member_identity_id"),
-    "role": attrgetter("group_id"),
-}
-
-
-_READERS = values(
-    column("role", String), column("action", Integer), name="readers"
-).data([(p.role, int(p.action)) for p in READER_PERMISSIONS])
-
-_SOURCES: tuple[_Source, ...] = (
-    _Source(
-        Permission,
-        select(
-            case(
-                (Role.prototype == Prototype.EVERYONE, literal(EVERYONE)),
-                else_=cast(Role.id, String),
-            ).label("role"),
-            func.unnest(Role.permissions).label("action"),
-        ),
-        Role,
-        {"role": _subject},
-    ),
-    _Source(Permission, select(_READERS.c.role, _READERS.c.action)),
-    _Source(
-        ResourceRole,
-        select(
-            DataProductRoleAssignment.identity_id.label("identity"),
-            DataProductRoleAssignment.role_id.label("role"),
-            DataProductRoleAssignment.data_product_id.label("resource"),
-        ).where(_approved(DataProductRoleAssignment)),
-        DataProductRoleAssignment,
-        {
-            "identity": attrgetter("identity_id"),
-            "resource": attrgetter("data_product_id"),
-        },
-    ),
-    _Source(
-        ResourceRole,
-        select(
-            DatasetRoleAssignment.user_id.label("identity"),
-            DatasetRoleAssignment.role_id.label("role"),
-            DatasetRoleAssignment.output_port_id.label("resource"),
-        ).where(_approved(DatasetRoleAssignment)),
-        DatasetRoleAssignment,
-        {"identity": attrgetter("user_id"), "resource": attrgetter("output_port_id")},
-    ),
-    _readable_by_everyone(
-        DataProduct, DATA_PRODUCT_READER_ROLE, data_product_visible_to_everyone
-    ),
-    _readable_by_everyone(
-        OutputPort, OUTPUT_PORT_READER_ROLE, output_port_visible_to_everyone
-    ),
-    _Source(
-        ResourceRole,
-        select(
-            GroupMembership.member_identity_id.label("identity"),
-            GroupMembership.group_id.label("role"),
-            literal(ANY_RESOURCE).label("resource"),
-        ),
-        GroupMembership,
-        _MEMBERSHIP_KEYS,
-    ),
-    _Source(
-        GlobalRole,
-        select(
-            GlobalRoleAssignment.identity_id.label("identity"),
-            GlobalRoleAssignment.role_id.label("role"),
-        ).where(_approved(GlobalRoleAssignment)),
-        GlobalRoleAssignment,
-        {"identity": attrgetter("identity_id")},
-    ),
-    _Source(
-        GlobalRole,
-        select(
-            GroupMembership.member_identity_id.label("identity"),
-            GroupMembership.group_id.label("role"),
-        ),
-        GroupMembership,
-        _MEMBERSHIP_KEYS,
-    ),
-)
-
-
-def _read(db: Session, scopes: Iterable[RuleScope]) -> set[Rule]:
-    rules: set[Rule] = set()
-    for source in _SOURCES:
-        if of_kind := [scope for scope in scopes if scope.kind is source.kind]:
-            rows = source.rules.subquery()
-            matches = (
-                and_(true(), *(_equals(rows.c[f], v) for f, v in scope.values))
-                for scope in of_kind
-            )
-            rules.update(
-                source.kind(*row)
-                for row in db.execute(
-                    select(rows).where(or_(*matches)), execution_options=UNFILTERED
-                )
-            )
-    return rules
-
-
-def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
-    if not isinstance(column.type, Uuid):
-        return column == value
-    try:
-        return column == UUID(value)
-    except ValueError:
-        return false()
-
-
+# SQLAlchemy calls these in this order: before_commit, after_commit, then
+# after_transaction_end, which also runs after a rollback.
 @event.listens_for(Session, "before_commit")
-def _store_queued(session: Session) -> None:
+def _write_rules(session: Session) -> None:
     if session.in_nested_transaction():
         return
-    if scopes := session.info.get(_QUEUED):
+    if scopes := session.info.get(_TO_WRITE):
         session.flush()
         _lock_rules(session)
-        CasbinPolicies.store(session, scopes, _read(session, scopes))
-        session.info[_STORED] = session.info.pop(_QUEUED)
+        CasbinPolicies.replace(session, scopes, rules_in(session, scopes))
+        session.info[_TO_REFRESH] = session.info.pop(_TO_WRITE)
 
 
 def _lock_rules(session: Session) -> None:
@@ -306,10 +85,10 @@ def _lock_rules(session: Session) -> None:
 
 
 @event.listens_for(Session, "after_commit")
-def _refresh_stored(session: Session) -> None:
+def _refresh_worker(session: Session) -> None:
     if session.in_nested_transaction():
         return
-    if scopes := session.info.pop(_STORED, None):
+    if scopes := session.info.pop(_TO_REFRESH, None):
         # shortcut: a failed refresh, or one that autoload's load_policy overtakes, leaves
         # this replica stale until its next autoload (or restart when autoload is off);
         # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
@@ -320,7 +99,7 @@ def _refresh_stored(session: Session) -> None:
 
 
 @event.listens_for(Session, "after_transaction_end")
-def _drop_queued(session: Session, transaction: SessionTransaction, *_: Any) -> None:
+def _drop_queued(session: Session, transaction: SessionTransaction) -> None:
     if transaction.parent is None:
-        session.info.pop(_QUEUED, None)
-        session.info.pop(_STORED, None)
+        session.info.pop(_TO_WRITE, None)
+        session.info.pop(_TO_REFRESH, None)
