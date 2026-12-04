@@ -39,7 +39,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
-from tests.session_util import plant
+from tests.session_util import seed_rules
 
 ENDPOINT = "/api/v2/users"
 
@@ -189,10 +189,10 @@ class TestUsersRouter:
         GroupMembershipFactory(group=group, member=user)
         user_id = user.id
         group_id = group.id
-        plant(ResourceRole(user_id, "resource-role", "resource"))
-        plant(GlobalRole(user_id, "global-role"))
-        plant(ResourceRole(user_id, group_id, "*"), GlobalRole(user_id, group_id))
-        plant(GlobalRole(other_user.id, "global-role"))
+        seed_rules(ResourceRole(user_id, "resource-role", "resource"))
+        seed_rules(GlobalRole(user_id, "global-role"))
+        seed_rules(ResourceRole(user_id, group_id, "*"), GlobalRole(user_id, group_id))
+        seed_rules(GlobalRole(other_user.id, "global-role"))
 
         response = client.delete(f"{ENDPOINT}/{user_id}")
 

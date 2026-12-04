@@ -15,8 +15,6 @@ class ModelFactory[T](SQLAlchemyModelFactory):
 
 
 class CasbinSyncedFactory:
-    """Queues the Casbin rules a created row stands for, before the factory commits."""
-
     @classmethod
     def _save(cls, model_class, session, args, kwargs):
         obj = model_class(*args, **kwargs)

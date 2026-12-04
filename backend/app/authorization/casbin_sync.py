@@ -61,7 +61,7 @@ from app.groups.model import GroupMembership
 _KINDS: tuple[type[Rule], ...] = get_args(Rule)
 _QUEUED = "casbin_sync_queued"
 _STORED = "casbin_sync_stored"
-_LOCK = 0x636173  # pg_advisory_xact_lock key shared by every writer of casbin_rule
+_CASBIN_RULE_LOCK = 0x636173
 _LOCK_TIMEOUT = "5s"
 
 
@@ -71,8 +71,7 @@ class CasbinSync:
     `changed` queues what a write changed. When the transaction commits, under one
     advisory lock, the rules of those scopes are read from the database and replace
     the matching casbin_rule rows in the same transaction; after the commit this
-    replica's memory follows the table. The lock orders every replacement by commit,
-    so a scope wider than the change is safe, and a rollback leaves the rules alone.
+    replica's memory follows the table. A rollback leaves the rules alone.
     """
 
     def __init__(self, db: Session) -> None:
@@ -117,13 +116,6 @@ class CasbinSync:
 
 @dataclass(frozen=True)
 class _Source:
-    """One table's rows as rules of one kind.
-
-    `keys` reads rule fields from a changed row. A changed row replaces every rule of
-    `kind` whose key fields hold the row's values, so leave out fields a write can
-    change (an assignment's role): the rule of their old value is replaced too.
-    """
-
     kind: type[Rule]
     rules: Select[*tuple[Any, ...]]
     model: type | None = None
@@ -285,7 +277,7 @@ def _store_queued(session: Session) -> None:
     if scopes := session.info.get(_QUEUED):
         session.flush()
         session.execute(select(func.set_config("lock_timeout", _LOCK_TIMEOUT, True)))
-        session.execute(select(func.pg_advisory_xact_lock(_LOCK)))
+        session.execute(select(func.pg_advisory_xact_lock(_CASBIN_RULE_LOCK)))
         CasbinPolicies.store(session, scopes, _read(session, scopes))
         session.info[_STORED] = session.info.pop(_QUEUED)
 

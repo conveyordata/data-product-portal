@@ -15,7 +15,7 @@ from tests.factories import (
     GroupMembershipFactory,
     UserFactory,
 )
-from tests.session_util import commit, plant
+from tests.session_util import commit, seed_rules
 
 
 class TestUserService:
@@ -270,9 +270,9 @@ class TestUserService:
         removed_id = UserFactory().id
         retained = UserFactory()
 
-        plant(ResourceRole(removed_id, "resource-role", "resource"))
-        plant(GlobalRole(removed_id, "global-role"))
-        plant(GlobalRole(retained.id, "retained-role"))
+        seed_rules(ResourceRole(removed_id, "resource-role", "resource"))
+        seed_rules(GlobalRole(removed_id, "global-role"))
+        seed_rules(GlobalRole(retained.id, "retained-role"))
 
         UserService(session).remove_users_batch([removed_id])
         commit(session)

@@ -21,7 +21,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
-from tests.session_util import commit, plant
+from tests.session_util import commit, seed_rules
 
 
 class TestDataProductService:
@@ -47,7 +47,7 @@ class TestDataProductService:
     ):
         output_port = OutputPortFactory()
         user = UserFactory()
-        plant(ResourceRole(user.id, "role", output_port.id))
+        seed_rules(ResourceRole(user.id, "role", output_port.id))
 
         DataProductService(session).remove_data_product(output_port.data_product_id)
         commit(session)

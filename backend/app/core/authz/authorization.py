@@ -112,7 +112,6 @@ class CasbinPolicies(metaclass=Singleton):
         enforcer = SyncedEnforcer(model, adapter)
         # Used to allow g(user, group, *) rules so users inherit group permissions
         enforcer.add_named_domain_matching_func("g", util.key_match)
-        # CasbinSync writes the table inside the request's transaction; memory follows it
         enforcer.enable_auto_save(False)
         if settings.AUTHORIZER_AUTOLOAD_ENABLED:
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)

@@ -7,7 +7,7 @@ from app.core.authz import CasbinPolicies
 from app.core.authz.rules import Rule, RuleScope
 from app.database.visibility import acting_as as as_user
 
-__all__ = ["as_user", "commit", "plant", "row_lock_modes"]
+__all__ = ["as_user", "commit", "seed_rules", "row_lock_modes"]
 
 
 def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
@@ -25,12 +25,10 @@ def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
 
 
 def commit(session: Session) -> None:
-    """Release the test's savepoint, which runs the Casbin changes queued for the commit."""
     session.commit()  # allow-commit
 
 
-def plant(*rules: Rule) -> None:
-    """Write Casbin rules without the rows they stand for, in `seeds_casbin` tests."""
+def seed_rules(*rules: Rule) -> None:
     policies = CasbinPolicies()
     with policies._adapter.session_local() as session, session.begin():
         policies.store(session, (), rules)

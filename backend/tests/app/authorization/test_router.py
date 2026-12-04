@@ -15,7 +15,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import plant
+from tests.session_util import seed_rules
 
 ENDPOINT = "/api/v2/authz"
 
@@ -38,8 +38,8 @@ class TestAuthorizationRouter:
         resource_id = uuid.uuid4()
         action = Action.GLOBAL__DELETE_USER
 
-        plant(Permission(str(role_id), action))
-        plant(ResourceRole(str(user.id), str(role_id), str(resource_id)))
+        seed_rules(Permission(str(role_id), action))
+        seed_rules(ResourceRole(str(user.id), str(role_id), str(resource_id)))
 
         response = client.get(f"{ENDPOINT}/access/{action}?resource={resource_id}")
         assert response.status_code == 200
