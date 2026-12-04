@@ -29,9 +29,6 @@ export const usersTags = {
     reactivateUser: {
         invalidatesTags: USER_STATUS_TAGS,
     },
-    setCanBecomeAdmin: {
-        invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.LIST }],
-    },
     markTourAsSeen: {
         invalidatesTags: [{ type: TagTypes.User, id: STATIC_TAG_ID.CURRENT_USER }],
     },

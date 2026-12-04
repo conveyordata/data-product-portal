@@ -1935,6 +1935,117 @@ func (s *AddOutputPortDataQualityRunNotFoundApplicationJSON) UnmarshalJSON(data 
 }
 
 // Encode implements json.Marshaler.
+func (s *AdminElevationResponse) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *AdminElevationResponse) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("elevation")
+		s.Elevation.Encode(e)
+	}
+	{
+		if s.Expiry.Set {
+			e.FieldStart("expiry")
+			s.Expiry.Encode(e, json.EncodeDateTime)
+		}
+	}
+}
+
+var jsonFieldsNameOfAdminElevationResponse = [2]string{
+	0: "elevation",
+	1: "expiry",
+}
+
+// Decode decodes AdminElevationResponse from json.
+func (s *AdminElevationResponse) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AdminElevationResponse to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "elevation":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Elevation.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"elevation\"")
+			}
+		case "expiry":
+			if err := func() error {
+				s.Expiry.Reset()
+				if err := s.Expiry.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"expiry\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode AdminElevationResponse")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfAdminElevationResponse) {
+					name = jsonFieldsNameOfAdminElevationResponse[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *AdminElevationResponse) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AdminElevationResponse) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *Announcement) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -2908,119 +3019,6 @@ func (s *BitolContractRequest) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *BitolContractRequest) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *CanBecomeAdminUpdate) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *CanBecomeAdminUpdate) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("user_id")
-		e.Str(s.UserID)
-	}
-	{
-		e.FieldStart("can_become_admin")
-		e.Bool(s.CanBecomeAdmin)
-	}
-}
-
-var jsonFieldsNameOfCanBecomeAdminUpdate = [2]string{
-	0: "user_id",
-	1: "can_become_admin",
-}
-
-// Decode decodes CanBecomeAdminUpdate from json.
-func (s *CanBecomeAdminUpdate) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode CanBecomeAdminUpdate to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "user_id":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.UserID = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"user_id\"")
-			}
-		case "can_become_admin":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Bool()
-				s.CanBecomeAdmin = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"can_become_admin\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode CanBecomeAdminUpdate")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfCanBecomeAdminUpdate) {
-					name = jsonFieldsNameOfCanBecomeAdminUpdate[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *CanBecomeAdminUpdate) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *CanBecomeAdminUpdate) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -4623,6 +4621,119 @@ func (s *CreateExplorationResponse) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *CreateExplorationResponse) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *CreateGlobalRoleAssignment) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *CreateGlobalRoleAssignment) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("identity_id")
+		json.EncodeUUID(e, s.IdentityID)
+	}
+	{
+		e.FieldStart("role_id")
+		json.EncodeUUID(e, s.RoleID)
+	}
+}
+
+var jsonFieldsNameOfCreateGlobalRoleAssignment = [2]string{
+	0: "identity_id",
+	1: "role_id",
+}
+
+// Decode decodes CreateGlobalRoleAssignment from json.
+func (s *CreateGlobalRoleAssignment) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CreateGlobalRoleAssignment to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "identity_id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.IdentityID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"identity_id\"")
+			}
+		case "role_id":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.RoleID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"role_id\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode CreateGlobalRoleAssignment")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfCreateGlobalRoleAssignment) {
+					name = jsonFieldsNameOfCreateGlobalRoleAssignment[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CreateGlobalRoleAssignment) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CreateGlobalRoleAssignment) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -12606,6 +12717,48 @@ func (s *DomainUpdate) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *DomainUpdate) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ElevationStatus as json.
+func (s ElevationStatus) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes ElevationStatus from json.
+func (s *ElevationStatus) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ElevationStatus to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch ElevationStatus(v) {
+	case ElevationStatusNone:
+		*s = ElevationStatusNone
+	case ElevationStatusTemporary:
+		*s = ElevationStatusTemporary
+	case ElevationStatusPermanent:
+		*s = ElevationStatusPermanent
+	default:
+		*s = ElevationStatus(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ElevationStatus) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ElevationStatus) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -23648,16 +23801,6 @@ func (s IdentityGet) encodeFields(e *jx.Encoder) {
 				e.Bool(s.HasSeenTour)
 			}
 			{
-				e.FieldStart("can_become_admin")
-				e.Bool(s.CanBecomeAdmin)
-			}
-			{
-				if s.AdminExpiry.Set {
-					e.FieldStart("admin_expiry")
-					s.AdminExpiry.Encode(e, json.EncodeDateTime)
-				}
-			}
-			{
 				if s.DeactivatedAt.Set {
 					e.FieldStart("deactivated_at")
 					s.DeactivatedAt.Encode(e, json.EncodeDateTime)
@@ -24321,119 +24464,6 @@ func (s InputPortStatus) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *InputPortStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *IsAdminResponse) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *IsAdminResponse) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("is_admin")
-		e.Bool(s.IsAdmin)
-	}
-	{
-		if s.Time.Set {
-			e.FieldStart("time")
-			s.Time.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfIsAdminResponse = [2]string{
-	0: "is_admin",
-	1: "time",
-}
-
-// Decode decodes IsAdminResponse from json.
-func (s *IsAdminResponse) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode IsAdminResponse to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "is_admin":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.IsAdmin = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"is_admin\"")
-			}
-		case "time":
-			if err := func() error {
-				s.Time.Reset()
-				if err := s.Time.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"time\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode IsAdminResponse")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfIsAdminResponse) {
-					name = jsonFieldsNameOfIsAdminResponse[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *IsAdminResponse) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *IsAdminResponse) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -26028,6 +26058,102 @@ func (s *ModifyDataProductRoleAssignment) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ModifyDataProductRoleAssignment) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ModifyGlobalRoleAssignment) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ModifyGlobalRoleAssignment) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("role_id")
+		json.EncodeUUID(e, s.RoleID)
+	}
+}
+
+var jsonFieldsNameOfModifyGlobalRoleAssignment = [1]string{
+	0: "role_id",
+}
+
+// Decode decodes ModifyGlobalRoleAssignment from json.
+func (s *ModifyGlobalRoleAssignment) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ModifyGlobalRoleAssignment to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "role_id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.RoleID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"role_id\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ModifyGlobalRoleAssignment")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfModifyGlobalRoleAssignment) {
+					name = jsonFieldsNameOfModifyGlobalRoleAssignment[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ModifyGlobalRoleAssignment) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ModifyGlobalRoleAssignment) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -40091,48 +40217,6 @@ func (s *SelectOptionValue) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes SetCanBecomeAdminOKApplicationJSON as json.
-func (s SetCanBecomeAdminOKApplicationJSON) Encode(e *jx.Encoder) {
-	unwrapped := jx.Raw(s)
-
-	if len(unwrapped) != 0 {
-		e.Raw(unwrapped)
-	}
-}
-
-// Decode decodes SetCanBecomeAdminOKApplicationJSON from json.
-func (s *SetCanBecomeAdminOKApplicationJSON) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SetCanBecomeAdminOKApplicationJSON to nil")
-	}
-	var unwrapped jx.Raw
-	if err := func() error {
-		v, err := d.RawAppend(nil)
-		unwrapped = jx.Raw(v)
-		if err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		return errors.Wrap(err, "alias")
-	}
-	*s = SetCanBecomeAdminOKApplicationJSON(unwrapped)
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SetCanBecomeAdminOKApplicationJSON) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SetCanBecomeAdminOKApplicationJSON) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes SetValueForDataProductOKApplicationJSON as json.
 func (s SetValueForDataProductOKApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := jx.Raw(s)
@@ -45643,16 +45727,6 @@ func (s *User) encodeFields(e *jx.Encoder) {
 		e.Bool(s.HasSeenTour)
 	}
 	{
-		e.FieldStart("can_become_admin")
-		e.Bool(s.CanBecomeAdmin)
-	}
-	{
-		if s.AdminExpiry.Set {
-			e.FieldStart("admin_expiry")
-			s.AdminExpiry.Encode(e, json.EncodeDateTime)
-		}
-	}
-	{
 		if s.DeactivatedAt.Set {
 			e.FieldStart("deactivated_at")
 			s.DeactivatedAt.Encode(e, json.EncodeDateTime)
@@ -45660,16 +45734,14 @@ func (s *User) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfUser = [9]string{
+var jsonFieldsNameOfUser = [7]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
 	3: "first_name",
 	4: "last_name",
 	5: "has_seen_tour",
-	6: "can_become_admin",
-	7: "admin_expiry",
-	8: "deactivated_at",
+	6: "deactivated_at",
 }
 
 // Decode decodes User from json.
@@ -45677,7 +45749,7 @@ func (s *User) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode User to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -45753,28 +45825,6 @@ func (s *User) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_seen_tour\"")
 			}
-		case "can_become_admin":
-			requiredBitSet[0] |= 1 << 6
-			if err := func() error {
-				v, err := d.Bool()
-				s.CanBecomeAdmin = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"can_become_admin\"")
-			}
-		case "admin_expiry":
-			if err := func() error {
-				s.AdminExpiry.Reset()
-				if err := s.AdminExpiry.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin_expiry\"")
-			}
 		case "deactivated_at":
 			if err := func() error {
 				s.DeactivatedAt.Reset()
@@ -45794,9 +45844,8 @@ func (s *User) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b01111111,
-		0b00000000,
+	for i, mask := range [1]uint8{
+		0b00111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -46119,16 +46168,6 @@ func (s *UserIdentity) encodeFields(e *jx.Encoder) {
 		e.Bool(s.HasSeenTour)
 	}
 	{
-		e.FieldStart("can_become_admin")
-		e.Bool(s.CanBecomeAdmin)
-	}
-	{
-		if s.AdminExpiry.Set {
-			e.FieldStart("admin_expiry")
-			s.AdminExpiry.Encode(e, json.EncodeDateTime)
-		}
-	}
-	{
 		if s.DeactivatedAt.Set {
 			e.FieldStart("deactivated_at")
 			s.DeactivatedAt.Encode(e, json.EncodeDateTime)
@@ -46140,17 +46179,15 @@ func (s *UserIdentity) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfUserIdentity = [10]string{
+var jsonFieldsNameOfUserIdentity = [8]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
 	3: "first_name",
 	4: "last_name",
 	5: "has_seen_tour",
-	6: "can_become_admin",
-	7: "admin_expiry",
-	8: "deactivated_at",
-	9: "type",
+	6: "deactivated_at",
+	7: "type",
 }
 
 // Decode decodes UserIdentity from json.
@@ -46158,7 +46195,7 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode UserIdentity to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -46234,28 +46271,6 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_seen_tour\"")
 			}
-		case "can_become_admin":
-			requiredBitSet[0] |= 1 << 6
-			if err := func() error {
-				v, err := d.Bool()
-				s.CanBecomeAdmin = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"can_become_admin\"")
-			}
-		case "admin_expiry":
-			if err := func() error {
-				s.AdminExpiry.Reset()
-				if err := s.AdminExpiry.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin_expiry\"")
-			}
 		case "deactivated_at":
 			if err := func() error {
 				s.DeactivatedAt.Reset()
@@ -46267,7 +46282,7 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"deactivated_at\"")
 			}
 		case "type":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -46287,9 +46302,8 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b01111111,
-		0b00000010,
+	for i, mask := range [1]uint8{
+		0b10111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -46369,16 +46383,6 @@ func (s *UsersGet) encodeFields(e *jx.Encoder) {
 		e.Bool(s.HasSeenTour)
 	}
 	{
-		e.FieldStart("can_become_admin")
-		e.Bool(s.CanBecomeAdmin)
-	}
-	{
-		if s.AdminExpiry.Set {
-			e.FieldStart("admin_expiry")
-			s.AdminExpiry.Encode(e, json.EncodeDateTime)
-		}
-	}
-	{
 		if s.DeactivatedAt.Set {
 			e.FieldStart("deactivated_at")
 			s.DeactivatedAt.Encode(e, json.EncodeDateTime)
@@ -46390,17 +46394,15 @@ func (s *UsersGet) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfUsersGet = [10]string{
+var jsonFieldsNameOfUsersGet = [8]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
 	3: "first_name",
 	4: "last_name",
 	5: "has_seen_tour",
-	6: "can_become_admin",
-	7: "admin_expiry",
-	8: "deactivated_at",
-	9: "global_role",
+	6: "deactivated_at",
+	7: "global_role",
 }
 
 // Decode decodes UsersGet from json.
@@ -46408,7 +46410,7 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode UsersGet to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -46484,28 +46486,6 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_seen_tour\"")
 			}
-		case "can_become_admin":
-			requiredBitSet[0] |= 1 << 6
-			if err := func() error {
-				v, err := d.Bool()
-				s.CanBecomeAdmin = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"can_become_admin\"")
-			}
-		case "admin_expiry":
-			if err := func() error {
-				s.AdminExpiry.Reset()
-				if err := s.AdminExpiry.Decode(d, json.DecodeDateTime); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"admin_expiry\"")
-			}
 		case "deactivated_at":
 			if err := func() error {
 				s.DeactivatedAt.Reset()
@@ -46517,7 +46497,7 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"deactivated_at\"")
 			}
 		case "global_role":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				if err := s.GlobalRole.Decode(d); err != nil {
 					return err
@@ -46535,9 +46515,8 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b01111111,
-		0b00000010,
+	for i, mask := range [1]uint8{
+		0b10111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

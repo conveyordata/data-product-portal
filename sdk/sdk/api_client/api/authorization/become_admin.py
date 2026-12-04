@@ -5,20 +5,20 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.can_become_admin_update import CanBecomeAdminUpdate
+from ...models.become_admin import BecomeAdmin
 from ...models.http_validation_error import HTTPValidationError
 from ...types import Response
 
 
 def _get_kwargs(
     *,
-    body: CanBecomeAdminUpdate,
+    body: BecomeAdmin,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
     _kwargs: dict[str, Any] = {
-        "method": "put",
-        "url": "/api/v2/users/set_can_become_admin",
+        "method": "post",
+        "url": "/api/v2/authz/admin",
     }
 
     _kwargs["json"] = body.to_dict()
@@ -61,12 +61,12 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    body: CanBecomeAdminUpdate,
+    body: BecomeAdmin,
 ) -> Response[Any | HTTPValidationError]:
-    """Set Can Become Admin
+    """Become Admin
 
     Args:
-        body (CanBecomeAdminUpdate):
+        body (BecomeAdmin):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -90,12 +90,12 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    body: CanBecomeAdminUpdate,
+    body: BecomeAdmin,
 ) -> Any | HTTPValidationError | None:
-    """Set Can Become Admin
+    """Become Admin
 
     Args:
-        body (CanBecomeAdminUpdate):
+        body (BecomeAdmin):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -114,12 +114,12 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    body: CanBecomeAdminUpdate,
+    body: BecomeAdmin,
 ) -> Response[Any | HTTPValidationError]:
-    """Set Can Become Admin
+    """Become Admin
 
     Args:
-        body (CanBecomeAdminUpdate):
+        body (BecomeAdmin):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -141,12 +141,12 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    body: CanBecomeAdminUpdate,
+    body: BecomeAdmin,
 ) -> Any | HTTPValidationError | None:
-    """Set Can Become Admin
+    """Become Admin
 
     Args:
-        body (CanBecomeAdminUpdate):
+        body (BecomeAdmin):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

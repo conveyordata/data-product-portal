@@ -123,7 +123,6 @@ module = [
     "app.configuration.platform_service_configurations.service",
     "app.configuration.tags.model",
     "app.configuration.tags.service",
-    "app.core.auth.auth",
     "app.core.auth.device_flows.background_tasks",
     "app.core.auth.device_flows.model",
     "app.core.auth.device_flows.service",
@@ -167,7 +166,6 @@ module = [
     "app.groups.model",
     "app.groups.service",
     "app.identities.model",
-    "app.machine_users.model",
     "app.main",
     "app.mcp.deps",
     "app.mcp.permissions",
@@ -213,7 +211,6 @@ module = [
     "tests.app.resource_names.test_router",
     "tests.app.search_data_products.test_router",
     "tests.app.users.notifications.test_router",
-    "tests.app.users.test_service",
     "tests.conftest",
     "tests.factories.role",
     "tests.fixtures.fake_plugin.schema",
@@ -268,5 +265,7 @@ known-first-party = ["app"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "starlette.status".msg = "Use `from fastapi import status` instead."
+"app.authorization.admin.eligibility.GroupGrant".msg = "Get one from an `EligibilityCheck.ensure_may_*` check."
+"app.authorization.admin.eligibility.GrantedRow".msg = "Get one from an `EligibilityCheck.ensure_may_*` check."
 "tests.test_session".msg = "Use the `session` fixture instead of importing test_session directly."
 "sqlalchemy.text".msg = "Do not import `text` from SQLAlchemy; use SQLAlchemy expressions/ORM APIs instead. This is a security issue, since raw sqls bypass hidden data product and private output port visibility"

@@ -8,13 +8,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -75,9 +73,10 @@ class NotificationService:
                 detail=f"Notification {id} not found",
             )
 
-        is_admin = GlobalRoleAssignmentService(self.db).is_admin(user.id)
-        is_owner = notification.user_id == user.id
-        if not (is_admin or is_owner):
+        if not (
+            AdminElevations(self.db).is_admin(user.id)
+            or notification.user_id == user.id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Notification does not belong to authenticated user",

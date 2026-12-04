@@ -42,6 +42,8 @@ It can use these permissions through the API, while operations that require an i
 
 Machine users without OIDC authentication enabled remain non-authenticating identities.
 
+A machine user that authenticates never becomes admin, even when a global role makes it eligible; see [ADR-0030](0030-admin-elevation-and-eligibility.md).
+
 ```mermaid
 flowchart TD
     Token[OIDC access token] --> Validate{Token valid?}

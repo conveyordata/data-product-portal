@@ -7,13 +7,18 @@ from sqlalchemy.orm import Session
 
 from app.core.auth.api_key import secured_api_key
 from app.core.auth.jwt import JWTToken, JWTTokenValid
-from app.core.auth.oidc import OIDCIdentity, is_address
+from app.core.auth.oidc import OIDCIdentity
+from app.core.auth.sign_in import (
+    IdentitySource,
+    SignInRefusedError,
+    SignInService,
+    UserDeactivatedError,
+)
 from app.core.logging import logger
 from app.database.database import SystemDbSession
 from app.settings import settings
 from app.users.model import User as UserModel
 from app.users.schema import User
-from app.users.schema_request import UserCreate
 
 SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
 
@@ -28,52 +33,6 @@ def ensure_active(user: UserModel) -> UserModel:
     if user.deactivated_at is not None:
         raise USER_DEACTIVATED_ERROR
     return user
-
-
-def update_db_user(
-    oidc_user: OIDCIdentity, token: JWTToken, db: Session, link_by_email: bool = True
-) -> User:
-    db_user = db.scalar(select(UserModel).where(UserModel.external_id == token.sub))
-    email_owner = None
-    if not db_user or db_user.email != oidc_user.email:
-        email_owner = db.scalar(
-            select(UserModel).where(UserModel.email == oidc_user.email)
-        )
-    if db_user:
-        ensure_active(db_user)
-        if email_owner:
-            logger.warning(
-                f"Kept the email of user {db_user.id}: the new one belongs to another user"
-            )
-        else:
-            db_user.email = oidc_user.email
-        db_user.first_name = oidc_user.given_name
-        db_user.last_name = oidc_user.family_name
-    elif email_owner:
-        if not link_by_email:
-            logger.warning("Identity email belongs to a user with another subject")
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="This email belongs to another account",
-            )
-        db_user = ensure_active(email_owner)
-        db_user.external_id = token.sub
-        db_user.first_name = oidc_user.given_name
-        db_user.last_name = oidc_user.family_name
-    else:
-        created_user = UserCreate(
-            email=oidc_user.email,
-            external_id=token.sub,
-            first_name=oidc_user.given_name,
-            last_name=oidc_user.family_name,
-        )
-        db_user = UserModel(**created_user.model_dump())
-        db.add(db_user)
-
-    db.commit()
-
-    User.model_validate(db_user)
-    return db_user
 
 
 if settings.OIDC_ENABLED:
@@ -110,17 +69,14 @@ if settings.OIDC_ENABLED:
         token: Annotated[JWTToken, Depends(secured_call)],
         db: SystemDbSession,
     ) -> User:
-        if settings.OIDC_IDENTITY_SOURCE == "access_token":
-            oidc_user = _identity_from_claims(token)
-            return update_db_user(
-                oidc_user,
-                token,
-                db,
-                link_by_email=_email_verified(token.claims, oidc_user.email),
-            )
-        return update_db_user(_identity_from_userinfo(token), token, db)
+        source = IdentitySource(settings.OIDC_IDENTITY_SOURCE)
+        if source == IdentitySource.ACCESS_TOKEN:
+            identity, claims = _identity_from_claims(token), token.claims
+        else:
+            identity, claims = _identity_from_userinfo(token)
+        return _sign_in(token, identity, source, claims, db)
 
-    def _identity_from_userinfo(token: JWTToken) -> OIDCIdentity:
+    def _identity_from_userinfo(token: JWTToken) -> tuple[OIDCIdentity, dict]:
         try:
             response = httpx.post(
                 url=oidc.userinfo_endpoint, headers={"Authorization": token.token}
@@ -148,7 +104,7 @@ if settings.OIDC_ENABLED:
             )
             raise _identity_provider_unavailable()
         try:
-            return OIDCIdentity.model_validate(body)
+            return OIDCIdentity.model_validate(body), body
         except ValueError as e:
             logger.warning(f"Userinfo returned no usable identity: {type(e).__name__}")
             raise HTTPException(
@@ -167,13 +123,6 @@ if settings.OIDC_ENABLED:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Access token lacks identity claims",
             )
-
-    def _email_verified(claims: dict, email: str) -> bool:
-        verified = claims.get("email_verified")
-        if verified is not True and verified != "true":
-            return False
-        verified_email = claims.get("email")
-        return is_address(verified_email) and verified_email.lower() == email.lower()
 
     def _identity_provider_unavailable() -> HTTPException:
         return HTTPException(
@@ -236,21 +185,22 @@ else:
     ) -> User:
         if "@" not in token.sub:
             raise Exception("Default username must be an email address")
-        name, _, family_name = token.sub.split("@")[0].partition(".")
+        given_name, _, family_name = token.sub.split("@")[0].partition(".")
         oidc_user = OIDCIdentity(
             sub=token.sub,
-            name=name,
+            name=f"{given_name} {family_name}".strip(),
+            given_name=given_name,
             family_name=family_name,
             email=token.sub,
             username=token.sub,
         )
-        return update_db_user(oidc_user, token, db)
+        return _sign_in(token, oidc_user, IdentitySource.NO_OIDC, {}, db)
 
     def get_authenticated_user(
         token: Annotated[JWTToken, Depends(secured_call)],
         db: SystemDbSession,
     ) -> User:
-        user: Optional[User] = db.scalars(
+        user: Optional[UserModel] = db.scalars(
             select(UserModel).where(UserModel.external_id == token.sub)
         ).one_or_none()
         if not user:
@@ -265,3 +215,22 @@ else:
 
 
 AuthenticatedUser = Annotated[User, Depends(get_authenticated_user)]
+
+
+def _sign_in(
+    token: JWTToken,
+    identity: OIDCIdentity,
+    source: IdentitySource,
+    claims: dict,
+    db: Session,
+) -> User:
+    try:
+        db_user = SignInService(db).sign_in(token.sub, identity, source, claims)
+    except SignInRefusedError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+    except UserDeactivatedError:
+        raise USER_DEACTIVATED_ERROR
+    db.commit()
+
+    User.model_validate(db_user)
+    return db_user

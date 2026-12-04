@@ -16,6 +16,7 @@ export enum AuthorizationAction {
     GLOBAL__CREATE_MACHINE_USER = 113,
     GLOBAL__UPDATE_MACHINE_USER = 114,
     GLOBAL__DELETE_MACHINE_USER = 115,
+    GLOBAL__BECOME_ADMIN = 116,
 
     // Data Product actions
     DATA_PRODUCT__UPDATE_PROPERTIES = 301,

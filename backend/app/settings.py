@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     OIDC_IDENTITY_SOURCE: Literal["userinfo", "access_token"] = "userinfo"
     OIDC_USER_ID_CLAIM: str = "sub"
     OIDC_EMAIL_CLAIM: str = "email"
+    OIDC_TRUST_UNVERIFIED_EMAIL: bool = False
 
     MCP_BASE_URL: Optional[str] = None
     MCP_AUTH_REDIRECT_URIS: list[str] = []

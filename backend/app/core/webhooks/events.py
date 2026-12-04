@@ -1,12 +1,12 @@
 """Typed Pydantic models for each v2 webhook event payload."""
 
-from datetime import datetime
 from typing import Any, ClassVar
 from uuid import UUID
 
 from pydantic import BaseModel
 
 from app.abstract_data_product.type import AbstractDataProductType
+from app.shared.schema import ApiDateTime
 
 
 class V2Event(BaseModel):
@@ -51,7 +51,7 @@ class DataProductEvent(V2Event):
 class DataProductEnvironmentAddedEvent(V2Event):
     data_product_id: UUID
     environment: str
-    creation_date: datetime
+    creation_date: ApiDateTime
 
     @classmethod
     def event_type(cls) -> str:

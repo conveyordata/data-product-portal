@@ -27,9 +27,7 @@ class UsersGet:
         first_name (str):
         last_name (str):
         has_seen_tour (bool):
-        can_become_admin (bool):
         global_role (GlobalRoleAssignmentResponse | None):
-        admin_expiry (datetime.datetime | None | Unset):
         deactivated_at (datetime.datetime | None | Unset):
     """
 
@@ -39,9 +37,7 @@ class UsersGet:
     first_name: str
     last_name: str
     has_seen_tour: bool
-    can_become_admin: bool
     global_role: GlobalRoleAssignmentResponse | None
-    admin_expiry: datetime.datetime | None | Unset = UNSET
     deactivated_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -62,21 +58,11 @@ class UsersGet:
 
         has_seen_tour = self.has_seen_tour
 
-        can_become_admin = self.can_become_admin
-
         global_role: dict[str, Any] | None
         if isinstance(self.global_role, GlobalRoleAssignmentResponse):
             global_role = self.global_role.to_dict()
         else:
             global_role = self.global_role
-
-        admin_expiry: None | str | Unset
-        if isinstance(self.admin_expiry, Unset):
-            admin_expiry = UNSET
-        elif isinstance(self.admin_expiry, datetime.datetime):
-            admin_expiry = self.admin_expiry.isoformat()
-        else:
-            admin_expiry = self.admin_expiry
 
         deactivated_at: None | str | Unset
         if isinstance(self.deactivated_at, Unset):
@@ -96,12 +82,9 @@ class UsersGet:
                 "first_name": first_name,
                 "last_name": last_name,
                 "has_seen_tour": has_seen_tour,
-                "can_become_admin": can_become_admin,
                 "global_role": global_role,
             }
         )
-        if admin_expiry is not UNSET:
-            field_dict["admin_expiry"] = admin_expiry
         if deactivated_at is not UNSET:
             field_dict["deactivated_at"] = deactivated_at
 
@@ -126,8 +109,6 @@ class UsersGet:
 
         has_seen_tour = d.pop("has_seen_tour")
 
-        can_become_admin = d.pop("can_become_admin")
-
         def _parse_global_role(data: object) -> GlobalRoleAssignmentResponse | None:
             if data is None:
                 return data
@@ -142,23 +123,6 @@ class UsersGet:
             return cast(GlobalRoleAssignmentResponse | None, data)
 
         global_role = _parse_global_role(d.pop("global_role"))
-
-        def _parse_admin_expiry(data: object) -> datetime.datetime | None | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                admin_expiry_type_0 = datetime.datetime.fromisoformat(data)
-
-                return admin_expiry_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(datetime.datetime | None | Unset, data)
-
-        admin_expiry = _parse_admin_expiry(d.pop("admin_expiry", UNSET))
 
         def _parse_deactivated_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -184,9 +148,7 @@ class UsersGet:
             first_name=first_name,
             last_name=last_name,
             has_seen_tour=has_seen_tour,
-            can_become_admin=can_become_admin,
             global_role=global_role,
-            admin_expiry=admin_expiry,
             deactivated_at=deactivated_at,
         )
 

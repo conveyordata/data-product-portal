@@ -86,13 +86,3 @@ class TestAuthorizationRouter:
 
         assert response.status_code == 200
         assert AccessResponse(**response.json()).allowed is True
-
-    def test_is_admin(self, client: TestClient):
-        response = client.get(f"{ENDPOINT}/admin")
-        assert response.status_code == 200
-        assert response.json()["is_admin"] is False
-
-    def test_is_admin_authorized(self, client: TestClient, admin):
-        response = client.get(f"{ENDPOINT}/admin")
-        assert response.status_code == 200
-        assert response.json()["is_admin"] is True

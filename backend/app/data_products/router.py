@@ -13,9 +13,6 @@ from sqlalchemy.orm import Session
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
-from app.authorization.role_assignments.data_product.auth import (
-    DataProductAuthAssignment,
-)
 from app.authorization.role_assignments.data_product.schema import (
     UpdateDataProductRoleAssignment,
 )
@@ -138,13 +135,12 @@ def _assign_owner_role_assignments(
             role_id=owner_role.id,
             actor=actor,
         )
-        assignment = assignment_service.update_assignment(
+        assignment_service.update_assignment(
             UpdateDataProductRoleAssignment(
                 id=response.id, decision=DecisionStatus.APPROVED
             ),
             actor=actor,
         )
-        DataProductAuthAssignment(assignment).add()
 
         EventService(db).create_event(
             CreateEvent(

@@ -4,8 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.role_assignments.global_.service import RoleAssignmentService
-from app.authorization.schema_response import AccessResponse, IsAdminResponse
+from app.authorization.schema_response import AccessResponse
 from app.authorization.service import AuthorizationService
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action
@@ -44,16 +43,3 @@ def check_access(
         user_id=user.id, action=action, resource=resource, domain=domain
     )
     return AccessResponse(allowed=allowed)
-
-
-@router.get(
-    "/admin",
-)
-def is_admin(
-    db: DbSession,
-    user: AuthenticatedUser,
-) -> IsAdminResponse:
-    return IsAdminResponse(
-        is_admin=RoleAssignmentService(db).is_admin(user.id),
-        time=user.admin_expiry.isoformat() if user.admin_expiry else None,
-    )

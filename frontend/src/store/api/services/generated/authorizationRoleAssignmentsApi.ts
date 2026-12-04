@@ -1,19 +1,6 @@
 import { api } from "@/store/api/services/generated/authorizationApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    becomeAdmin: build.mutation<BecomeAdminApiResponse, BecomeAdminApiArg>({
-      query: (queryArg) => ({
-        url: `/api/v2/authz/role_assignments/global/become_admin`,
-        method: "POST",
-        body: queryArg,
-      }),
-    }),
-    revokeAdmin: build.mutation<RevokeAdminApiResponse, RevokeAdminApiArg>({
-      query: () => ({
-        url: `/api/v2/authz/role_assignments/global/revoke_admin`,
-        method: "POST",
-      }),
-    }),
     createGlobalRoleAssignment: build.mutation<
       CreateGlobalRoleAssignmentApiResponse,
       CreateGlobalRoleAssignmentApiArg
@@ -195,10 +182,6 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as api };
-export type BecomeAdminApiResponse = /** status 200 Successful Response */ any;
-export type BecomeAdminApiArg = BecomeAdmin;
-export type RevokeAdminApiResponse = /** status 200 Successful Response */ any;
-export type RevokeAdminApiArg = void;
 export type CreateGlobalRoleAssignmentApiResponse =
   /** status 200 Successful Response */ GlobalRoleAssignmentResponse;
 export type CreateGlobalRoleAssignmentApiArg = CreateGlobalRoleAssignment;
@@ -285,19 +268,6 @@ export type DecideOutputPortRoleAssignmentApiArg = {
   id: string;
   decideOutputPortRoleAssignment: DecideOutputPortRoleAssignment;
 };
-export type ValidationError = {
-  loc: (string | number)[];
-  msg: string;
-  type: string;
-  input?: any;
-  ctx?: object;
-};
-export type HttpValidationError = {
-  detail?: ValidationError[];
-};
-export type BecomeAdmin = {
-  expiry: string;
-};
 export type GroupIdentity = {
   id: string;
   external_id: string;
@@ -317,8 +287,6 @@ export type UserIdentity = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
   deactivated_at?: string | null;
   type: "user";
 };
@@ -349,6 +317,7 @@ export type AuthorizationAction =
   | 113
   | 114
   | 115
+  | 116
   | 301
   | 302
   | 303
@@ -383,7 +352,7 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type Prototype = 0 | 1 | 2 | 3;
+export type Prototype = 0 | 1 | 2;
 export type Role = {
   name: string;
   scope: Scope;
@@ -400,8 +369,6 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
   deactivated_at?: string | null;
 };
 export type GlobalRoleAssignmentResponse = {
@@ -414,9 +381,19 @@ export type GlobalRoleAssignmentResponse = {
   decided_on: string | null;
   decided_by: User | null;
 };
+export type ValidationError = {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+  input?: any;
+  ctx?: object;
+};
+export type HttpValidationError = {
+  detail?: ValidationError[];
+};
 export type CreateGlobalRoleAssignment = {
   identity_id: string;
-  role_id: string | "admin";
+  role_id: string;
 };
 export type ListGlobalRoleAssignmentsResponse = {
   role_assignments: GlobalRoleAssignmentResponse[];
@@ -428,7 +405,7 @@ export type DecideGlobalRoleAssignment = {
   decision: DecisionStatus;
 };
 export type ModifyGlobalRoleAssignment = {
-  role_id: string | "admin";
+  role_id: string;
 };
 export type DeleteDataProductRoleAssignmentResponse = {
   id: string;
@@ -551,8 +528,6 @@ export type DecideOutputPortRoleAssignment = {
   decision: DecisionStatus;
 };
 export const {
-  useBecomeAdminMutation,
-  useRevokeAdminMutation,
   useCreateGlobalRoleAssignmentMutation,
   useListGlobalRoleAssignmentsQuery,
   useLazyListGlobalRoleAssignmentsQuery,

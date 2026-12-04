@@ -1,7 +1,6 @@
 # ruff: noqa: S311, S105
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
 from typing import Any, Generator
 from unittest.mock import MagicMock, patch
 
@@ -25,8 +24,7 @@ from app.database.database import Base, get_system_db_session
 from app.main import app
 from app.settings import settings
 from tests.factories import reset_unique_fakers
-from tests.factories.role import RoleFactory
-from tests.factories.role_assignment_global import GlobalRoleAssignmentFactory
+from tests.factories.admin_elevation import AdminElevationFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
 
 from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
@@ -266,12 +264,8 @@ def default_output_port_access_types(clear_db: None) -> None:
 
 @pytest.fixture
 def admin() -> UserFactory:
-    role = RoleFactory.admin()
-    user = UserFactory(
-        external_id=settings.DEFAULT_USERNAME,
-        admin_expiry=datetime.now() + timedelta(days=1),
-    )
-    GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    AdminElevationFactory(user_id=user.id)
     return user
 
 

@@ -74,37 +74,6 @@
         }
       }
     },
-    "/api/v2/authz/admin": {
-      "get": {
-        "tags": [
-          "Authorization"
-        ],
-        "summary": "Is Admin",
-        "operationId": "is_admin",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IsAdminResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/search/data_products": {
       "get": {
         "tags": [
@@ -6660,45 +6629,6 @@
         }
       }
     },
-    "/api/v2/users/set_can_become_admin": {
-      "put": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Set Can Become Admin",
-        "operationId": "set_can_become_admin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CanBecomeAdminUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/users/current": {
       "get": {
         "tags": [
@@ -7221,10 +7151,39 @@
         }
       }
     },
-    "/api/v2/authz/role_assignments/global/become_admin": {
+    "/api/v2/authz/admin": {
+      "get": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Get Admin Elevation",
+        "operationId": "get_admin_elevation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminElevationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
-          "Authorization - Role assignments"
+          "Authorization"
         ],
         "summary": "Become Admin",
         "operationId": "become_admin",
@@ -7258,12 +7217,10 @@
             }
           }
         }
-      }
-    },
-    "/api/v2/authz/role_assignments/global/revoke_admin": {
-      "post": {
+      },
+      "delete": {
         "tags": [
-          "Authorization - Role assignments"
+          "Authorization"
         ],
         "summary": "Revoke Admin",
         "operationId": "revoke_admin",
@@ -11055,6 +11012,30 @@
         ],
         "title": "AccessResponse"
       },
+      "AdminElevationResponse": {
+        "properties": {
+          "elevation": {
+            "$ref": "#/components/schemas/ElevationStatus"
+          },
+          "expiry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "elevation"
+        ],
+        "title": "AdminElevationResponse"
+      },
       "Announcement": {
         "properties": {
           "id": {
@@ -11180,6 +11161,7 @@
           113,
           114,
           115,
+          116,
           301,
           302,
           303,
@@ -11290,24 +11272,6 @@
         "type": "object",
         "title": "BitolContractRequest",
         "description": "Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).\nOnly the `schema` section is extracted; all other fields are ignored."
-      },
-      "CanBecomeAdminUpdate": {
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "title": "User Id"
-          },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          }
-        },
-        "type": "object",
-        "required": [
-          "user_id",
-          "can_become_admin"
-        ],
-        "title": "CanBecomeAdminUpdate"
       },
       "CancelInputPortForDataProductResponse": {
         "properties": {
@@ -12043,16 +12007,8 @@
             "title": "Identity Id"
           },
           "role_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "string",
-                "const": "admin"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Role Id"
           }
         },
@@ -13942,6 +13898,15 @@
           "animated"
         ],
         "title": "Edge"
+      },
+      "ElevationStatus": {
+        "type": "string",
+        "enum": [
+          "none",
+          "temporary",
+          "permanent"
+        ],
+        "title": "ElevationStatus"
       },
       "Environment": {
         "properties": {
@@ -16705,30 +16670,6 @@
         ],
         "title": "InputPortStatus"
       },
-      "IsAdminResponse": {
-        "properties": {
-          "is_admin": {
-            "type": "boolean",
-            "title": "Is Admin"
-          },
-          "time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time"
-          }
-        },
-        "type": "object",
-        "required": [
-          "is_admin"
-        ],
-        "title": "IsAdminResponse"
-      },
       "LinkTechnicalAssetToOutputPortRequest": {
         "properties": {
           "technical_asset_id": {
@@ -16949,16 +16890,8 @@
       "ModifyGlobalRoleAssignment": {
         "properties": {
           "role_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "string",
-                "const": "admin"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Role Id"
           }
         },
@@ -18450,8 +18383,7 @@
         "enum": [
           0,
           1,
-          2,
-          3
+          2
         ],
         "title": "Prototype"
       },
@@ -20582,22 +20514,6 @@
             "type": "boolean",
             "title": "Has Seen Tour"
           },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          },
-          "admin_expiry": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Expiry"
-          },
           "deactivated_at": {
             "anyOf": [
               {
@@ -20618,8 +20534,7 @@
           "external_id",
           "first_name",
           "last_name",
-          "has_seen_tour",
-          "can_become_admin"
+          "has_seen_tour"
         ],
         "title": "User"
       },
@@ -20694,22 +20609,6 @@
             "type": "boolean",
             "title": "Has Seen Tour"
           },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          },
-          "admin_expiry": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Expiry"
-          },
           "deactivated_at": {
             "anyOf": [
               {
@@ -20736,7 +20635,6 @@
           "first_name",
           "last_name",
           "has_seen_tour",
-          "can_become_admin",
           "type"
         ],
         "title": "UserIdentity"
@@ -20817,22 +20715,6 @@
             "type": "boolean",
             "title": "Has Seen Tour"
           },
-          "can_become_admin": {
-            "type": "boolean",
-            "title": "Can Become Admin"
-          },
-          "admin_expiry": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Expiry"
-          },
           "deactivated_at": {
             "anyOf": [
               {
@@ -20864,7 +20746,6 @@
           "first_name",
           "last_name",
           "has_seen_tour",
-          "can_become_admin",
           "global_role"
         ],
         "title": "UsersGet"

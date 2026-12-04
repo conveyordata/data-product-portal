@@ -680,6 +680,34 @@ type AddOutputPortDataQualityRunNotFoundApplicationJSON jx.Raw
 
 func (*AddOutputPortDataQualityRunNotFoundApplicationJSON) addOutputPortDataQualityRunRes() {}
 
+// Ref: #/components/schemas/AdminElevationResponse
+type AdminElevationResponse struct {
+	Elevation ElevationStatus `json:"elevation"`
+	Expiry    OptNilDateTime  `json:"expiry"`
+}
+
+// GetElevation returns the value of Elevation.
+func (s *AdminElevationResponse) GetElevation() ElevationStatus {
+	return s.Elevation
+}
+
+// GetExpiry returns the value of Expiry.
+func (s *AdminElevationResponse) GetExpiry() OptNilDateTime {
+	return s.Expiry
+}
+
+// SetElevation sets the value of Elevation.
+func (s *AdminElevationResponse) SetElevation(val ElevationStatus) {
+	s.Elevation = val
+}
+
+// SetExpiry sets the value of Expiry.
+func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
+	s.Expiry = val
+}
+
+func (*AdminElevationResponse) getAdminElevationRes() {}
+
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
 	ID           uuid.UUID        `json:"id"`
@@ -941,6 +969,7 @@ const (
 	AuthorizationAction113 AuthorizationAction = 113
 	AuthorizationAction114 AuthorizationAction = 114
 	AuthorizationAction115 AuthorizationAction = 115
+	AuthorizationAction116 AuthorizationAction = 116
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -995,6 +1024,7 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction113,
 		AuthorizationAction114,
 		AuthorizationAction115,
+		AuthorizationAction116,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -1066,32 +1096,6 @@ func (s *BitolContractRequest) GetSchema() []SchemaObjectRequest {
 // SetSchema sets the value of Schema.
 func (s *BitolContractRequest) SetSchema(val []SchemaObjectRequest) {
 	s.Schema = val
-}
-
-// Ref: #/components/schemas/CanBecomeAdminUpdate
-type CanBecomeAdminUpdate struct {
-	UserID         string `json:"user_id"`
-	CanBecomeAdmin bool   `json:"can_become_admin"`
-}
-
-// GetUserID returns the value of UserID.
-func (s *CanBecomeAdminUpdate) GetUserID() string {
-	return s.UserID
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// SetUserID sets the value of UserID.
-func (s *CanBecomeAdminUpdate) SetUserID(val string) {
-	s.UserID = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
 }
 
 type CancelInputPortForDataProductBadRequestApplicationJSON jx.Raw
@@ -1465,6 +1469,32 @@ func (s *CreateExplorationResponse) SetFinalizers(val []string) {
 }
 
 func (*CreateExplorationResponse) createExplorationRes() {}
+
+// Ref: #/components/schemas/CreateGlobalRoleAssignment
+type CreateGlobalRoleAssignment struct {
+	IdentityID uuid.UUID `json:"identity_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+}
+
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *CreateGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *CreateGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
 
 type CreateGroupBadRequestApplicationJSON jx.Raw
 
@@ -4285,6 +4315,55 @@ func (s *DomainUpdate) SetDescription(val string) {
 	s.Description = val
 }
 
+// Ref: #/components/schemas/ElevationStatus
+type ElevationStatus string
+
+const (
+	ElevationStatusNone      ElevationStatus = "none"
+	ElevationStatusTemporary ElevationStatus = "temporary"
+	ElevationStatusPermanent ElevationStatus = "permanent"
+)
+
+// AllValues returns all ElevationStatus values.
+func (ElevationStatus) AllValues() []ElevationStatus {
+	return []ElevationStatus{
+		ElevationStatusNone,
+		ElevationStatusTemporary,
+		ElevationStatusPermanent,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ElevationStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case ElevationStatusNone:
+		return []byte(s), nil
+	case ElevationStatusTemporary:
+		return []byte(s), nil
+	case ElevationStatusPermanent:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ElevationStatus) UnmarshalText(data []byte) error {
+	switch ElevationStatus(data) {
+	case ElevationStatusNone:
+		*s = ElevationStatusNone
+		return nil
+	case ElevationStatusTemporary:
+		*s = ElevationStatusTemporary
+		return nil
+	case ElevationStatusPermanent:
+		*s = ElevationStatusPermanent
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/Environment
 type Environment struct {
 	ID        uuid.UUID `json:"id"`
@@ -7048,7 +7127,9 @@ func (s *GlobalRoleAssignmentResponse) SetDecidedBy(val NilUser) {
 	s.DecidedBy = val
 }
 
+func (*GlobalRoleAssignmentResponse) createGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) decideGlobalRoleAssignmentRes() {}
+func (*GlobalRoleAssignmentResponse) modifyGlobalRoleAssignmentRes() {}
 
 type GrantOutputPortAccessOKApplicationJSON jx.Raw
 
@@ -7478,6 +7559,7 @@ func (*HTTPValidationError) createDataProductSettingRes()                 {}
 func (*HTTPValidationError) createDataProductTypeRes()                    {}
 func (*HTTPValidationError) createDomainRes()                             {}
 func (*HTTPValidationError) createExplorationRes()                        {}
+func (*HTTPValidationError) createGlobalRoleAssignmentRes()               {}
 func (*HTTPValidationError) createGroupRes()                              {}
 func (*HTTPValidationError) createGroupsBatchRes()                        {}
 func (*HTTPValidationError) createMachineUserRes()                        {}
@@ -7507,6 +7589,7 @@ func (*HTTPValidationError) denyOutputPortAsInputPortRes()                {}
 func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()         {}
 func (*HTTPValidationError) getAWSCredentialsRes()                        {}
 func (*HTTPValidationError) getAccessModesRes()                           {}
+func (*HTTPValidationError) getAdminElevationRes()                        {}
 func (*HTTPValidationError) getAllAccessDurationsRes()                    {}
 func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
 func (*HTTPValidationError) getAllPlatformsRes()                          {}
@@ -7568,7 +7651,6 @@ func (*HTTPValidationError) getUsersRes()                                 {}
 func (*HTTPValidationError) grantOutputPortAccessRes()                    {}
 func (*HTTPValidationError) ingestOutputPortContractRes()                 {}
 func (*HTTPValidationError) ingestOutputPortContractYamlRes()             {}
-func (*HTTPValidationError) isAdminRes()                                  {}
 func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()           {}
 func (*HTTPValidationError) listDataProductRoleAssignmentsRes()           {}
 func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                {}
@@ -7577,6 +7659,7 @@ func (*HTTPValidationError) markTourAsSeenRes()                           {}
 func (*HTTPValidationError) migrateDataProductTypeRes()                   {}
 func (*HTTPValidationError) migrateDomainRes()                            {}
 func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
+func (*HTTPValidationError) modifyGlobalRoleAssignmentRes()               {}
 func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
 func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
 func (*HTTPValidationError) reactivateUserRes()                           {}
@@ -7619,7 +7702,6 @@ func (*HTTPValidationError) revokeInputPortForExplorationRes()            {}
 func (*HTTPValidationError) revokeOutputPortAsInputPortRes()              {}
 func (*HTTPValidationError) sanitizeResourceNameRes()                     {}
 func (*HTTPValidationError) searchDataProductsRes()                       {}
-func (*HTTPValidationError) setCanBecomeAdminRes()                        {}
 func (*HTTPValidationError) setValueForDataProductRes()                   {}
 func (*HTTPValidationError) setValueForOutputPortRes()                    {}
 func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()       {}
@@ -8319,34 +8401,6 @@ func (s *InputPortStatus) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/components/schemas/IsAdminResponse
-type IsAdminResponse struct {
-	IsAdmin bool         `json:"is_admin"`
-	Time    OptNilString `json:"time"`
-}
-
-// GetIsAdmin returns the value of IsAdmin.
-func (s *IsAdminResponse) GetIsAdmin() bool {
-	return s.IsAdmin
-}
-
-// GetTime returns the value of Time.
-func (s *IsAdminResponse) GetTime() OptNilString {
-	return s.Time
-}
-
-// SetIsAdmin sets the value of IsAdmin.
-func (s *IsAdminResponse) SetIsAdmin(val bool) {
-	s.IsAdmin = val
-}
-
-// SetTime sets the value of Time.
-func (s *IsAdminResponse) SetTime(val OptNilString) {
-	s.Time = val
-}
-
-func (*IsAdminResponse) isAdminRes() {}
-
 type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
 
 func (*LinkOutputPortToTechnicalAssetConflictApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
@@ -8641,6 +8695,21 @@ func (s *ModifyDataProductRoleAssignment) GetRoleID() uuid.UUID {
 
 // SetRoleID sets the value of RoleID.
 func (s *ModifyDataProductRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+// Ref: #/components/schemas/ModifyGlobalRoleAssignment
+type ModifyGlobalRoleAssignment struct {
+	RoleID uuid.UUID `json:"role_id"`
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
 }
 
@@ -13566,7 +13635,6 @@ const (
 	Prototype0 Prototype = 0
 	Prototype1 Prototype = 1
 	Prototype2 Prototype = 2
-	Prototype3 Prototype = 3
 )
 
 // AllValues returns all Prototype values.
@@ -13575,7 +13643,6 @@ func (Prototype) AllValues() []Prototype {
 		Prototype0,
 		Prototype1,
 		Prototype2,
-		Prototype3,
 	}
 }
 
@@ -15389,10 +15456,6 @@ func NewIntSelectOptionValue(v int) SelectOptionValue {
 	return s
 }
 
-type SetCanBecomeAdminOKApplicationJSON jx.Raw
-
-func (*SetCanBecomeAdminOKApplicationJSON) setCanBecomeAdminRes() {}
-
 type SetValueForDataProductOKApplicationJSON jx.Raw
 
 func (*SetValueForDataProductOKApplicationJSON) setValueForDataProductRes() {}
@@ -16831,15 +16894,13 @@ func (*UpdateThemeSettingsOKApplicationJSON) updateThemeSettingsRes() {}
 
 // Ref: #/components/schemas/User
 type User struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
-	DeactivatedAt  OptNilDateTime `json:"deactivated_at"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
 }
 
 // GetID returns the value of ID.
@@ -16870,16 +16931,6 @@ func (s *User) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *User) GetHasSeenTour() bool {
 	return s.HasSeenTour
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *User) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *User) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
 }
 
 // GetDeactivatedAt returns the value of DeactivatedAt.
@@ -16915,16 +16966,6 @@ func (s *User) SetLastName(val string) {
 // SetHasSeenTour sets the value of HasSeenTour.
 func (s *User) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *User) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *User) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
 }
 
 // SetDeactivatedAt sets the value of DeactivatedAt.
@@ -17001,16 +17042,14 @@ func (*UserCreateResponse) createUserRes() {}
 
 // Ref: #/components/schemas/UserIdentity
 type UserIdentity struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
-	DeactivatedAt  OptNilDateTime `json:"deactivated_at"`
-	Type           string         `json:"type"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
+	Type          string         `json:"type"`
 }
 
 // GetID returns the value of ID.
@@ -17041,16 +17080,6 @@ func (s *UserIdentity) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *UserIdentity) GetHasSeenTour() bool {
 	return s.HasSeenTour
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UserIdentity) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UserIdentity) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
 }
 
 // GetDeactivatedAt returns the value of DeactivatedAt.
@@ -17093,16 +17122,6 @@ func (s *UserIdentity) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UserIdentity) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UserIdentity) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
-}
-
 // SetDeactivatedAt sets the value of DeactivatedAt.
 func (s *UserIdentity) SetDeactivatedAt(val OptNilDateTime) {
 	s.DeactivatedAt = val
@@ -17115,16 +17134,14 @@ func (s *UserIdentity) SetType(val string) {
 
 // Ref: #/components/schemas/UsersGet
 type UsersGet struct {
-	ID             uuid.UUID                       `json:"id"`
-	Email          string                          `json:"email"`
-	ExternalID     string                          `json:"external_id"`
-	FirstName      string                          `json:"first_name"`
-	LastName       string                          `json:"last_name"`
-	HasSeenTour    bool                            `json:"has_seen_tour"`
-	CanBecomeAdmin bool                            `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime                  `json:"admin_expiry"`
-	DeactivatedAt  OptNilDateTime                  `json:"deactivated_at"`
-	GlobalRole     NilGlobalRoleAssignmentResponse `json:"global_role"`
+	ID            uuid.UUID                       `json:"id"`
+	Email         string                          `json:"email"`
+	ExternalID    string                          `json:"external_id"`
+	FirstName     string                          `json:"first_name"`
+	LastName      string                          `json:"last_name"`
+	HasSeenTour   bool                            `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime                  `json:"deactivated_at"`
+	GlobalRole    NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
 // GetID returns the value of ID.
@@ -17155,16 +17172,6 @@ func (s *UsersGet) GetLastName() string {
 // GetHasSeenTour returns the value of HasSeenTour.
 func (s *UsersGet) GetHasSeenTour() bool {
 	return s.HasSeenTour
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UsersGet) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UsersGet) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
 }
 
 // GetDeactivatedAt returns the value of DeactivatedAt.
@@ -17205,16 +17212,6 @@ func (s *UsersGet) SetLastName(val string) {
 // SetHasSeenTour sets the value of HasSeenTour.
 func (s *UsersGet) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UsersGet) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UsersGet) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
 }
 
 // SetDeactivatedAt sets the value of DeactivatedAt.

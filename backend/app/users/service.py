@@ -4,7 +4,7 @@ from typing import Any, Final, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import asc, or_, select
+from sqlalchemy import String, asc, column, func, or_, select, values
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.data_product.service import (
@@ -21,9 +21,9 @@ from app.identities.schema_response import (
     IdentityBatchCreateResponse,
 )
 from app.identities.service import validate_batch_create_items
-from app.users.model import User, ensure_user_active, ensure_user_exists
+from app.users.model import User, ensure_user_exists, lock_user_email
 from app.users.model import User as UserModel
-from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
+from app.users.schema_request import UserCreate
 from app.users.schema_response import (
     MyRequestsResponse,
     PendingActionResponse,
@@ -55,7 +55,6 @@ class UserService:
         self.remove_users_batch([id], actor)
 
     def remove_users_batch(self, ids: list[UUID], actor: User) -> None:
-        self._lock_users_who_can_become_admin()
         users = self.db.scalars(
             select(UserModel)
             .where(UserModel.id.in_(ids))
@@ -70,6 +69,13 @@ class UserService:
         self.db.flush()
 
     def create_user(self, user: UserCreate) -> UserCreateResponse:
+        lock_user_email(self.db, user.email)
+        if self.db.scalar(
+            select(UserModel.id).where(
+                func.lower(UserModel.email) == func.lower(user.email)
+            )
+        ):
+            raise ValueError("A user with this email already exists.")
         user = UserModel(**user.parse_pydantic_schema())
         self.db.add(user)
         self.db.flush()
@@ -90,11 +96,14 @@ class UserService:
             emails.add(user.email)
             external_ids.add(user.external_id)
 
+        email_keys = self._email_keys(emails)
+        for key in sorted(set(email_keys.values())):
+            lock_user_email(self.db, key)
         existing_users = (
             self.db.execute(
-                select(UserModel.email, UserModel.external_id).where(
+                select(func.lower(UserModel.email), UserModel.external_id).where(
                     or_(
-                        UserModel.email.in_(emails),
+                        func.lower(UserModel.email).in_(email_keys.values()),
                         UserModel.external_id.in_(external_ids),
                     )
                 )
@@ -113,7 +122,7 @@ class UserService:
         for user in validated_users:
             item_errors: list[str] = []
 
-            if user.email in unavailable_emails:
+            if email_keys[user.email] in unavailable_emails:
                 item_errors.append("A user with this email already exists.")
 
             if user.external_id in unavailable_external_ids:
@@ -129,7 +138,7 @@ class UserService:
                 continue
 
             # Reserve the ID's so later duplicates in this request are rejected.
-            unavailable_emails.add(user.email)
+            unavailable_emails.add(email_keys[user.email])
             unavailable_external_ids.add(user.external_id)
             users.append(UserModel(**user.parse_pydantic_schema()))
 
@@ -141,18 +150,19 @@ class UserService:
             errors=errors,
         )
 
+    def _email_keys(self, emails: set[str]) -> dict[str, str]:
+        if not emails:
+            return {}
+        rows = values(column("email", String), name="emails").data(
+            [(email,) for email in emails]
+        )
+        return dict(
+            self.db.execute(select(rows.c.email, func.lower(rows.c.email))).all()
+        )
+
     def mark_tour_as_seen(self, user_id: UUID) -> None:
         user = ensure_user_exists(user_id, self.db)
         user.has_seen_tour = True
-        self.db.flush()
-
-    def set_can_become_admin(self, request: CanBecomeAdminUpdate) -> None:
-        user = ensure_user_exists(request.user_id, self.db)
-        if not request.can_become_admin:
-            self._ensure_another_user_can_become_admin({user.id})
-        if request.can_become_admin and not user.can_become_admin:
-            ensure_user_active(user.id, self.db)
-        user.can_become_admin = request.can_become_admin
         self.db.flush()
 
     def get_user_pending_actions(self, user: User) -> PendingActionResponse:
@@ -220,25 +230,8 @@ class UserService:
             raise HTTPException(
                 status.HTTP_400_BAD_REQUEST, "The system account cannot be deactivated"
             )
-        if any(user.can_become_admin for user in users):
-            self._ensure_another_user_can_become_admin({user.id for user in users})
         now = datetime.now(tz=timezone.utc)
         for user in users:
             if user.deactivated_at is None:
                 user.deactivated_at = now
         self.db.flush()
-
-    def _ensure_another_user_can_become_admin(self, user_ids: set[UUID]) -> None:
-        if not self._lock_users_who_can_become_admin() - user_ids:
-            raise ValueError("At least one user must be able to become admin.")
-
-    def _lock_users_who_can_become_admin(self) -> set[UUID]:
-        users = UserModel.__table__
-        return set(
-            self.db.scalars(
-                select(users.c.id)
-                .where(users.c.can_become_admin, users.c.deactivated_at.is_(None))
-                .order_by(users.c.id)
-                .with_for_update()
-            )
-        )

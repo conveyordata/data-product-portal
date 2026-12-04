@@ -230,8 +230,6 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
   deactivated_at?: string | null;
 };
 export type GetExplorationResponse = {

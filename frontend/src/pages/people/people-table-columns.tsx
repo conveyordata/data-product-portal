@@ -1,10 +1,11 @@
-import { Button, Checkbox, Flex, Popconfirm, Select, type TableColumnsType, Tooltip } from 'antd';
+import { Button, Flex, Popconfirm, Select, type TableColumnsType, Tooltip } from 'antd';
 import type { TFunction } from 'i18next';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
 import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import type { GlobalRoleAssignmentResponse } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { DecisionStatus, type GlobalRoleAssignment, Prototype } from '@/types/roles';
+import { isPrivilegedRole } from '@/utils/admin.helper.ts';
 import {
     getIdentityDisplayName,
     getIdentitySecondaryLabel,
@@ -17,7 +18,7 @@ import styles from './people-table.module.scss';
 
 type SelectorProps = {
     role: GlobalRoleAssignment | null;
-    options: { label: string; value: string }[];
+    options: { label: string; value: string; disabled?: boolean }[];
     onChange: (value: string) => void;
     disabled?: boolean;
     disabledReason?: string;
@@ -45,8 +46,8 @@ export const getPeopleTableColumns = ({
     canAssignRole,
     canDeleteRole,
     allRoles,
+    lockReasonFor,
     onChange,
-    changeCheckbox,
     isSaving,
     currentUserId,
     canDeactivateUser,
@@ -60,8 +61,8 @@ export const getPeopleTableColumns = ({
     canAssignRole: boolean;
     canDeleteRole: boolean;
     allRoles: Role[];
+    lockReasonFor: (privileged: boolean) => string | undefined;
     onChange: (identity_id: string, value: string, original: GlobalRoleAssignment | null) => void;
-    changeCheckbox: (user_id: string, can_become_admin: boolean) => void;
     isSaving: boolean;
     currentUserId?: string;
     canDeactivateUser: boolean;
@@ -73,9 +74,11 @@ export const getPeopleTableColumns = ({
     const assignmentsByIdentity = new Map(assignments.map((assignment) => [assignment.identity.id, assignment]));
     const roleFor = (identity: Identity) => assignmentsByIdentity.get(identity.id) ?? null;
     const everyone = allRoles.find((role) => role.prototype === Prototype.EVERYONE);
+    const lockedReason = (role: Role | undefined) => lockReasonFor(isPrivilegedRole(role));
     const options = allRoles.map((role) => ({
         label: role.name,
         value: role.prototype === Prototype.EVERYONE ? '' : role.id,
+        disabled: !!lockedReason(role),
     }));
 
     const columns: TableColumnsType<Identity> = [
@@ -128,10 +131,6 @@ export const getPeopleTableColumns = ({
             width: '15%',
             render: (_, identity) => {
                 const role = roleFor(identity);
-                let name = role?.role.name;
-                if (role?.role.prototype === Prototype.ADMIN) {
-                    name = everyone?.name;
-                }
                 if (canAssignRole) {
                     return (
                         <TableCellItem>
@@ -141,41 +140,21 @@ export const getPeopleTableColumns = ({
                                 options={options}
                                 disabled={isSaving}
                                 disabledReason={
-                                    role?.decision === DecisionStatus.Denied && !canDeleteRole
+                                    lockedReason(role?.role) ??
+                                    (role?.decision === DecisionStatus.Denied && !canDeleteRole
                                         ? t(
                                               'This role was previously rejected. You don’t have enough permission to modify it.',
                                           )
-                                        : undefined
+                                        : undefined)
                                 }
                             />
                         </TableCellItem>
                     );
                 }
-                return <TableCellItem text={name || everyone?.name} />;
+                return <TableCellItem text={role?.role.name || everyone?.name} />;
             },
         },
     ];
-
-    if (canAssignRole) {
-        columns.push({
-            title: t('Can become admin'),
-            dataIndex: 'can_become_admin',
-            ellipsis: { showTitle: false },
-            width: 160,
-            render: (_, user) => {
-                if (user.type !== 'user') return null;
-                return (
-                    <Flex justify="center">
-                        <Checkbox
-                            checked={user.can_become_admin}
-                            disabled={isSaving || (!!user.deactivated_at && !user.can_become_admin)}
-                            onChange={(e) => changeCheckbox(user.id, e.target.checked)}
-                        />
-                    </Flex>
-                );
-            },
-        });
-    }
 
     if (canDeactivateUser || canReactivateUser) {
         columns.push({

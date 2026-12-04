@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
@@ -7,7 +6,7 @@ from app.data_products.output_ports.schema import OutputPort
 from app.data_products.technical_assets.schema import (
     TechnicalAsset as TechnicalAssetBaseSchema,
 )
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
@@ -18,9 +17,9 @@ class TechnicalAssetOutputPortAssociationsGet(ORMModel):
     technical_asset_id: UUID
     technical_asset: TechnicalAssetBaseSchema
     status: DecisionStatus
-    requested_on: datetime
-    denied_on: Optional[datetime]
-    approved_on: Optional[datetime]
+    requested_on: ApiDateTime
+    denied_on: Optional[ApiDateTime]
+    approved_on: Optional[ApiDateTime]
 
     requested_by: User
     denied_by: Optional[User]

@@ -87,6 +87,7 @@ It reads them from one of two sources, set with `OIDC_IDENTITY_SOURCE`.
 | `OIDC_IDENTITY_SOURCE` | `userinfo` | `userinfo` asks the provider's userinfo endpoint, using the access token. `access_token` reads the claims of the access token itself and never calls userinfo. |
 | `OIDC_USER_ID_CLAIM` | `sub` | The access token claim that identifies a user. |
 | `OIDC_EMAIL_CLAIM` | `email` | The access token claim that holds the email address. Only used with `access_token`. |
+| `OIDC_TRUST_UNVERIFIED_EMAIL` | `false` | Treat every email from the provider as verified. See [Linking to an existing user](#linking-to-an-existing-user). |
 
 :::warning
 The user id claim is stored as the user's external id, so don't change it once users have signed in.
@@ -116,8 +117,15 @@ Without any name, the part of the email before the @ becomes the first name.
 ### Linking to an existing user
 
 A user who signs in for the first time can already exist in the portal with the same email, for example because they were created before their first sign-in.
-With `access_token`, the backend links the two only when the token's `email` claim holds that address and `email_verified` is true.
-Otherwise the sign-in is rejected, so nobody can claim an account just by putting its email in a token.
+The backend links the two only when the `email` claim holds that address and `email_verified` is true, both read from the userinfo response with `userinfo` and from the access token with `access_token`.
+Otherwise, the sign-in is rejected, so nobody can claim an account just by putting its email in a token.
+Emails are matched regardless of case. When several users have the same email in different cases, the sign-in is rejected until an admin removes the duplicates.
+With `userinfo`, a user's portal email also only changes to a new email from the identity provider when that email is verified.
+With `userinfo`, a first sign-in with an unverified email is also refused when no portal user has that email, so nobody can reserve someone else's address before they sign in.
+With `access_token`, the backend trusts the provider's email for new users and email changes, because providers such as Entra ID never send `email_verified` and control every email themselves.
+
+Set `OIDC_TRUST_UNVERIFIED_EMAIL=true` only when the provider controls every email itself, for example a Cognito user pool whose users sign in through SAML or are created by an admin without a verified email.
+The backend then treats every email as verified, for both sources: it creates users, links them to existing users and follows email changes without checking `email_verified` or the `email` claim.
 
 ### Microsoft Entra ID
 
@@ -130,7 +138,7 @@ OIDC_EMAIL_CLAIM=preferred_username
 - Use `oid`, not `sub`: Entra ID's `sub` is different for every application, while `oid` is the same for a user across the tenant.
 - Set `OIDC_AUDIENCE` to the audience of the portal's access token.
 - The frontend requests only `openid profile email` today. With those scopes Entra ID issues an access token for Microsoft Graph, not for the portal. Requesting the portal's own API scope needs a frontend change that isn't available yet.
-- Entra ID never sends `email_verified`, so a new sign-in never links to an existing user by email.
+- Entra ID never sends `email_verified`, so a new sign-in only links to an existing user by email with `OIDC_TRUST_UNVERIFIED_EMAIL=true`.
 
 With the Helm chart, set these settings through `extraConfigMapValues`.
 

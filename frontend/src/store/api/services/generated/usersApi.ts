@@ -36,16 +36,6 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg,
       }),
     }),
-    setCanBecomeAdmin: build.mutation<
-      SetCanBecomeAdminApiResponse,
-      SetCanBecomeAdminApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v2/users/set_can_become_admin`,
-        method: "PUT",
-        body: queryArg,
-      }),
-    }),
     getCurrentUser: build.query<
       GetCurrentUserApiResponse,
       GetCurrentUserApiArg
@@ -115,9 +105,6 @@ export type CreateUsersBatchApiResponse =
 export type CreateUsersBatchApiArg = IdentityBatchCreateRequestUserCreate;
 export type RemoveUsersBatchApiResponse = unknown;
 export type RemoveUsersBatchApiArg = IdentityBatchDeleteRequest;
-export type SetCanBecomeAdminApiResponse =
-  /** status 200 Successful Response */ any;
-export type SetCanBecomeAdminApiArg = CanBecomeAdminUpdate;
 export type GetCurrentUserApiResponse =
   /** status 200 Successful Response */ User;
 export type GetCurrentUserApiArg = void;
@@ -161,8 +148,6 @@ export type UserIdentity = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
   deactivated_at?: string | null;
   type: "user";
 };
@@ -193,6 +178,7 @@ export type AuthorizationAction =
   | 113
   | 114
   | 115
+  | 116
   | 301
   | 302
   | 303
@@ -227,7 +213,7 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type Prototype = 0 | 1 | 2 | 3;
+export type Prototype = 0 | 1 | 2;
 export type Role = {
   name: string;
   scope: Scope;
@@ -244,8 +230,6 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
   deactivated_at?: string | null;
 };
 export type GlobalRoleAssignmentResponse = {
@@ -265,8 +249,6 @@ export type UsersGet = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
   deactivated_at?: string | null;
   global_role: GlobalRoleAssignmentResponse | null;
 };
@@ -310,10 +292,6 @@ export type IdentityBatchCreateRequestUserCreate = {
 };
 export type IdentityBatchDeleteRequest = {
   ids: string[];
-};
-export type CanBecomeAdminUpdate = {
-  user_id: string;
-  can_become_admin: boolean;
 };
 export type GroupGet = {
   id: string;
@@ -497,7 +475,6 @@ export const {
   useCreateUserMutation,
   useCreateUsersBatchMutation,
   useRemoveUsersBatchMutation,
-  useSetCanBecomeAdminMutation,
   useGetCurrentUserQuery,
   useLazyGetCurrentUserQuery,
   useGetCurrentUserGroupsQuery,

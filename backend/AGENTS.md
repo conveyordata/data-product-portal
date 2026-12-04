@@ -14,6 +14,7 @@ Extends the root [AGENTS.md](../AGENTS.md) — read that first.
 ## Schemas & Data
 
 *   Strictly use Pydantic v2 for validation. Differentiate between request (`schema_request.py`) and response (`schema_response.py`) schemas.
+*   Type datetime fields in schemas as `ApiDateTime` (`app/shared/schema.py`), not `datetime`: the database stores naive UTC, and `ApiDateTime` sends it with its timezone. `tests/app/shared/test_schema.py` fails on any route field that misses it.
 
 
 ## Authorization
@@ -25,7 +26,9 @@ In principle should always be present on non GET endpoints and sensitive GET end
 * When you widen an authorization or visibility rule, list every read path it opens and add a negative test for each.
 * When acting on "the active" grant, request or assignment, check whether several can be active at once and handle all of them.
 * When a write changes role assignments or group membership, update the Casbin enforcer in that write, not only on reload. Mirror new `AuthorizationAction`s in `frontend/src/types/authorization/rbac-actions.ts`.
-* Who sees a Data Product, Exploration, Technical Asset or Output Port is decided in `app/database/visibility.py`, and who is an admin in `app/authorization/role_assignments/global_/admin.py`; don't read `session.info` or write visibility or admin predicates elsewhere.
+* Who sees a Data Product, Exploration, Technical Asset or Output Port is decided in `app/database/visibility.py`, and who is an admin in `app/authorization/admin/elevations.py`. Don't read `session.info` or write visibility or admin predicates elsewhere.
+* Who a signed-in caller becomes (create, link, sync or refuse) is decided in `SignInService` (`app/core/auth/sign_in/service.py`); the dependencies in `app/core/auth/auth.py` only gather the identity and its claims.
+* Write roles, global role assignments and group members only through the `GrantedRow` or `GroupGrant` an `EligibilityCheck.ensure_may_*` check returns; never through `self.db`. Deleting a user or machine user is exempt. See [ADR-0030](../docs/adr/0030-admin-elevation-and-eligibility.md).
 
 ## SQLAlchemy
 *   SQLAlchemy: use `joined` lazy loading for 1:1 relationships; otherwise use `raise` and specify explicit eager loading.

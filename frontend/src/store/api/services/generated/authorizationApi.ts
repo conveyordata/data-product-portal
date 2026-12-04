@@ -10,8 +10,21 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    isAdmin: build.query<IsAdminApiResponse, IsAdminApiArg>({
+    getAdminElevation: build.query<
+      GetAdminElevationApiResponse,
+      GetAdminElevationApiArg
+    >({
       query: () => ({ url: `/api/v2/authz/admin` }),
+    }),
+    becomeAdmin: build.mutation<BecomeAdminApiResponse, BecomeAdminApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/admin`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    revokeAdmin: build.mutation<RevokeAdminApiResponse, RevokeAdminApiArg>({
+      query: () => ({ url: `/api/v2/authz/admin`, method: "DELETE" }),
     }),
   }),
   overrideExisting: false,
@@ -24,9 +37,13 @@ export type CheckAccessApiArg = {
   resource?: string;
   domain?: string;
 };
-export type IsAdminApiResponse =
-  /** status 200 Successful Response */ IsAdminResponse;
-export type IsAdminApiArg = void;
+export type GetAdminElevationApiResponse =
+  /** status 200 Successful Response */ AdminElevationResponse;
+export type GetAdminElevationApiArg = void;
+export type BecomeAdminApiResponse = /** status 200 Successful Response */ any;
+export type BecomeAdminApiArg = BecomeAdmin;
+export type RevokeAdminApiResponse = /** status 200 Successful Response */ any;
+export type RevokeAdminApiArg = void;
 export type AccessResponse = {
   allowed: boolean;
 };
@@ -56,6 +73,7 @@ export type AuthorizationAction =
   | 113
   | 114
   | 115
+  | 116
   | 301
   | 302
   | 303
@@ -90,13 +108,19 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type IsAdminResponse = {
-  is_admin: boolean;
-  time?: string | null;
+export type ElevationStatus = "none" | "temporary" | "permanent";
+export type AdminElevationResponse = {
+  elevation: ElevationStatus;
+  expiry?: string | null;
+};
+export type BecomeAdmin = {
+  expiry: string;
 };
 export const {
   useCheckAccessQuery,
   useLazyCheckAccessQuery,
-  useIsAdminQuery,
-  useLazyIsAdminQuery,
+  useGetAdminElevationQuery,
+  useLazyGetAdminElevationQuery,
+  useBecomeAdminMutation,
+  useRevokeAdminMutation,
 } = injectedRtkApi;

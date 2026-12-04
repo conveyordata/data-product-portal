@@ -93,7 +93,7 @@ class TestDatasetRoleAssignmentsRouter:
         ],
     )
     @patch(
-        "app.authorization.role_assignments.output_port.router.DatasetAuthAssignment"
+        "app.authorization.role_assignments.output_port.service.DatasetAuthAssignment"
     )
     def test_create_assignment(
         self,
@@ -137,7 +137,7 @@ class TestDatasetRoleAssignmentsRouter:
             mock_dataset_auth_assignment.assert_not_called()
 
     @patch(
-        "app.authorization.role_assignments.output_port.router.DatasetAuthAssignment"
+        "app.authorization.role_assignments.output_port.service.DatasetAuthAssignment"
     )
     def test_create_assignment_generates_webhook_v2_event(
         self, mock_auth, client, capture_events

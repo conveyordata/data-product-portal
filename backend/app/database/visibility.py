@@ -9,11 +9,11 @@ from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.model import AbstractDataProduct
 from app.abstract_data_product.type import AbstractDataProductType
+from app.authorization.admin.elevations import user_is_admin_clause
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.admin import is_user_admin
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -168,7 +168,7 @@ def _data_product_visible(data_product, user_id: UUID) -> ColumnElement[bool]:
     return or_(
         data_product_visible_to_everyone(data_product),
         _member(data_product.id, user_id),
-        is_user_admin(user_id),
+        user_is_admin_clause(user_id),
     )
 
 
@@ -200,7 +200,7 @@ def _output_port_visible_ignoring_consumption(
         output_port_visible_to_everyone(output_port),
         _has_output_port_role(output_port.id, user_id),
         _member(output_port.data_product_id, user_id),
-        is_user_admin(user_id),
+        user_is_admin_clause(user_id),
     )
 
 

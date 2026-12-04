@@ -17,9 +17,11 @@ from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.roles import ADMIN_UUID
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz import Action
+
+ADMIN_UUID = UUID(int=0)
+ADMIN_PROTOTYPE = 3
 
 # revision identifiers, used by Alembic.
 revision: str = "6fd335d0dcfe"
@@ -216,7 +218,7 @@ class RoleMigrationService:
             return
         admin_role_id = self.db.scalar(
             sa.select(_roles_table.c.id).where(
-                _roles_table.c.prototype == Prototype.ADMIN,
+                _roles_table.c.prototype == ADMIN_PROTOTYPE,
                 _roles_table.c.scope == Scope.GLOBAL,
             )
         )
@@ -260,7 +262,7 @@ _PROTOTYPE_ROLES = [
         "id": ADMIN_UUID,
         "name": "Admin",
         "scope": Scope.GLOBAL,
-        "prototype": Prototype.ADMIN,
+        "prototype": ADMIN_PROTOTYPE,
         "description": "Administrators have blanket permissions",
         "permissions": [],
     },

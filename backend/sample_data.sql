@@ -404,9 +404,9 @@ INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES (
 
 INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('bob.johnson@pharma.com', '{{ bob_id }}'::uuid, 'Bob', 'Johnson', NULL);
 
-INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', '{{ jane_id }}'::uuid, TRUE, 'Jane', 'Researcher', NULL);
+INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', '{{ jane_id }}'::uuid, 'Jane', 'Researcher', NULL);
 
-INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', '{{ john_id }}'::uuid, TRUE, 'John', 'Scientist', NULL, TRUE);
+INSERT INTO public.users (email, id, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', '{{ john_id }}'::uuid, 'John', 'Scientist', NULL, TRUE);
 
 INSERT INTO data_product_lifecycles (id, name, value, color, is_default) SELECT
     '{{ data_product_lifecycle_id }}'::uuid,
@@ -449,6 +449,28 @@ INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, 
 INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, updated_on) VALUES ('{{ analytics_group_id }}'::uuid, '{{ jane_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
 
 INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, updated_on) VALUES ('{{ analytics_group_id }}'::uuid, '{{ reporting_machine_user_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
+
+-- PLATFORM ADMINS: members may become admin
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY[116], timezone('utc'::text, current_timestamp), NULL, NULL) ON CONFLICT DO NOTHING;
+INSERT INTO public.identities (id, type, external_id) VALUES (gen_random_uuid(), 'group', 'portal-platform-admins') ON CONFLICT (type, external_id) DO NOTHING;
+INSERT INTO public.groups (id, display_name) SELECT
+    id,
+    'Platform admins'
+FROM public.identities
+WHERE type = 'group' AND external_id = 'portal-platform-admins' ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) SELECT
+    gen_random_uuid(),
+    id,
+    '00000000-0000-0000-0000-000000000000',
+    'APPROVED',
+    timezone('utc'::text, current_timestamp)
+FROM public.identities
+WHERE type = 'group' AND external_id = 'portal-platform-admins';
+INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT
+    g.id AS group_id,
+    u.id AS member_identity_id
+FROM public.identities AS g, public.users AS u
+WHERE g.type = 'group' AND g.external_id = 'portal-platform-admins' AND u.email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
 
 -- Customer segmentation id
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_segmentation_id }}'::uuid, 'active', '{}', 'Customer Segmentation', 'customer_segmentation', 'data_products', 'Groups customers based on demographics, behavior, and purchase patterns.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
@@ -2209,33 +2231,6 @@ INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_
     SELECT r.id FROM public.roles AS r
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 18:34:32.318606', '{{ john_id }}'::uuid, '2025-10-28 18:34:32.323823', '2025-10-28 18:34:32.316108', '2025-10-28 18:34:32.323078', NULL);
-
--- Add systemaccount bot global role assignment
-INSERT INTO public.role_assignments_global (
-    id,
-    identity_id,
-    role_id,
-    decision,
-    requested_by_id,
-    requested_on,
-    decided_by_id,
-    decided_on
-)
-SELECT
-    gen_random_uuid() AS assignment_id,
-    system_account.id AS identity_id,
-    admin_role.id AS role_id,
-    'APPROVED' AS decision,
-    system_account.id AS requested_by_id,
-    timezone('utc'::text, current_timestamp) AS requested_on,
-    system_account.id AS decided_by_id,
-    timezone('utc'::text, current_timestamp) AS decided_on
-FROM public.users AS system_account
-CROSS JOIN public.roles AS admin_role
-WHERE
-    system_account.email = 'systemaccount@noreply.com'
-    AND admin_role.scope = 'global'
-    AND admin_role.prototype = 3;
 
 -- ------------------------------------------------------------------------------------------------
 -- START of Insert dynamic dataset query stats

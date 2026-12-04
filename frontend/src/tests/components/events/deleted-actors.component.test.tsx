@@ -20,7 +20,6 @@ const currentUser: User = {
     first_name: 'Alex',
     last_name: 'Reader',
     has_seen_tour: true,
-    can_become_admin: false,
 };
 
 const deletedActorEvent: GetEventHistoryResponseItem = {

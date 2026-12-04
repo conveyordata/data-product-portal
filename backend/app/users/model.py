@@ -1,9 +1,9 @@
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Iterable, Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
 from fastapi import HTTPException, status
-from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, select
+from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, func, select
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
@@ -35,9 +35,9 @@ class User(Identity):
         ForeignKey("identities.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    email = Column(String, unique=True)
-    first_name = Column(String)
-    last_name = Column(String)
+    email: Mapped[Optional[str]] = mapped_column(String, unique=True)
+    first_name: Mapped[Optional[str]] = mapped_column(String)
+    last_name: Mapped[Optional[str]] = mapped_column(String)
     events: Mapped[list[Event]] = relationship(
         "Event",
         back_populates="actor",
@@ -47,8 +47,6 @@ class User(Identity):
     )
 
     has_seen_tour = Column(Boolean, default=False, nullable=False)
-    can_become_admin = Column(Boolean, default=False, nullable=False)
-    admin_expiry = Column(UTCDateTime(), nullable=True)
     deactivated_at = Column(UTCDateTime(), nullable=True)
 
     notifications: Mapped[list["Notification"]] = relationship(
@@ -132,3 +130,13 @@ def ensure_users_active(identity_ids: Iterable[UUID], db: Session) -> None:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User is deactivated",
         )
+
+
+def lock_user_email(db: Session, email: str) -> None:
+    db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                func.hashtext("user_email"), func.hashtext(func.lower(email))
+            )
+        )
+    )

@@ -438,6 +438,11 @@ type ModifyDataProductRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
+// ModifyGlobalRoleAssignmentParams is parameters of modify_global_role_assignment operation.
+type ModifyGlobalRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
 // ModifyOutputPortRoleAssignmentParams is parameters of modify_output_port_role_assignment operation.
 type ModifyOutputPortRoleAssignmentParams struct {
 	ID uuid.UUID
