@@ -1,5 +1,4 @@
-from functools import partial
-from typing import Any, Iterable, Sequence
+from typing import Any, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -7,8 +6,7 @@ from sqlalchemy import asc, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.core.authz import CasbinPolicies
-from app.core.authz.on_commit import on_commit
+from app.authorization.casbin_sync import CasbinSync
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.schema_response import (
@@ -30,7 +28,6 @@ from app.users.schema import User
 class GroupService:
     def __init__(self, db: Session) -> None:
         self.db = db
-        self.policies = CasbinPolicies()
 
     def list_memberships(self, group_id: UUID | None = None) -> list[GroupMembership]:
         query = select(GroupMembership).order_by(
@@ -65,7 +62,7 @@ class GroupService:
         ensure_users_active(requested_ids - self._member_ids(group_id), self.db)
 
         inserted_ids = grant.insert_members(group_id, requested_ids)
-        self._add_members_auth(group_id, inserted_ids)
+        CasbinSync.after_commit(self.db).membership(group_id, inserted_ids)
 
     def remove_members(
         self,
@@ -85,7 +82,7 @@ class GroupService:
         self._lock_group(group_id)
 
         removed_ids = grant.remove_members(group_id, requested_ids)
-        self._remove_members_auth(group_id, removed_ids)
+        CasbinSync.after_commit(self.db).membership(group_id, removed_ids)
 
     def replace_members(
         self,
@@ -116,25 +113,16 @@ class GroupService:
             grant.remove_members(group_id, ids_to_remove) if ids_to_remove else []
         )
 
-        self._add_members_auth(group_id, inserted_ids)
-        self._remove_members_auth(group_id, removed_ids)
+        CasbinSync.after_commit(self.db).membership(
+            group_id, [*inserted_ids, *removed_ids]
+        )
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
         group = ensure_group_exists(group_id, self.db)
-        memberships = [
-            (membership.member_identity_id, group_id)
-            for membership in self.list_memberships(group_id)
-        ]
         grant.delete(group)
 
-        on_commit(
-            self.db, partial(self.policies.clear_assignments_for_user, user_id=group_id)
-        )
-        on_commit(
-            self.db,
-            partial(self.policies.revoke_group_memberships, memberships=memberships),
-        )
+        CasbinSync.after_commit(self.db).removed(group_id)
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
@@ -144,23 +132,9 @@ class GroupService:
             .options(selectinload(Group.memberships))
         ).all()
         group_ids = [group.id for group in groups]
-        memberships = [
-            (membership.member_identity_id, group.id)
-            for group in groups
-            for membership in group.memberships
-        ]
         grant.delete(*groups)
 
-        on_commit(
-            self.db,
-            partial(
-                self.policies.clear_assignments_for_identities, identity_ids=group_ids
-            ),
-        )
-        on_commit(
-            self.db,
-            partial(self.policies.revoke_group_memberships, memberships=memberships),
-        )
+        CasbinSync.after_commit(self.db).removed(*group_ids)
 
     def get_groups_ids_identity_is_member_of(self, identity_id: UUID) -> list[UUID]:
         return list(
@@ -283,28 +257,6 @@ class GroupService:
                     "All member identities must exist and be users or machine users."
                 ),
             )
-
-    def _add_members_auth(
-        self, group_id: UUID, member_identity_ids: Iterable[UUID]
-    ) -> None:
-        memberships = [
-            (member_identity_id, group_id) for member_identity_id in member_identity_ids
-        ]
-        on_commit(
-            self.db,
-            partial(self.policies.assign_group_memberships, memberships=memberships),
-        )
-
-    def _remove_members_auth(
-        self, group_id: UUID, member_identity_ids: Iterable[UUID]
-    ) -> None:
-        memberships = [
-            (member_identity_id, group_id) for member_identity_id in member_identity_ids
-        ]
-        on_commit(
-            self.db,
-            partial(self.policies.revoke_group_memberships, memberships=memberships),
-        )
 
     def _lock_group(self, group_id: UUID) -> None:
         locked_group_id = self.db.scalar(

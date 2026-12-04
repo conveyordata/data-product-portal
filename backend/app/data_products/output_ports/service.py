@@ -1,5 +1,4 @@
 import copy
-from functools import partial
 from typing import Iterable, Mapping, Optional, Sequence, assert_never
 from uuid import UUID
 
@@ -22,6 +21,7 @@ from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
 from app.abstract_data_product.type import AbstractDataProductType
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import (
@@ -39,9 +39,6 @@ from app.configuration.output_port_access_types.model import (
 )
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
-from app.core.authz import CasbinPolicies
-from app.core.authz.on_commit import on_commit
-from app.core.authz.rules import EVERYONE, OUTPUT_PORT_READER_ROLE
 from app.core.namespace.validation import (
     NamespaceValidator,
 )
@@ -78,7 +75,6 @@ from app.data_products.technical_assets.model import (
 )
 from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER, UNFILTERED
 from app.database.visibility import (
-    access_function_visible_to_everyone,
     output_port_visible_ignoring_consumption,
 )
 from app.graph.edge import Edge
@@ -310,14 +306,7 @@ class OutputPortService:
             )
             self.db.expire(output_port, ["access_function"])
         self.db.flush()
-        on_commit(
-            self.db,
-            partial(
-                self._sync_public_reader_grouping,
-                [output_port.id for output_port in output_ports],
-                access_function,
-            ),
-        )
+        CasbinSync.after_commit(self.db).visibility(*output_ports)
 
     def create_output_port(
         self, data_product_id: UUID, create_output_port_request: CreateOutputPortRequest
@@ -349,12 +338,7 @@ class OutputPortService:
 
         self.db.add(model)
         self.db.flush()
-        on_commit(
-            self.db,
-            partial(
-                self._sync_public_reader_grouping, [model.id], model.access_function
-            ),
-        )
+        CasbinSync.after_commit(self.db).visibility(model)
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
 
@@ -369,10 +353,7 @@ class OutputPortService:
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
-        on_commit(
-            self.db,
-            partial(CasbinPolicies().clear_assignments_for_resource, resource_id=id),
-        )
+        CasbinSync.after_commit(self.db).removed(id)
         return result
 
     def update_output_port(
@@ -416,14 +397,7 @@ class OutputPortService:
                 setattr(current_output_port, k, v) if v else None
         self.db.flush()
         if access_function_changed:
-            on_commit(
-                self.db,
-                partial(
-                    self._sync_public_reader_grouping,
-                    [current_output_port.id],
-                    current_output_port.access_function,
-                ),
-            )
+            CasbinSync.after_commit(self.db).visibility(current_output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
 
         return current_output_port.id
@@ -601,15 +575,4 @@ class OutputPortService:
             )
             .unique()
             .all()
-        )
-
-    @staticmethod
-    def _sync_public_reader_grouping(
-        output_port_ids: Sequence[UUID], access_function: OutputPortAccessFunction
-    ):
-        CasbinPolicies().sync_resource_roles(
-            user_id=EVERYONE,
-            role_id=OUTPUT_PORT_READER_ROLE,
-            resource_ids=output_port_ids,
-            granted=access_function_visible_to_everyone(access_function),
         )

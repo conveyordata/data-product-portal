@@ -743,7 +743,7 @@ class TestOutputPortRouter:
             data_product=dp, access_function=OutputPortAccessFunction.PRIVATE
         )
         link = TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         response = client.get(
             f"{ENDPOINT.format(dp.id)}/{output_port.id}/graph", params={"level": 3}

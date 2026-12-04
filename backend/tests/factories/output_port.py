@@ -5,9 +5,9 @@ from app.abstract_data_product.type import AbstractDataProductType
 from app.configuration.access_durations.enums import AccessDurationType
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
-from app.data_products.output_ports.service import OutputPortService
 from app.data_products.output_ports.status import OutputPortStatus
 from tests import test_session
+from tests.session_util import casbin_sync_now
 
 from .access_duration import AccessDurationFactory
 from .data_product import DataProductFactory
@@ -81,4 +81,4 @@ class OutputPortFactory(ModelFactory[OutputPort]):
         if not create:
             return
 
-        OutputPortService._sync_public_reader_grouping([self.id], self.access_function)
+        casbin_sync_now(test_session).visibility(self)

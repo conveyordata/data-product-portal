@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.core.authz import CasbinPolicies
+from app.core.authz.rules import ResourceRole
 from app.core.context import close_event_context, open_event_context, pop_events
 from app.data_products.model import DataProduct
 from app.data_products.output_port_technical_assets_link.service import (
@@ -20,7 +21,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
-from tests.session_util import commit
+from tests.session_util import commit, plant
 
 
 class TestDataProductService:
@@ -46,9 +47,7 @@ class TestDataProductService:
     ):
         output_port = OutputPortFactory()
         user = UserFactory()
-        policies.assign_resource_role(
-            user_id=user.id, role_id="role", resource_id=output_port.id
-        )
+        plant(ResourceRole(user.id, "role", output_port.id))
 
         DataProductService(session).remove_data_product(output_port.data_product_id)
         commit(session)

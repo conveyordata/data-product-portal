@@ -1,11 +1,11 @@
-from typing import Callable, Optional, Sequence, Union
+from typing import Callable, Sequence, Union
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.elevations import AdminElevations
-from app.authorization.role_assignments.auth import AuthAssignment
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -14,7 +14,6 @@ from app.authorization.role_assignments.global_.model import GlobalRoleAssignmen
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
-from app.core.authz.on_commit import on_commit
 from app.database.database import OM, ensure_exists
 from app.users.model import User
 
@@ -42,25 +41,9 @@ def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> N
         )
 
 
-def sync_approved_role(
-    db: Session,
-    auth: Callable[..., AuthAssignment],
-    assignment: RoleAssignment,
-    previous_role_id: Optional[UUID],
-) -> None:
-    if assignment.decision != DecisionStatus.APPROVED:
-        return
-    if assignment.role_id == previous_role_id:
-        on_commit(db, auth(assignment).add)
-    else:
-        on_commit(db, auth(assignment, previous_role_id=previous_role_id).swap)
-
-
-def remove_approved_role(
-    db: Session, auth: Callable[..., AuthAssignment], assignment: RoleAssignment
-) -> None:
+def resync_approved_role(db: Session, assignment: RoleAssignment) -> None:
     if assignment.decision == DecisionStatus.APPROVED:
-        on_commit(db, auth(assignment).remove)
+        CasbinSync.after_commit(db).assignment(assignment)
 
 
 def submit_for_approval(

@@ -7,9 +7,9 @@ from sqlalchemy import select
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import CasbinPolicies
 from tests import test_session
 from tests.factories.model_factory import ModelFactory
+from tests.session_util import casbin_sync_now
 
 faker: Final[Faker] = Faker()
 
@@ -34,9 +34,7 @@ class RoleFactory(ModelFactory[Role]):
 
     @factory.post_generation
     def sync_role(self, create, extracted, **kwargs):
-        CasbinPolicies().sync_role_permissions(
-            role_id=str(self.id), actions=self.permissions
-        )
+        casbin_sync_now(test_session).role(self)
 
     @classmethod
     def data_product_owner(cls) -> Role:

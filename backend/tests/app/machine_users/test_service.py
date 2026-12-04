@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.core.authz import CasbinPolicies
+from app.core.authz.rules import GlobalRole, ResourceRole
 from app.groups.service import GroupService
 from app.machine_users.model import MachineUser
 from app.machine_users.schema_request import (
@@ -18,7 +19,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
-from tests.session_util import commit
+from tests.session_util import commit, plant
 
 
 class TestMachineUserService:
@@ -282,24 +283,9 @@ class TestMachineUserService:
         removed_id = MachineUserFactory().id
         retained = MachineUserFactory()
 
-        policies.assign_resource_role(
-            user_id=removed_id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        policies.assign_domain_role(
-            user_id=removed_id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        policies.assign_global_role(
-            user_id=removed_id,
-            role_id="global-role",
-        )
-        policies.assign_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        plant(ResourceRole(removed_id, "resource-role", "resource"))
+        plant(GlobalRole(removed_id, "global-role"))
+        plant(GlobalRole(retained.id, "retained-role"))
 
         MachineUserService(session).delete_machine_users_batch([removed_id])
         commit(session)
@@ -308,11 +294,6 @@ class TestMachineUserService:
             user_id=removed_id,
             role_id="resource-role",
             resource_id="resource",
-        )
-        assert not policies.has_domain_role(
-            user_id=removed_id,
-            role_id="domain-role",
-            domain_id="domain",
         )
         assert not policies.has_global_role(
             user_id=removed_id,

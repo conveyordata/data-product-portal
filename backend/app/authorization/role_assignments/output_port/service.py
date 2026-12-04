@@ -6,15 +6,14 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
-    remove_approved_role,
+    resync_approved_role,
     submit_for_approval,
-    sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment as DatasetRoleAssignmentModel,
 )
@@ -129,7 +128,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        remove_approved_role(self.db, DatasetAuthAssignment, result)
+        resync_approved_role(self.db, result)
         return result
 
     def update_assignment(
@@ -139,20 +138,19 @@ class RoleAssignmentService:
         if request.decision is not None:
             ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
-        previous_role_id = assignment.role_id
 
-        if (role_id := request.role_id) is not None:
-            self.ensure_is_dataset_scope(role_id)
-            ensure_user_active(assignment.user_id, self.db)
-            assignment.role_id = role_id
-        if (decision := request.decision) is not None:
-            assignment.decision = decision
-            assignment.decided_on = naive_utc_now()
-            assignment.decided_by_id = actor.id
+        with CasbinSync.after_commit(self.db).changing(assignment):
+            if (role_id := request.role_id) is not None:
+                self.ensure_is_dataset_scope(role_id)
+                ensure_user_active(assignment.user_id, self.db)
+                assignment.role_id = role_id
+            if (decision := request.decision) is not None:
+                assignment.decision = decision
+                assignment.decided_on = naive_utc_now()
+                assignment.decided_by_id = actor.id
 
-        self.db.flush()
-        self.db.refresh(assignment)
-        sync_approved_role(self.db, DatasetAuthAssignment, assignment, previous_role_id)
+            self.db.flush()
+            self.db.refresh(assignment)
         return assignment
 
     def _guard_against_illegal_owner_removal(

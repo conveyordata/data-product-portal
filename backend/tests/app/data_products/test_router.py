@@ -1246,7 +1246,7 @@ class TestDataProductsRouter:
             data_product_id=data_product.id, role_id=role.id, identity_id=group.id
         )
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         response = self.get_data_product(client, data_product.id)
         assert response.status_code == 200, response.text
@@ -1368,7 +1368,7 @@ class TestDataProductsRouter:
             consuming_abstract_data_product=other_consumer,
             status=InputPortStatus.APPROVED,
         )
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
         return producer, output_port, consumer, other_consumer
 
     def test_get_data_product__hidden_producer_not_visible_to_consumer(

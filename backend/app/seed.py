@@ -27,5 +27,5 @@ def seed_db(path: str, **template_vars):
     raw_cursor.execute(rendered_content)
 
     raw_connection.commit()
-    CasbinSync(db).rebuild()
+    CasbinSync.rebuild(db)
     DataProductService(db).recalculate_search_for_all_data_products()

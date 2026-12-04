@@ -860,7 +860,7 @@ _USERS = {
 def test_visible_ids__agrees_with_casbin_route_check(session, visibility, make_user):
     data_product = DataProductFactory(visibility=visibility)
     user = make_user(data_product)
-    CasbinSync(session).rebuild()
+    CasbinSync.rebuild(session)
 
     with as_user(session, user.id):
         sees = data_product.id in visible_ids(session, [data_product.id])
@@ -965,7 +965,7 @@ def test_acting_as__output_port_agrees_with_casbin_route_check(
         data_product=data_product, access_function=access_function
     )
     user = make_user(output_port)
-    CasbinSync(session).rebuild()
+    CasbinSync.rebuild(session)
 
     with as_user(session, user.id):
         sees = (

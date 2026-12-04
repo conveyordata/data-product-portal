@@ -1,3 +1,4 @@
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import (
@@ -11,8 +12,9 @@ from cachetools import Cache, TTLCache, cachedmethod
 from casbin import SyncedEnforcer, util
 from fastapi import HTTPException, Request, status
 from opentelemetry import trace
-from sqlalchemy import create_engine
+from sqlalchemy import ColumnElement, and_, create_engine, delete, or_
 from sqlalchemy.orm import Session
+from sqlalchemy_adapter import CasbinRule
 
 from app.authorization.admin.elevations import AdminElevations
 from app.core.auth.auth import AuthenticatedUser
@@ -99,6 +101,8 @@ class CasbinPolicies(metaclass=Singleton):
         enforcer = SyncedEnforcer(model, adapter)
         # Used to allow g(user, group, *) rules so users inherit group permissions
         enforcer.add_named_domain_matching_func("g", util.key_match)
+        # replace_all and replace_matching write the table themselves, in one transaction
+        enforcer.enable_auto_save(False)
         if settings.AUTHORIZER_AUTOLOAD_ENABLED:
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
         return enforcer
@@ -129,88 +133,12 @@ class CasbinPolicies(metaclass=Singleton):
         """
         self._cache.clear()
 
-    def sync_role_permissions(
-        self, *, role_id: ID, actions: Sequence[AuthorizationAction]
-    ) -> bool:
-        """Creates or updates the permissions for the chosen role."""
-        enforcer: SyncedEnforcer = self._enforcer
-        enforcer.remove_filtered_policy(0, role_id)
-
-        policies = [(str(role_id), str(action)) for action in actions]
-        updated = enforcer.add_policies(policies)
-        self._after_update()
-        return updated
-
-    def sync_everyone_role_permissions(
-        self, *, actions: Sequence[AuthorizationAction]
-    ) -> bool:
-        """Updates the permissions belonging to the 'everyone' role."""
-        return self.sync_role_permissions(role_id="*", actions=actions)
-
-    def remove_role_permissions(self, *, role_id: ID) -> bool:
-        """Removes all the permissions for the chosen role."""
-        return self.sync_role_permissions(role_id=role_id, actions=())
-
-    def assign_resource_role(
-        self, *, user_id: ID, role_id: ID, resource_id: ID
-    ) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the user a role for the chosen resource."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.add_named_grouping_policy(
-            "g", str(user_id), str(role_id), str(resource_id)
-        )
-        self._after_update()
-        return updated
-
-    def revoke_resource_role(
-        self, *, user_id: ID, role_id: ID, resource_id: ID
-    ) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the role for the chosen resource and user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.remove_named_grouping_policy(
-            "g", str(user_id), str(role_id), str(resource_id)
-        )
-        self._after_update()
-        return updated
-
-    def sync_resource_roles(
-        self, *, user_id: ID, role_id: ID, resource_ids: Sequence[ID], granted: bool
-    ) -> None:
-        enforcer: SyncedEnforcer = self._enforcer
-        uid, rid = str(user_id), str(role_id)
-
-        rules = [
-            [uid, rid, str(r)]
-            for r in resource_ids
-            if enforcer.has_named_grouping_policy("g", uid, rid, str(r)) != granted
-        ]
-        if not rules:
-            return
-
-        if granted:
-            enforcer.add_named_grouping_policies("g", rules)
-        else:
-            enforcer.remove_named_grouping_policies("g", rules)
-        self._after_update()
-
     def has_resource_role(self, *, user_id: ID, role_id: ID, resource_id: ID) -> bool:
         """Determines whether this resource role is assigned to the chosen user."""
         enforcer: SyncedEnforcer = self._enforcer
         return enforcer.has_named_grouping_policy(
             "g", str(user_id), str(role_id), str(resource_id)
         )
-
-    def assign_domain_role(self, *, user_id: ID, role_id: ID, domain_id: ID) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the user a role for the chosen domain."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.add_named_grouping_policy(
-            "g2", str(user_id), str(role_id), str(domain_id)
-        )
-        self._after_update()
-        return updated
 
     def replace_all(self, rules: Iterable[Rule]) -> tuple[int, int]:
         enforcer: SyncedEnforcer = self._enforcer
@@ -221,7 +149,6 @@ class CasbinPolicies(metaclass=Singleton):
         for rule in rules:
             rows[rule.ptype].add(tuple(str(value) for value in rule))
         enforcer.stop_auto_load_policy()
-        enforcer.enable_auto_save(False)
         # Per-rule link updates are slow, and build_role_links() below redoes them
         enforcer.enable_auto_build_role_links(False)
         try:
@@ -241,8 +168,51 @@ class CasbinPolicies(metaclass=Singleton):
             self._cache.clear()
             if settings.AUTHORIZER_AUTOLOAD_ENABLED:
                 enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
-            enforcer.enable_auto_save(True)
         return added, removed
+
+    def replace_matching(
+        self, filters: Iterable[tuple[str, dict[int, str]]], rules: Iterable[Rule]
+    ) -> None:
+        """Replaces the stored rules each (ptype, {field index: value}) filter matches.
+
+        Works on the table, not this replica's copy, which can miss rules other
+        replicas wrote, and in one transaction, so a reader never sees half of it.
+        Then makes the same change to this replica's copy; others pick it up when
+        they next reload.
+        """
+        filters, rules = list(filters), list(rules)
+        matches: dict[str, list[ColumnElement[bool]]] = defaultdict(list)
+        for ptype, values in filters:
+            matches[ptype].append(
+                and_(*(getattr(CasbinRule, f"v{i}") == v for i, v in values.items()))
+            )
+        with self._adapter.session_local() as session, session.begin():
+            for ptype, match in matches.items():
+                session.execute(
+                    delete(CasbinRule).where(CasbinRule.ptype == ptype, or_(*match))
+                )
+            session.add_all(
+                CasbinRule(
+                    ptype=rule.ptype,
+                    **{f"v{i}": str(v) for i, v in enumerate(rule)},
+                )
+                for rule in rules
+            )
+        enforcer: SyncedEnforcer = self._enforcer
+        groupings = enforcer.get_model()["g"]
+        for ptype, values in filters:
+            field_values = [values.get(i, "") for i in range(max(values) + 1)]
+            if ptype in groupings:
+                enforcer.remove_filtered_named_grouping_policy(ptype, 0, *field_values)
+            else:
+                enforcer.remove_filtered_named_policy(ptype, 0, *field_values)
+        for rule in rules:
+            ptype, row = rule.ptype, [str(value) for value in rule]
+            if ptype in groupings:
+                enforcer.add_named_grouping_policy(ptype, *row)
+            else:
+                enforcer.add_named_policy(ptype, *row)
+        self._after_update()
 
     def _replace(self, ptype: str, desired: set[_Row]) -> tuple[int, int]:
         enforcer: SyncedEnforcer = self._enforcer
@@ -272,224 +242,10 @@ class CasbinPolicies(metaclass=Singleton):
             raise RuntimeError(f"Casbin refused to add missing {ptype} rules")
         return len(missing), len(stale) + len(duplicates)
 
-    def revoke_domain_role(self, *, user_id: ID, role_id: ID, domain_id: ID) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the role for the chosen domain and user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.remove_named_grouping_policy(
-            "g2", str(user_id), str(role_id), str(domain_id)
-        )
-        self._after_update()
-        return updated
-
-    def has_domain_role(self, *, user_id: ID, role_id: ID, domain_id: ID) -> bool:
-        """Determines whether this domain role is assigned to chosen user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        return enforcer.has_named_grouping_policy(
-            "g2", str(user_id), str(role_id), str(domain_id)
-        )
-
-    def assign_global_role(self, *, user_id: ID, role_id: ID) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the user the chosen global role."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.add_named_grouping_policy("g3", str(user_id), str(role_id))
-        self._after_update()
-        return updated
-
-    def revoke_global_role(self, *, user_id: ID, role_id: ID) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the chosen global role for the user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.remove_named_grouping_policy(
-            "g3", str(user_id), str(role_id)
-        )
-        self._after_update()
-        return updated
-
     def has_global_role(self, *, user_id: ID, role_id: ID) -> bool:
         """Determines whether this global role is assigned to the chosen user."""
         enforcer: SyncedEnforcer = self._enforcer
         return enforcer.has_named_grouping_policy("g3", str(user_id), str(role_id))
-
-    def clear_assignments_for_user(self, *, user_id: ID) -> bool:
-        """Removes all role assignments for a user inside the casbin table.
-        Should be called when a user is removed.
-        """
-        value = str(user_id)
-
-        enforcer: SyncedEnforcer = self._enforcer
-        resource_updates = enforcer.remove_filtered_named_grouping_policy("g", 0, value)
-        domain_updates = enforcer.remove_filtered_named_grouping_policy("g2", 0, value)
-        global_updates = enforcer.remove_filtered_named_grouping_policy("g3", 0, value)
-        self._after_update()
-        return bool(resource_updates or domain_updates or global_updates)
-
-    def clear_assignments_for_identities(self, *, identity_ids: Sequence[ID]) -> bool:
-        """Removes all role assignments for multiple identities."""
-        values = {str(identity_id) for identity_id in identity_ids}
-        if not values:
-            return False
-
-        enforcer: SyncedEnforcer = self._enforcer
-
-        for policy_type in ("g", "g2", "g3"):
-            for value in values:
-                self._adapter.remove_filtered_policy(
-                    "g",
-                    policy_type,
-                    0,
-                    value,
-                )
-
-        enforcer.load_policy()
-        self._after_update()
-        return True
-
-    def clear_assignments_for_resource_role(self, *, role_id: ID) -> bool:
-        """Removes all assignments of a resource role inside the casbin table.
-        Should be called when a resource role is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy("g", 1, str(role_id))
-        self._after_update()
-        return bool(updates)
-
-    def clear_assignments_for_domain_role(self, *, role_id: ID) -> bool:
-        """Removes all assignments of a domain role inside the casbin table.
-        Should be called when a domain role is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy("g2", 1, str(role_id))
-        self._after_update()
-        return bool(updates)
-
-    def clear_assignments_for_global_role(self, *, role_id: ID) -> bool:
-        """Removes all assignments of a global role inside the casbin table.
-        Should be called when a global role is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy("g3", 1, str(role_id))
-        self._after_update()
-        return bool(updates)
-
-    def clear_assignments_for_resource(self, *, resource_id: ID) -> bool:
-        """Removes all assignments to a resource inside the casbin table.
-        Should be called when a resource is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        role_updates = enforcer.remove_filtered_named_grouping_policy(
-            "g", 2, str(resource_id)
-        )
-        self._after_update()
-        return bool(role_updates)
-
-    def clear_assignments_for_domain(self, *, domain_id: ID) -> bool:
-        """Removes all assignments to a domain inside the casbin table.
-        Should be called when a domain is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy(
-            "g2", 2, str(domain_id)
-        )
-        self._after_update()
-        return bool(updates)
-
-    def assign_group_memberships(self, *, memberships: Sequence[tuple[ID, ID]]) -> bool:
-        """
-        Assign multiple member-to-group inheritance relationships.
-
-        Evaluates previously existing policies to avoid failures when adding duplicates,
-        as that will prevent the remaining policies from the batch to be added
-        """
-        if not memberships:
-            return False
-
-        enforcer: SyncedEnforcer = self._enforcer
-        enforcer.load_policy()
-
-        resource_candidates = {
-            (str(member_id), str(group_id), "*") for member_id, group_id in memberships
-        }
-        global_candidates = {
-            (str(member_id), str(group_id)) for member_id, group_id in memberships
-        }
-
-        resource_policies = [
-            list(policy)
-            for policy in resource_candidates
-            if not enforcer.has_named_grouping_policy("g", *policy)
-        ]
-        global_policies = [
-            list(policy)
-            for policy in global_candidates
-            if not enforcer.has_named_grouping_policy("g3", *policy)
-        ]
-
-        resource_updates = (
-            enforcer.add_named_grouping_policies("g", resource_policies)
-            if resource_policies
-            else False
-        )
-        global_updates = (
-            enforcer.add_named_grouping_policies("g3", global_policies)
-            if global_policies
-            else False
-        )
-
-        # load_policy() may have changed local authorization state
-        self._after_update()
-        return bool(resource_updates or global_updates)
-
-    def revoke_group_memberships(self, *, memberships: Sequence[tuple[ID, ID]]) -> bool:
-        """Revoke multiple member-to-group inheritance relationships."""
-        if not memberships:
-            return False
-
-        enforcer: SyncedEnforcer = self._enforcer
-
-        resource_policies = {
-            (str(member_id), str(group_id), "*") for member_id, group_id in memberships
-        }
-        global_policies = {
-            (str(member_id), str(group_id)) for member_id, group_id in memberships
-        }
-
-        # Capture locally known policies before deleting persistence. These are
-        # the policies whose local role links must also be removed.
-        local_resource_policies = [
-            list(policy)
-            for policy in resource_policies
-            if enforcer.has_named_grouping_policy("g", *policy)
-        ]
-        local_global_policies = [
-            list(policy)
-            for policy in global_policies
-            if enforcer.has_named_grouping_policy("g3", *policy)
-        ]
-
-        # Delete persistence independently of this worker's local snapshot.
-        for resource_policy in resource_policies:
-            self._adapter.remove_policy("g", "g", list(resource_policy))
-        for global_policy in global_policies:
-            self._adapter.remove_policy("g", "g3", list(global_policy))
-
-        # Update this worker's local policy model and role links. These calls may
-        # issue redundant persistence deletes for locally known policies, which
-        # are harmless.
-        if local_resource_policies:
-            enforcer.remove_named_grouping_policies(
-                "g",
-                local_resource_policies,
-            )
-        if local_global_policies:
-            enforcer.remove_named_grouping_policies(
-                "g3",
-                local_global_policies,
-            )
-
-        self._after_update()
-        return True
 
 
 @dataclass(frozen=True)

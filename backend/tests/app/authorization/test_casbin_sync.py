@@ -1,15 +1,24 @@
 from collections.abc import Iterable
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy_adapter import CasbinRule
 
 from app.authorization.casbin_sync import CasbinSync
+from app.authorization.role_assignments.data_product.model import (
+    DataProductRoleAssignment,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz.actions import AuthorizationAction
 from app.core.authz.authorization import CasbinPolicies
-from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, OUTPUT_PORT_READER_ROLE
+from app.core.authz.rules import (
+    DATA_PRODUCT_READER_ROLE,
+    OUTPUT_PORT_READER_ROLE,
+    GlobalRole,
+    ResourceRole,
+)
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
 from tests.admin_util import privileged_role
@@ -25,6 +34,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import casbin_sync_now, commit, plant
 
 
 class TestCasbinSync:
@@ -79,10 +89,9 @@ class TestCasbinSync:
         group_member = UserFactory()
         GroupMembershipFactory(group=group, member=group_member)
 
-        policies.assign_resource_role(user_id="x", role_id="y", resource_id="z")
-        policies.assign_domain_role(user_id="x", role_id="y", domain_id="z")
+        plant(ResourceRole("x", "y", "z"))
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         built_in_roles = {
             (role.scope, role.prototype): role
@@ -134,7 +143,7 @@ class TestCasbinSync:
         group_member = UserFactory()
         GroupMembershipFactory(group=admin_group, member=group_member)
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         assert not [
             rule for rule in _rules(session) if rule[0] == "g3" and rule[2] == "*"
@@ -163,7 +172,7 @@ class TestCasbinSync:
             "factories write one reader rule per Discoverable Data Product"
         )
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         assert len(session.query(CasbinRule).all()) == 5 + existing, (
             "rebuild keeps exactly those reader rules"
@@ -187,7 +196,7 @@ class TestCasbinSync:
             role=role,
         )
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
         assert policies.allows(
             sub=str(user.id),
             dom=str(data_product.domain_id),
@@ -222,7 +231,7 @@ class TestCasbinSync:
             role=role,
         )
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         assert policies.allows(
             sub=str(user.id),
@@ -250,7 +259,7 @@ class TestCasbinSync:
             role=role,
         )
 
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         assert policies.allows(
             sub=str(user.id),
@@ -261,7 +270,7 @@ class TestCasbinSync:
 
         session.delete(membership)
         session.flush()
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         assert not policies.allows(
             sub=str(user.id),
@@ -269,6 +278,158 @@ class TestCasbinSync:
             obj=str(data_product.id),
             act=AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES,
         )
+
+
+class TestCasbinSyncChanges:
+    def test_assignment__grants_the_role_only_after_the_commit(self, session):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment.decision = DecisionStatus.APPROVED
+
+        CasbinSync.after_commit(session).assignment(assignment)
+        assert not _granted(assignment)
+        commit(session)
+
+        assert _granted(assignment)
+        assert _in_step(session)
+
+    def test_assignment__grants_nothing_after_a_rollback(self, session):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment_id = assignment.id
+        assignment.decision = DecisionStatus.APPROVED
+
+        CasbinSync.after_commit(session).assignment(assignment)
+        session.rollback()
+        commit(session)
+
+        assert not _granted(session.get(DataProductRoleAssignment, assignment_id))
+
+    def test_assignment__reads_the_rows_when_committing(self, session):
+        assignment = _assignment(DecisionStatus.PENDING)
+
+        CasbinSync.after_commit(session).assignment(assignment)
+        assignment.decision = DecisionStatus.APPROVED
+        commit(session)
+
+        assert _granted(assignment)
+
+    def test_changing__replaces_the_grant_of_the_previous_role(self, session):
+        assignment = _assignment(DecisionStatus.APPROVED)
+        with CasbinSync.after_commit(session).changing(assignment):
+            assignment.role = RoleFactory(scope=Scope.DATA_PRODUCT)
+        commit(session)
+
+        assert _granted(assignment)
+        assert _in_step(session)
+
+    @pytest.mark.seeds_casbin
+    def test_assignment__leaves_the_other_rules_of_the_identity(
+        self, session, policies
+    ):
+        user = UserFactory()
+        assignment = GlobalRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=RoleFactory(scope=Scope.GLOBAL).id,
+            decision=DecisionStatus.PENDING,
+        )
+        plant(GlobalRole(str(user.id), "other"))
+        assignment.decision = DecisionStatus.APPROVED
+
+        CasbinSync.after_commit(session).assignment(assignment)
+        commit(session)
+
+        assert policies.has_global_role(user_id=str(user.id), role_id="other")
+
+    def test_assignment__waits_for_the_outer_commit(self, session):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment.decision = DecisionStatus.APPROVED
+
+        CasbinSync.after_commit(session).assignment(assignment)
+        with session.begin_nested():
+            pass
+
+        assert not _granted(assignment)
+
+    def test_role__replaces_the_permissions_of_the_everyone_role(self, session):
+        everyone = session.scalars(
+            select(Role).where(Role.prototype == Prototype.EVERYONE)
+        ).one()
+        everyone.permissions = [AuthorizationAction.GLOBAL__CREATE_USER]
+
+        CasbinSync.after_commit(session).role(everyone)
+        commit(session)
+
+        assert _in_step(session)
+
+    def test_membership__replaces_the_member_rules(self, session):
+        membership = GroupMembershipFactory()
+        group_id, member_id = membership.group_id, membership.member_identity_id
+        session.delete(membership)
+
+        CasbinSync.after_commit(session).membership(group_id, [member_id])
+        commit(session)
+
+        assert _in_step(session)
+
+    def test_visibility__replaces_whether_everyone_reads(self, session):
+        data_product = DataProductFactory(visibility=DataProductVisibility.DISCOVERABLE)
+        data_product.visibility = DataProductVisibility.HIDDEN
+
+        CasbinSync.after_commit(session).visibility(data_product)
+        commit(session)
+
+        assert _in_step(session)
+
+    def test_removed__drops_every_rule_naming_the_identity(self, session):
+        group = GroupFactory()
+        GroupMembershipFactory(group=group)
+        GlobalRoleAssignmentFactory(
+            identity_id=group.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=group.id,
+            data_product_id=DataProductFactory().id,
+            role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
+        )
+        group_id = group.id
+        session.delete(group)
+
+        CasbinSync.after_commit(session).removed(group_id)
+        commit(session)
+
+        assert _in_step(session)
+
+    def test_casbin_sync_now__replaces_the_rules_at_once(self, session):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment.decision = DecisionStatus.APPROVED
+
+        casbin_sync_now(session).assignment(assignment)
+
+        assert _granted(assignment)
+
+
+def _assignment(decision: DecisionStatus):
+    return DataProductRoleAssignmentFactory(
+        identity_id=UserFactory().id,
+        data_product_id=DataProductFactory().id,
+        role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
+        decision=decision,
+    )
+
+
+def _granted(assignment: DataProductRoleAssignment) -> bool:
+    return CasbinPolicies().has_resource_role(
+        user_id=str(assignment.identity_id),
+        role_id=str(assignment.role_id),
+        resource_id=str(assignment.data_product_id),
+    )
+
+
+def _in_step(session) -> bool:
+    built = {
+        (rule.ptype, *map(str, rule), *(None,) * (3 - len(rule)))
+        for rule in CasbinSync.rules(session)
+    }
+    return _rules(session) == built
 
 
 def _rules(session) -> set[tuple[str | None, ...]]:
