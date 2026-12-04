@@ -352,15 +352,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
               {
                   key: 'requested-by',
                   label: t('Requested By'),
-                  children: (
-                      <Flex align="baseline" gap="small" wrap>
-                          <Typography.Text>{previousDetails.requesterName}</Typography.Text>
-                          <DeactivatedTag user={previousDetails.requester} />
-                          <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                              {previousDetails.requesterEmail}
-                          </Typography.Text>
-                      </Flex>
-                  ),
+                  children: <RequestedBy details={previousDetails} fontSize={token.fontSizeSM} />,
               },
               ...(previousDetails.isPermanent === true ||
               (previousDetails.isPermanent === false && previousDetails.accessDurationDays != null)
@@ -396,15 +388,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
         {
             key: 'requested-by',
             label: t('Requested By'),
-            children: (
-                <Flex align="baseline" gap="small" wrap>
-                    <Typography.Text>{details.requesterName}</Typography.Text>
-                    <DeactivatedTag user={details.requester} />
-                    <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                        {details.requesterEmail}
-                    </Typography.Text>
-                </Flex>
-            ),
+            children: <RequestedBy details={details} fontSize={token.fontSizeSM} />,
         },
         ...(details.isPermanent === true || (details.isPermanent === false && details.accessDurationDays != null)
             ? [
@@ -600,5 +584,31 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
                 />
             )}
         </>
+    );
+}
+
+function RequestedBy({ details, fontSize }: { details: RequestDetails; fontSize: number }) {
+    const name = <Typography.Text>{details.requesterName}</Typography.Text>;
+    const email = (
+        <Typography.Text type="secondary" style={{ fontSize }}>
+            {details.requesterEmail}
+        </Typography.Text>
+    );
+    if (details.requester?.deactivated_at) {
+        return (
+            <Flex vertical>
+                <Flex align="baseline" gap="small">
+                    {name}
+                    <DeactivatedTag user={details.requester} />
+                </Flex>
+                {email}
+            </Flex>
+        );
+    }
+    return (
+        <Flex align="baseline" gap="small" wrap>
+            {name}
+            {email}
+        </Flex>
     );
 }
