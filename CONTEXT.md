@@ -28,6 +28,12 @@ _Avoid_: Data Output
 The installed plugin that defines a Technical Asset's configuration, such as S3 or Glue, identified by its plugin name (e.g. `S3TechnicalAssetConfiguration`).
 _Avoid_: plugin type, configuration type
 
+**Environment**:
+A stage, such as development or production, that every Data Product's infrastructure exists in. Plugins refer to it by its acronym.
+
+**Environment Settings**:
+The settings of one Technical Asset that can differ per Environment, declared by its Technical Asset Type with a default per Environment.
+
 **Consuming Data Product**:
 A Data Product that has an approved Input Port on a given Output Port.
 _Avoid_: Consumer (when the Data Product is meant, not a user)
