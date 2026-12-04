@@ -16,6 +16,7 @@ from app.data_products.technical_assets.schema_response import (
     GetTechnicalAssetResponse,
     GetTechnicalAssetsResponse,
     GetTechnicalAssetsResponseItem,
+    InvalidEnvironmentConfigurationResponse,
     UpdateTechnicalAssetResponse,
 )
 from app.data_products.technical_assets.service import TechnicalAssetService
@@ -31,6 +32,7 @@ from app.graph.graph import Graph
 from app.users.notifications.service import NotificationService
 
 INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE = {
+    "model": InvalidEnvironmentConfigurationResponse,
     "description": "Invalid environment configuration",
     "content": {
         "application/json": {
@@ -233,7 +235,7 @@ def update_technical_asset(
                 }
             },
         },
-        422: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -277,7 +279,7 @@ def update_technical_asset_environment_configuration(
                 }
             },
         },
-        422: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -419,7 +421,7 @@ def create_technical_asset(
                 }
             },
         },
-        422: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(

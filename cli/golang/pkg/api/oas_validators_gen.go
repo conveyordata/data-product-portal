@@ -4605,6 +4605,43 @@ func (s InputPortStatus) Validate() error {
 	}
 }
 
+func (s *InvalidEnvironmentConfigurationResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Detail.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "detail",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s InvalidEnvironmentConfigurationResponseDetail) Validate() error {
+	switch s.Type {
+	case StringInvalidEnvironmentConfigurationResponseDetail:
+		return nil // no validation needed
+	case EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail:
+		if s.EnvironmentFieldErrorArray == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
 func (s *ListDataProductRoleAssignmentsResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer

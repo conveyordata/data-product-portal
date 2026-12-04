@@ -86,7 +86,7 @@ describe('EnvironmentSettingsSection', () => {
             http.put('*/technical_assets/ta-1/environment_configuration', () =>
                 HttpResponse.json(
                     { detail: [{ environment_id: 'env-prd', field: 'size', message: 'Large is not allowed' }] },
-                    { status: 422 },
+                    { status: 400 },
                 ),
             ),
         );
@@ -109,7 +109,7 @@ describe('EnvironmentSettingsSection', () => {
             http.post('*/technical_assets/ta-1/environment_configuration/validate', () =>
                 HttpResponse.json(
                     { detail: [{ environment_id: 'env-prd', field: 'size', message: 'Large is not allowed' }] },
-                    { status: 422 },
+                    { status: 400 },
                 ),
             ),
         );
@@ -131,7 +131,7 @@ describe('EnvironmentSettingsSection', () => {
             http.post('*/technical_assets/ta-1/environment_configuration/validate', () =>
                 HttpResponse.json(
                     { detail: [{ environment_id: 'env-prd', field: 'size', message: 'Large is not allowed' }] },
-                    { status: 422 },
+                    { status: 400 },
                 ),
             ),
         );

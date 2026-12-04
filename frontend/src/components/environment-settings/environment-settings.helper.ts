@@ -1,3 +1,4 @@
+import type { EnvironmentFieldError } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import {
     type EnvironmentUiMetadata,
     UIElementType,
@@ -6,11 +7,7 @@ import {
 
 export type EnvironmentValues = Record<string, Record<string, unknown>>;
 
-export type EnvironmentSettingsError = {
-    environment_id: string;
-    field?: string | null;
-    message: string;
-};
+export type EnvironmentSettingsError = EnvironmentFieldError;
 
 export type EnvironmentChange = {
     field: string;

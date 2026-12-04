@@ -20,10 +20,15 @@ from app.data_products.technical_assets.enums import TechnicalMapping
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.shared.schema import ORMModel
 from app.technical_asset_configuration.base_schema import (
+    EnvironmentFieldError,
     PluginContext,
     TechnicalAssetContext,
 )
 from app.technical_asset_configuration.schema_union import DataOutputConfiguration
+
+
+class InvalidEnvironmentConfigurationResponse(ORMModel):
+    detail: str | list[EnvironmentFieldError]
 
 
 class TechnicalInfo(ORMModel):
