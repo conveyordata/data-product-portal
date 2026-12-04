@@ -307,7 +307,7 @@ class TestDatasetRoleAssignmentsRouter:
             json={"decision": DecisionStatus.APPROVED},
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 409
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):
@@ -357,7 +357,7 @@ class TestDatasetRoleAssignmentsRouter:
             json={"decision": DecisionStatus.APPROVED},
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert "does not have a role assignment" in response.json()["detail"]
 
     def test_modify_assigned_role(self, client: TestClient):
