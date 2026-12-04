@@ -1,5 +1,4 @@
 from typing import TYPE_CHECKING
-from unittest.mock import patch
 
 import pytest
 from fastapi import status
@@ -8,7 +7,7 @@ from sqlalchemy import event
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
-from app.core.authz import Action
+from app.core.authz import Action, CasbinPolicies
 from app.settings import settings
 from tests import engine
 from tests.factories import (
@@ -91,12 +90,8 @@ class TestDatasetRoleAssignmentsRouter:
             ),
         ],
     )
-    @patch(
-        "app.authorization.role_assignments.output_port.service.DatasetAuthAssignment"
-    )
     def test_create_assignment(
         self,
-        mock_dataset_auth_assignment,
         permissions: list[Action],
         should_update_casbin: bool,
         client: TestClient,
@@ -128,19 +123,14 @@ class TestDatasetRoleAssignmentsRouter:
         assert data["user"]["id"] == str(user.id)
         assert data["role"]["id"] == str(role.id)
 
-        # Verify Casbin update behavior
-        if should_update_casbin:
-            mock_dataset_auth_assignment.assert_called_once()
-            mock_dataset_auth_assignment.return_value.add.assert_called_once()
-        else:
-            mock_dataset_auth_assignment.assert_not_called()
+        assert (
+            CasbinPolicies().has_resource_role(
+                user_id=str(user.id), role_id=str(role.id), resource_id=str(dataset.id)
+            )
+            is should_update_casbin
+        )
 
-    @patch(
-        "app.authorization.role_assignments.output_port.service.DatasetAuthAssignment"
-    )
-    def test_create_assignment_generates_webhook_v2_event(
-        self, mock_auth, client, capture_events
-    ):
+    def test_create_assignment_generates_webhook_v2_event(self, client, capture_events):
         dataset: OutputPort = OutputPortFactory()
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(

@@ -3,8 +3,10 @@ from fastapi.testclient import TestClient
 
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
+from app.core.authz.rules import GlobalRole
 from app.settings import settings
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
+from tests.session_util import plant
 
 ENDPOINT = "/api/v2/authz/roles"
 BECOME_ADMIN = int(AuthorizationAction.GLOBAL__BECOME_ADMIN)
@@ -225,8 +227,8 @@ class TestRolesRouter:
         role = RoleFactory(scope=Scope.GLOBAL)
         other_role = RoleFactory(scope=Scope.GLOBAL)
         role_id = role.id
-        policies.assign_global_role(user_id=user.id, role_id=role_id)
-        policies.assign_global_role(user_id=user.id, role_id=other_role.id)
+        plant(GlobalRole(user.id, role_id))
+        plant(GlobalRole(user.id, other_role.id))
 
         response = client.delete(f"{ENDPOINT}/{role_id}")
 

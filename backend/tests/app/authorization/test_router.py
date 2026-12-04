@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.authorization.schema_response import AccessResponse
 from app.core.authz import Action, CasbinPolicies
+from app.core.authz.rules import Permission, ResourceRole
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.factories import (
@@ -14,6 +15,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import plant
 
 ENDPOINT = "/api/v2/authz"
 
@@ -36,13 +38,8 @@ class TestAuthorizationRouter:
         resource_id = uuid.uuid4()
         action = Action.GLOBAL__DELETE_USER
 
-        policies.sync_role_permissions(
-            role_id=str(role_id),
-            actions=[action],
-        )
-        policies.assign_resource_role(
-            user_id=str(user.id), role_id=str(role_id), resource_id=str(resource_id)
-        )
+        plant(Permission(str(role_id), action))
+        plant(ResourceRole(str(user.id), str(role_id), str(resource_id)))
 
         response = client.get(f"{ENDPOINT}/access/{action}?resource={resource_id}")
         assert response.status_code == 200

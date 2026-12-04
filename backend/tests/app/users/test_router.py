@@ -12,6 +12,7 @@ from app.authorization.role_assignments.output_port.model import (
 from app.authorization.roles.schema import Scope
 from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
+from app.core.authz.rules import GlobalRole, ResourceRole
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType
@@ -38,6 +39,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
+from tests.session_util import plant
 
 ENDPOINT = "/api/v2/users"
 
@@ -187,26 +189,16 @@ class TestUsersRouter:
         GroupMembershipFactory(group=group, member=user)
         user_id = user.id
         group_id = group.id
-        policies.assign_resource_role(
-            user_id=user_id, role_id="resource-role", resource_id="resource"
-        )
-        policies.assign_domain_role(
-            user_id=user_id, role_id="domain-role", domain_id="domain"
-        )
-        policies.assign_global_role(user_id=user_id, role_id="global-role")
-        policies.assign_group_memberships(
-            memberships=[(user_id, group_id)],
-        )
-        policies.assign_global_role(user_id=other_user.id, role_id="global-role")
+        plant(ResourceRole(user_id, "resource-role", "resource"))
+        plant(GlobalRole(user_id, "global-role"))
+        plant(ResourceRole(user_id, group_id, "*"), GlobalRole(user_id, group_id))
+        plant(GlobalRole(other_user.id, "global-role"))
 
         response = client.delete(f"{ENDPOINT}/{user_id}")
 
         assert response.status_code == 200, response.text
         assert not policies.has_resource_role(
             user_id=user_id, role_id="resource-role", resource_id="resource"
-        )
-        assert not policies.has_domain_role(
-            user_id=user_id, role_id="domain-role", domain_id="domain"
         )
         assert not policies.has_global_role(user_id=user_id, role_id="global-role")
         assert not policies.has_resource_role(

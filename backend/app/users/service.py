@@ -1,4 +1,3 @@
-from functools import partial
 from itertools import chain
 from typing import Any, Final, Sequence
 from uuid import UUID
@@ -6,11 +5,10 @@ from uuid import UUID
 from sqlalchemy import String, asc, column, func, or_, select, values
 from sqlalchemy.orm import Session, selectinload
 
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
-from app.core.authz import CasbinPolicies
-from app.core.authz.on_commit import on_commit
 from app.data_products.output_port_technical_assets_link.service import (
     TechnicalAssetOutputPortService,
 )
@@ -39,7 +37,6 @@ SYSTEM_ACCOUNT: Final[str] = "systemaccount@noreply.com"
 class UserService:
     def __init__(self, db: Session):
         self.db = db
-        self.policies = CasbinPolicies()
 
     def get_users(self) -> Sequence[UsersGet]:
         users = self.db.scalars(
@@ -54,9 +51,7 @@ class UserService:
         user = ensure_user_exists(
             id, self.db, options=[selectinload(User.data_product_roles)]
         )
-        on_commit(
-            self.db, partial(self.policies.clear_assignments_for_user, user_id=user.id)
-        )
+        CasbinSync.after_commit(self.db).removed(user.id)
         self._remove_user(user)
         self.db.flush()
 
@@ -74,13 +69,7 @@ class UserService:
             )
         ).all()
 
-        on_commit(
-            self.db,
-            partial(
-                self.policies.clear_assignments_for_identities,
-                identity_ids=[user.id for user in users],
-            ),
-        )
+        CasbinSync.after_commit(self.db).removed(*(user.id for user in users))
 
         for user in users:
             self._remove_user(user)

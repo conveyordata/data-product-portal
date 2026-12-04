@@ -6,13 +6,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.eligibility import EligibilityCheck
+from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
-    remove_approved_role,
-    sync_approved_role,
+    resync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.model import (
     GlobalRoleAssignment as GlobalRoleAssignmentModel,
 )
@@ -72,7 +71,7 @@ class RoleAssignmentService:
             .ensure_may_change_assignment(id_)
             .delete()
         )
-        remove_approved_role(self.db, GlobalAuthAssignment, assignment)
+        resync_approved_role(self.db, assignment)
         return assignment
 
     def update_assignment(
@@ -82,19 +81,18 @@ class RoleAssignmentService:
             request.id
         )
         assignment = granted.row
-        previous_role_id = assignment.role_id
 
-        if (role_id := request.role_id) is not None:
-            self.ensure_is_global_scope(role_id)
-            assignment.role_id = role_id
-        if (decision := request.decision) is not None:
-            ensure_can_decide(assignment, decision)
-            assignment.decision = decision
-            assignment.decided_on = naive_utc_now()
-            assignment.decided_by_id = actor.id
+        with CasbinSync.after_commit(self.db).changing(assignment):
+            if (role_id := request.role_id) is not None:
+                self.ensure_is_global_scope(role_id)
+                assignment.role_id = role_id
+            if (decision := request.decision) is not None:
+                ensure_can_decide(assignment, decision)
+                assignment.decision = decision
+                assignment.decided_on = naive_utc_now()
+                assignment.decided_by_id = actor.id
 
-        granted.save()
-        sync_approved_role(self.db, GlobalAuthAssignment, assignment, previous_role_id)
+            granted.save()
         return assignment
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:

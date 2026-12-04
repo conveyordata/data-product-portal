@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.core.authz import CasbinPolicies
+from app.core.authz.rules import GlobalRole, ResourceRole
 from app.users.model import User
 from app.users.schema_request import UserCreate
 from app.users.service import UserService
@@ -14,7 +15,7 @@ from tests.factories import (
     GroupMembershipFactory,
     UserFactory,
 )
-from tests.session_util import commit
+from tests.session_util import commit, plant
 
 
 class TestUserService:
@@ -269,24 +270,9 @@ class TestUserService:
         removed_id = UserFactory().id
         retained = UserFactory()
 
-        policies.assign_resource_role(
-            user_id=removed_id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        policies.assign_domain_role(
-            user_id=removed_id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        policies.assign_global_role(
-            user_id=removed_id,
-            role_id="global-role",
-        )
-        policies.assign_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        plant(ResourceRole(removed_id, "resource-role", "resource"))
+        plant(GlobalRole(removed_id, "global-role"))
+        plant(GlobalRole(retained.id, "retained-role"))
 
         UserService(session).remove_users_batch([removed_id])
         commit(session)
@@ -295,11 +281,6 @@ class TestUserService:
             user_id=removed_id,
             role_id="resource-role",
             resource_id="resource",
-        )
-        assert not policies.has_domain_role(
-            user_id=removed_id,
-            role_id="domain-role",
-            domain_id="domain",
         )
         assert not policies.has_global_role(
             user_id=removed_id,

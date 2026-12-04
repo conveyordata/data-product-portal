@@ -54,12 +54,6 @@ def output_port_visible_to_everyone(output_port) -> ColumnElement[bool]:
     return output_port.access_function.in_(_OPEN_ACCESS_FUNCTIONS)
 
 
-def access_function_visible_to_everyone(
-    access_function: OutputPortAccessFunction,
-) -> bool:
-    return access_function in _OPEN_ACCESS_FUNCTIONS
-
-
 def output_port_visible_ignoring_consumption(
     db: Session, output_port: type[OutputPort]
 ) -> ColumnElement[bool]:

@@ -26,6 +26,7 @@ from app.settings import settings
 from tests.factories import reset_unique_fakers
 from tests.factories.admin_elevation import AdminElevationFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
+from tests.session_util import casbin_sync_now
 
 from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
 from .factories.data_product_type import DataProductTypeFactory
@@ -125,7 +126,7 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        CasbinPolicies().sync_everyone_role_permissions(actions=permissions)
+        casbin_sync_now(session).role(role)
 
         try:
             yield
@@ -133,9 +134,7 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            CasbinPolicies().sync_everyone_role_permissions(
-                actions=original_permissions
-            )
+            casbin_sync_now(session).role(role)
 
     return _change_permissions
 
@@ -209,7 +208,7 @@ def _rules_rebuild_would_remove() -> list[tuple[str, ...]]:
     }
     session = TestingSessionLocal()
     session.flush()
-    built = {(rule.ptype, *map(str, rule)) for rule in CasbinSync(session).rules()}
+    built = {(rule.ptype, *map(str, rule)) for rule in CasbinSync.rules(session)}
     return sorted(stored - built)
 
 
@@ -252,7 +251,7 @@ def _clear_database(session: Session) -> None:
     roles_table = Base.metadata.tables.get("roles")
     if roles_table is not None:
         session.execute(roles_table.delete().where(roles_table.c.prototype == 0))
-    CasbinSync(session).rebuild()
+    CasbinSync.rebuild(session)
     session.commit()  # allow-commit
 
 

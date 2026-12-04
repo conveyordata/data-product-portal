@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
-from app.core.authz import Action
+from app.core.authz import Action, CasbinPolicies
 from app.identities.type import IdentityType
 from app.settings import settings
 from tests.factories import (
@@ -171,12 +171,8 @@ class TestDataProductRoleAssignmentsRouter:
             ],
         ],
     )
-    @patch(
-        "app.authorization.role_assignments.data_product.service.DataProductAuthAssignment"
-    )
     def test_create_assignment__identity(
         self,
-        mock_data_product_auth_assignment,
         permissions: list[Action],
         identity_factory,
         identity_type: IdentityType,
@@ -217,11 +213,11 @@ class TestDataProductRoleAssignmentsRouter:
         assert response_identity[detail_field] == str(getattr(identity, detail_field))
         assert assignment["role"]["id"] == str(role.id)
 
-        if Action.DATA_PRODUCT__APPROVE_USER_REQUEST in permissions:
-            mock_data_product_auth_assignment.assert_called_once()
-            mock_data_product_auth_assignment.return_value.add.assert_called_once()
-        else:
-            mock_data_product_auth_assignment.assert_not_called()
+        assert CasbinPolicies().has_resource_role(
+            user_id=str(identity.id),
+            role_id=str(role.id),
+            resource_id=str(data_product.id),
+        ) is (Action.DATA_PRODUCT__APPROVE_USER_REQUEST in permissions)
 
     def test_create_assignment__conflicting_query_id(self, client: TestClient):
         allowed: DataProduct = DataProductFactory()
@@ -267,12 +263,7 @@ class TestDataProductRoleAssignmentsRouter:
         )
         assert response.status_code == 403
 
-    @patch(
-        "app.authorization.role_assignments.data_product.service.DataProductAuthAssignment"
-    )
-    def test_create_assignment_generates_webhook_v2_event(
-        self, mock_auth, client, capture_events
-    ):
+    def test_create_assignment_generates_webhook_v2_event(self, client, capture_events):
         data_product: DataProduct = DataProductFactory()
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(

@@ -25,6 +25,7 @@ from app.authorization.role_assignments.output_port.service import (
     RoleAssignmentService as OutputPortRoleAssignmentService,
 )
 from app.authorization.roles.schema import Scope
+from app.core.authz.rules import ResourceRole
 from tests.factories import (
     AdminElevationFactory,
     DataProductFactory,
@@ -34,7 +35,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import commit, row_lock_modes
+from tests.session_util import commit, plant, row_lock_modes
 
 
 @dataclass(frozen=True)
@@ -218,10 +219,12 @@ class TestRoleAssignmentDecisions:
             .values(decision=DecisionStatus.APPROVED)
             .execution_options(synchronize_session=False)
         )
-        policies.assign_resource_role(
-            user_id=str(getattr(assignment, kind.identity_field)),
-            role_id=str(assignment.role_id),
-            resource_id=str(getattr(assignment, kind.resource_field)),
+        plant(
+            ResourceRole(
+                getattr(assignment, kind.identity_field),
+                assignment.role_id,
+                getattr(assignment, kind.resource_field),
+            )
         )
         session.expunge(assignment)
 

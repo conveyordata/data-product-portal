@@ -11,6 +11,7 @@ from app.authorization.role_assignments.global_.model import GlobalRoleAssignmen
 from app.authorization.roles.schema import Scope
 from app.core.authz import CasbinPolicies
 from app.core.authz.actions import AuthorizationAction
+from app.core.authz.rules import GlobalRole, ResourceRole
 from app.groups.model import Group
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.service import GroupService
@@ -25,7 +26,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
-from tests.session_util import commit, row_lock_modes
+from tests.session_util import casbin_sync_now, commit, plant, row_lock_modes
 
 
 class TestGroupService:
@@ -261,7 +262,7 @@ class TestGroupService:
         )
 
         role = RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[action])
-        DataProductRoleAssignmentFactory(
+        assignment = DataProductRoleAssignmentFactory(
             identity_id=group.id,
             data_product_id=data_product.id,
             role_id=role.id,
@@ -279,11 +280,8 @@ class TestGroupService:
             act=action,
         )
 
-        policies.revoke_resource_role(
-            user_id=group.id,
-            role_id=role.id,
-            resource_id=data_product.id,
-        )
+        session.delete(assignment)
+        casbin_sync_now(session).assignment(assignment)
         assert not policies.allows(
             sub=str(user.id),
             dom=str(data_product.domain_id),
@@ -767,10 +765,8 @@ class TestGroupService:
             group_id=second_group_id,
             member_identity_ids=[second_member.id],
         )
-        policies.assign_global_role(user_id=first_group_id, role_id="first-role")
-        policies.assign_resource_role(
-            user_id=second_group_id, role_id="second-role", resource_id="resource"
-        )
+        plant(GlobalRole(first_group_id, "first-role"))
+        plant(ResourceRole(second_group_id, "second-role", "resource"))
 
         service.delete_groups_batch(
             [first_group_id, second_group_id], actor=UserFactory.build()

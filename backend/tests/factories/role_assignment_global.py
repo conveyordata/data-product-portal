@@ -2,7 +2,8 @@ import factory
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
-from app.core.authz.authorization import CasbinPolicies
+from tests import test_session
+from tests.session_util import casbin_sync_now
 
 
 class GlobalRoleAssignmentFactory(factory.alchemy.SQLAlchemyModelFactory):
@@ -17,7 +18,4 @@ class GlobalRoleAssignmentFactory(factory.alchemy.SQLAlchemyModelFactory):
     @factory.post_generation
     def sync_role(self, create, extracted, **kwargs):
         if self.decision == DecisionStatus.APPROVED:
-            CasbinPolicies().assign_global_role(
-                role_id=str(self.role_id),
-                user_id=str(self.identity_id),
-            )
+            casbin_sync_now(test_session).assignment(self)

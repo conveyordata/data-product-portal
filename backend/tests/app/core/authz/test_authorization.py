@@ -1,6 +1,5 @@
 from datetime import UTC, datetime, timedelta
 from typing import cast
-from uuid import uuid4
 
 import pytest
 from sqlalchemy import text  # noqa: TID251
@@ -13,7 +12,6 @@ from app.core.authz.rules import (
     Permission,
     ResourceRole,
     Rule,
-    membership_rules,
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from tests.factories import (
@@ -27,6 +25,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import plant
 
 ANY: str = "does_not_matter"
 ANY_ACT: AuthorizationAction = cast("AuthorizationAction", 0)
@@ -118,755 +117,123 @@ class TestHasAccess:
 
 
 class TestAuthorization:
-    def test_everyone_role(self, policies: CasbinPolicies):
+    def test_allows__the_everyone_role(self, policies: CasbinPolicies):
         allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
         denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
 
-        policies.sync_everyone_role_permissions(actions=[allowed])
+        plant(Permission("*", allowed))
 
         assert policies.allows(sub=ANY, dom=ANY, obj=ANY, act=allowed) is True
         assert policies.allows(sub=ANY, dom=ANY, obj=ANY, act=denied) is False
 
-        # Clear role definition again
-        policies.sync_everyone_role_permissions(actions=[])
-        assert policies.allows(sub=ANY, dom=ANY, obj=ANY, act=allowed) is False
-
-    def test_resource_role(self, policies: CasbinPolicies):
-        role = "test_role"
-        user = "test_user"
-        obj = "test_resource"
+    def test_allows__a_resource_role(self, policies: CasbinPolicies):
         allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
         denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
 
-        policies.sync_role_permissions(role_id=role, actions=[allowed])
-        policies.assign_resource_role(user_id=user, role_id=role, resource_id=obj)
+        plant(Permission("role", allowed), ResourceRole("user", "role", "resource"))
 
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=allowed) is True
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=denied) is False
-        assert (
-            policies.allows(sub=user, dom=ANY, obj="other_resource", act=denied)
-            is False
-        )
+        assert policies.allows(sub="user", dom=ANY, obj="resource", act=allowed)
+        assert not policies.allows(sub="user", dom=ANY, obj="resource", act=denied)
+        assert not policies.allows(sub="user", dom=ANY, obj="other", act=allowed)
 
-        # Clear role assignment again
-        policies.revoke_resource_role(user_id=user, role_id=role, resource_id=obj)
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=allowed) is False
+    def test_allows__a_resource_role_for_everyone(self, policies: CasbinPolicies):
+        action = AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
 
-    def test_wildcard_resource_role(self, policies: CasbinPolicies):
-        role = "public_reader"
-        obj = "test_resource"
-        allowed = AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
+        plant(Permission("reader", action), ResourceRole("*", "reader", "resource"))
 
-        policies.sync_role_permissions(role_id=role, actions=[allowed])
-        policies.assign_resource_role(user_id="*", role_id=role, resource_id=obj)
+        assert policies.allows(sub="user_1", dom=ANY, obj="resource", act=action)
+        assert policies.allows(sub="user_2", dom=ANY, obj="resource", act=action)
+        assert not policies.allows(sub="user_1", dom=ANY, obj="other", act=action)
 
-        assert policies.allows(sub="user_1", dom=ANY, obj=obj, act=allowed) is True
-        assert policies.allows(sub="user_2", dom=ANY, obj=obj, act=allowed) is True
-        assert policies.allows(sub="user_1", dom=ANY, obj=obj, act=denied) is False
-        assert (
-            policies.allows(sub="user_1", dom=ANY, obj="other_resource", act=allowed)
-            is False
-        )
-
-        policies.revoke_resource_role(user_id="*", role_id=role, resource_id=obj)
-        assert policies.allows(sub="user_1", dom=ANY, obj=obj, act=allowed) is False
-
-    def test_domain_role(self, policies: CasbinPolicies):
-        role = "test_role"
-        user = "test_user"
-        dom = "test_domain"
-        allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
-
-        policies.sync_role_permissions(role_id=role, actions=[allowed])
-        policies.assign_domain_role(user_id=user, role_id=role, domain_id=dom)
-
-        assert policies.allows(sub=user, dom=dom, obj=ANY, act=allowed) is True
-        assert policies.allows(sub=user, dom=dom, obj=ANY, act=denied) is False
-        assert policies.allows(sub=user, dom="other_dom", obj=ANY, act=allowed) is False
-
-        # Clear role assignment again
-        policies.revoke_domain_role(user_id=user, role_id=role, domain_id=dom)
-        assert policies.allows(sub=user, dom=dom, obj=ANY, act=allowed) is False
-
-    def test_data_product_role_applies_to_output_port(self, policies: CasbinPolicies):
-        role = "data_product_role"
-        user = "test_user"
-        data_product = "data_product"
-        output_port = "output_port"
+    def test_allows__a_data_product_role_on_its_output_ports(
+        self, policies: CasbinPolicies
+    ):
         action = AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES
 
-        policies.sync_role_permissions(role_id=role, actions=[action])
-        policies.assign_resource_role(
-            user_id=user, role_id=role, resource_id=data_product
-        )
+        plant(Permission("role", action), ResourceRole("user", "role", "data_product"))
 
         assert policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=output_port,
-            parent=data_product,
-            act=action,
+            sub="user", dom=ANY, obj="output_port", parent="data_product", act=action
         )
         assert not policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=output_port,
-            parent="other_data_product",
-            act=action,
+            sub="user", dom=ANY, obj="output_port", parent="other", act=action
         )
 
-    def test_global_role(self, policies: CasbinPolicies, everyone_role_permissions):
-        user = "test_user"
-        role = "test_role"
-        act = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
-
-        with everyone_role_permissions(permissions=[]):
-            policies.sync_role_permissions(role_id=role, actions=[act])
-            assert policies.allows(sub=user, dom=ANY, obj=ANY, act=act) is False
-
-            policies.assign_global_role(user_id=user, role_id=role)
-            assert policies.allows(sub=user, dom=ANY, obj=ANY, act=act) is True
-
-            policies.revoke_global_role(user_id=user, role_id=role)
-            assert policies.allows(sub=user, dom=ANY, obj=ANY, act=act) is False
-
-    def test_role_removal(self, policies: CasbinPolicies):
-        role = "test_role"
-        user = "test_user"
-        obj = "test_resource"
-        act = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-
-        policies.sync_role_permissions(role_id=role, actions=[act])
-        policies.assign_resource_role(user_id=user, role_id=role, resource_id=obj)
-
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=act) is True
-
-        # Clear role assignment again
-        policies.remove_role_permissions(role_id=role)
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=act) is False
-
-    def test_multiple_permissions(self, policies: CasbinPolicies):
-        role = "test_role"
-        user = "test_user"
-        obj = "test_resource"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-        all_acts = list(AuthorizationAction)
-
-        policies.sync_role_permissions(role_id=role, actions=all_acts)
-        policies.assign_resource_role(user_id=user, role_id=role, resource_id=obj)
-
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=act) is True
-
-        policies.remove_role_permissions(role_id=role)
-        assert policies.allows(sub=user, dom=ANY, obj=obj, act=act) is False
-
-    def test_clear_assignments_for_resource_role(self, policies: CasbinPolicies):
-        role1 = "test_role"
-        role2 = "other_role"
-        user = "test_user"
-        obj = "test_resource"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        policies.sync_role_permissions(role_id=role1, actions=[act])
-        policies.sync_role_permissions(role_id=role2, actions=[act])
-        policies.assign_resource_role(user_id=user, role_id=role1, resource_id=obj)
-        policies.assign_resource_role(user_id=user, role_id=role2, resource_id=obj)
-        assert policies.has_resource_role(user_id=user, role_id=role1, resource_id=obj)
-        assert policies.has_resource_role(user_id=user, role_id=role2, resource_id=obj)
-
-        policies.clear_assignments_for_resource_role(role_id=role1)
-        assert not policies.has_resource_role(
-            user_id=user, role_id=role1, resource_id=obj
-        )
-        assert policies.has_resource_role(user_id=user, role_id=role2, resource_id=obj)
-
-    def test_clear_assignments_for_domain_role(self, policies: CasbinPolicies):
-        role1 = "test_role"
-        role2 = "other_role"
-        user = "test_user"
-        dom = "test_domain"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        policies.sync_role_permissions(role_id=role1, actions=[act])
-        policies.sync_role_permissions(role_id=role2, actions=[act])
-        policies.assign_domain_role(user_id=user, role_id=role1, domain_id=dom)
-        policies.assign_domain_role(user_id=user, role_id=role2, domain_id=dom)
-        assert policies.has_domain_role(user_id=user, role_id=role1, domain_id=dom)
-        assert policies.has_domain_role(user_id=user, role_id=role2, domain_id=dom)
-
-        policies.clear_assignments_for_domain_role(role_id=role1)
-        assert not policies.has_domain_role(user_id=user, role_id=role1, domain_id=dom)
-        assert policies.has_domain_role(user_id=user, role_id=role2, domain_id=dom)
-
-    def test_clear_assignments_for_global_role(self, policies: CasbinPolicies):
-        role1 = "test_role"
-        role2 = "other_role"
-        user = "test_user"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        policies.sync_role_permissions(role_id=role1, actions=[act])
-        policies.sync_role_permissions(role_id=role2, actions=[act])
-        policies.assign_global_role(user_id=user, role_id=role1)
-        policies.assign_global_role(user_id=user, role_id=role2)
-        assert policies.has_global_role(user_id=user, role_id=role1)
-        assert policies.has_global_role(user_id=user, role_id=role2)
-
-        policies.clear_assignments_for_global_role(role_id=role1)
-        assert not policies.has_global_role(user_id=user, role_id=role1)
-        assert policies.has_global_role(user_id=user, role_id=role2)
-
-    def test_clear_assignments_for_user(self, policies: CasbinPolicies):
-        role = "test_role"
-        user1 = "test_user"
-        user2 = "other_user"
-        obj = "test_resource"
-        dom = "test_domain"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        policies.sync_role_permissions(role_id=role, actions=[act])
-        policies.assign_resource_role(user_id=user1, role_id=role, resource_id=obj)
-        assert policies.has_resource_role(user_id=user1, role_id=role, resource_id=obj)
-        policies.assign_domain_role(user_id=user1, role_id=role, domain_id=dom)
-        assert policies.has_domain_role(user_id=user1, role_id=role, domain_id=dom)
-
-        policies.assign_resource_role(user_id=user2, role_id=role, resource_id=obj)
-        assert policies.has_resource_role(user_id=user2, role_id=role, resource_id=obj)
-
-        policies.clear_assignments_for_user(user_id=user1)
-        assert not policies.has_resource_role(
-            user_id=user1, role_id=role, resource_id=obj
-        )
-        assert not policies.has_domain_role(user_id=user1, role_id=role, domain_id=dom)
-        assert policies.has_resource_role(user_id=user2, role_id=role, resource_id=obj)
-
-    def test_clear_assignments_for_resource(self, policies: CasbinPolicies):
-        role = "test_role"
-        user = "test_user"
-        obj1 = "test_resource"
-        obj2 = "other_resource"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        policies.sync_role_permissions(role_id=role, actions=[act])
-        policies.assign_resource_role(user_id=user, role_id=role, resource_id=obj1)
-        policies.assign_resource_role(user_id=user, role_id=role, resource_id=obj2)
-        assert policies.has_resource_role(user_id=user, role_id=role, resource_id=obj1)
-        assert policies.has_resource_role(user_id=user, role_id=role, resource_id=obj2)
-
-        policies.clear_assignments_for_resource(resource_id=obj1)
-        assert not policies.has_resource_role(
-            user_id=user, role_id=role, resource_id=obj1
-        )
-        assert policies.has_resource_role(user_id=user, role_id=role, resource_id=obj2)
-
-    def test_clear_assignments_for_domain(self, policies: CasbinPolicies):
-        role = "test_role"
-        user = "test_user"
-        dom1 = "test_domain"
-        dom2 = "other_domain"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        policies.sync_role_permissions(role_id=role, actions=[act])
-        policies.assign_domain_role(user_id=user, role_id=role, domain_id=dom1)
-        policies.assign_domain_role(user_id=user, role_id=role, domain_id=dom2)
-
-        policies.clear_assignments_for_domain(domain_id=dom1)
-        assert not policies.has_domain_role(user_id=user, role_id=role, domain_id=dom1)
-        assert policies.has_domain_role(user_id=user, role_id=role, domain_id=dom2)
-
-    def test_resource_role_inherited_from_group(self, policies: CasbinPolicies):
-        user = "test_user"
-        group = "test_group"
-        role = "test_role"
-        dp1 = "test_data_product"
-        dp2 = "other_data_product"
-        action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-
-        policies.sync_role_permissions(role_id=role, actions=[action])
-        policies.assign_resource_role(
-            user_id=group,
-            role_id=role,
-            resource_id=dp1,
-        )
-        policies.assign_group_memberships(memberships=[(user, group)])
-
-        assert policies.has_resource_role(
-            user_id=user,
-            role_id=group,
-            resource_id="*",
-        )
-        assert not policies.has_resource_role(
-            user_id=user,
-            role_id=group,
-            resource_id=dp1,
-        )
-
-        assert policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=dp1,
-            act=action,
-        )
-        assert not policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=dp2,
-            act=action,
-        )
-
-        policies.revoke_group_memberships(memberships=[(user, group)])
-        assert not policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=dp1,
-            act=action,
-        )
-
-    def test_global_role_inherited_from_group(
-        self,
-        policies: CasbinPolicies,
-        everyone_role_permissions,
+    def test_allows__a_global_role(
+        self, policies: CasbinPolicies, everyone_role_permissions
     ):
-        user = "test_user"
-        group = "test_group"
-        role = "test_role"
         action = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
 
         with everyone_role_permissions(permissions=[]):
-            policies.sync_role_permissions(role_id=role, actions=[action])
-            policies.assign_global_role(user_id=group, role_id=role)
-            policies.assign_group_memberships(memberships=[(user, group)])
+            plant(Permission("role", action))
+            assert not policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
 
-            assert policies.allows(
-                sub=user,
-                dom=ANY,
-                obj=ANY,
-                act=action,
-            )
+            plant(GlobalRole("user", "role"))
+            assert policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
 
-            policies.revoke_group_memberships(memberships=[(user, group)])
-
-            assert not policies.allows(
-                sub=user,
-                dom=ANY,
-                obj=ANY,
-                act=action,
-            )
-
-    def test_group_role_added_after_membership_is_inherited(
-        self,
-        policies: CasbinPolicies,
-    ):
-        user = "test_user"
-        group = "test_group"
-        role = "test_role"
-        data_product = "test_data_product"
+    def test_allows__a_resource_role_of_a_group(self, policies: CasbinPolicies):
         action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
 
-        policies.sync_role_permissions(role_id=role, actions=[action])
-
-        # Membership exists before the group receives the role.
-        policies.assign_group_memberships(memberships=[(user, group)])
-        assert not policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=data_product,
-            act=action,
+        plant(
+            Permission("role", action),
+            ResourceRole("group", "role", "data_product"),
+            ResourceRole("user", "group", "*"),
+            GlobalRole("user", "group"),
         )
 
-        policies.assign_resource_role(
-            user_id=group,
-            role_id=role,
-            resource_id=data_product,
-        )
-        assert policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=data_product,
-            act=action,
-        )
+        assert policies.allows(sub="user", dom=ANY, obj="data_product", act=action)
+        assert not policies.allows(sub="user", dom=ANY, obj="other", act=action)
 
-        policies.revoke_resource_role(
-            user_id=group,
-            role_id=role,
-            resource_id=data_product,
-        )
-        assert not policies.allows(
-            sub=user,
-            dom=ANY,
-            obj=data_product,
-            act=action,
-        )
-
-    def test_assign_group_memberships__assigns_resource_and_global_memberships(
-        self, policies: CasbinPolicies
+    def test_allows__a_global_role_of_a_group(
+        self, policies: CasbinPolicies, everyone_role_permissions
     ):
-        memberships = [
-            ("first-user", "first-group"),
-            ("second-user", "second-group"),
-        ]
+        action = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
 
-        updated = policies.assign_group_memberships(memberships=memberships)
-
-        assert updated
-        for member_id, group_id in memberships:
-            assert policies.has_resource_role(
-                user_id=member_id, role_id=group_id, resource_id="*"
+        with everyone_role_permissions(permissions=[]):
+            plant(
+                Permission("role", action),
+                GlobalRole("group", "role"),
+                ResourceRole("user", "group", "*"),
+                GlobalRole("user", "group"),
             )
-            assert policies.has_global_role(user_id=member_id, role_id=group_id)
 
-    def test_assign_group_memberships__empty_list_does_nothing(
+            assert policies.allows(sub="user", dom=ANY, obj=ANY, act=action)
+
+
+class TestReplaceMatching:
+    def test_replace_matching__replaces_only_the_matching_rules(
         self, policies: CasbinPolicies
     ):
-        assert not policies.assign_group_memberships(memberships=[])
+        plant(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
 
-    def test_assign_group_memberships__existing_memberships_are_ignored(
-        self, policies: CasbinPolicies
-    ):
-        memberships = [("user", "group")]
-        policies.assign_group_memberships(memberships=memberships)
+        policies.replace_matching(
+            [("g", {0: "user", 2: "resource"})],
+            [ResourceRole("user", "new", "resource")],
+        )
 
-        updated = policies.assign_group_memberships(memberships=memberships)
-
-        assert not updated
+        assert not policies.has_resource_role(
+            user_id="user", role_id="old", resource_id="resource"
+        )
         assert policies.has_resource_role(
-            user_id="user", role_id="group", resource_id="*"
+            user_id="user", role_id="new", resource_id="resource"
         )
-        assert policies.has_global_role(user_id="user", role_id="group")
+        assert policies.has_global_role(user_id="user", role_id="other")
 
-    def test_assign_group_memberships__adds_missing_policy_from_mixed_batch(
-        self, policies: CasbinPolicies
-    ):
-        existing = ("existing-user", "existing-group")
-        missing = ("missing-user", "missing-group")
-        policies.assign_group_memberships(memberships=[existing])
-
-        updated = policies.assign_group_memberships(memberships=[existing, missing])
-
-        assert updated
-        for member_id, group_id in (existing, missing):
-            assert policies.has_resource_role(
-                user_id=member_id,
-                role_id=group_id,
-                resource_id="*",
-            )
-            assert policies.has_global_role(
-                user_id=member_id,
-                role_id=group_id,
-            )
-
-    def test_revoke_group_memberships__revokes_resource_and_global_memberships(
-        self, policies: CasbinPolicies
-    ):
-        memberships = [
-            ("first-user", "first-group"),
-            ("second-user", "second-group"),
-        ]
-        policies.assign_group_memberships(memberships=memberships)
-
-        updated = policies.revoke_group_memberships(memberships=memberships)
-
-        assert updated
-        for member_id, group_id in memberships:
-            assert not policies.has_resource_role(
-                user_id=member_id, role_id=group_id, resource_id="*"
-            )
-            assert not policies.has_global_role(user_id=member_id, role_id=group_id)
-
-    def test_assign_group_memberships__reconciles_policies_from_another_worker(
+    def test_replace_matching__removes_rules_another_worker_wrote(
         self, policies: CasbinPolicies, session: Session
     ):
-        suffix = uuid4().hex
-        persisted_elsewhere = (
-            f"remote-user-{suffix}",
-            f"remote-group-{suffix}",
-        )
-        new_membership = (
-            f"new-user-{suffix}",
-            f"new-group-{suffix}",
-        )
-
-        self._persist_group_membership(session, *persisted_elsewhere)
-
-        assert not policies.has_resource_role(
-            user_id=persisted_elsewhere[0],
-            role_id=persisted_elsewhere[1],
-            resource_id="*",
-        )
-
-        updated = policies.assign_group_memberships(
-            memberships=[persisted_elsewhere, new_membership]
-        )
-
-        assert updated
-        for member_id, group_id in (persisted_elsewhere, new_membership):
-            assert (
-                self._count_group_membership_policies(session, member_id, group_id) == 2
-            )
-            assert policies.has_resource_role(
-                user_id=member_id,
-                role_id=group_id,
-                resource_id="*",
-            )
-            assert policies.has_global_role(
-                user_id=member_id,
-                role_id=group_id,
-            )
-
-    def test_revoke_group_memberships__does_not_remove_unrelated_memberships(
-        self, policies: CasbinPolicies
-    ):
-        removed = ("removed-user", "removed-group")
-        retained = ("retained-user", "retained-group")
-        policies.assign_group_memberships(memberships=[removed, retained])
-
-        policies.revoke_group_memberships(memberships=[removed])
-
-        assert not policies.has_resource_role(
-            user_id=removed[0], role_id=removed[1], resource_id="*"
-        )
-        assert not policies.has_global_role(user_id=removed[0], role_id=removed[1])
-        assert policies.has_resource_role(
-            user_id=retained[0], role_id=retained[1], resource_id="*"
-        )
-        assert policies.has_global_role(user_id=retained[0], role_id=retained[1])
-
-    def test_revoke_group_memberships__removes_present_policy_from_mixed_batch(
-        self, policies: CasbinPolicies
-    ):
-        existing = ("existing-user", "existing-group")
-        missing = ("missing-user", "missing-group")
-        policies.assign_group_memberships(memberships=[existing])
-
-        updated = policies.revoke_group_memberships(memberships=[missing, existing])
-
-        assert updated
-        assert not policies.has_resource_role(
-            user_id=existing[0],
-            role_id=existing[1],
-            resource_id="*",
-        )
-        assert not policies.has_global_role(
-            user_id=existing[0],
-            role_id=existing[1],
-        )
-
-    def test_revoke_group_memberships__reconciles_policies_from_another_worker(
-        self, policies: CasbinPolicies, session: Session
-    ):
-        suffix = uuid4().hex
-        locally_known = (
-            f"local-user-{suffix}",
-            f"local-group-{suffix}",
-        )
-        persisted_elsewhere = (
-            f"remote-user-{suffix}",
-            f"remote-group-{suffix}",
-        )
-
-        policies.assign_group_memberships(memberships=[locally_known])
-        self._persist_group_membership(session, *persisted_elsewhere)
-
-        assert not policies.has_resource_role(
-            user_id=persisted_elsewhere[0],
-            role_id=persisted_elsewhere[1],
-            resource_id="*",
-        )
-
-        updated = policies.revoke_group_memberships(
-            memberships=[persisted_elsewhere, locally_known]
-        )
-
-        assert updated
-        for member_id, group_id in (persisted_elsewhere, locally_known):
-            assert (
-                self._count_group_membership_policies(session, member_id, group_id) == 0
-            )
-            assert not policies.has_resource_role(
-                user_id=member_id,
-                role_id=group_id,
-                resource_id="*",
-            )
-            assert not policies.has_global_role(
-                user_id=member_id,
-                role_id=group_id,
-            )
-
-    def test_revoke_group_memberships__empty_list_does_nothing(
-        self, policies: CasbinPolicies
-    ):
-        assert not policies.revoke_group_memberships(memberships=[])
-
-    def test_clear_assignments_for_identities__clears_all_assignment_types(
-        self,
-        policies: CasbinPolicies,
-    ):
-        removed = ["first-user", "second-user"]
-        retained = "retained-user"
-
-        for user in removed:
-            policies.assign_resource_role(
-                user_id=user,
-                role_id="resource-role",
-                resource_id="resource",
-            )
-            policies.assign_domain_role(
-                user_id=user,
-                role_id="domain-role",
-                domain_id="domain",
-            )
-            policies.assign_global_role(
-                user_id=user,
-                role_id="global-role",
-            )
-
-        policies.assign_global_role(
-            user_id=retained,
-            role_id="retained-role",
-        )
-
-        updated = policies.clear_assignments_for_identities(identity_ids=removed)
-
-        assert updated
-        for user in removed:
-            assert not policies.has_resource_role(
-                user_id=user,
-                role_id="resource-role",
-                resource_id="resource",
-            )
-            assert not policies.has_domain_role(
-                user_id=user,
-                role_id="domain-role",
-                domain_id="domain",
-            )
-            assert not policies.has_global_role(
-                user_id=user,
-                role_id="global-role",
-            )
-
-        assert policies.has_global_role(
-            user_id=retained,
-            role_id="retained-role",
-        )
-
-    def test_clear_assignments_for_identities__empty_list_does_nothing(
-        self,
-        policies: CasbinPolicies,
-    ):
-        assert not policies.clear_assignments_for_identities(identity_ids=[])
-
-    def test_clear_assignments_for_identities__removes_policy_from_another_worker(
-        self, policies: CasbinPolicies, session: Session
-    ):
-        suffix = uuid4().hex
-        user = f"remote-user-{suffix}"
-        role = f"remote-role-{suffix}"
-        resource = f"remote-resource-{suffix}"
-
         session.execute(
             text(
-                """
-                INSERT INTO casbin_rule (ptype, v0, v1, v2)
-                VALUES ('g', :user, :role, :resource)
-                """
-            ),
-            {
-                "user": user,
-                "role": role,
-                "resource": resource,
-            },
+                "INSERT INTO casbin_rule (ptype, v0, v1, v2)"
+                " VALUES ('g', 'user', 'role', 'resource')"
+            )
         )
 
-        # The policy was persisted by another worker and is absent locally.
-        assert not policies.has_resource_role(
-            user_id=user,
-            role_id=role,
-            resource_id=resource,
-        )
+        policies.replace_matching([("g", {0: "user"})], [])
 
-        updated = policies.clear_assignments_for_identities(identity_ids=[user])
-
-        assert updated
-        assert not policies.has_resource_role(
-            user_id=user,
-            role_id=role,
-            resource_id=resource,
-        )
-
-        remaining: int = session.execute(
-            text(
-                """
-                SELECT COUNT(*)
-                FROM casbin_rule
-                WHERE ptype = 'g'
-                  AND v0 = :user
-                  AND v1 = :role
-                  AND v2 = :resource
-                """
-            ),
-            {
-                "user": user,
-                "role": role,
-                "resource": resource,
-            },
-        ).scalar_one()
-
-        assert remaining == 0
-
-    def _persist_group_membership(
-        self, session: Session, member_id: str, group_id: str
-    ) -> None:
-        """
-        Simulate another Casbin worker persisting policies without updating this
-        worker's in-memory state.
-        """
-        session.execute(
-            text(
-                """
-                INSERT INTO casbin_rule (ptype, v0, v1, v2)
-                VALUES ('g', :member_id, :group_id, '*')
-                """
-            ),
-            {
-                "member_id": member_id,
-                "group_id": group_id,
-            },
-        )
-        session.execute(
-            text(
-                """
-                INSERT INTO casbin_rule (ptype, v0, v1)
-                VALUES ('g3', :member_id, :group_id)
-                """
-            ),
-            {
-                "member_id": member_id,
-                "group_id": group_id,
-            },
-        )
-
-    def _count_group_membership_policies(
-        self, session: Session, member_id: str, group_id: str
-    ) -> int:
-        return session.execute(
-            text(
-                """
-                SELECT COUNT(*)
-                FROM casbin_rule
-                WHERE v0 = :member_id
-                  AND v1 = :group_id
-                  AND (
-                    (ptype = 'g' AND v2 = '*')
-                        OR ptype = 'g3'
-                    )
-                """
-            ),
-            {
-                "member_id": member_id,
-                "group_id": group_id,
-            },
-        ).scalar_one()
+        assert not session.execute(
+            text("SELECT 1 FROM casbin_rule WHERE v0 = 'user'")
+        ).all()
 
 
 class TestCrossWorkerStaleness:
@@ -880,7 +247,7 @@ class TestCrossWorkerStaleness:
         resource = "staleness_resource"
         action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
 
-        policies.sync_role_permissions(role_id=role, actions=[action])
+        plant(Permission(role, action))
         assert policies.allows(sub=user, dom="*", obj=resource, act=action) is False
 
         # Another worker writes the assignment directly to DB, bypassing the enforcer
@@ -907,7 +274,8 @@ class TestReplaceAll:
         rules: set[Rule] = {
             Permission("role", AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES),
             ResourceRole("user", "role", "resource"),
-            *membership_rules("user", "group"),
+            ResourceRole("user", "group", "*"),
+            GlobalRole("user", "group"),
         }
 
         policies.replace_all(rules)

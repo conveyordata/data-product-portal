@@ -2,9 +2,10 @@ import factory
 from faker import Faker
 
 from app.data_products.model import DataProduct, DataProductVisibility
-from app.data_products.service import DataProductService
 from app.data_products.status import AbstractDataProductStatus
+from tests import test_session
 from tests.factories.lifecycle import LifecycleFactory
+from tests.session_util import casbin_sync_now
 
 from .data_product_type import DataProductTypeFactory
 from .domain import DomainFactory
@@ -35,4 +36,4 @@ class DataProductFactory(ModelFactory[DataProduct]):
         if not create:
             return
 
-        DataProductService._sync_public_reader_grouping(self.id, self.visibility)
+        casbin_sync_now(test_session).visibility(self)

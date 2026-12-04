@@ -85,7 +85,7 @@ class TestDataOutputDatasetService:
         )
 
         # Factories write directly to the database, so synchronize Casbin explicitly.
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
         pending_actions = TechnicalAssetOutputPortService(
             session
         ).get_user_pending_actions(user)
@@ -115,7 +115,7 @@ class TestDataOutputDatasetService:
             ).id,
             decision=decision,
         )
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
 
         pending_actions = TechnicalAssetOutputPortService(
             session

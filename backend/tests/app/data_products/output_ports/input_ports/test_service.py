@@ -372,7 +372,7 @@ class TestInputPortDecisions:
         )
 
         # Factories bypass incremental authorization synchronization.
-        CasbinSync(session).rebuild()
+        CasbinSync.rebuild(session)
         pending_actions = InputPortService(session).get_user_pending_actions(approver)
         assert {action.id for action in pending_actions} == {pending_request.id}
 

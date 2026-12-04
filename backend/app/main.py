@@ -91,7 +91,7 @@ async def _cancel_tasks(tasks: list[asyncio.Task[None]]) -> None:
 async def lifespan(app: FastAPI):
     if settings.AUTHORIZER_STARTUP_SYNC:
         with database.SessionLocal() as db:
-            CasbinSync(db).rebuild()
+            CasbinSync.rebuild(db)
 
     warm_text_embedding_model()
 
