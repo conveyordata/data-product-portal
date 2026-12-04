@@ -5,7 +5,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/v2/users`,
         params: {
-          active: queryArg,
+          include_deactivated: queryArg,
         },
       }),
     }),
@@ -106,8 +106,7 @@ export { injectedRtkApi as api };
 export type GetUsersApiResponse =
   /** status 200 Successful Response */ GetUsersResponse;
 export type GetUsersApiArg =
-  | /** Only active (true) or only deactivated (false) users */ (boolean | null)
-  | undefined;
+  /** Also return deactivated users */ boolean | undefined;
 export type CreateUserApiResponse =
   /** status 200 User successfully created */ UserCreateResponse;
 export type CreateUserApiArg = UserCreate;

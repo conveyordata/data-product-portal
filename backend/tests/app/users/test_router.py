@@ -51,21 +51,21 @@ class TestUsersRouter:
         data = response.json()
         assert len(data) == 1
 
-    def test_get_users__returns_deactivated_users_by_default(self, client):
+    def test_get_users__include_deactivated_returns_deactivated_users(self, client):
         active = UserFactory()
         deactivated = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
 
-        response = client.get(ENDPOINT)
+        response = client.get(ENDPOINT, params={"include_deactivated": True})
 
         assert response.status_code == 200
         ids = {user["id"] for user in response.json()["users"]}
         assert {str(active.id), str(deactivated.id)} <= ids
 
-    def test_get_users__active_filters_deactivated_users(self, client):
+    def test_get_users__leaves_out_deactivated_users_by_default(self, client):
         active = UserFactory()
         deactivated = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
 
-        response = client.get(ENDPOINT, params={"active": True})
+        response = client.get(ENDPOINT)
 
         assert response.status_code == 200
         ids = {user["id"] for user in response.json()["users"]}
@@ -91,7 +91,12 @@ class TestUsersRouter:
         assert response.status_code == 200, response.text
         session.expire_all()
         assert session.get(User, user.id).deactivated_at is not None
-        listed = {u["id"]: u for u in client.get(ENDPOINT).json()["users"]}
+        listed = {
+            u["id"]: u
+            for u in client.get(ENDPOINT, params={"include_deactivated": True}).json()[
+                "users"
+            ]
+        }
         assert listed[str(user.id)]["deactivated_at"] is not None
 
     @pytest.mark.usefixtures("admin")

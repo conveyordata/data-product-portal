@@ -371,8 +371,8 @@ type GetUserGroupsParams struct {
 
 // GetUsersParams is parameters of get_users operation.
 type GetUsersParams struct {
-	// Only active (true) or only deactivated (false) users.
-	Active OptNilBool `json:",omitempty,omitzero"`
+	// Also return deactivated users.
+	IncludeDeactivated OptBool `json:",omitempty,omitzero"`
 }
 
 // GrantOutputPortAccessParams is parameters of grant_output_port_access operation.

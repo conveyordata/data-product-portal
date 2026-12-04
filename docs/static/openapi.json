@@ -6509,22 +6509,16 @@
         "operationId": "get_users",
         "parameters": [
           {
-            "name": "active",
+            "name": "include_deactivated",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Only active (true) or only deactivated (false) users",
-              "title": "Active"
+              "type": "boolean",
+              "description": "Also return deactivated users",
+              "default": false,
+              "title": "Include Deactivated"
             },
-            "description": "Only active (true) or only deactivated (false) users"
+            "description": "Also return deactivated users"
           }
         ],
         "responses": {

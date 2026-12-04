@@ -1,4 +1,4 @@
-from typing import Annotated, Optional
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -34,12 +34,11 @@ router = APIRouter(tags=["Users"], prefix="/v2/users")
 @router.get("")
 def get_users(
     db: DbSession,
-    active: Annotated[
-        Optional[bool],
-        Query(description="Only active (true) or only deactivated (false) users"),
-    ] = None,
+    include_deactivated: Annotated[
+        bool, Query(description="Also return deactivated users")
+    ] = False,
 ) -> GetUsersResponse:
-    return GetUsersResponse(users=UserService(db).get_users(active))
+    return GetUsersResponse(users=UserService(db).get_users(include_deactivated))
 
 
 @router.post(

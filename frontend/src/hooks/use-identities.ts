@@ -11,7 +11,7 @@ export function useIdentities({
     skip?: boolean;
     includeDeactivatedUsers?: boolean;
 } = {}) {
-    const users = useGetUsersQuery(includeDeactivatedUsers ? undefined : true, options);
+    const users = useGetUsersQuery(includeDeactivatedUsers, options);
     const groups = useGetGroupsQuery(undefined, options);
     const machineUsers = useGetMachineUsersQuery(undefined, options);
 

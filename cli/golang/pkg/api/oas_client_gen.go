@@ -7800,15 +7800,15 @@ func (c *Client) sendGetUsers(ctx context.Context, params GetUsersParams) (res G
 
 	q := uri.NewQueryEncoder()
 	{
-		// Encode "active" parameter.
+		// Encode "include_deactivated" parameter.
 		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "active",
+			Name:    "include_deactivated",
 			Style:   uri.QueryStyleForm,
 			Explode: true,
 		}
 
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.Active.Get(); ok {
+			if val, ok := params.IncludeDeactivated.Get(); ok {
 				return e.EncodeValue(conv.BoolToString(val))
 			}
 			return nil

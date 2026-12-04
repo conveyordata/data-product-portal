@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from itertools import chain
-from typing import Any, Final, Optional, Sequence
+from typing import Any, Final, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -39,19 +39,15 @@ class UserService:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_users(self, active: Optional[bool] = None) -> Sequence[UsersGet]:
+    def get_users(self, include_deactivated: bool = False) -> Sequence[UsersGet]:
         query = (
             select(UserModel)
             .outerjoin(UserModel.global_role)
             .where(UserModel.email != SYSTEM_ACCOUNT)
             .order_by(asc(UserModel.last_name), asc(UserModel.first_name))
         )
-        if active is not None:
-            query = query.where(
-                UserModel.deactivated_at.is_(None)
-                if active
-                else UserModel.deactivated_at.is_not(None)
-            )
+        if not include_deactivated:
+            query = query.where(UserModel.deactivated_at.is_(None))
         return self.db.scalars(query).all()
 
     def remove_user(self, id: UUID, actor: User) -> None:

@@ -12,7 +12,7 @@ type Props = {
 
 export function SwitchUserModal({ isOpen, onClose, onSelect }: Props) {
     const { t } = useTranslation();
-    const { data: { users = [] } = {} } = useGetUsersQuery(true, {
+    const { data: { users = [] } = {} } = useGetUsersQuery(undefined, {
         skip: !isOpen,
     });
     const [selectedUser, setSelectedUser] = useState<string | undefined>(
