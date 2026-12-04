@@ -12,6 +12,7 @@ from app.core.authz.rules import (
     Permission,
     ResourceRole,
     Rule,
+    RuleScope,
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from tests.factories import (
@@ -207,7 +208,7 @@ class TestReplaceMatching:
         plant(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
 
         policies.replace_matching(
-            [("g", {0: "user", 2: "resource"})],
+            [RuleScope(ResourceRole, (("identity", "user"), ("resource", "resource")))],
             [ResourceRole("user", "new", "resource")],
         )
 
@@ -229,7 +230,9 @@ class TestReplaceMatching:
             )
         )
 
-        policies.replace_matching([("g", {0: "user"})], [])
+        policies.replace_matching(
+            [RuleScope(ResourceRole, (("identity", "user"),))], []
+        )
 
         assert not session.execute(
             text("SELECT 1 FROM casbin_rule WHERE v0 = 'user'")

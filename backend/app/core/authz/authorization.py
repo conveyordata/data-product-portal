@@ -2,6 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import (
+    Callable,
     Iterable,
     Sequence,
 )
@@ -26,7 +27,7 @@ from app.utils.singleton import Singleton
 
 from .actions import AuthorizationAction
 from .resolvers import SubjectResolver
-from .rules import ID, Rule
+from .rules import ID, Rule, RuleScope
 
 tracer = trace.get_tracer(__name__)
 
@@ -171,20 +172,25 @@ class CasbinPolicies(metaclass=Singleton):
         return added, removed
 
     def replace_matching(
-        self, filters: Iterable[tuple[str, dict[int, str]]], rules: Iterable[Rule]
+        self, scopes: Iterable[RuleScope], rules: Iterable[Rule]
     ) -> None:
-        """Replaces the stored rules each (ptype, {field index: value}) filter matches.
+        """Replaces the stored rules the scopes match.
 
         Works on the table, not this replica's copy, which can miss rules other
         replicas wrote, and in one transaction, so a reader never sees half of it.
         Then makes the same change to this replica's copy; others pick it up when
         they next reload.
         """
-        filters, rules = list(filters), list(rules)
+        scopes, rules = list(scopes), list(rules)
         matches: dict[str, list[ColumnElement[bool]]] = defaultdict(list)
-        for ptype, values in filters:
-            matches[ptype].append(
-                and_(*(getattr(CasbinRule, f"v{i}") == v for i, v in values.items()))
+        for scope in scopes:
+            matches[scope.kind.ptype].append(
+                and_(
+                    *(
+                        getattr(CasbinRule, f"v{i}") == v
+                        for i, v in scope.by_index().items()
+                    )
+                )
             )
         with self._adapter.session_local() as session, session.begin():
             for ptype, match in matches.items():
@@ -198,21 +204,27 @@ class CasbinPolicies(metaclass=Singleton):
                 )
                 for rule in rules
             )
-        enforcer: SyncedEnforcer = self._enforcer
-        groupings = enforcer.get_model()["g"]
-        for ptype, values in filters:
-            field_values = [values.get(i, "") for i in range(max(values) + 1)]
-            if ptype in groupings:
-                enforcer.remove_filtered_named_grouping_policy(ptype, 0, *field_values)
-            else:
-                enforcer.remove_filtered_named_policy(ptype, 0, *field_values)
+        for scope in scopes:
+            remove, _ = self._writes(scope.kind.ptype)
+            values = scope.by_index()
+            fields = (values.get(i, "") for i in range(max(values) + 1))
+            remove(scope.kind.ptype, 0, *fields)
         for rule in rules:
-            ptype, row = rule.ptype, [str(value) for value in rule]
-            if ptype in groupings:
-                enforcer.add_named_grouping_policy(ptype, *row)
-            else:
-                enforcer.add_named_policy(ptype, *row)
+            _, add = self._writes(rule.ptype)
+            add(rule.ptype, *map(str, rule))
         self._after_update()
+
+    def _writes(
+        self, ptype: str
+    ) -> tuple[Callable[..., object], Callable[..., object]]:
+        """The enforcer's remove-matching and add methods for this ptype."""
+        enforcer: SyncedEnforcer = self._enforcer
+        if ptype in enforcer.get_model()["g"]:
+            return (
+                enforcer.remove_filtered_named_grouping_policy,
+                enforcer.add_named_grouping_policy,
+            )
+        return enforcer.remove_filtered_named_policy, enforcer.add_named_policy
 
     def _replace(self, ptype: str, desired: set[_Row]) -> tuple[int, int]:
         enforcer: SyncedEnforcer = self._enforcer

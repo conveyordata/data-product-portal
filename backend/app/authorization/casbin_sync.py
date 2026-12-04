@@ -1,6 +1,5 @@
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from typing import Any, Self, get_args
 from uuid import UUID
 
@@ -45,6 +44,7 @@ from app.core.authz.rules import (
     Permission,
     ResourceRole,
     Rule,
+    RuleScope,
 )
 from app.core.logging import logger
 from app.data_products.model import DataProduct
@@ -63,18 +63,6 @@ type RoleAssignment = (
 _KINDS: tuple[type[Rule], ...] = get_args(Rule)
 _QUEUED = "casbin_sync_queued"
 _READ = "casbin_sync_read"
-
-
-@dataclass(frozen=True)
-class _Scope:
-    """The rules of one kind whose named fields hold the given values."""
-
-    kind: type[Rule]
-    values: tuple[tuple[str, str], ...]
-
-    def casbin_filter(self) -> tuple[str, dict[int, str]]:
-        fields = self.kind._fields
-        return self.kind.ptype, {fields.index(f): v for f, v in self.values}
 
 
 class CasbinSync:
@@ -116,7 +104,7 @@ class CasbinSync:
 
     def role(self, role: Role) -> None:
         subject = EVERYONE if role.prototype == Prototype.EVERYONE else str(role.id)
-        self._replace(_Scope(Permission, (("role", subject),)))
+        self._replace(RuleScope(Permission, (("role", subject),)))
 
     def assignment(self, assignment: RoleAssignment) -> None:
         self._db.flush()
@@ -133,7 +121,7 @@ class CasbinSync:
     def membership(self, group_id: UUID, member_ids: Iterable[UUID]) -> None:
         self._replace(
             *(
-                _Scope(kind, _values(member_id, group_id))
+                RuleScope(kind, _values(member_id, group_id))
                 for member_id in member_ids
                 for kind in (ResourceRole, GlobalRole)
             )
@@ -143,7 +131,9 @@ class CasbinSync:
         self._db.flush()
         self._replace(
             *(
-                _Scope(ResourceRole, (("identity", EVERYONE), ("resource", str(r.id))))
+                RuleScope(
+                    ResourceRole, (("identity", EVERYONE), ("resource", str(r.id)))
+                )
                 for r in resources
             )
         )
@@ -152,7 +142,7 @@ class CasbinSync:
         """Replaces every rule naming a removed identity, role or resource."""
         self._replace(
             *(
-                _Scope(kind, ((field, str(id_)),))
+                RuleScope(kind, ((field, str(id_)),))
                 for id_ in ids
                 for kind in _KINDS
                 for field in kind._fields
@@ -172,15 +162,15 @@ class CasbinSync:
                 identity, resource = assignment.identity_id, None
         self._replace(
             *(
-                _Scope(ResourceRole, _values(identity, role_id, resource))
+                RuleScope(ResourceRole, _values(identity, role_id, resource))
                 if resource
-                else _Scope(GlobalRole, _values(identity, role_id))
+                else RuleScope(GlobalRole, _values(identity, role_id))
                 for role_id in set(role_ids)
                 if role_id
             )
         )
 
-    def _replace(self, *scopes: _Scope) -> None:
+    def _replace(self, *scopes: RuleScope) -> None:
         if not self._after_commit:
             self._db.flush()
             CasbinPolicies().replace_matching(*_read(self._db, scopes))
@@ -197,10 +187,10 @@ def _values(
     return tuple((field, str(value)) for field, value in named.items() if value)
 
 
-type _Read = tuple[list[tuple[str, dict[int, str]]], set[Rule]]
+type _Read = tuple[list[RuleScope], set[Rule]]
 
 
-def _read(db: Session, scopes: Iterable[_Scope]) -> _Read:
+def _read(db: Session, scopes: Iterable[RuleScope]) -> _Read:
     scopes = list(scopes)
     rules: set[Rule] = set()
     for kind, statement in _sources():
@@ -214,7 +204,7 @@ def _read(db: Session, scopes: Iterable[_Scope]) -> _Read:
                 select(source).where(or_(*matches)), execution_options=UNFILTERED
             )
             rules.update(kind(*row) for row in rows)
-    return [scope.casbin_filter() for scope in scopes], rules
+    return scopes, rules
 
 
 def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
@@ -315,8 +305,9 @@ def _apply_read(session: Session) -> None:
         try:
             CasbinPolicies().replace_matching(*read)
         except Exception:
-            # shortcut: only logged, CasbinSync.rebuild repairs it at the next startup;
-            # so do two commits on the same rows whose replacements land out of order
+            # shortcut: this failure, and two commits on the same rows whose replacements
+            # land out of order, leave a stale rule until the next startup rebuild;
+            # upgrade by writing the rows inside the request's transaction
             logger.exception("Replacing Casbin rules failed after the commit")
 
 
