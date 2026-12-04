@@ -8,17 +8,15 @@ APP_DIR = Path(app.__file__).parent
 
 
 def _is_422(node: ast.expr) -> bool:
-    if isinstance(node, ast.Attribute):
-        return node.attr.startswith("HTTP_422")
-    return isinstance(node, ast.Constant) and node.value == 422
+    return isinstance(node, ast.Attribute) and node.attr.startswith("HTTP_422")
 
 
-def _is_string_detail(node: ast.expr) -> bool:
-    if isinstance(node, ast.Constant):
-        return isinstance(node.value, str)
-    if isinstance(node, ast.Call):
-        return isinstance(node.func, ast.Name) and node.func.id == "str"
-    return isinstance(node, ast.JoinedStr)
+def _is_validation_errors(node: ast.expr | None) -> bool:
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "errors"
+    )
 
 
 def _is_raw_status(node: ast.expr) -> bool:
@@ -52,19 +50,17 @@ def _argument(call: ast.Call, name: str, position: int) -> ast.expr | None:
     return call.args[position] if len(call.args) > position else None
 
 
-def _text_422_raises(tree: ast.AST) -> list[int]:
+def _invalid_422_raises(tree: ast.AST) -> list[int]:
     lines = []
     for node in ast.walk(tree):
         call = _http_exception(node)
         if call is None:
             continue
         status_code = _argument(call, "status_code", 0)
-        detail = _argument(call, "detail", 1)
         if (
             status_code is not None
-            and detail is not None
             and _is_422(status_code)
-            and _is_string_detail(detail)
+            and not _is_validation_errors(_argument(call, "detail", 1))
         ):
             lines.append(call.lineno)
     return sorted(lines)
@@ -104,14 +100,15 @@ def _offenders(check: Callable[[ast.AST], list[int]]) -> list[str]:
     ]
 
 
-def test_text_422_raises__flags_text_details():
+def test_invalid_422_raises__flags_details_other_than_validation_errors():
     tree = ast.parse(
         'HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="no")\n'
-        "HTTPException(422, str(e))\n"
-        "HTTPException(status_code=422, detail=exc.errors())\n"
-        'HTTPException(status_code=400, detail="fine")\n'
+        "HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, message)\n"
+        "HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)\n"
+        "HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=exc.errors())\n"
+        'HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="fine")\n'
     )
-    assert _text_422_raises(tree) == [1, 2]
+    assert _invalid_422_raises(tree) == [1, 2, 3]
 
 
 def test_raw_status_codes__flags_integers():
@@ -129,8 +126,8 @@ def test_raw_status_codes__flags_integers():
     assert _raw_status_codes(tree) == [1, 2, 3, 4, 5, 6]
 
 
-def test_app__has_no_422_with_text_detail():
-    assert _offenders(_text_422_raises) == [], (
+def test_app__raises_422_only_with_validation_errors():
+    assert _offenders(_invalid_422_raises) == [], (
         "Clients parse a 422 as HTTPValidationError: use 400 or 409"
     )
 
