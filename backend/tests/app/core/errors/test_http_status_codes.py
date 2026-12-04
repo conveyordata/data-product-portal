@@ -13,7 +13,7 @@ def _is_422(node: ast.expr) -> bool:
     return isinstance(node, ast.Constant) and node.value == 422
 
 
-def _is_text(node: ast.expr) -> bool:
+def _is_string_detail(node: ast.expr) -> bool:
     if isinstance(node, ast.Constant):
         return isinstance(node.value, str)
     if isinstance(node, ast.Call):
@@ -32,52 +32,66 @@ def _is_raw_status(node: ast.expr) -> bool:
 
 
 def _is_status_target(node: ast.expr) -> bool:
-    return ast.unparse(node).endswith(("status_code", "['status']"))
+    if isinstance(node, ast.Subscript):
+        return isinstance(node.slice, ast.Constant) and node.slice.value == "status"
+    if isinstance(node, ast.Attribute):
+        return node.attr == "status_code"
+    return isinstance(node, ast.Name) and node.id == "status_code"
+
+
+def _http_exception(node: ast.AST) -> ast.Call | None:
+    if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("HTTPException"):
+        return node
+    return None
+
+
+def _argument(call: ast.Call, name: str, position: int) -> ast.expr | None:
+    for keyword in call.keywords:
+        if keyword.arg == name:
+            return keyword.value
+    return call.args[position] if len(call.args) > position else None
 
 
 def _text_422_raises(tree: ast.AST) -> list[int]:
     lines = []
     for node in ast.walk(tree):
-        if not (
-            isinstance(node, ast.Call)
-            and ast.unparse(node.func).endswith("HTTPException")
-        ):
+        call = _http_exception(node)
+        if call is None:
             continue
-        kwargs = {kw.arg: kw.value for kw in node.keywords}
-        status_code = kwargs.get("status_code", node.args[0] if node.args else None)
-        detail = kwargs.get("detail", node.args[1] if len(node.args) > 1 else None)
+        status_code = _argument(call, "status_code", 0)
+        detail = _argument(call, "detail", 1)
         if (
             status_code is not None
             and detail is not None
             and _is_422(status_code)
-            and _is_text(detail)
+            and _is_string_detail(detail)
         ):
-            lines.append(node.lineno)
-    return lines
+            lines.append(call.lineno)
+    return sorted(lines)
 
 
 def _raw_status_codes(tree: ast.AST) -> list[int]:
     lines = []
     for node in ast.walk(tree):
         if isinstance(node, ast.keyword):
-            raw = node.arg == "status_code" and _is_raw_status(node.value)
+            flagged = node.arg == "status_code" and _is_raw_status(node.value)
         elif isinstance(node, ast.Call):
-            raw = (
-                ast.unparse(node.func).endswith("HTTPException")
+            flagged = (
+                _http_exception(node) is not None
                 and bool(node.args)
                 and _is_raw_status(node.args[0])
             )
         elif isinstance(node, ast.Assign):
-            raw = _is_raw_status(node.value) and any(
+            flagged = _is_raw_status(node.value) and any(
                 _is_status_target(target) for target in node.targets
             )
         elif isinstance(node, ast.Compare):
-            raw = _is_status_target(node.left) and any(
+            flagged = _is_status_target(node.left) and any(
                 _is_raw_status(comparator) for comparator in node.comparators
             )
         else:
             continue
-        if raw:
+        if flagged:
             lines.append(node.lineno)
     return sorted(lines)
 

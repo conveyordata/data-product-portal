@@ -9,6 +9,7 @@ Extends the root [AGENTS.md](../AGENTS.md) — read that first.
 
 *   Adhere strictly to the separation of `router.py`, `service.py`, `model.py`, `schema_request.py`, and `schema_response.py`. Business logic belongs in `service.py`. `router.py` only wires requests/responses. `model.py` only defines persistence, don't add business logic there.
 *   Never import from the generated SDK/client package in backend code.
+*   Use `fastapi.status` constants. Reject business rules with 400 (409 for a state conflict); 422 is only for FastAPI's validation-error list, which clients parse. Enforced by `tests/app/core/errors/test_http_status_codes.py`.
 *   Place private helper methods below the public methods that use them, so readers see the high-level flow before its implementation details.
 
 ## Schemas & Data
