@@ -28,7 +28,7 @@ Follow the project’s established ADR structure and tone:
 ## Decision and implementation
 
 The ADR records the decision and its contract: behaviour, permissions, API routes, events, and the facts that prove the options can be built (one sentence each, such as "needs no change to the Casbin matcher").
-Code mechanics (function, class and file names, Casbin rules, UI component lists) and the follow-up stories go to `docs/adr/reference/NNNN-<slug>-implementation.md`, linked from Decision Outcome. ADR-0019 and ADR-0031 do this. The reference file goes stale as the code changes; the ADR stays true.
+Code mechanics (function, class and file names, Casbin rules, UI component lists) and the follow-up stories go to `docs/adr/reference/NNNN-<slug>-implementation.md`, linked from Decision Outcome. ADR-0019's `reference/id-only-event-implementation.md` illustrates a separate implementation reference, but predates this naming and placement convention. The reference file goes stale as the code changes; the ADR stays true.
 
 ## Good ADR checklist
 
