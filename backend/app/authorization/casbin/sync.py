@@ -36,12 +36,12 @@ class CasbinSync:
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    @staticmethod
-    def rebuild(db: Session) -> None:
+    @classmethod
+    def rebuild(cls, db: Session) -> None:
         # No timeout: replicas starting together each wait for the other's rebuild.
         _lock_rules(db, timeout="0")
         CasbinRuleTable.clear(db)
-        CasbinSync(db)._queue(*ALL_SCOPES)
+        cls(db)._queue(*ALL_SCOPES)
         db.commit()
         logger.info("Authorization rebuild done")
 

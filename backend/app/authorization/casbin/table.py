@@ -9,7 +9,6 @@ from sqlalchemy_adapter import CasbinRule
 from .rules import Rule, RuleScope
 
 _Row = tuple[str, ...]
-_VALUES = tuple(f"v{i}" for i in range(6))
 
 
 class CasbinRuleTable(sqlalchemy_adapter.Adapter):
@@ -17,6 +16,7 @@ class CasbinRuleTable(sqlalchemy_adapter.Adapter):
     in v0-v5 in the order the rule's kind lists them."""
 
     table: ClassVar[Table] = CasbinRule.__table__
+    value_columns: ClassVar[tuple[str, ...]] = tuple(f"v{i}" for i in range(6))
 
     @classmethod
     def replace(
@@ -27,7 +27,10 @@ class CasbinRuleTable(sqlalchemy_adapter.Adapter):
         if matches := [cls._matching(scope) for scope in scopes]:
             session.execute(delete(cls.table).where(or_(*matches)))
         if rows := [
-            {"ptype": rule.ptype, **dict(zip_longest(_VALUES, map(str, rule)))}
+            {
+                "ptype": rule.ptype,
+                **dict(zip_longest(cls.value_columns, map(str, rule))),
+            }
             for rule in rules
         ]:
             session.execute(insert(cls.table), rows)
@@ -51,12 +54,12 @@ class CasbinRuleTable(sqlalchemy_adapter.Adapter):
         return and_(
             cls.table.c.ptype == scope.kind.ptype,
             *(
-                cls.table.c[_VALUES[scope.kind._fields.index(f)]] == v
+                cls.table.c[cls.value_columns[scope.kind._fields.index(f)]] == v
                 for f, v in scope.fields.items()
             ),
         )
 
-    @staticmethod
-    def _row(rule: CasbinRule) -> _Row:
-        values = (getattr(rule, column) for column in _VALUES)
-        return (rule.ptype, *(v for v in values if v is not None))
+    @classmethod
+    def _row(cls, rule: CasbinRule) -> _Row:
+        values = (getattr(rule, column) for column in cls.value_columns)
+        return rule.ptype, *(v for v in values if v is not None)
