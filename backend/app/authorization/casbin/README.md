@@ -1,0 +1,109 @@
+# Casbin model
+
+## Policy design explained
+
+The design supports four levels of access:
+
+1) Everyone: This is a special role definition with identifier '*'.
+   If a permission is granted to this role, these actions are considered available to all users, and will be allowed.
+2) Resource: A user receives a role within the scope of a resource (e.g. a Data Product, Output Port).
+   Access will be granted if the role specifies the requested action.
+3) Domain: A user receives a role within the scope of a domain.
+   Access will be granted to all resources under this domain if the role specifies the requested action.
+   Nothing assigns domain roles yet; they are planned, so the model keeps them.
+4) Global: A user receives a role everywhere.
+   Access will be granted to any resource if the role specifies the requested action.
+
+Admins are not in Casbin: `Authorization(db).has_access` grants an elevated admin access after Casbin says no (see [ADR-0030](../../../../docs/adr/0030-admin-elevation-and-eligibility.md)), and the same goes for consumers reading an Output Port (see [ADR-0022](../../../../docs/adr/0022-data-product-visibility.md)).
+
+## Example
+
+We describe an example policy here that illustrates how the model can be used.
+You can test this yourself by copying `rbac_model.conf`, the policy and requests to the [casbin editor](https://casbin.org/editor).
+
+### Policy
+
+The `p` lines define policies (meaning a single rule to evaluate).
+The `g`, `g2` and `g3` lines define different role assignments.
+
+```
+p, role1, delete
+p, role1, write
+p, role1, update
+p, role2, update
+p, role2, delete
+p, /role/data-product-reader, read
+p, *, dance -- policy for everyone
+
+g, alice, role1, product1 -- resource role assignment
+g, bob, role1, product2 -- resource role assignment
+g2, alice, role1, domain1 -- domain role assignment
+g2, bob, role2, domain1 -- domain role assignment
+g3, carol, role2 -- global role assignment
+g, *, /role/data-product-reader, product3
+```
+
+### Requests
+
+Some example requests with their outputs. A request is `sub, dom, obj, parent, act`.
+
+```
+alice, domain1, product1, *, write -- true, role1 can write product1
+alice, domain1, product1, *, spoof -- false, role1 cannot spoof product1
+bob, domain1, product1, *, delete -- true, role2 can delete in domain1
+carol, foo, bar, *, update -- true, carol has role2 everywhere
+carol, foo, bar, *, write -- false, role2 cannot write
+john, foo, bar, *, dance -- true, everyone is allowed to dance
+dave, domain1, product1, *, read -- false, dave has no role assigned
+anyone, domain1, product3, *, read -- true, everyone can read product3
+```
+
+## Group access
+
+A user can inherit a resource role through a group:
+
+```
+g, group1, role1, product4
+g, john, group1, *
+```
+
+The first rule assigns `role1` to `group1` for `product4`.
+The second rule makes `john` a member of `group1`, thus inheriting the role assigned to the group.
+
+```
+john, domain1, product4, *, update -- true
+john, domain1, product2, *, update -- false
+```
+
+The wildcard allows access to all resources the group has a role assigned to, while
+specific group-resource role assignments can be specified.
+The backend matches the `*` with `key_match` on `g`; without it, as in the editor, the first request is false.
+A member also gets `g3, john, group1`, so the group's global roles apply too.
+
+## Hidden Data Product access
+
+Hidden Data Products and Output Ports are read through the hidden read actions `HIDDEN__DATA_PRODUCT__READ` and `HIDDEN__OUTPUT_PORT__READ`.
+Every Data Product role gets both, and every Output Port role gets the second, even when they are not set explicitly; they are hidden for users.
+So any role on a Data Product or Output Port lets you read it.
+Two built-in reader roles, `/role/data-product-reader` and `/role/output-port-reader`, hold just these actions, and a Data Product or Output Port that is visible to everyone gets the `g, *, <reader role>, <id>` wildcard to allow access to all users.
+
+## Parent access
+
+We support a parent model, where a Data Product role for example can give access to all Output Ports under it.
+In the request the parent must be passed for Output Ports. This can ensure the Data Product role can give rights:
+
+```
+alice, domain2, port1, product1, update -- true, role1 on product1 covers its Output Ports
+```
+
+## Where the rules come from
+
+The database is the source of truth; Casbin's rules are derived from it.
+
+* `sources.py`: one query per kind of data that stands for rules (roles, role assignments, group memberships, Data Products and Output Ports visible to everyone).
+* `sync.py`: `CasbinSync(db).changed(...)` queues what a write changed; at commit the rules of those scopes are recomputed from `sources.py` and written to the `casbin_rule` table in the same transaction; after the commit this replica's memory follows.
+* `table.py`: the `casbin_rule` table, which Casbin loads from.
+* `enforcer.py`: this replica's Casbin enforcer and its cache.
+* `watchers.py`: how a replica picks up what other replicas committed.
+
+Outside this package, only `Authorization` and the Casbin tests and test helpers import `enforcer.py` and `table.py`; Ruff bans them elsewhere.

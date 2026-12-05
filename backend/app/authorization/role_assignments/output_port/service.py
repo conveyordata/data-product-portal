@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,

@@ -10,12 +10,12 @@ from sqlalchemy import select, text  # noqa: TID251
 from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.auth.device_flows.service import verify_auth_header
 from app.core.authz import Action
-from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
 from app.core.context import _pending_events
 from app.core.logging import logger
 from app.core.webhooks.events import V2Event
@@ -43,7 +43,7 @@ def setup_and_teardown_database():
     init(force=True, seed_path=None)
     # The Casbin adapter opens its own sessions; make them join the test's
     # transaction too, so policy changes are rolled back with everything else.
-    adapter = CasbinPolicies()._adapter
+    adapter = CasbinEnforcer()._table
     adapter.session_local = rollback_sessionmaker(bind=adapter._engine)
     db = TestingSessionLocal()
     # Lets lock tests see their own row locks without a second connection.
@@ -191,13 +191,11 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
                 TestingSessionLocal.close()
                 transaction.rollback()
         # Reload before asserting, so a drift doesn't leak into the next test.
-        policies = CasbinPolicies()
-        policies._enforcer.load_policy()
-        policies._cache.clear()
+        CasbinEnforcer().reload()
         assert not drift, (
             f"Casbin differs from the rules the database stands for: {drift}."
             " Report the write with CasbinSync(db).changed(...), or build the rule"
-            " in app/authorization/casbin_rules.py."
+            " in app/authorization/casbin/sources.py."
         )
     reset_unique_fakers()
 
@@ -259,8 +257,8 @@ def admin() -> UserFactory:
 
 
 @pytest.fixture
-def policies() -> CasbinPolicies:
-    return CasbinPolicies()
+def policies() -> CasbinEnforcer:
+    return CasbinEnforcer()
 
 
 @contextmanager

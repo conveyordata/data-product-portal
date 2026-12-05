@@ -4,7 +4,14 @@ import pytest
 from sqlalchemy import event, select
 from sqlalchemy_adapter import CasbinRule
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import (
+    DATA_PRODUCT_READER_ROLE,
+    OUTPUT_PORT_READER_ROLE,
+)
+from app.authorization.casbin.sync import CasbinSync
+from app.authorization.casbin.table import CasbinRuleTable  # noqa: TID251
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -13,12 +20,6 @@ from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import CasbinPolicies  # noqa: TID251
-from app.core.authz.rules import (
-    DATA_PRODUCT_READER_ROLE,
-    OUTPUT_PORT_READER_ROLE,
-    ResourceRole,
-)
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
 from tests.admin_util import privileged_role
@@ -333,7 +334,7 @@ class TestCasbinSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
-        monkeypatch.setattr(CasbinPolicies, "replace", _fail)
+        monkeypatch.setattr(CasbinRuleTable, "replace", _fail)
 
         CasbinSync(session).changed(assignment)
         with pytest.raises(RuntimeError):
@@ -347,7 +348,7 @@ class TestCasbinSyncChanges:
     def test_changed__commits_when_refreshing_memory_fails(self, session, monkeypatch):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
-        monkeypatch.setattr(CasbinPolicies, "refresh", _fail)
+        monkeypatch.setattr(CasbinEnforcer, "refresh", _fail)
 
         CasbinSync(session).changed(assignment)
         commit(session)
@@ -372,6 +373,33 @@ class TestCasbinSyncChanges:
             pass
 
         assert not _granted(assignment)
+
+    def test_changed__logs_rules_not_written_when_committing_over_an_open_savepoint(
+        self, session, caplog
+    ):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment.decision = DecisionStatus.APPROVED
+
+        CasbinSync(session).changed(assignment)
+        session.begin_nested()
+        session.get_transaction().commit()  # allow-commit
+
+        assert not _granted(assignment)
+        assert "Casbin rules were not written" in caplog.text
+        CasbinSync(session).changed(assignment)
+        commit(session)
+
+    def test_changed__logs_nothing_when_the_rules_were_written(self, session, caplog):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment.decision = DecisionStatus.APPROVED
+
+        CasbinSync(session).changed(assignment)
+        with session.begin_nested():
+            pass
+        commit(session)
+
+        assert _granted(assignment)
+        assert "Casbin rules were not written" not in caplog.text
 
     def test_changed__replaces_the_permissions_of_the_everyone_role(self, session):
         everyone = session.scalars(

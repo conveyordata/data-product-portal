@@ -1,9 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.authorization.casbin.rules import GlobalRole
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import GlobalRole
 from app.settings import settings
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
 from tests.session_util import holds, seed_rules

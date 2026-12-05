@@ -1,4 +1,5 @@
-from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, ResourceRole
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import DATA_PRODUCT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from tests.factories import DataProductFactory
 from tests.session_util import holds

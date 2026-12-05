@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from operator import attrgetter
 from typing import Any, get_args
@@ -24,6 +24,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from app.authorization.casbin.rules import (
+    GlobalRole,
+    Permission,
+    ResourceRole,
+    Rule,
+    RuleScope,
+)
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -34,18 +41,7 @@ from app.authorization.role_assignments.output_port.model import (
 )
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
-from app.core.authz.rules import (
-    ANY_RESOURCE,
-    DATA_PRODUCT_READER_ROLE,
-    EVERYONE,
-    OUTPUT_PORT_READER_ROLE,
-    READER_PERMISSIONS,
-    GlobalRole,
-    Permission,
-    ResourceRole,
-    Rule,
-    RuleScope,
-)
+from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.model import OutputPort
 from app.database.database import UNFILTERED
@@ -55,8 +51,20 @@ from app.database.visibility import (
 )
 from app.groups.model import GroupMembership
 
+EVERYONE = "*"
+ANY_RESOURCE = "*"
+DATA_PRODUCT_READER_ROLE = "/role/data-product-reader"
+OUTPUT_PORT_READER_ROLE = "/role/output-port-reader"
+
+READER_PERMISSIONS = (
+    Permission(
+        DATA_PRODUCT_READER_ROLE, AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
+    ),
+    Permission(OUTPUT_PORT_READER_ROLE, AuthorizationAction.HIDDEN__OUTPUT_PORT__READ),
+)
+
 _KINDS: tuple[type[Rule], ...] = get_args(Rule)
-ALL_RULES = tuple(RuleScope(kind) for kind in _KINDS)
+ALL_SCOPES = tuple(RuleScope(kind) for kind in _KINDS)
 
 type SourceRow = (
     Role
@@ -69,7 +77,7 @@ type SourceRow = (
 )
 
 
-def rules_in(db: Session, scopes: Iterable[RuleScope]) -> set[Rule]:
+def rules_in(db: Session, scopes: Sequence[RuleScope]) -> set[Rule]:
     """The rules the database stands for that the scopes match."""
     rules: set[Rule] = set()
     for source in _SOURCES:

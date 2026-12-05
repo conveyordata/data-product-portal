@@ -17,7 +17,7 @@ from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
 from app.abstract_data_product.service import AbstractDataProductService
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )

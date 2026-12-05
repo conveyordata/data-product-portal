@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.core.authz.rules import GlobalRole, ResourceRole
+from app.authorization.casbin.rules import GlobalRole, ResourceRole
 from app.groups.service import GroupService
 from app.machine_users.model import MachineUser
 from app.machine_users.schema_request import (

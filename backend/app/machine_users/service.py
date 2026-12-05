@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, select
 from sqlalchemy.orm import Session
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,

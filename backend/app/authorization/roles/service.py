@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (
     CreateRole,

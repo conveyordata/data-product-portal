@@ -1,11 +1,12 @@
 import pytest
 
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import OUTPUT_PORT_READER_ROLE
 from app.authorization.roles.schema import Scope
 from app.configuration.output_port_access_types.model import (
     OutputPortAccessType,
 )
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import OUTPUT_PORT_READER_ROLE, ResourceRole
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort

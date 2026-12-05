@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.core.authz.rules import ResourceRole
 from app.core.context import close_event_context, open_event_context, pop_events
 from app.data_products.model import DataProduct
 from app.data_products.output_port_technical_assets_link.service import (

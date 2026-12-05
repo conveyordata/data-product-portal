@@ -403,5 +403,5 @@ def test_enforce__routes_discovered():
 def test_enforce__object_id_resolvable_on_route(dependant: Dependant, key: str):
     assert _is_supported_key(dependant, key), (
         f"'{key}' is not declared in a supported shape, "
-        "see 'Resolving the object' in backend/app/core/authz/readme.md"
+        "see 'Resolving the object' in backend/app/core/authz/README.md"
     )

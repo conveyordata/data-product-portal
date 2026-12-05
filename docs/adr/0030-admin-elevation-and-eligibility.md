@@ -108,7 +108,7 @@ The breaking API changes are listed in the [release notes](../user-facing/docs/r
 * **Good, because** one predicate in `app/authorization/admin/elevations.py` answers routes, SQL visibility and the UI.
 * **Good, because** it extends the existing consumer-access precedent inside `has_access`.
 * **Bad, because** a request that Casbin denies costs one indexed query, once per transaction.
-* **Bad, because** any future code that calls `CasbinPolicies().allows` directly would not see admins.
+* **Bad, because** any future code that calls `CasbinEnforcer().allows` directly would not see admins.
 
 ### Option A: Per-user flag
 

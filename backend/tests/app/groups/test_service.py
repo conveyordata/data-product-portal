@@ -5,7 +5,8 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.rules import GlobalRole, ResourceRole
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService as DataProductRoleAssignmentService,
 )
@@ -13,7 +14,6 @@ from app.authorization.role_assignments.global_.model import GlobalRoleAssignmen
 from app.authorization.roles.schema import Scope
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import GlobalRole, ResourceRole
 from app.groups.model import Group
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.service import GroupService

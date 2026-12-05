@@ -6,10 +6,10 @@ from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz import Action
-from app.core.authz.rules import ResourceRole
 from app.settings import settings
 from tests import engine
 from tests.factories import (

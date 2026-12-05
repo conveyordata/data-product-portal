@@ -182,12 +182,9 @@ module = [
     "app.users.notifications.service",
     "app.users.router",
     "app.users.service",
-    "tests.app.authorization.role_assignments.data_product.test_auth",
     "tests.app.authorization.role_assignments.data_product.test_router",
-    "tests.app.authorization.role_assignments.global_.test_auth",
     "tests.app.authorization.role_assignments.global_.test_background_tasks",
     "tests.app.authorization.role_assignments.global_.test_router",
-    "tests.app.authorization.role_assignments.output_port.test_auth",
     "tests.app.authorization.role_assignments.output_port.test_router",
     "tests.app.authorization.roles.test_router",
     "tests.app.authorization.test_service",
@@ -262,11 +259,13 @@ runtime-evaluated-base-classes = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
+known-third-party = ["casbin"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "starlette.status".msg = "Use `from fastapi import status` instead."
 "app.authorization.admin.eligibility.GroupGrant".msg = "Get one from an `EligibilityCheck.ensure_may_*` check."
-"app.core.authz.authorization.CasbinPolicies".msg = "Check access with `Authorization(db).has_access`; report Casbin changes with `CasbinSync(db).changed`."
+"app.authorization.casbin.enforcer".msg = "Check access with `Authorization(db).has_access`; report Casbin changes with `CasbinSync(db).changed`."
+"app.authorization.casbin.table".msg = "Report Casbin changes with `CasbinSync(db).changed`."
 "app.authorization.admin.eligibility.GrantedRow".msg = "Get one from an `EligibilityCheck.ensure_may_*` check."
 "tests.test_session".msg = "Use the `session` fixture instead of importing test_session directly."
 "sqlalchemy.text".msg = "Do not import `text` from SQLAlchemy; use SQLAlchemy expressions/ORM APIs instead. This is a security issue, since raw sqls bypass hidden data product and private output port visibility"
