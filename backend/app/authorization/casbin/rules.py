@@ -1,15 +1,10 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import ClassVar, NamedTuple, Self
 from uuid import UUID
 
-from .actions import AuthorizationAction
-
 ID = str | UUID
-EVERYONE = "*"
-ANY_RESOURCE = "*"
-DATA_PRODUCT_READER_ROLE = "/role/data-product-reader"
-OUTPUT_PORT_READER_ROLE = "/role/output-port-reader"
 
 
 class _Permission(NamedTuple):
@@ -57,13 +52,13 @@ class RuleScope:
     def of(cls, rule: Rule) -> Self:
         return cls(type(rule), dict(zip(rule._fields, map(str, rule))))
 
-    def by_index(self) -> dict[int, str]:
-        return {self.kind._fields.index(f): v for f, v in self.fields.items()}
+    def __post_init__(self) -> None:
+        if unknown := self.fields.keys() - self.kind._fields:
+            raise ValueError(f"{self.kind.__name__} has no fields {sorted(unknown)}")
 
+    def matches(self, values: Sequence[str]) -> bool:
+        return all(values[i] == v for i, v in self._positions)
 
-READER_PERMISSIONS = (
-    Permission(
-        DATA_PRODUCT_READER_ROLE, AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
-    ),
-    Permission(OUTPUT_PORT_READER_ROLE, AuthorizationAction.HIDDEN__OUTPUT_PORT__READ),
-)
+    @cached_property
+    def _positions(self) -> list[tuple[int, str]]:
+        return [(self.kind._fields.index(f), v) for f, v in self.fields.items()]

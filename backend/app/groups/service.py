@@ -6,7 +6,7 @@ from sqlalchemy import asc, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.schema_response import (

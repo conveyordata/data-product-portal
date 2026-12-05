@@ -9,12 +9,13 @@ import pytest
 from app.abstract_data_product.input_ports.background_tasks import expire_input_ports
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.type import AbstractDataProductType
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import OUTPUT_PORT_READER_ROLE
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import OUTPUT_PORT_READER_ROLE, ResourceRole
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
 from app.data_products.output_ports.enums import OutputPortAccessFunction

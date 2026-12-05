@@ -3,9 +3,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from app.authorization.casbin.rules import Permission, ResourceRole
 from app.authorization.schema_response import AccessResponse
 from app.core.authz import Action
-from app.core.authz.rules import Permission, ResourceRole
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.factories import (

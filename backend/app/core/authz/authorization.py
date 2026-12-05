@@ -1,42 +1,17 @@
 from dataclasses import dataclass
-from itertools import zip_longest
-from pathlib import Path
-from threading import Lock
-from typing import Callable, Iterable, NamedTuple
 from uuid import UUID
 
-import sqlalchemy_adapter
-from cachetools import Cache, TTLCache, cachedmethod
-from casbin import SyncedEnforcer, util
 from fastapi import HTTPException, Request, status
-from opentelemetry import trace
-from sqlalchemy import (
-    ColumnElement,
-    and_,
-    create_engine,
-    delete,
-    insert,
-    or_,
-    select,
-)
 from sqlalchemy.orm import Session
-from sqlalchemy_adapter import CasbinRule
 
 from app.authorization.admin.elevations import AdminElevations
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.core.auth.auth import AuthenticatedUser
-from app.database import database
 from app.database.deps import DbSession
 from app.database.visibility import is_member_of_consuming_data_product
-from app.settings import settings
-from app.utils.singleton import Singleton
 
 from .actions import AuthorizationAction
 from .resolvers import SubjectResolver
-from .rules import Rule, RuleScope
-
-tracer = trace.get_tracer(__name__)
-
-_Row = tuple[str, ...]
 
 
 class Authorization:
@@ -62,7 +37,7 @@ class Authorization:
         act: AuthorizationAction,
         parent: str = "*",
     ) -> bool:
-        if CasbinPolicies().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
+        if CasbinEnforcer().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
             return True
         try:
             user_id = UUID(sub)
@@ -79,100 +54,6 @@ class Authorization:
         except ValueError:
             return False
         return is_member_of_consuming_data_product(self.db, output_port_id, user_id)
-
-
-class CasbinPolicies(metaclass=Singleton):
-    def __init__(self) -> None:
-        engine = create_engine(database.get_url())
-        database.apply_auth(engine)
-        self._adapter = sqlalchemy_adapter.Adapter(engine)
-        self._enforcer: SyncedEnforcer = self._initialize(self._adapter)
-        self._refreshing = Lock()
-        self._cache: Cache = TTLCache(
-            maxsize=settings.AUTHORIZER_CACHE_SIZE,
-            ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
-        )
-
-    @classmethod
-    def _initialize(cls, adapter: sqlalchemy_adapter.Adapter) -> SyncedEnforcer:
-        model_location = Path(__file__).parent / "rbac_model.conf"
-        enforcer = cls._construct_enforcer(str(model_location), adapter)
-        enforcer.load_policy()
-        return enforcer
-
-    @staticmethod
-    def _construct_enforcer(
-        model: str, adapter: sqlalchemy_adapter.Adapter
-    ) -> SyncedEnforcer:
-        """Initializes the casbin table in the DB and constructs the enforcer."""
-        enforcer = SyncedEnforcer(model, adapter)
-        # Used to allow g(user, group, *) rules so users inherit group permissions
-        enforcer.add_named_domain_matching_func("g", util.key_match)
-        enforcer.enable_auto_save(False)
-        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
-            enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
-        return enforcer
-
-    @cachedmethod(lambda self: self._cache)
-    def allows(
-        self,
-        *,
-        sub: str,
-        dom: str,
-        obj: str,
-        act: AuthorizationAction,
-        parent: str = "*",
-    ) -> bool:
-        """Casbin alone: misses consumer access, so ask through Authorization(db).has_access."""
-        with tracer.start_as_current_span("casbin_allows"):
-            enforcer: SyncedEnforcer = self._enforcer
-            return enforcer.enforce(sub, dom, obj, parent, str(act))
-
-    @staticmethod
-    def replace(
-        session: Session, scopes: Iterable[RuleScope], rules: Iterable[Rule]
-    ) -> None:
-        """Deletes the casbin_rule rows the scopes match and inserts `rules`, in
-        `session`'s transaction."""
-        table = CasbinRule.__table__
-        if matches := [_matching(scope) for scope in scopes]:
-            session.execute(delete(table).where(or_(*matches)))
-        if rows := [
-            {"ptype": rule.ptype, **dict(zip_longest(_VALUES, map(str, rule)))}
-            for rule in rules
-        ]:
-            session.execute(insert(table), rows)
-
-    @staticmethod
-    def clear(session: Session) -> None:
-        session.execute(delete(CasbinRule.__table__))
-
-    def refresh(self, scopes: Iterable[RuleScope]) -> None:
-        """Makes this replica's rules that the scopes match equal to the table's."""
-        scopes = list(scopes)
-        enforcer: SyncedEnforcer = self._enforcer
-        with self._refreshing:
-            with self._adapter.session_local() as session:
-                stored = {
-                    _row(rule)
-                    for rule in session.scalars(
-                        select(CasbinRule).where(or_(*map(_matching, scopes)))
-                    )
-                }
-            held: set[_Row] = set()
-            for scope in scopes:
-                ptype = scope.kind.ptype
-                # Casbin's filters match fields by position, and "" matches any value.
-                fields = [scope.fields.get(f, "") for f in scope.kind._fields]
-                held |= {
-                    (ptype, *rule)
-                    for rule in _named(enforcer, ptype).get(ptype, 0, *fields)
-                }
-            for ptype, *rule in held - stored:
-                _named(enforcer, ptype).remove(ptype, *rule)
-            for ptype, *rule in stored - held:
-                _named(enforcer, ptype).add(ptype, *rule)
-            self._cache.clear()
 
 
 @dataclass(frozen=True)
@@ -200,39 +81,3 @@ class Enforcement:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You don't have permission to perform this action",
             )
-
-
-def _matching(scope: RuleScope) -> ColumnElement[bool]:
-    table = CasbinRule.__table__
-    return and_(
-        table.c.ptype == scope.kind.ptype,
-        *(table.c[f"v{i}"] == v for i, v in scope.by_index().items()),
-    )
-
-
-_VALUES = tuple(f"v{i}" for i in range(6))
-
-
-class _Named(NamedTuple):
-    get: Callable[..., list[list[str]]]
-    remove: Callable[..., bool]
-    add: Callable[..., bool]
-
-
-def _named(enforcer: SyncedEnforcer, ptype: str) -> _Named:
-    if ptype in enforcer.get_model()["g"]:
-        return _Named(
-            enforcer.get_filtered_named_grouping_policy,
-            enforcer.remove_named_grouping_policy,
-            enforcer.add_named_grouping_policy,
-        )
-    return _Named(
-        enforcer.get_filtered_named_policy,
-        enforcer.remove_named_policy,
-        enforcer.add_named_policy,
-    )
-
-
-def _row(rule: CasbinRule) -> _Row:
-    values = (rule.v0, rule.v1, rule.v2, rule.v3, rule.v4, rule.v5)
-    return (rule.ptype, *(v for v in values if v is not None))

@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import update
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -25,7 +26,6 @@ from app.authorization.role_assignments.output_port.service import (
     RoleAssignmentService as OutputPortRoleAssignmentService,
 )
 from app.authorization.roles.schema import Scope
-from app.core.authz.rules import ResourceRole
 from tests.factories import (
     AdminElevationFactory,
     DataProductFactory,

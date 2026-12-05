@@ -21,7 +21,7 @@ from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
 from app.abstract_data_product.type import AbstractDataProductType
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import (

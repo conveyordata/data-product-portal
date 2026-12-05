@@ -2,6 +2,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import update
 
+from app.authorization.casbin.rules import GlobalRole
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.role_assignments.global_.schema import (
@@ -9,7 +10,6 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
 from app.authorization.roles.schema import Scope
-from app.core.authz.rules import GlobalRole
 from tests.admin_util import privileged_role
 from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
 from tests.session_util import commit, holds

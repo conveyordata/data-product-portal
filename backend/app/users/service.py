@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import String, asc, column, func, or_, select, values
 from sqlalchemy.orm import Session, selectinload
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )

@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.authorization.casbin.rules import GlobalRole, ResourceRole
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -12,7 +13,6 @@ from app.authorization.role_assignments.output_port.model import (
 from app.authorization.roles.schema import Scope
 from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import GlobalRole, ResourceRole
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType

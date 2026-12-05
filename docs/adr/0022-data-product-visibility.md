@@ -145,15 +145,15 @@ We therefore separate deciding from enforcing:
 
 * The database decides. `app/database/visibility.py` is the only place that defines who sees a Data Product, Exploration, Technical Asset or Output Port; the ORM filter, search, the Input Ports of a Data Product and the redaction of consumers all use it, and `acting_as` is the only way to act as a user on a session. Redaction no longer asks Casbin, whose cache lagged revocations.
 * Whether a user is an admin is decided by `app/authorization/admin/elevations.py`: a permanent, approved admin role assignment, or a temporary elevation whose expiry is in the future.
-* Casbin is a copy of the database, used only to check routes. Changes to admin status and to who can read a Data Product are written to the database first. As the transaction commits, `CasbinSync` (`app/authorization/casbin_sync.py`) replaces the Casbin rules of what the write changed with the rules the database stands for, in the same transaction and under one advisory lock, so Casbin table writes land in commit order and a failed write fails the request. After the commit the worker updates its own copy from the table; a rolled-back request leaves Casbin unchanged. When `AUTHORIZER_STARTUP_SYNC` is on, it rebuilds all rules from the database at startup, from the same queries and under the same lock.
+* Casbin is a copy of the database, used only to check routes. Changes to who can read a Data Product are written to the database first. As the transaction commits, `CasbinSync` (`app/authorization/casbin/sync.py`) replaces the Casbin rules of what the write changed with the rules the database stands for, in the same transaction and under one advisory lock, so Casbin table writes land in commit order and a failed write fails the request. After the commit the worker updates its own copy from the table; a rolled-back request leaves Casbin unchanged. When `AUTHORIZER_STARTUP_SYNC` is on, it rebuilds all rules from the database at startup, from the same queries and under the same lock.
 * Code that rebuilds Casbin rules reads the database with `UNFILTERED`, so it sees every row and not only the rows the current user can see.
 * Parity tests check, for every kind of user, that the database and Casbin give the same answer for Data Products and Output Ports.
 
 Known gaps, where Casbin can still disagree with the database:
 
-* Each worker keeps its own copy of the Casbin rules, so a change made on one worker reaches the others only when they next reload.
+* Each worker keeps its own copy of the Casbin rules, so a change made on one worker reaches the others only when they next reload. With `AUTHORIZER_AUTOLOAD_ENABLED` off, they never reload, so they keep the old rules until they restart.
 * If a worker fails to update its own copy after the commit, it is only logged, and that worker keeps the stale rule until it next reloads.
-* A worker's periodic reload can read the table before a commit and finish after that worker's update, putting the old rule back until the next reload.
+* A transaction that commits while a savepoint is still open does not write its Casbin rules. This is logged, and the rules stay stale until the next rebuild. No code commits that way today.
 
 ### Consumer access is checked in the database
 
@@ -164,10 +164,10 @@ Casbin no longer stores these rules. `Authorization(db).has_access(...)` in `app
 1. asks Casbin;
 2. if Casbin says no and the user wants to read an Output Port, asks the database through `is_member_of_consuming_data_product` in `app/database/visibility.py`.
 
-Every access check goes through `has_access`: route checks, the access check endpoint and services. Ruff bans importing `CasbinPolicies` outside `CasbinSync` and the tests and test helpers of Casbin itself, so no other code can ask Casbin directly or write its rules.
+Every access check goes through `has_access`: route checks, the access check endpoint and services. Ruff bans importing `app/authorization/casbin/enforcer.py` and `table.py`, so code that asks Casbin directly or writes its rules has to opt out of the ban with `# noqa: TID251` or a per-file ignore in `backend/pyproject.toml`; only `Authorization`, `CasbinSync` and the tests and test helpers of Casbin itself do.
 
 The database is asked on every request, so revoked access ends right away, on every worker. Expired access ends when the daily expiry job marks the Input Port as expired. The known gaps above still apply to the rules Casbin does store.
 
 ### Domain roles stay in the Casbin model
 
-The Casbin model keeps its domain roles (`g2` in `app/core/authz/rbac_model.conf`) and the `dom` field of the access question, although nothing writes a `g2` rule yet. Domain Role Assignments are planned, and they will use them. Don't remove `g2` as unused.
+The Casbin model keeps its domain roles (`g2` in `app/authorization/casbin/rbac_model.conf`) and the `dom` field of the access question, although nothing writes a `g2` rule yet. Domain Role Assignments are planned, and they will use them. Don't remove `g2` as unused.

@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING, Any
 
 from factory.alchemy import SQLAlchemyModelFactory
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 
 
 class ModelFactory[T](SQLAlchemyModelFactory):

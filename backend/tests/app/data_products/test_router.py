@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.configuration.domains.status import DomainStatus
