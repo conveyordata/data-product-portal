@@ -91,7 +91,7 @@ def rules_in(db: Session, scopes: Sequence[RuleScope]) -> set[Rule]:
                 source.kind(*row)
                 for row in db.execute(
                     select(rows).where(or_(*matches)), execution_options=UNFILTERED
-                )
+                ).tuples()
             )
     return rules
 
