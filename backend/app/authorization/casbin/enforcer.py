@@ -20,6 +20,10 @@ if TYPE_CHECKING:
 
 tracer = trace.get_tracer(__name__)
 
+# Casbin finds each rule it adds or removes by scanning all rules of its kind, so past
+# this many changes, loading the whole table is faster.
+_MAX_CHANGES_APPLIED = 1000
+
 
 class CasbinEnforcer(metaclass=Singleton):
     def __init__(self) -> None:
@@ -85,16 +89,20 @@ class CasbinEnforcer(metaclass=Singleton):
             stored = self._table.stored(scopes)
             held: set[tuple[str, ...]] = set()
             for kind in {scope.kind for scope in scopes}:
-                of_kind = [scope for scope in scopes if scope.kind is kind]
+                matches = RuleScope.matching_any(s for s in scopes if s.kind is kind)
                 held |= {
                     (kind.ptype, *rule)
                     for rule in _policy_calls(enforcer, kind.ptype).all(kind.ptype)
-                    if any(scope.matches(rule) for scope in of_kind)
+                    if matches(rule)
                 }
-            for ptype, *rule in held - stored:
-                _policy_calls(enforcer, ptype).remove(ptype, *rule)
-            for ptype, *rule in stored - held:
-                _policy_calls(enforcer, ptype).add(ptype, *rule)
+            stale, missing = held - stored, stored - held
+            if len(stale) + len(missing) > _MAX_CHANGES_APPLIED:
+                enforcer.load_policy()
+            else:
+                for ptype, *rule in stale:
+                    _policy_calls(enforcer, ptype).remove(ptype, *rule)
+                for ptype, *rule in missing:
+                    _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
 
     def _answer_key(self, **question: object) -> tuple[object, ...]:

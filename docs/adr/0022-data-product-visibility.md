@@ -154,7 +154,7 @@ Known gaps, where Casbin can still disagree with the database:
 * Each worker keeps its own copy of the Casbin rules, so a change made on one worker reaches the others only when they next reload. With `AUTHORIZER_AUTOLOAD_ENABLED` off, they never reload, so they keep the old rules until they restart.
 * If a worker fails to update its own copy after the commit, it is only logged, and that worker keeps the stale rule until it next reloads.
 * A worker's periodic reload can read the table before a commit and finish after that worker's update, putting the old rule back until the next reload.
-* A transaction that commits while a savepoint is still open does not write its Casbin rules. This is logged, and the rules stay stale until the next rebuild. No code commits that way today.
+* Committing the outer transaction itself while a savepoint is still open (leaving a `with session.begin():` block, or calling `commit()` on that transaction) does not write its Casbin rules. This is logged, and the rules stay stale until the next rebuild. `session.commit()` releases the open savepoint first and does write them. No code commits the other way today.
 
 ### Consumer access is checked in the database
 

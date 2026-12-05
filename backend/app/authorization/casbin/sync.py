@@ -70,9 +70,10 @@ class CasbinSync:
 # after_transaction_end, which also runs after a rollback.
 @event.listens_for(Session, "before_commit")
 def _write_rules(session: Session) -> None:
-    # shortcut: committing the outer transaction while a savepoint is open runs this
-    # hook only inside the savepoint, so the rules are not written (_refresh_worker
-    # logs it); upgrade if a writer ever commits that way
+    # shortcut: committing the outer transaction itself while a savepoint is open (not
+    # session.commit(), which releases the savepoint first) runs this hook only inside
+    # the savepoint, so the rules are not written (_refresh_worker logs it); upgrade if
+    # a writer ever commits that way
     if session.in_nested_transaction():
         return
     if scopes := session.info.get(_CHANGED):
@@ -95,8 +96,8 @@ def _refresh_worker(session: Session) -> None:
     if scopes := session.info.pop(_CHANGED, None):
         if not written:
             logger.error(
-                "Casbin rules were not written: the transaction committed while a"
-                " savepoint was open; they stay stale until the next rebuild"
+                "Casbin rules were not written: the outer transaction committed while"
+                " a savepoint was open; they stay stale until the next rebuild"
             )
         # shortcut: a failed refresh, or one that autoload's load_policy overtakes, leaves
         # this replica stale until its next autoload (or restart when autoload is off);

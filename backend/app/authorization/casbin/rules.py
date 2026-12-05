@@ -1,4 +1,5 @@
-from collections.abc import Mapping, Sequence
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import ClassVar, NamedTuple, Self
@@ -56,9 +57,19 @@ class RuleScope:
         if unknown := self.fields.keys() - self.kind._fields:
             raise ValueError(f"{self.kind.__name__} has no fields {sorted(unknown)}")
 
-    def matches(self, values: Sequence[str]) -> bool:
-        return all(values[i] == v for i, v in self._positions)
+    @classmethod
+    def matching_any(cls, scopes: Iterable[Self]) -> Callable[[Sequence[str]], bool]:
+        """Whether a rule's values match any of the scopes: one set lookup per set of
+        named fields, however many scopes name them."""
+        wanted: dict[tuple[int, ...], set[tuple[str, ...]]] = defaultdict(set)
+        for scope in scopes:
+            positions, values = zip(*scope._positions) if scope.fields else ((), ())
+            wanted[positions].add(values)
+        return lambda rule: any(
+            tuple(rule[i] for i in positions) in values
+            for positions, values in wanted.items()
+        )
 
     @cached_property
     def _positions(self) -> list[tuple[int, str]]:
-        return [(self.kind._fields.index(f), v) for f, v in self.fields.items()]
+        return sorted((self.kind._fields.index(f), v) for f, v in self.fields.items())

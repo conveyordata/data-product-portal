@@ -389,6 +389,18 @@ class TestAuthorizationSyncChanges:
         AuthorizationSync(session).changed(assignment)
         commit(session)
 
+    def test_changed__writes_the_rules_when_session_commit_closes_a_savepoint(
+        self, session
+    ):
+        assignment = _assignment(DecisionStatus.PENDING)
+        assignment.decision = DecisionStatus.APPROVED
+
+        AuthorizationSync(session).changed(assignment)
+        session.begin_nested()
+        commit(session)
+
+        assert _granted(assignment)
+
     def test_changed__logs_nothing_when_the_rules_were_written(self, session, caplog):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED

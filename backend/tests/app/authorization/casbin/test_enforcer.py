@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import text  # noqa: TID251
 from sqlalchemy.orm import Session
 
+from app.authorization.casbin import enforcer as enforcer_module  # noqa: TID251
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
     GlobalRole,
@@ -128,6 +129,28 @@ class TestAllows:
 
 
 class TestRefresh:
+    def test_refresh__loads_the_whole_table_when_many_rules_changed(
+        self, policies: CasbinEnforcer, session: Session, monkeypatch
+    ):
+        monkeypatch.setattr(enforcer_module, "_MAX_CHANGES_APPLIED", 1)
+        loads = []
+        load_policy = policies._enforcer.load_policy
+        monkeypatch.setattr(
+            policies._enforcer, "load_policy", lambda: loads.append(load_policy())
+        )
+        session.execute(
+            text(
+                "INSERT INTO casbin_rule (ptype, v0, v1)"
+                " VALUES ('g3', 'user', 'one'), ('g3', 'user', 'two')"
+            )
+        )
+
+        policies.refresh([RuleScope(GlobalRole, {"identity": "user"})])
+
+        assert len(loads) == 1
+        assert holds(GlobalRole("user", "one"))
+        assert holds(GlobalRole("user", "two"))
+
     def test_refresh__follows_the_table_only_for_the_scopes(
         self, policies: CasbinEnforcer, session: Session
     ):
