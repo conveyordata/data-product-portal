@@ -7,12 +7,12 @@ from tests.factories.lifecycle import LifecycleFactory
 
 from .data_product_type import DataProductTypeFactory
 from .domain import DomainFactory
-from .model_factory import CasbinSyncedFactory, ModelFactory
+from .model_factory import AuthorizationSyncedFactory, ModelFactory
 
 fake = Faker()
 
 
-class DataProductFactory(CasbinSyncedFactory, ModelFactory[DataProduct]):
+class DataProductFactory(AuthorizationSyncedFactory, ModelFactory[DataProduct]):
     class Meta:
         model = DataProduct
 

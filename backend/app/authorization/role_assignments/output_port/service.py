@@ -6,7 +6,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
@@ -22,6 +21,7 @@ from app.authorization.role_assignments.output_port.schema import (
 )
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
 from app.data_products.output_ports.model import ensure_output_port_exists
 from app.data_products.status import AbstractDataProductStatus
@@ -127,7 +127,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        CasbinSync(self.db).changed(result)
+        AuthorizationSync(self.db).changed(result)
         return result
 
     def update_assignment(
@@ -149,7 +149,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        CasbinSync(self.db).changed(assignment)
+        AuthorizationSync(self.db).changed(assignment)
         return assignment
 
     def _guard_against_illegal_owner_removal(

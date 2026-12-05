@@ -106,4 +106,4 @@ The database is the source of truth; Casbin's rules are derived from it.
 * `enforcer.py`: this replica's Casbin enforcer and its cache.
 * `watchers.py`: how a replica picks up what other replicas committed.
 
-Outside this package, only `Authorization` and the Casbin tests and test helpers import `enforcer.py` and `table.py`; Ruff bans them elsewhere.
+Code outside this package uses `CasbinSync` as `AuthorizationSync`, imported from `app/authorization/sync.py`, never from `sync.py` here. Apart from that, only `Authorization` and the Casbin tests and test helpers import `enforcer.py` and `table.py`. Ruff bans these imports everywhere else.

@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, select
 from sqlalchemy.orm import Session
 
-from app.authorization.casbin.sync import CasbinSync
+from app.authorization.sync import AuthorizationSync
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
@@ -115,7 +115,7 @@ class MachineUserService:
 
     def delete_machine_user(self, machine_user_id: UUID) -> None:
         machine_user = ensure_machine_user_exists(machine_user_id, self.db)
-        CasbinSync(self.db).changed(machine_user.id)
+        AuthorizationSync(self.db).changed(machine_user.id)
         self.db.delete(machine_user)
         self.db.flush()
 
@@ -125,7 +125,7 @@ class MachineUserService:
             select(MachineUser).where(MachineUser.id.in_(ids))
         ).all()
 
-        CasbinSync(self.db).changed(*(m.id for m in machine_users))
+        AuthorizationSync(self.db).changed(*(m.id for m in machine_users))
 
         for machine_user in machine_users:
             self.db.delete(machine_user)

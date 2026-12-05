@@ -6,7 +6,7 @@ from sqlalchemy import asc, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.authorization.casbin.sync import CasbinSync
+from app.authorization.sync import AuthorizationSync
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.schema_response import (
@@ -61,7 +61,9 @@ class GroupService:
         self._validate_member_identities(requested_ids)
         ensure_users_active(requested_ids - self._member_ids(group_id), self.db)
 
-        CasbinSync(self.db).changed(*grant.insert_members(group_id, requested_ids))
+        AuthorizationSync(self.db).changed(
+            *grant.insert_members(group_id, requested_ids)
+        )
 
     def remove_members(
         self,
@@ -80,7 +82,9 @@ class GroupService:
 
         self._lock_group(group_id)
 
-        CasbinSync(self.db).changed(*grant.remove_members(group_id, requested_ids))
+        AuthorizationSync(self.db).changed(
+            *grant.remove_members(group_id, requested_ids)
+        )
 
     def replace_members(
         self,
@@ -108,14 +112,14 @@ class GroupService:
 
         inserted = grant.insert_members(group_id, ids_to_add) if ids_to_add else []
         removed = grant.remove_members(group_id, ids_to_remove) if ids_to_remove else []
-        CasbinSync(self.db).changed(*inserted, *removed)
+        AuthorizationSync(self.db).changed(*inserted, *removed)
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
         group = ensure_group_exists(group_id, self.db)
         grant.delete(group)
 
-        CasbinSync(self.db).changed(group_id)
+        AuthorizationSync(self.db).changed(group_id)
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
@@ -127,7 +131,7 @@ class GroupService:
         group_ids = [group.id for group in groups]
         grant.delete(*groups)
 
-        CasbinSync(self.db).changed(*group_ids)
+        AuthorizationSync(self.db).changed(*group_ids)
 
     def get_groups_ids_identity_is_member_of(self, identity_id: UUID) -> list[UUID]:
         return list(

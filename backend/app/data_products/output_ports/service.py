@@ -21,8 +21,8 @@ from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
 from app.abstract_data_product.type import AbstractDataProductType
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
+from app.authorization.sync import AuthorizationSync
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import (
     AccessDuration as AccessDurationModel,
@@ -306,7 +306,7 @@ class OutputPortService:
             )
             self.db.expire(output_port, ["access_function"])
         self.db.flush()
-        CasbinSync(self.db).changed(*output_ports)
+        AuthorizationSync(self.db).changed(*output_ports)
 
     def create_output_port(
         self, data_product_id: UUID, create_output_port_request: CreateOutputPortRequest
@@ -338,7 +338,7 @@ class OutputPortService:
 
         self.db.add(model)
         self.db.flush()
-        CasbinSync(self.db).changed(model)
+        AuthorizationSync(self.db).changed(model)
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
 
@@ -353,7 +353,7 @@ class OutputPortService:
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
-        CasbinSync(self.db).changed(id)
+        AuthorizationSync(self.db).changed(id)
         return result
 
     def update_output_port(
@@ -397,7 +397,7 @@ class OutputPortService:
                 setattr(current_output_port, k, v) if v else None
         self.db.flush()
         if access_function_changed:
-            CasbinSync(self.db).changed(current_output_port)
+            AuthorizationSync(self.db).changed(current_output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
 
         return current_output_port.id

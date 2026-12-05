@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (
     CreateRole,
@@ -15,6 +14,7 @@ from app.authorization.roles.schema import (
     Scope,
     UpdateRole,
 )
+from app.authorization.sync import AuthorizationSync
 from app.core.authz.actions import AuthorizationAction
 from app.users.schema import User
 
@@ -40,7 +40,7 @@ class RoleService:
         model.prototype = prototype
         granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
         self._ensure_scope_allows(role.scope, role.permissions)
-        CasbinSync(self.db).changed(granted.add())
+        AuthorizationSync(self.db).changed(granted.add())
         return model
 
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
@@ -51,7 +51,7 @@ class RoleService:
         for k, v in update.items():
             setattr(granted.row, k, v)
         role = granted.save()
-        CasbinSync(self.db).changed(role)
+        AuthorizationSync(self.db).changed(role)
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
@@ -62,7 +62,7 @@ class RoleService:
                 detail="This role cannot be deleted",
             )
 
-        CasbinSync(self.db).changed(granted.delete().id)
+        AuthorizationSync(self.db).changed(granted.delete().id)
         return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:

@@ -10,14 +10,14 @@ from tests import test_session
 
 from .access_duration import AccessDurationFactory
 from .data_product import DataProductFactory
-from .model_factory import CasbinSyncedFactory, ModelFactory
+from .model_factory import AuthorizationSyncedFactory, ModelFactory
 from .output_port_access_type import OutputPortAccessTypeFactory
 from .tags import TagFactory
 
 fake = Faker()
 
 
-class OutputPortFactory(CasbinSyncedFactory, ModelFactory[OutputPort]):
+class OutputPortFactory(AuthorizationSyncedFactory, ModelFactory[OutputPort]):
     class Meta:
         model = OutputPort
 

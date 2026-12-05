@@ -6,12 +6,12 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.authorization.casbin.rules import GlobalRole, ResourceRole
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService as DataProductRoleAssignmentService,
 )
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.schema import Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
 from app.groups.model import Group
@@ -267,7 +267,7 @@ class TestGroupService:
         )
 
         session.delete(assignment)
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         commit(session)
         assert not Authorization(session).has_access(
             sub=str(user.id),

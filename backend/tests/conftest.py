@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.auth.device_flows.service import verify_auth_header
 from app.core.authz import Action
 from app.core.context import _pending_events
@@ -126,7 +126,7 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        CasbinSync(session).changed(role)
+        AuthorizationSync(session).changed(role)
         commit(session)
 
         try:
@@ -135,7 +135,7 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            CasbinSync(session).changed(role)
+            AuthorizationSync(session).changed(role)
             commit(session)
 
     return _change_permissions
@@ -194,7 +194,7 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
         CasbinEnforcer().reload()
         assert not drift, (
             f"Casbin differs from the rules the database stands for: {drift}."
-            " Report the write with CasbinSync(db).changed(...), or build the rule"
+            " Report the write with AuthorizationSync(db).changed(...), or build the rule"
             " in app/authorization/casbin/sources.py."
         )
     reset_unique_fakers()
@@ -239,7 +239,7 @@ def _clear_database(session: Session) -> None:
     roles_table = Base.metadata.tables.get("roles")
     if roles_table is not None:
         session.execute(roles_table.delete().where(roles_table.c.prototype == 0))
-    CasbinSync.rebuild(session)
+    AuthorizationSync.rebuild(session)
     session.commit()  # allow-commit
 
 

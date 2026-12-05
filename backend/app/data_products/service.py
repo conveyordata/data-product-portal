@@ -17,12 +17,12 @@ from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
 from app.abstract_data_product.service import AbstractDataProductService
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Prototype
+from app.authorization.sync import AuthorizationSync
 from app.configuration.data_product_lifecycles.model import (
     DataProductLifecycle as DataProductLifeCycleModel,
 )
@@ -257,7 +257,7 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        CasbinSync(self.db).changed(model)
+        AuthorizationSync(self.db).changed(model)
         self.recalculate_search(model.id)
         return model
 
@@ -276,7 +276,7 @@ class DataProductService(AbstractDataProductService):
         ).all()
         self.db.delete(data_product)
         self.db.flush()
-        CasbinSync(self.db).changed(id, *output_port_ids)
+        AuthorizationSync(self.db).changed(id, *output_port_ids)
         return result
 
     def update_data_product(

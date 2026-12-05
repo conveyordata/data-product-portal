@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
 )
@@ -21,6 +20,7 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Scope
+from app.authorization.sync import AuthorizationSync
 from app.shared.model import naive_utc_now
 from app.users.model import ensure_user_active
 from app.users.schema import User
@@ -72,7 +72,7 @@ class RoleAssignmentService:
             .ensure_may_change_assignment(id_)
             .delete()
         )
-        CasbinSync(self.db).changed(assignment)
+        AuthorizationSync(self.db).changed(assignment)
         return assignment
 
     def update_assignment(
@@ -94,7 +94,7 @@ class RoleAssignmentService:
             assignment.decided_by_id = actor.id
 
         granted.save()
-        CasbinSync(self.db).changed(assignment)
+        AuthorizationSync(self.db).changed(assignment)
         return assignment
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:

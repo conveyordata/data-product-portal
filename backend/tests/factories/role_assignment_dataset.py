@@ -6,11 +6,11 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.output_port.model import DatasetRoleAssignment
 from app.data_products.output_ports.model import OutputPort
 from tests import test_session
-from tests.factories.model_factory import CasbinSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory
 
 
 class DatasetRoleAssignmentFactory(
-    CasbinSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
 ):
     class Meta:
         model = DatasetRoleAssignment

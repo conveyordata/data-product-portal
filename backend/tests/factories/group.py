@@ -4,7 +4,7 @@ from faker import Faker
 from app.groups.model import Group, GroupMembership
 
 from .identity import IdentityFactory
-from .model_factory import CasbinSyncedFactory
+from .model_factory import AuthorizationSyncedFactory
 from .user import UserFactory
 
 fake = Faker()
@@ -18,7 +18,7 @@ class GroupFactory(IdentityFactory[Group]):
 
 
 class GroupMembershipFactory(
-    CasbinSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
 ):
     class Meta:
         model = GroupMembership

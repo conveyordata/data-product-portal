@@ -10,7 +10,6 @@ from app.authorization.casbin.sources import (
     DATA_PRODUCT_READER_ROLE,
     OUTPUT_PORT_READER_ROLE,
 )
-from app.authorization.casbin.sync import CasbinSync
 from app.authorization.casbin.table import CasbinRuleTable  # noqa: TID251
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -18,6 +17,7 @@ from app.authorization.role_assignments.data_product.model import (
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
@@ -38,7 +38,7 @@ from tests.factories import (
 from tests.session_util import commit, holds, rules_out_of_step, seed_rules
 
 
-class TestCasbinSync:
+class TestAuthorizationSync:
     def test_rebuild__writes_every_rule_kind(self, session):
         resource_role = RoleFactory(
             scope="data_product",
@@ -92,7 +92,7 @@ class TestCasbinSync:
 
         seed_rules(ResourceRole("x", "y", "z"))
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         built_in_roles = {
             (role.scope, role.prototype): role
@@ -140,7 +140,7 @@ class TestCasbinSync:
         session.add(CasbinRule(ptype="g2", v0="user", v1="role", v2="domain"))
         session.flush()
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         assert not [rule for rule in _rules(session) if rule[0] == "g2"]
 
@@ -152,7 +152,7 @@ class TestCasbinSync:
         group_member = UserFactory()
         GroupMembershipFactory(group=admin_group, member=group_member)
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         assert not [
             rule for rule in _rules(session) if rule[0] == "g3" and rule[2] == "*"
@@ -181,7 +181,7 @@ class TestCasbinSync:
             "factories write one reader rule per Discoverable Data Product"
         )
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         assert len(session.query(CasbinRule).all()) == 5 + existing, (
             "rebuild keeps exactly those reader rules"
@@ -203,7 +203,7 @@ class TestCasbinSync:
             role=role,
         )
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
         assert Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
@@ -230,7 +230,7 @@ class TestCasbinSync:
             role=role,
         )
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         assert Authorization(session).has_access(
             sub=str(user.id), dom="*", obj="*", act=action
@@ -252,7 +252,7 @@ class TestCasbinSync:
             role=role,
         )
 
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         assert Authorization(session).has_access(
             sub=str(user.id),
@@ -263,7 +263,7 @@ class TestCasbinSync:
 
         session.delete(membership)
         session.flush()
-        CasbinSync.rebuild(session)
+        AuthorizationSync.rebuild(session)
 
         assert not Authorization(session).has_access(
             sub=str(user.id),
@@ -273,12 +273,12 @@ class TestCasbinSync:
         )
 
 
-class TestCasbinSyncChanges:
+class TestAuthorizationSyncChanges:
     def test_changed__grants_the_role_only_after_the_commit(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         assert not _granted(assignment)
         commit(session)
 
@@ -290,7 +290,7 @@ class TestCasbinSyncChanges:
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         session.rollback()
         commit(session)
 
@@ -300,7 +300,7 @@ class TestCasbinSyncChanges:
     def test_changed__reads_the_rows_when_committing(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         assignment.decision = DecisionStatus.APPROVED
         commit(session)
 
@@ -310,14 +310,14 @@ class TestCasbinSyncChanges:
         assignment = _assignment(DecisionStatus.APPROVED)
 
         assignment.role = RoleFactory(scope=Scope.DATA_PRODUCT)
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         commit(session)
 
         assert _granted(assignment)
         assert not rules_out_of_step(session)
 
     def test_changed__locks_before_reading_the_rules(self, session):
-        CasbinSync(session).changed(_assignment(DecisionStatus.APPROVED))
+        AuthorizationSync(session).changed(_assignment(DecisionStatus.APPROVED))
         statements: list[str] = []
         event.listen(
             session.connection(),
@@ -336,7 +336,7 @@ class TestCasbinSyncChanges:
         assignment.decision = DecisionStatus.APPROVED
         monkeypatch.setattr(CasbinRuleTable, "replace", _fail)
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         with pytest.raises(RuntimeError):
             commit(session)
         session.rollback()
@@ -350,7 +350,7 @@ class TestCasbinSyncChanges:
         assignment.decision = DecisionStatus.APPROVED
         monkeypatch.setattr(CasbinEnforcer, "refresh", _fail)
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         commit(session)
 
         assert not _granted(assignment)
@@ -361,14 +361,14 @@ class TestCasbinSyncChanges:
             str(assignment.data_product_id),
         ) in _rules(session)
         monkeypatch.undo()
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         commit(session)
 
     def test_changed__waits_for_the_outer_commit(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         with session.begin_nested():
             pass
 
@@ -380,20 +380,20 @@ class TestCasbinSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         session.begin_nested()
         session.get_transaction().commit()  # allow-commit
 
         assert not _granted(assignment)
         assert "Casbin rules were not written" in caplog.text
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         commit(session)
 
     def test_changed__logs_nothing_when_the_rules_were_written(self, session, caplog):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        CasbinSync(session).changed(assignment)
+        AuthorizationSync(session).changed(assignment)
         with session.begin_nested():
             pass
         commit(session)
@@ -407,7 +407,7 @@ class TestCasbinSyncChanges:
         ).one()
         everyone.permissions = [AuthorizationAction.GLOBAL__CREATE_USER]
 
-        CasbinSync(session).changed(everyone)
+        AuthorizationSync(session).changed(everyone)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -416,7 +416,7 @@ class TestCasbinSyncChanges:
         membership = GroupMembershipFactory()
         session.delete(membership)
 
-        CasbinSync(session).changed(membership)
+        AuthorizationSync(session).changed(membership)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -425,7 +425,7 @@ class TestCasbinSyncChanges:
         data_product = DataProductFactory(visibility=DataProductVisibility.DISCOVERABLE)
         data_product.visibility = DataProductVisibility.HIDDEN
 
-        CasbinSync(session).changed(data_product)
+        AuthorizationSync(session).changed(data_product)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -444,14 +444,14 @@ class TestCasbinSyncChanges:
         group_id = group.id
         session.delete(group)
 
-        CasbinSync(session).changed(group_id)
+        AuthorizationSync(session).changed(group_id)
         commit(session)
 
         assert not rules_out_of_step(session)
 
     def test_changed__refuses_a_row_no_rules_stand_for(self, session):
         with pytest.raises(TypeError):
-            CasbinSync(session).changed(UserFactory())
+            AuthorizationSync(session).changed(UserFactory())
 
 
 def _assignment(decision: DecisionStatus):
