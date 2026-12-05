@@ -190,7 +190,6 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
                 RollbackSession.rollback_connection = None
                 TestingSessionLocal.close()
                 transaction.rollback()
-        # Reload before asserting, so a drift doesn't leak into the next test.
         CasbinEnforcer().reload()
         assert not drift, (
             f"Casbin differs from the rules the database stands for: {drift}."

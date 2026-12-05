@@ -52,11 +52,9 @@ class CasbinEnforcer(metaclass=Singleton):
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
         return enforcer
 
-    # The generation in the key stops an answer computed before a refresh from being
-    # cached after it.
     @cachedmethod(
         lambda self: self._cache,
-        key=lambda self, **kwargs: (self._generation, *methodkey(self, **kwargs)),
+        key=lambda self, **kwargs: self._answer_key(**kwargs),
         lock=lambda self: self._cache_lock,
     )
     def allows(
@@ -98,6 +96,9 @@ class CasbinEnforcer(metaclass=Singleton):
             for ptype, *rule in stored - held:
                 _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
+
+    def _answer_key(self, **question: object) -> tuple[object, ...]:
+        return self._generation, *methodkey(self, **question)
 
     def _forget_answers(self) -> None:
         with self._cache_lock:
