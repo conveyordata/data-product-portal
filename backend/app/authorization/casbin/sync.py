@@ -29,8 +29,8 @@ class CasbinSync:
     `changed` queues what a write changed. When the transaction commits, under one
     advisory lock, the rules of those scopes are read from the database and replace
     the matching casbin_rule rows in the same transaction; after the commit this
-    worker's memory follows the table, and other workers follow through their
-    watcher (app/authorization/casbin/watchers.py). A rollback leaves the rules alone.
+    worker's memory follows the table, and other workers follow on their next
+    autoload. A rollback leaves the rules alone.
     """
 
     def __init__(self, db: Session) -> None:
@@ -98,8 +98,9 @@ def _refresh_worker(session: Session) -> None:
                 "Casbin rules were not written: the transaction committed while a"
                 " savepoint was open; they stay stale until the next rebuild"
             )
-        # shortcut: a failed refresh leaves this replica stale until its next reload (or
-        # restart without a watcher); upgrade with a retried refresh
+        # shortcut: a failed refresh, or one that autoload's load_policy overtakes, leaves
+        # this replica stale until its next autoload (or restart when autoload is off);
+        # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
         try:
             CasbinEnforcer().refresh(scopes)
         except Exception:

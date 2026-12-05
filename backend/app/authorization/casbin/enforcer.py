@@ -14,7 +14,6 @@ from app.utils.singleton import Singleton
 
 from .rules import RuleScope
 from .table import CasbinRuleTable
-from .watchers import watcher_from_settings
 
 if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
@@ -35,8 +34,6 @@ class CasbinEnforcer(metaclass=Singleton):
             maxsize=settings.AUTHORIZER_CACHE_SIZE,
             ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
         )
-        if watcher := watcher_from_settings():
-            watcher.set_update_callback(self.reload)
 
     @classmethod
     def _initialize(cls, adapter: CasbinRuleTable) -> SyncedEnforcer:
@@ -51,6 +48,8 @@ class CasbinEnforcer(metaclass=Singleton):
         # Used to allow g(user, group, *) rules so users inherit group permissions
         enforcer.add_named_domain_matching_func("g", util.key_match)
         enforcer.enable_auto_save(False)
+        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
+            enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
         return enforcer
 
     # The generation in the key stops an answer computed before a refresh from being
