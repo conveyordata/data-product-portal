@@ -25,6 +25,7 @@ This migration can take some time, depending on the amount of Data Products pres
 
 ### features
 
+- **[Email]**: Customize the closing line of notification emails with `EMAIL_OUTRO` or the Helm `email_outro` value. The default remains "Made with ❤️ by Dataminded." An empty backend `EMAIL_OUTRO` omits the line; an empty Helm value uses the default.
 - **[UI]**: Admins can deactivate and reactivate users from the People page. A **Deactivated** tag marks these users wherever they appear. User pickers, notifications and emails skip them.
 - **[UI]**: The People page now assigns global roles to groups and machine users alongside users. Different columns can be sorted together.
 - **[UI]**: Data Product teams can now include groups and machine users alongside users. The Add team member modal provides a searchable identity table with type filtering and a role selector. The Owner option is available only for users.
