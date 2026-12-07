@@ -75,6 +75,13 @@ class RuleFilter(RuleField):
     value: str
 
 
+def by_field(filters: Iterable[RuleFilter]) -> dict[RuleField, list[str]]:
+    grouped: defaultdict[RuleField, list[str]] = defaultdict(list)
+    for f in dict.fromkeys(filters):
+        grouped[RuleField(f.kind, f.field)].append(f.value)
+    return grouped
+
+
 class PolicyStore(Protocol):
     def add_policies(self, sec: str, ptype: str, rules: list[list[str]]) -> object: ...
 

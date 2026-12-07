@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Callable, Iterable, NamedTuple
 from cachetools import Cache, TTLCache, cachedmethod
 from cachetools.keys import methodkey
 from casbin import SyncedEnforcer, util
+from casbin.model import Model
 from opentelemetry import trace
 from sqlalchemy import create_engine
 
@@ -12,7 +13,7 @@ from app.settings import settings
 from app.utils.singleton import Singleton
 
 from .adapter import RuleAdapter
-from .rules import MODEL_PATH, RuleFilter, new_model
+from .rules import MODEL_PATH, RuleFilter, by_field, new_model
 
 if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
@@ -64,24 +65,21 @@ class CasbinEnforcer(metaclass=Singleton):
             self._forget_answers()
 
     def rules(self) -> set[tuple[str, ...]]:
-        model = self._enforcer.get_model()
-        return {
-            (ptype, *rule)
-            for section in ("p", "g")
-            for ptype in model[section]
-            for rule in model[section][ptype].policy
-        }
+        return _rules_of(self._enforcer.get_model())
 
     def refresh(self, filters: Iterable[RuleFilter]) -> None:
-        filters = set(filters)
+        filters = list(filters)
         enforcer: SyncedEnforcer = self._enforcer
         with self._refreshing:
             held: set[tuple[str, ...]] = set()
-            stored: set[tuple[str, ...]] = set()
-            for f in filters:
-                calls = _policy_calls(enforcer, f.ptype)
-                held |= _tagged(f, calls.filtered(f.ptype, f.position, f.value))
-                stored |= _tagged(f, self._stored(f))
+            for field, values in by_field(filters).items():
+                wanted = set(values)
+                held |= {
+                    (field.ptype, *rule)
+                    for rule in _policy_calls(enforcer, field.ptype).all(field.ptype)
+                    if rule[field.position] in wanted
+                }
+            stored = self._stored(filters)
             stale, missing = held - stored, stored - held
             if len(stale) + len(missing) > _MAX_CHANGES_APPLIED:
                 enforcer.load_policy()
@@ -92,10 +90,10 @@ class CasbinEnforcer(metaclass=Singleton):
                     _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
 
-    def _stored(self, f: RuleFilter) -> list[list[str]]:
+    def _stored(self, filters: list[RuleFilter]) -> set[tuple[str, ...]]:
         model = new_model()
-        self.adapter.load_rules(model, f)
-        return model.get_policy(f.section, f.ptype)
+        self.adapter.load_rules(model, filters)
+        return _rules_of(model)
 
     @classmethod
     def _initialize(cls, adapter: RuleAdapter) -> SyncedEnforcer:
@@ -122,12 +120,17 @@ class CasbinEnforcer(metaclass=Singleton):
             self._cache.clear()
 
 
-def _tagged(f: RuleFilter, rules: list[list[str]]) -> set[tuple[str, ...]]:
-    return {(f.ptype, *rule) for rule in rules}
+def _rules_of(model: Model) -> set[tuple[str, ...]]:
+    return {
+        (ptype, *rule)
+        for section in ("p", "g")
+        for ptype in model[section]
+        for rule in model[section][ptype].policy
+    }
 
 
 class _PolicyCalls(NamedTuple):
-    filtered: Callable[..., list[list[str]]]
+    all: Callable[..., list[list[str]]]
     remove: Callable[..., bool]
     add: Callable[..., bool]
 
@@ -136,12 +139,12 @@ def _policy_calls(enforcer: SyncedEnforcer, ptype: str) -> _PolicyCalls:
     # Casbin names the ptypes of grouping rules g, g2, ...
     if ptype.startswith("g"):
         return _PolicyCalls(
-            enforcer.get_filtered_named_grouping_policy,
+            enforcer.get_named_grouping_policy,
             enforcer.remove_named_grouping_policy,
             enforcer.add_named_grouping_policy,
         )
     return _PolicyCalls(
-        enforcer.get_filtered_named_policy,
+        enforcer.get_named_policy,
         enforcer.remove_named_policy,
         enforcer.add_named_policy,
     )

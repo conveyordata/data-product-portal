@@ -158,8 +158,12 @@ class TestRefresh:
     ):
         seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
         another_replica = _another_replica(session)
-        another_replica.remove_rules(RuleFilter(ResourceRole, "identity", "user"))
-        another_replica.remove_rules(RuleFilter(GlobalRole, "identity", "user"))
+        another_replica.remove_rules(
+            [
+                RuleFilter(ResourceRole, "identity", "user"),
+                RuleFilter(GlobalRole, "identity", "user"),
+            ]
+        )
         add_rules(another_replica, [ResourceRole("user", "new", "resource")])
 
         enforcer.refresh([RuleFilter(ResourceRole, "identity", "user")])

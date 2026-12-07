@@ -19,7 +19,7 @@ from app.authorization.casbin.sources import (
 )
 from app.authorization.roles.model import Role
 from app.configuration.tags.model import Tag
-from app.groups.model import Group, GroupMembership
+from app.groups.model import GroupMembership
 from app.identities.model import Identity
 from app.users.model import User
 from tests.factories import (
@@ -63,24 +63,14 @@ class TestSources:
             RuleFilter(Permission, "role", str(second)),
         ]
 
-    def test_filters_for__names_the_members_of_up_to_50_memberships(self):
-        group_id = uuid4()
-        members = [uuid4() for _ in range(50)]
-
-        filters = filters_for(invalidated_by(*_memberships(group_id, members)))
-
-        assert filters == filters_for(invalidated_by(*(User(id=m) for m in members)))
-
-    def test_filters_for__names_the_group_of_more_than_50_memberships(self):
-        group_id = uuid4()
-        members = [uuid4() for _ in range(51)]
+    def test_filters_for__a_membership_names_its_member(self):
+        member = uuid4()
 
         filters = filters_for(
-            invalidated_by(*_memberships(group_id, members[:25]))
-            + invalidated_by(*_memberships(group_id, members[25:]))
+            invalidated_by(GroupMembership(group_id=uuid4(), member_identity_id=member))
         )
 
-        assert filters == filters_for(invalidated_by(Group(id=group_id)))
+        assert filters == filters_for(invalidated_by(User(id=member)))
 
     def test_invalidated_by__refuses_a_row_no_rule_stands_for(self):
         with pytest.raises(TypeError, match="No Casbin rule stands for a Tag"):
@@ -101,12 +91,4 @@ class TestSources:
 
 def _row_with_random_ids(model):
     concrete = User if model is Identity else model
-    scopes = [scope for scope in INVALIDATES[model] if scope is not None]
-    return concrete(**{scope.id.key: uuid4() for scope in scopes})
-
-
-def _memberships(group_id, member_ids):
-    return [
-        GroupMembership(group_id=group_id, member_identity_id=member_id)
-        for member_id in member_ids
-    ]
+    return concrete(**{INVALIDATES[model].id.key: uuid4()})

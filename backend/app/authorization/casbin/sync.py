@@ -72,8 +72,7 @@ def _write_rules(session: Session) -> None:
 
 
 def _replace(adapter: RuleAdapter, filters: set[RuleFilter], rules: set[Rule]) -> None:
-    for f in filters:
-        adapter.remove_rules(f)
+    adapter.remove_rules(filters)
     add_rules(adapter, rules)
 
 

@@ -2,8 +2,9 @@ from collections.abc import Iterable
 
 import pytest
 from sqlalchemy import event, select
-from sqlalchemy_adapter import Adapter, CasbinRule  # noqa: TID251
+from sqlalchemy_adapter import CasbinRule  # noqa: TID251
 
+from app.authorization.casbin.adapter import RuleAdapter
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import ResourceRole
 from app.authorization.casbin.sources import (
@@ -335,7 +336,7 @@ class TestAuthorizationSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
-        monkeypatch.setattr(Adapter, "remove_filtered_policy", _fail)
+        monkeypatch.setattr(RuleAdapter, "remove_rules", _fail)
 
         AuthorizationSync(session).invalidate(assignment)
         with pytest.raises(RuntimeError):
