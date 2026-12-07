@@ -12,6 +12,7 @@ import {
 } from '@/components/empty-state/empty-state.component.tsx';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { DEFAULT_TABLE_PAGINATION } from '@/constants/table.constants.ts';
 import { useTablePagination } from '@/hooks/use-table-pagination.tsx';
 import { TabKeys } from '@/pages/output-port/components/dataset-tabs/dataset-tabkeys';
@@ -104,9 +105,12 @@ export function AnnouncementsTab({ outputPortId, dataProductId }: Props) {
                 render: (_, { created_at, author }) => (
                     <Flex vertical>
                         <Typography.Text>{formatDateFromISOString(created_at)}</Typography.Text>
-                        <Typography.Text type="secondary">
-                            {author ? `${author.first_name} ${author.last_name}` : t('a former user')}
-                        </Typography.Text>
+                        <Flex gap="small" align="center">
+                            <Typography.Text type="secondary">
+                                {author ? `${author.first_name} ${author.last_name}` : t('a former user')}
+                            </Typography.Text>
+                            <DeactivatedTag user={author} />
+                        </Flex>
                     </Flex>
                 ),
             },

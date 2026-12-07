@@ -24,6 +24,7 @@ from app.authorization.role_assignments.global_.schema import (
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Scope
 from app.shared.model import naive_utc_now
+from app.users.model import ensure_user_active
 from app.users.schema import User
 
 
@@ -53,6 +54,7 @@ class RoleAssignmentService:
         self, request: RoleAssignmentRequest, *, actor: User
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
+        ensure_user_active(request.identity_id, self.db)
         return (
             EligibilityCheck(self.db, actor.id)
             .ensure_may_assign_role(
@@ -86,6 +88,7 @@ class RoleAssignmentService:
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_global_scope(role_id)
+            ensure_user_active(assignment.identity_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             ensure_can_decide(assignment, decision)

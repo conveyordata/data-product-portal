@@ -327,7 +327,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
     );
     const { data: dataProduct, isFetching: isFetchingDataProduct } = useGetDataProductQuery(dataProductId || '');
     const { data: lifecycles = undefined, isFetching: isFetchingLifecycles } = useGetDataProductsLifecyclesQuery();
-    const { data: { users = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery();
+    const { data: { users = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery(undefined);
     const { data: { tags: availableTags = [] } = {}, isFetching: isFetchingTags } = useGetTagsQuery();
     const [createDataset, { isLoading: isCreating }] = useCreateOutputPortMutation();
     const [updateDataset, { isLoading: isUpdating }] = useUpdateOutputPortMutation();
@@ -505,6 +505,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
     const datasetOwners = useGetDatasetOwnerIds(currentOutputPort?.id);
     const dataProductOwners = useGetDataProductOwners(dataProduct?.id)
         ?.filter(isUserIdentity)
+        .filter((owner) => !owner.deactivated_at)
         .map((owner) => owner.id);
     const ownerIds = mode === 'edit' ? datasetOwners : dataProductOwners;
     const isHiddenDataProduct = dataProduct?.visibility === DataProductVisibility.Hidden;

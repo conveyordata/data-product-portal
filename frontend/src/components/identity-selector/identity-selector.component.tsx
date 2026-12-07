@@ -24,6 +24,7 @@ type Props = {
     columns?: (identities: Identity[], disabled: boolean) => TableColumnsType<Identity>;
     search?: { value: string; onChange: (value: string) => void; span: number };
     tableProps?: Pick<TableProps<Identity>, 'tableLayout' | 'scroll' | 'rowClassName' | 'rowHoverable'>;
+    includeDeactivatedUsers?: boolean;
 };
 
 export function IdentitySelector({
@@ -34,9 +35,10 @@ export function IdentitySelector({
     columns: buildColumns,
     search,
     tableProps,
+    includeDeactivatedUsers = false,
 }: Props) {
     const { t } = useTranslation();
-    const identitiesQuery = useIdentities();
+    const identitiesQuery = useIdentities({ includeDeactivatedUsers });
     const actionsDisabled = disabled || identitiesQuery.isFetching;
     const [localSearchTerm, setLocalSearchTerm] = useState('');
     const searchTerm = search?.value ?? localSearchTerm;

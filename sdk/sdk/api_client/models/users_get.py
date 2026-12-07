@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.global_role_assignment_response import GlobalRoleAssignmentResponse
@@ -25,6 +28,7 @@ class UsersGet:
         last_name (str):
         has_seen_tour (bool):
         global_role (GlobalRoleAssignmentResponse | None):
+        deactivated_at (datetime.datetime | None | Unset):
     """
 
     id: UUID
@@ -34,6 +38,7 @@ class UsersGet:
     last_name: str
     has_seen_tour: bool
     global_role: GlobalRoleAssignmentResponse | None
+    deactivated_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -59,6 +64,14 @@ class UsersGet:
         else:
             global_role = self.global_role
 
+        deactivated_at: None | str | Unset
+        if isinstance(self.deactivated_at, Unset):
+            deactivated_at = UNSET
+        elif isinstance(self.deactivated_at, datetime.datetime):
+            deactivated_at = self.deactivated_at.isoformat()
+        else:
+            deactivated_at = self.deactivated_at
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -72,6 +85,8 @@ class UsersGet:
                 "global_role": global_role,
             }
         )
+        if deactivated_at is not UNSET:
+            field_dict["deactivated_at"] = deactivated_at
 
         return field_dict
 
@@ -109,6 +124,23 @@ class UsersGet:
 
         global_role = _parse_global_role(d.pop("global_role"))
 
+        def _parse_deactivated_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                deactivated_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return deactivated_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        deactivated_at = _parse_deactivated_at(d.pop("deactivated_at", UNSET))
+
         users_get = cls(
             id=id,
             email=email,
@@ -117,6 +149,7 @@ class UsersGet:
             last_name=last_name,
             has_seen_tour=has_seen_tour,
             global_role=global_role,
+            deactivated_at=deactivated_at,
         )
 
         users_get.additional_properties = d

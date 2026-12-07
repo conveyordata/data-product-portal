@@ -31,6 +31,7 @@ import {
     TechnicalAssetOutlined,
 } from '@/components/icons';
 import { IdentityIcon } from '@/components/identity-avatar/identity-avatar.component.tsx';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { AccessDurationType } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import { InputPortStatus } from '@/store/api/services/generated/dataProductsApi.ts';
 import { RenewalStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
@@ -61,6 +62,7 @@ type Props = {
 };
 
 type RequestDetails = {
+    requester?: { deactivated_at?: string | null } | null;
     requesterName: string;
     requesterEmail: string;
     source: {
@@ -171,6 +173,7 @@ const isInputPortRequest = (action: Request): action is InputPortRequest =>
 function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): RequestDetails | undefined {
     if (isInputPortRequest(action)) {
         return {
+            requester: action.requested_by,
             requesterName: `${action.requested_by.first_name} ${action.requested_by.last_name}`,
             requesterEmail: action.requested_by.email,
             source: {
@@ -229,6 +232,7 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
 
     if (action.request_type === RequestType_TechnicalAssetOutputPort) {
         return {
+            requester: action.requested_by,
             requesterName: `${action.requested_by.first_name} ${action.requested_by.last_name}`,
             requesterEmail: action.requested_by.email,
             source: {
@@ -256,6 +260,7 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
         const identity = action.identity;
 
         return {
+            requester: action.requested_by,
             requesterName: action.requested_by
                 ? `${action.requested_by.first_name} ${action.requested_by.last_name}`
                 : '',
@@ -348,14 +353,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
               {
                   key: 'requested-by',
                   label: t('Requested By'),
-                  children: (
-                      <Flex align="baseline" gap="small" wrap>
-                          <Typography.Text>{previousDetails.requesterName}</Typography.Text>
-                          <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                              {previousDetails.requesterEmail}
-                          </Typography.Text>
-                      </Flex>
-                  ),
+                  children: <RequestedBy details={previousDetails} fontSize={token.fontSizeSM} />,
               },
               ...(previousDetails.isPermanent === true ||
               (previousDetails.isPermanent === false && previousDetails.accessDurationDays != null)
@@ -391,14 +389,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
         {
             key: 'requested-by',
             label: t('Requested By'),
-            children: (
-                <Flex align="baseline" gap="small" wrap>
-                    <Typography.Text>{details.requesterName}</Typography.Text>
-                    <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                        {details.requesterEmail}
-                    </Typography.Text>
-                </Flex>
-            ),
+            children: <RequestedBy details={details} fontSize={token.fontSizeSM} />,
         },
         ...(details.isPermanent === true || (details.isPermanent === false && details.accessDurationDays != null)
             ? [
@@ -596,5 +587,31 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
                 />
             )}
         </>
+    );
+}
+
+function RequestedBy({ details, fontSize }: { details: RequestDetails; fontSize: number }) {
+    const name = <Typography.Text>{details.requesterName}</Typography.Text>;
+    const email = (
+        <Typography.Text type="secondary" style={{ fontSize }}>
+            {details.requesterEmail}
+        </Typography.Text>
+    );
+    if (details.requester?.deactivated_at) {
+        return (
+            <Flex vertical>
+                <Flex align="baseline" gap="small">
+                    {name}
+                    <DeactivatedTag user={details.requester} />
+                </Flex>
+                {email}
+            </Flex>
+        );
+    }
+    return (
+        <Flex align="baseline" gap="small" wrap>
+            {name}
+            {email}
+        </Flex>
     );
 }

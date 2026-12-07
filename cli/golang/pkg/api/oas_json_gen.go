@@ -14777,6 +14777,48 @@ func (s *GetAnnouncementsResponse) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes GetCurrentUserForbiddenApplicationJSON as json.
+func (s GetCurrentUserForbiddenApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes GetCurrentUserForbiddenApplicationJSON from json.
+func (s *GetCurrentUserForbiddenApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode GetCurrentUserForbiddenApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = GetCurrentUserForbiddenApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s GetCurrentUserForbiddenApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *GetCurrentUserForbiddenApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *GetDataProductInputPortsResponse) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -23887,6 +23929,12 @@ func (s IdentityGet) encodeFields(e *jx.Encoder) {
 			{
 				e.FieldStart("has_seen_tour")
 				e.Bool(s.HasSeenTour)
+			}
+			{
+				if s.DeactivatedAt.Set {
+					e.FieldStart("deactivated_at")
+					s.DeactivatedAt.Encode(e, json.EncodeDateTime)
+				}
 			}
 		}
 	case GroupIdentityIdentityGet:
@@ -34281,6 +34329,90 @@ func (s Prototype) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *Prototype) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactivateUserNotFoundApplicationJSON as json.
+func (s ReactivateUserNotFoundApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes ReactivateUserNotFoundApplicationJSON from json.
+func (s *ReactivateUserNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactivateUserNotFoundApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactivateUserNotFoundApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReactivateUserNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactivateUserNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ReactivateUserOKApplicationJSON as json.
+func (s ReactivateUserOKApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes ReactivateUserOKApplicationJSON from json.
+func (s *ReactivateUserOKApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ReactivateUserOKApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = ReactivateUserOKApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ReactivateUserOKApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ReactivateUserOKApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -45836,15 +45968,22 @@ func (s *User) encodeFields(e *jx.Encoder) {
 		e.FieldStart("has_seen_tour")
 		e.Bool(s.HasSeenTour)
 	}
+	{
+		if s.DeactivatedAt.Set {
+			e.FieldStart("deactivated_at")
+			s.DeactivatedAt.Encode(e, json.EncodeDateTime)
+		}
+	}
 }
 
-var jsonFieldsNameOfUser = [6]string{
+var jsonFieldsNameOfUser = [7]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
 	3: "first_name",
 	4: "last_name",
 	5: "has_seen_tour",
+	6: "deactivated_at",
 }
 
 // Decode decodes User from json.
@@ -45927,6 +46066,16 @@ func (s *User) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_seen_tour\"")
+			}
+		case "deactivated_at":
+			if err := func() error {
+				s.DeactivatedAt.Reset()
+				if err := s.DeactivatedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"deactivated_at\"")
 			}
 		default:
 			return d.Skip()
@@ -46261,19 +46410,26 @@ func (s *UserIdentity) encodeFields(e *jx.Encoder) {
 		e.Bool(s.HasSeenTour)
 	}
 	{
+		if s.DeactivatedAt.Set {
+			e.FieldStart("deactivated_at")
+			s.DeactivatedAt.Encode(e, json.EncodeDateTime)
+		}
+	}
+	{
 		e.FieldStart("type")
 		e.Str("user")
 	}
 }
 
-var jsonFieldsNameOfUserIdentity = [7]string{
+var jsonFieldsNameOfUserIdentity = [8]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
 	3: "first_name",
 	4: "last_name",
 	5: "has_seen_tour",
-	6: "type",
+	6: "deactivated_at",
+	7: "type",
 }
 
 // Decode decodes UserIdentity from json.
@@ -46357,8 +46513,18 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_seen_tour\"")
 			}
+		case "deactivated_at":
+			if err := func() error {
+				s.DeactivatedAt.Reset()
+				if err := s.DeactivatedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"deactivated_at\"")
+			}
 		case "type":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -46379,7 +46545,7 @@ func (s *UserIdentity) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b01111111,
+		0b10111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -46459,19 +46625,26 @@ func (s *UsersGet) encodeFields(e *jx.Encoder) {
 		e.Bool(s.HasSeenTour)
 	}
 	{
+		if s.DeactivatedAt.Set {
+			e.FieldStart("deactivated_at")
+			s.DeactivatedAt.Encode(e, json.EncodeDateTime)
+		}
+	}
+	{
 		e.FieldStart("global_role")
 		s.GlobalRole.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfUsersGet = [7]string{
+var jsonFieldsNameOfUsersGet = [8]string{
 	0: "id",
 	1: "email",
 	2: "external_id",
 	3: "first_name",
 	4: "last_name",
 	5: "has_seen_tour",
-	6: "global_role",
+	6: "deactivated_at",
+	7: "global_role",
 }
 
 // Decode decodes UsersGet from json.
@@ -46555,8 +46728,18 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"has_seen_tour\"")
 			}
+		case "deactivated_at":
+			if err := func() error {
+				s.DeactivatedAt.Reset()
+				if err := s.DeactivatedAt.Decode(d, json.DecodeDateTime); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"deactivated_at\"")
+			}
 		case "global_role":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				if err := s.GlobalRole.Decode(d); err != nil {
 					return err
@@ -46575,7 +46758,7 @@ func (s *UsersGet) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b01111111,
+		0b10111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

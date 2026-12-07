@@ -217,7 +217,14 @@ class NotificationService:
                 )
             )
         )
-        for receiver in receivers - already_notified - {event.actor_id}:
+        active_receivers = set(
+            self.db.scalars(
+                select(UserModel.id).where(
+                    UserModel.id.in_(receivers), UserModel.deactivated_at.is_(None)
+                )
+            )
+        )
+        for receiver in active_receivers - already_notified - {event.actor_id}:
             self.db.add(NotificationModel(user_id=receiver, event_id=event_id))
 
     def _data_product_member_ids(self, data_product_ids: Iterable[UUID]) -> set[UUID]:

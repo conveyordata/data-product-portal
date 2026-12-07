@@ -182,6 +182,7 @@ describe('PeoplePage', () => {
             'Identifier',
             'Type',
             'Global Role',
+            'Actions',
         ]);
         for (const identity of [alice, mockGroup, mockMachineUser]) {
             const row = screen.getByText(getIdentityDisplayName(identity)).closest('tr');
@@ -463,5 +464,61 @@ describe('PeoplePage', () => {
         server.use(http.get(endpoint, () => HttpResponse.json({ role_assignments: [globalAssignment(mockGroup)] })));
         await user.click(screen.getByText('Try again'));
         expect(await screen.findByText('Member')).toBeInTheDocument();
+    });
+
+    it('deactivates a user after confirmation', async () => {
+        mockUsersHttp([mockUsers[0], mockUsers[1]]);
+        const remove = vi.fn();
+        server.use(
+            http.delete('*/api/v2/users/:id', ({ params }) => {
+                remove(params.id);
+                return HttpResponse.json(null);
+            }),
+        );
+        const user = userEvent.setup();
+        renderWithProviders(<PeoplePage />, { currentUser: mockUsers[0] });
+        const row = (await screen.findByText('Bob Jones')).closest('tr');
+        if (!row) throw new Error('Missing identity row');
+
+        await user.click(within(row).getByText('Deactivate'));
+        expect(remove).not.toHaveBeenCalled();
+        await user.click(await screen.findByText('Deactivate user'));
+
+        await waitFor(() => expect(remove).toHaveBeenCalledWith(mockUsers[1].id));
+    });
+
+    it('reactivates a deactivated user after confirmation', async () => {
+        mockUsersHttp([mockUsers[0], { ...mockUsers[1], deactivated_at: '2026-12-01T10:00:00Z' }]);
+        const reactivate = vi.fn();
+        server.use(
+            http.post('*/api/v2/users/:id/reactivate', ({ params }) => {
+                reactivate(params.id);
+                return HttpResponse.json(null);
+            }),
+        );
+        const user = userEvent.setup();
+        renderWithProviders(<PeoplePage />, { currentUser: mockUsers[0] });
+        const row = (await screen.findByText('Bob Jones')).closest('tr');
+        if (!row) throw new Error('Missing identity row');
+
+        expect(within(row).getByText('Deactivated')).toBeInTheDocument();
+        await user.click(within(row).getByText('Reactivate'));
+        await user.click(await screen.findByText('Reactivate user'));
+
+        await waitFor(() => expect(reactivate).toHaveBeenCalledWith(mockUsers[1].id));
+    });
+
+    it('offers no deactivation for the current user, groups or machine users', async () => {
+        renderWithProviders(<PeoplePage />, { currentUser: mockUsers[0] });
+
+        for (const name of [
+            'Alice Smith',
+            getIdentityDisplayName(mockGroup),
+            getIdentityDisplayName(mockMachineUser),
+        ]) {
+            const row = (await screen.findByText(name)).closest('tr');
+            if (!row) throw new Error('Missing identity row');
+            expect(within(row).queryByText('Deactivate')).not.toBeInTheDocument();
+        }
     });
 });

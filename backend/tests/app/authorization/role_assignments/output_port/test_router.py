@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -615,3 +616,22 @@ class TestDatasetRoleAssignmentsRouter:
         return client.get(
             f"/api/v2/data_products/{data_product_id}/output_ports/{dataset_id}/history"
         )
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_assignment__deactivated_user_returns_bad_request(
+        self, client: TestClient
+    ):
+        output_port = OutputPortFactory()
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        role = RoleFactory(scope=Scope.DATASET)
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "output_port_id": str(output_port.id),
+                "user_id": str(user.id),
+                "role_id": str(role.id),
+            },
+        )
+
+        assert response.status_code == 400
