@@ -16,6 +16,9 @@ type Props = {
 export function AccessModesField({ accessModes, className }: Props) {
     const { t } = useTranslation();
 
+    if (accessModes.length === 0) {
+        return null;
+    }
     return (
         <Flex className={className} align="center" gap="small">
             <Typography.Text strong>{t('Access modes')}</Typography.Text>

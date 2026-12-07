@@ -190,16 +190,13 @@ describe('ConsumersTable', () => {
         expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
     });
 
-    it.each([
-        [false, false],
-        [true, true],
-    ])('shows the access mode column when a consumer has an access mode: %s', async (withAccessMode, visible) => {
+    it.each([false, true])('shows the access mode column if any consumer has an access mode: %s', async (visible) => {
         const user = userEvent.setup();
         const withoutMode = consumer(InputPortStatus.Approved, null, null);
         const other = consumer(InputPortStatus.Approved, null, null);
         other.id = 'input-port-2';
         other.consuming_abstract_data_product = { ...other.consuming_abstract_data_product, name: 'Other Product' };
-        if (withAccessMode) {
+        if (visible) {
             other.current_request.access_mode = { id: 'mode-1', name: 'Basic', description: '' };
         }
         mockApi();

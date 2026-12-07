@@ -85,7 +85,7 @@ export const mockDataProductHttp = (
     );
 };
 
-const mockInputPorts: InputPort[] = [
+export const mockInputPorts: InputPort[] = [
     {
         id: 'id-1',
         output_port_id: 'op-1',
