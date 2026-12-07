@@ -85,7 +85,6 @@ class RuleScope:
 def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
     if not isinstance(column.type, Uuid):
         return column == value
-    # Scope values are strings, and "*" (everyone, any resource) is never a UUID.
     try:
         return column == UUID(value)
     except ValueError:
