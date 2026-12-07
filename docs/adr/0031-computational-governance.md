@@ -6,13 +6,22 @@
 
 The Portal holds information about a Data Product's governance in several places. Producers and consumers need an explainable assessment of that information and a way to see how it changes over time.
 
-The first version needs a weighted score and a governance level. A check evaluates one aspect of a Data Product, such as consumption. Its definition specifies the evidence it needs and how to interpret it. A weighted score combines check results, giving some checks more influence than others. A governance level represents requirements that must all be met, regardless of the score.
+The first version needs a weighted score and a governance level:
+
+* **Check:** Code-defined logic that evaluates one aspect of a Data Product and produces a result, such as the fraction earned and the evidence explaining it.
+* **Evidence:** Facts supporting a result, such as an observed count and its target. These are not necessarily the original data sent to the Portal.
+* **Pillar:** A presentation group for related checks. It does not have a separate weight.
+* **Weighted score:** A percentage combining applicable check results, giving some checks more influence than others.
+* **Governance level:** The highest level whose applicable requirements, and those of all lower levels, are fully met. The initial levels, in order, are Registered, Discoverable, Trusted and Adopted.
+* **Evaluation:** A point-in-time assessment of a Data Product. It records the score, level and individual check results.
 
 For example, if three of five targeted Consuming Data Products earn a consumption check 60% of its 10 points and all other checks earn their 90 points, the score is 96%. If the consumption check is required for Adopted, the Data Product remains Trusted, assuming it meets all lower-level requirements. The target and weights are illustrative.
 
 Checks will be added and changed as the Portal gains more information, without requiring a new scoring system. History must distinguish changes to check definitions, weights and level requirements from product improvements.
 
-The Portal already accepts Open Data Contract Standard (ODCS) documents and stores their schema section for Output Ports. Schema checks can use that stored information; this ADR does not propose validating full ODCS compliance or storing the complete contract. See [schema information](../docs/developer-guide/schema-information.md).
+The Portal already accepts Open Data Contract Standard (ODCS) documents and stores schema information for Output Ports. Schema checks can use that information, but ingestion does not retain contract-defined quality rules or service-level targets. The Portal also stores separately submitted quality summaries, but cannot establish from them whether contract-defined targets were met. See [schema information](../docs/developer-guide/schema-information.md).
+
+ODCS can describe quality metrics and thresholds, for example a maximum number of null values. A future governance check could assess measured results against such targets, rather than only checking whether a contract exists. This requires the relevant contract definitions and measurements or externally evaluated results; it is not part of the initial checks decided here.
 
 This ADR shows how the Portal will evaluate checks and use them for both a score and a level, while allowing the assessment to evolve.
 
@@ -156,3 +165,5 @@ Implement daily and API-triggered evaluation, persisted results, portal-wide wei
 4. **Disclosure:** Total score and level remain visible; inaccessible checks are redacted. Define how each check's visibility is determined, including historical evidence and deleted resources.
 5. **Future customization:** If checks or thresholds become customizable, decide who can change them, how their versions and scope are recorded, and how results remain comparable across rule changes. Custom check implementations and their security implications would need a separate decision.
 6. **Product versioning:** If Data Product or Output Port versioning is introduced, decide how evaluations and their history are associated with versions. See [ADR-0017](./0017-versioning.md).
+7. **Contract-defined targets:** Should governance use contract-defined metrics and targets, externally evaluated results, or both? Decide how to identify the relevant contract version, handle missing or stale results, and compare products whose targets differ.
+8. **Request speed:** Should this check be included in the first version or deferred to keep the initial implementation lean?
