@@ -28,13 +28,12 @@ The target of five is part of version 1's code. To change it to ten, change the 
 
 The daily task uses the registry in its own Portal code:
 
-1. Register each check's key, version and metadata in `governance_check_versions`, without overwriting an existing version. Conflicting metadata is an error.
-2. Record a policy snapshot containing those check versions, the configured weights and the fixed level gates. Reuse an identical snapshot or create a new one. Changing only a weight creates a new policy snapshot, not a check version.
-3. Run the registered evaluators and store their results against the evaluation and policy snapshot. The database records which code version produced each result; it does not select or execute the code.
+1. Run the registered evaluators using the configured weights and fixed level gates.
+2. Store the results and the check versions, weights and gates used together in the evaluation snapshot. Changing only a weight does not require a new check version.
 
-No separate check deployment or policy-activation step is needed. During a rolling Portal deployment, an evaluation may run on either release; it records the actual check versions and weights it used. Daily jobs must still be coordinated across replicas to avoid duplicate publications. Old completed results remain readable without keeping old evaluator code runnable.
+The database stores results, not executable checks. No separate check deployment or policy-activation step is needed. During a rolling Portal deployment, an evaluation may run on either release; it records the actual check versions and weights it used. Daily jobs must still be coordinated across replicas to avoid duplicate publications. Old completed results remain readable without keeping old evaluator code runnable.
 
-Admins can configure weights, but cannot customize check definitions, thresholds or level gates in the first version. If these become configurable later, their values and scope must be captured in versioned policy snapshots. Custom evaluators would also need a decision on execution, authorization and security; the current code registry does not provide that capability.
+Admins can configure weights, but cannot customize check definitions, thresholds or level gates in the first version. If these become configurable later, their values and scope must be captured in evaluation snapshots. Custom evaluators would also need a decision on execution, authorization and security; the current code registry does not provide that capability.
 
 A pillar groups related checks for presentation, such as discoverability or product lifecycle and maintenance. It does not have a separate weight or affect the score calculation.
 
@@ -55,41 +54,70 @@ Compare the percentage passing with a 90% target. The conversion to partial cred
 
 ## Proposed database schema
 
-| Table | Proposed fields and constraints | Purpose |
-|---|---|---|
-| `governance_check_versions` | `(check_key, version)` primary key; pillar, display name, description | Immutable snapshot of each code-defined check version. |
-| `governance_policy_versions` | `id` primary key; `created_at`; level definitions | Immutable snapshot of the portal-wide policy, including level names and ordering. |
-| `governance_policy_checks` | `(policy_id, check_key)` primary key; check version, weight, earliest required level or null; foreign keys to policy and check version | Records the check versions, weights and level gates in a policy. Validate non-negative weights, a positive total weight and valid level references before publishing a policy. |
-| `governance_evaluations` | `id` primary key; `data_product_id`, `policy_id`, evaluation time, recorded time, status, error, score and level; unique `(id, policy_id)` | Records an evaluation attempt and, when completed, the score and level calculated with its policy. Failed attempts have no published score or level. |
-| `governance_check_results` | `(evaluation_id, check_key)` primary key; `policy_id`, earned fraction, evidence, optional evidence reason; foreign keys `(evaluation_id, policy_id)` to the evaluation and `(policy_id, check_key)` to the policy check | Records the result used by both projections. The composite foreign keys prevent a result from referring to a check outside the evaluation's policy. |
+Use one `governance_evaluations` table:
+
+| Field | Purpose |
+|---|---|
+| `id`, `data_product_id` | Primary key and foreign key to the Data Product. |
+| `evaluation_slot`, `evaluated_at` | Scheduled run and actual evaluation time. Index by Data Product and slot for current results and history. |
+| `status`, `error` | Evaluation attempt status; failed attempts report an error and do not replace the last completed result. |
+| `snapshot` | JSONB containing the score, level, check results, evidence, check versions, weights and level gates used. Null for a failed attempt. |
+
+An evaluation snapshot is immutable once completed. Publish it atomically; use a database constraint to allow at most one completed evaluation per Data Product and scheduled slot, while permitting failed attempts and retries. Coordinate daily jobs across replicas to avoid duplicate work. Read the latest completed evaluation by slot, not by the time an older job finishes; show failures separately. Retention and deletion behaviour remain open.
+
+Validate that check keys are unique within a snapshot, weights are non-negative with a positive total, and level gates refer to defined levels. Validate these in application code because the check data is stored in JSONB.
 
 Derive fail, partial and pass from an earned fraction of `0`, between `0` and `1`, and `1`, respectively; do not store a separate outcome. Constrain defined fractions to the range 0–1. Record missing expected evidence with a fraction of `0`; record inapplicable or unknown evidence with a null fraction and a reason distinguishing the two. Evaluation status remains separate and records whether the whole evaluation completed or failed. A completed evaluation may have an unavailable score or level; represent these as null rather than zero.
 
 Evidence must support the fraction. A known absence of expected evidence is a failed check; contradictory evidence or evidence insufficient to justify the claimed fraction is an evaluation error and cannot produce a published result.
 
-Evidence can be structured JSON, but each resource-specific item must identify its resource and visibility scope so it can be redacted at read time. Do not rely on a stored display name or a previously authorized snapshot to grant access; if the resource can no longer be authorized, do not expose its evidence.
+Evidence and check details need enough resource references to enforce visibility when read. Do not rely on a stored display name or a previously authorized snapshot to grant access; if a resource can no longer be authorized, do not expose its evidence. The exact check-visibility rules remain open.
 
-Run checks in a separate daily background task and publish a completed evaluation and its results atomically. Failed attempts report an error without replacing the last completed result. Coordinate daily runs across replicas and enforce the chosen uniqueness and retry rules in the database. Retention and deletion behaviour remain open.
+### Example JSON snapshot
 
-### Example: consumption check
+This excerpt shows an illustrative consumption check with a target of five. IDs are shortened. Other checks, their level gates and level definitions are omitted; assume their weights total 90 and they pass.
 
-The following illustrative rows show the relevant fields for a check with a target of five Consuming Data Products. IDs are shortened and other checks in the policy are omitted.
+```json
+{
+  "format_version": 1,
+  "score": 96,
+  "level": 3,
+  "checks": [
+    {
+      "key": "consumption",
+      "version": 1,
+      "pillar": "product lifecycle and maintenance",
+      "weight": 10,
+      "required_level": 4,
+      "earned_fraction": 0.6,
+      "evidence": {
+        "count": 3,
+        "target": 5,
+        "resource_refs": [
+          {"type": "output_port", "id": "op1"},
+          {"type": "data_product", "id": "dp1"},
+          {"type": "data_product", "id": "dp2"},
+          {"type": "data_product", "id": "dp3"}
+        ]
+      }
+    }
+  ]
+}
+```
 
-| Table | Example fields |
-|---|---|
-| `governance_check_versions` | `check_key = consumption`, `version = 1`, `pillar = product lifecycle and maintenance` |
-| `governance_policy_versions` | `id = P1`, level 4 = Adopted |
-| `governance_policy_checks` | `policy_id = P1`, `check_key = consumption`, `version = 1`, `weight = 10`, earliest required level = 4 |
-| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `policy_id = P1`, `status = completed` |
-| `governance_check_results` | `evaluation_id = E1`, `policy_id = P1`, `check_key = consumption`, earned fraction = `0.6`, evidence = 3 Consuming Data Products |
+With `min(count / 5, 1)`, three Consuming Data Products earn `0.6`. The check contributes 6 points; the omitted checks contribute 90. The score is 96, but the partial check does not pass the level-4 gate. The counting and partial-credit rules are illustrative and remain to be decided.
 
-With `min(count / 5, 1)`, three Consuming Data Products earn `0.6`. If all check weights in `P1` total 100, this check contributes 6 percentage points to the score. It does not pass the level-4 gate. The counting and partial-credit rules are illustrative and remain to be decided.
+The full snapshot records every check, its display information, evidence and any missing, inapplicable or unknown reason, as well as the level definitions used. A null score or level means unavailable, not zero. Check versions and weights in successive snapshots identify rule changes; `format_version` identifies the JSON shape, not a check version.
+
+### Cross-product queries
+
+The scorecard and history read complete snapshots for one Data Product. A query such as “find Data Products with a failing consumption check” must select the latest completed evaluation per visible Data Product and inspect its JSON checks. PostgreSQL supports JSONB queries and indexes, but these queries and their indexes are less straightforward than with one relational row per check. Apply visibility and check redaction when filtering as well as when displaying results, so a filter cannot expose restricted check details. If cross-product reporting becomes important, add suitable indexes or normalize check results in a future migration.
 
 ## Adding or changing a check
 
 1. Add or change the evaluator in Portal code and register its new version, weight and any level gate.
-2. Evaluate it for current Data Products in the next daily run. Persist its result alongside the other results and calculate the score and level under the new policy.
-3. Keep completed evaluations and their policy references unchanged. They show what was reported under the rules in effect at the time.
+2. Evaluate it for current Data Products in the next daily run. Persist its result alongside the other results and calculate the score and level under the current rules.
+3. Keep completed evaluation snapshots unchanged. They show what was reported under the rules in effect at the time.
 
 Historical recalculation and backfilling are deferred to v2. They may require historical evidence, upstream results and dependency relationships that were not captured; current state cannot substitute for them.
 

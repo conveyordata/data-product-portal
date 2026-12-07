@@ -10,6 +10,13 @@ The first version needs a weighted score and a governance level. Checks will be 
 
 This ADR shows how the Portal will evaluate checks and use them for both a score and a level, while allowing the assessment to evolve.
 
+## Key trade-offs and discussion points
+
+* **Storage:** One JSON snapshot per evaluation keeps the first version simple. Queries for individual checks across Data Products are possible, but less straightforward than with separate check-result rows.
+* **History:** Daily results retain their original rules; historical recalculation is deferred to v2. A change in rules can therefore change the trend without a change to the Data Product.
+* **Visibility:** Everyone who can see a Data Product sees its aggregate score and level. This deliberately accepts that aggregates may reveal restricted relationships.
+* **Open details:** Each check's evidence and partial-credit formula, weight configuration, scheduling and check visibility still need to be defined.
+
 ## Decision Drivers
 
 * Explain the result and how to improve it.
@@ -33,11 +40,18 @@ This ADR shows how the Portal will evaluate checks and use them for both a score
 2. **Hourly:** evaluate on an hourly schedule.
 3. **Scheduled and manual:** evaluate on a schedule and allow users to request a refresh.
 
+### Evaluation storage
+
+1. **JSON snapshots:** store each evaluation and its check results together.
+2. **Normalized results:** store evaluations, check results and their definitions in separate relational tables.
+
 ## Decision Outcome
 
-**Chosen options:** *Shared checks* and *daily evaluation*.
+**Chosen options:** *Shared checks*, *daily evaluation* and *JSON snapshots*.
 
 The score gives partial credit; a level requires specific checks to pass. A high score cannot compensate for a missing level requirement. Checks run daily in a separate background task, limiting operational cost and complexity at the expense of freshness.
+
+Store each evaluation in one row with a JSON snapshot of its check results and the rules used. This fits the first version's main access pattern: show one Data Product's scorecard and history. Separate check-result rows would make cross-product filtering and reporting more conventional, but add schema and coordination complexity before those queries are needed.
 
 ### Checks, score and levels
 
@@ -100,6 +114,18 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 
 * **Good, because** users can see the effect of changes sooner.
 * **Bad, because** concurrent refreshes, rate limits and authorization need additional handling.
+
+### JSON snapshots
+
+* **Good, because** one row holds the evaluation and its explanation without coordinating several tables.
+* **Bad, because** filtering or aggregating checks across Data Products needs JSON queries and potentially specialized indexes.
+* **Bad, because** check-level constraints and future migrations need more application logic.
+* **Bad, because** normalizing later would require migrating historical snapshots without changing their meaning.
+
+### Normalized results
+
+* **Good, because** check results can be filtered, joined and indexed as relational rows.
+* **Bad, because** storing each evaluation requires more tables, relationships and writes.
 
 ## Open Questions
 
