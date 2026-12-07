@@ -7,8 +7,8 @@ This reference accompanies [ADR-0031](../0031-computational-governance.md). The 
 Implement checks in Portal code, rather than storing executable rules in the database. A check definition supplies:
 
 * A stable key, definition version and pillar.
-* An evaluator that reads the necessary evidence and returns an outcome, an earned fraction when defined, and evidence for the explanation.
-* The conditions for a full pass and for partial credit. Missing and inapplicable evidence remain subject to the open policy.
+* An evaluator that reads the necessary evidence and returns an earned fraction when defined, evidence for the explanation and, where needed, a reason why evidence is missing, inapplicable or unknown.
+* The conditions for a full pass and for partial credit, and which evidence is expected or inapplicable.
 
 Give a check a new version when its meaning, evidence or scoring changes. Register it with the score weight and, if applicable, the earliest level it gates. The implementation and its persisted definition must agree; changing a weight alone does not require a new check version.
 
@@ -16,7 +16,18 @@ A pillar groups related checks for presentation, such as discoverability or prod
 
 The first version uses Portal data for discoverability, interoperability, reliability and consumption checks. The intended initial set includes descriptions and About, Technical Asset configuration, Output Port schemas, quality results, upstream stability, request handling speed, consumption and orphaning. Configuration does not prove that the underlying resource exists or contains data; quality checks use Portal summaries rather than individual test counts.
 
-The initial levels follow the lean design: Registered requires description and configured Technical Assets; Discoverable adds About and schema; Trusted adds quality and upstream stability; Adopted adds active consumers and at least five Consuming Data Products. Request handling speed contributes to the score, not a level gate. Its intended measure is the percentage of approved or rejected Input Port requests handled within 24 hours among those handled in the preceding 30 days, against a 90% target.
+The initial levels follow the lean design: Registered requires description and configured Technical Assets; Discoverable adds About and schema; Trusted adds quality and upstream stability; Adopted adds active consumers and at least five Consuming Data Products. Request handling speed contributes to the score, not a level gate.
+
+### Request handling speed
+
+At evaluation time, include Input Port requests made in the last 30 days that are at least 24 hours old, plus older requests that are still pending. Requests less than 24 hours old are excluded. For the included requests:
+
+* Approval or rejection within 24 hours passes; a later decision or an overdue pending request fails.
+* Cancellation within 24 hours is excluded; a later cancellation in the 30-day cohort fails.
+* An older overdue pending request leaves the metric once resolved or cancelled. This allows its contribution to disappear immediately rather than recording its late outcome.
+* Expiry or revocation of a grant does not change the original request's handling result.
+
+Compare the percentage passing with a 90% target. The conversion to partial credit remains to be defined; an empty cohort is inapplicable.
 
 ## Proposed database schema
 
@@ -26,9 +37,13 @@ The initial levels follow the lean design: Registered requires description and c
 | `governance_policy_versions` | `id` primary key; `created_at`; level definitions | Immutable snapshot of the portal-wide policy, including level names and ordering. |
 | `governance_policy_checks` | `(policy_id, check_key)` primary key; check version, weight, earliest required level or null; foreign keys to policy and check version | Records the check versions, weights and level gates in a policy. Validate non-negative weights, a positive total weight and valid level references before publishing a policy. |
 | `governance_evaluations` | `id` primary key; `data_product_id`, `policy_id`, evaluation time, recorded time, status, error, score and level; unique `(id, policy_id)` | Records an evaluation attempt and, when completed, the score and level calculated with its policy. Failed attempts have no published score or level. |
-| `governance_check_results` | `(evaluation_id, check_key)` primary key; `policy_id`, outcome, earned fraction, evidence; foreign keys `(evaluation_id, policy_id)` to the evaluation and `(policy_id, check_key)` to the policy check | Records the result used by both projections. The composite foreign keys prevent a result from referring to a check outside the evaluation's policy. |
+| `governance_check_results` | `(evaluation_id, check_key)` primary key; `policy_id`, earned fraction, evidence, optional evidence reason; foreign keys `(evaluation_id, policy_id)` to the evaluation and `(policy_id, check_key)` to the policy check | Records the result used by both projections. The composite foreign keys prevent a result from referring to a check outside the evaluation's policy. |
 
-Use string statuses and nullable earned fractions for outcomes whose contribution is not defined. Constrain defined fractions to the range 0–1. Evidence can be structured JSON, but each resource-specific item must identify its resource and visibility scope so it can be redacted at read time. Do not rely on a stored display name or a previously authorized snapshot to grant access; if the resource can no longer be authorized, do not expose its evidence.
+Derive fail, partial and pass from an earned fraction of `0`, between `0` and `1`, and `1`, respectively; do not store a separate outcome. Constrain defined fractions to the range 0–1. Record missing expected evidence with a fraction of `0`; record inapplicable or unknown evidence with a null fraction and a reason distinguishing the two. Evaluation status remains separate and records whether the whole evaluation completed or failed. A completed evaluation may have an unavailable score or level; represent these as null rather than zero.
+
+Evidence must support the fraction. A known absence of expected evidence is a failed check; contradictory evidence or evidence insufficient to justify the claimed fraction is an evaluation error and cannot produce a published result.
+
+Evidence can be structured JSON, but each resource-specific item must identify its resource and visibility scope so it can be redacted at read time. Do not rely on a stored display name or a previously authorized snapshot to grant access; if the resource can no longer be authorized, do not expose its evidence.
 
 Run checks in a separate daily background task and publish a completed evaluation and its results atomically. Failed attempts report an error without replacing the last completed result. Coordinate daily runs across replicas and enforce the chosen uniqueness and retry rules in the database. Retention and deletion behaviour remain open.
 
@@ -42,7 +57,7 @@ The following illustrative rows show the relevant fields for a check with a targ
 | `governance_policy_versions` | `id = P1`, level 4 = Adopted |
 | `governance_policy_checks` | `policy_id = P1`, `check_key = consumption`, `version = 1`, `weight = 10`, earliest required level = 4 |
 | `governance_evaluations` | `id = E1`, `data_product_id = D1`, `policy_id = P1`, `status = completed` |
-| `governance_check_results` | `evaluation_id = E1`, `policy_id = P1`, `check_key = consumption`, outcome = partial, earned fraction = `0.6`, evidence = 3 Consuming Data Products |
+| `governance_check_results` | `evaluation_id = E1`, `policy_id = P1`, `check_key = consumption`, earned fraction = `0.6`, evidence = 3 Consuming Data Products |
 
 With `min(count / 5, 1)`, three Consuming Data Products earn `0.6`. If all check weights in `P1` total 100, this check contributes 6 percentage points to the score. It does not pass the level-4 gate. The counting and partial-credit rules are illustrative and remain to be decided.
 
@@ -56,8 +71,8 @@ Historical recalculation and backfilling are deferred to v2. They may require hi
 
 ## Evaluation and validation
 
-Evaluate the dependency graph without recursive score or level calls. Detect cycles, fail upstream stability for products in them, and process other products after their upstream dependencies. If an upstream evaluation fails, use its last completed level for downstream evaluations; the case where no completed level exists remains open. Do not reject Input Port requests or grants because of this evaluation.
+Evaluate the dependency graph without recursive score or level calls. Detect cycles, fail upstream stability for products in them, and process other products after their upstream dependencies. If an upstream evaluation fails, use its last completed level for downstream evaluations. If no completed level exists, upstream stability is unknown and the downstream score and level are unavailable. Do not reject Input Port requests or grants because of this evaluation.
 
 Show the evaluation time, check outcomes and contributions, and history. Redact inaccessible checks, including their outcomes, contributions and evidence; aggregate values remain shared as decided in the ADR.
 
-Cover weighted and partial results, cumulative level gates, cycles and dependent products, evaluation errors, configuration changes, history and restricted evidence. Add cases for missing and inapplicable evidence after their policy is decided.
+Cover weighted and partial results, missing and inapplicable evidence, unavailable scores and levels, request cohorts, cumulative level gates, cycles and dependent products, evaluation errors, configuration changes, history and restricted evidence.

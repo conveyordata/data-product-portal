@@ -8,7 +8,7 @@ The Portal holds information about a Data Product's governance in several places
 
 The first version needs a weighted score and a governance level. Checks will be added and changed as the Portal gains more information, without requiring a new scoring system. History must distinguish rule changes from product improvements.
 
-This ADR shows how the Portal will evaluate checks and use them for both a score and a level, while allowing the assessment to evolve?
+This ADR shows how the Portal will evaluate checks and use them for both a score and a level, while allowing the assessment to evolve.
 
 ## Decision Drivers
 
@@ -41,16 +41,18 @@ The score gives partial credit; a level requires specific checks to pass. A high
 
 ### Checks, score and levels
 
-* Checks are defined in Portal code. Each has a stable identity and a versioned definition and returns an explainable outcome and, when defined, an earned fraction. The same result is used for both score and level. Adding a check requires a deployment, but does not require changing either calculation.
-* Admins configure weights portal-wide, outside the Portal UI. The score is `100 × sum(weight × earned fraction) / sum(weight)`, over the included checks. A full pass earns 1, a failure earns 0, and a partial result earns a fraction between 0 and 1. Which checks are included when evidence is missing remains open.
-* Levels and their required checks are fixed in the first version. Levels are cumulative: a Data Product earns a level only when all checks required by that level and lower levels pass fully. Configurable levels may follow later.
-* An evaluation error is not a failed check. The Portal reports the error and does not publish a new score or level for that Data Product. The last completed result, if any, remains identifiable as older.
+* Checks are defined in Portal code. Each has a stable identity and a versioned definition and returns evidence and, when defined, an earned fraction. Pass, partial or fail is derived from that fraction, rather than stored separately. The same result is used for both score and level. Adding a check requires a deployment, but does not require changing either calculation.
+* Admins configure weights portal-wide, outside the Portal UI. The score is `100 × sum(weight × earned fraction) / sum(weight)`, over applicable checks. A full pass earns 1, a failure earns 0, and a partial result earns a fraction between 0 and 1.
+* Missing expected evidence fails the check. Inapplicable checks are excluded from the score and level requirements. If no applicable checks have positive weight, the score is unavailable rather than zero.
+* Levels and their required checks are fixed in the first version. Levels are cumulative: every applicable check required by that level and lower levels must pass fully; a partial result does not pass. Inapplicable gates are satisfied, including when all gates are inapplicable. Configurable levels may follow later.
+* An unknown required check makes the score and level unavailable, not failed. An unknown check with positive weight also makes the score unavailable; if it is not a level gate, it does not affect the level.
+* An evaluation error is not a failed check. The Portal reports the error and does not publish a new score or level for that Data Product. The last completed result, if any, remains identifiable as older. Missing expected evidence is a failed check, not an evaluation error; contradictory evidence or evidence insufficient to justify a claimed fraction is an error.
 
 For example, a consumption check could compare the number of distinct Consuming Data Products with a target of five, using `min(count / 5, 1)` as its earned fraction. Three Consuming Data Products earn `0.6`: with a weight of 10 out of a total weight of 100, the check contributes 6 percentage points to the score. It is partial and does not satisfy a level requiring it. Five or more earn `1` and pass. The counting and partial-credit rules are illustrative and remain to be decided.
 
 ### Dependencies
 
-Upstream stability requires upstream Data Products to be Trusted or above. A Data Product in a dependency cycle fails this check, with an explanation: otherwise products in the cycle could justify each other's Trusted level without a starting point. Products depending on them are evaluated against that result. If an upstream evaluation fails, downstream products use its last completed level; the error does not itself affect their scores or levels. This does not change Input Port requests or grants; blocking dependency cycles may be considered separately.
+Upstream stability requires upstream Data Products to be Trusted or above. A Data Product in a dependency cycle fails this check, with an explanation: otherwise products in the cycle could justify each other's Trusted level without a starting point. Products depending on them are evaluated against that result. If an upstream evaluation fails, downstream products use its last completed level; the error does not itself affect their scores or levels. If an upstream has no completed level, upstream stability is unknown, making the downstream score and level unavailable. This does not change Input Port requests or grants; blocking dependency cycles may be considered separately.
 
 ### History and visibility
 
@@ -58,7 +60,7 @@ Store daily results, evidence, scores, levels and the versions of checks and wei
 
 Recalculating or backfilling historical results is deferred to v2. A new or changed check cannot be evaluated for the past.
 
-Anyone who can see a Data Product can see its aggregate score and level. Checks the viewer cannot access are redacted, including their outcomes, contributions and evidence. The same aggregate is shown to all viewers, accepting that its value or changes over time may reveal information about restricted relationships.
+Anyone who can see a Data Product can see its aggregate score and level when available. Checks the viewer cannot access are redacted, including their outcomes, contributions and evidence. The same aggregate is shown to all viewers. We accept that totals and changes over time can reveal the presence or state of restricted relationships; redaction does not eliminate this inference risk.
 
 ### Confirmation
 
@@ -101,7 +103,7 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 
 ## Open Questions
 
-1. **Missing and inapplicable evidence:** Which cases fail a check, and which are excluded? Suggested: fail checks when expected evidence is missing; exclude genuinely inapplicable checks from the score and level requirements. This would require adjusting the cumulative-level rule above. Define the cases, including an upstream Data Product without a completed evaluation.
-2. **Configuration and check semantics:** How are weights deployed and validated, and how are check rules defined? Suggested: deploy a versioned portal-wide configuration outside the UI, validate it before use, and version each check's evidence and partial-credit rules with its code.
-3. **Operations:** Checks run in a separate background task, and downstream products use the last completed upstream level after an error. Decide the scheduler, retention, initial evaluation and retries.
+1. **Check semantics:** Define which evidence is expected or inapplicable for each check, and its partial-credit formula.
+2. **Configuration:** How are weights deployed and validated? Suggested: deploy a versioned portal-wide configuration outside the UI and validate it before use.
+3. **Operations:** Decide the scheduler, retention, initial evaluation and retries.
 4. **Disclosure:** Total score and level remain visible; inaccessible checks are redacted. Define how each check's visibility is determined, including historical evidence and deleted resources.
