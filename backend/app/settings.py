@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     FROM_MAIL_ADDRESS: str = "noreply@dataproductportal.com"
     CORPORATION: str = "Dataminded"
     EMAIL_BUTTON_COLOR: str = "#3B9672"
+    EMAIL_OUTRO: str = "Made with ❤️ by Dataminded."
 
     # Authorizer
     AUTHORIZER_CACHE_SIZE: int = 128
