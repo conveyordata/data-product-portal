@@ -83,9 +83,9 @@ class AcmeS3(S3TechnicalAssetConfiguration):
 * Values are keyed by environment acronym, like the defaults of Environment Settings.
 * When two installed plugins share a plugin name and one subclasses the other, the portal uses the subclass; any other duplicate plugin name fails at startup. Existing Technical Assets keep their Technical Asset Type, so no asset data migrates.
 * The upgrade compares every row of the removed tables with the values the installed plugins declare. If a value is missing, the migration fails and lists it. Otherwise it drops the tables. The release notes explain how to move the values into a plugin.
-* The create and edit forms only offer identifiers that are declared for every Environment of the Data Product. A Technical Asset shows "not configured" for an Environment without a value. A missing value does not stop the portal from starting.
+* The create and edit forms only offer identifiers that are declared for every Environment selected for the Data Product. A Technical Asset shows "not configured" for an Environment without a value. A missing value does not stop the portal from starting.
 * The `parent_platform` label stays plugin metadata. It groups the tiles in the form and shares a console link, and needs no table.
-* This is one breaking release. The `/v2/configuration/platforms` routes, the environment configuration routes under `/v2/configuration/environments`, and `platform_id` and `service_id` in the Technical Asset create request, its response and the access path preview request are removed.
+* This breaks API clients, such as the SDK, the CLI and provisioners, in one release. They can no longer read platforms or the platform configurations per Environment through the API, because those routes go: everything under `/v2/configuration/platforms`, and the `configs` and `platforms` routes under `/v2/configuration/environments`. They also stop sending and receiving `platform_id` and `service_id` when they create, read or preview a Technical Asset, because the Technical Asset Type alone identifies what it is.
 
 ### Confirmation
 
