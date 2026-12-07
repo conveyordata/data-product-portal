@@ -80,6 +80,7 @@ export function ConsumersTab({ outputPortId, dataProductId }: Props) {
                 outputPortId={outputPortId}
                 dataProductId={dataProductId}
                 dataProducts={filteredDataProducts}
+                showAccessMode={inputPorts.some(({ current_request }) => current_request.access_mode)}
                 query={inputPortsQuery}
                 filter={searchFilter(searchTerm, setSearchTerm)}
             />

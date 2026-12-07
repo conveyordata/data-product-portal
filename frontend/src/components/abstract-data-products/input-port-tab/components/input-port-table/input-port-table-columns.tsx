@@ -28,6 +28,7 @@ type Props = {
     handleRevoke: (outputPortId: string) => Promise<void>;
     handleRenew: (outputPortId: string) => Promise<void>;
     inputPorts: InputPort[];
+    showAccessMode: boolean;
 };
 export const getDataProductDatasetsColumns = ({
     t,
@@ -37,6 +38,7 @@ export const getDataProductDatasetsColumns = ({
     handleRevoke,
     handleRenew,
     inputPorts,
+    showAccessMode,
 }: Props): TableColumnsType<InputPort> => {
     const sorter = new Sorter<InputPort>();
     return [
@@ -106,6 +108,7 @@ export const getDataProductDatasetsColumns = ({
             title: t('Access mode'),
             dataIndex: ['current_request', 'access_mode'],
             width: '10%',
+            hidden: !showAccessMode,
             render: (_, { current_request }) => <AccessMode accessMode={current_request.access_mode} />,
         },
         {

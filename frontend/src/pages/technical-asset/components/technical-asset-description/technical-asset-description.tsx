@@ -51,7 +51,7 @@ export function TechnicalAssetDescription({
                     <Typography.Text>{getTechnicalAssetType(type, plugins, t)}</Typography.Text>
                     {!isTechnicalAssetShareable(type, plugins) && <NotShareableTag />}
                 </Space>
-                <AccessModesField accessModes={accessModes} />
+                {accessModes.length > 0 && <AccessModesField accessModes={accessModes} />}
             </Flex>
             <EnvironmentsField environments={environments} />
             <Space size="small">

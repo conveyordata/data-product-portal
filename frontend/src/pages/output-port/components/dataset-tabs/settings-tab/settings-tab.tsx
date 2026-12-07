@@ -205,20 +205,21 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
                   },
               ]
             : []),
-        {
-            key: 'access-modes',
-            label: t('Access modes'),
-            children:
-                outputPort.access_modes.length === 0 ? (
-                    t('None')
-                ) : (
-                    <Flex gap="small" wrap>
-                        {outputPort.access_modes.map((accessMode) => (
-                            <AccessModeTag key={accessMode.id} accessMode={accessMode} />
-                        ))}
-                    </Flex>
-                ),
-        },
+        ...(outputPort.access_modes.length > 0
+            ? [
+                  {
+                      key: 'access-modes',
+                      label: t('Access modes'),
+                      children: (
+                          <Flex gap="small" wrap>
+                              {outputPort.access_modes.map((accessMode) => (
+                                  <AccessModeTag key={accessMode.id} accessMode={accessMode} />
+                              ))}
+                          </Flex>
+                      ),
+                  },
+              ]
+            : []),
     ];
 
     return (

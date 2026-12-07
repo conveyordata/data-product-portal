@@ -77,7 +77,7 @@ type RequestDetails = {
         icon: React.ReactNode;
         linkTo?: string;
     };
-    accessType: string | ReactNode;
+    accessType?: ReactNode;
     justification: string;
     hasJustification: boolean;
     requestedOn: string;
@@ -200,7 +200,7 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
                     action.input_port.output_port_id,
                 ),
             },
-            accessType: (
+            accessType: action.access_mode && (
                 <AccessMode
                     accessMode={action.access_mode}
                     tagProps={{ style: { fontSize: 16, fontWeight: 700, paddingInline: 10, paddingBlock: 2 } }}
@@ -490,16 +490,18 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
                                 </Flex>
                             </Flex>
                         </LinkableCard>
-                        <Card size="small" variant="outlined" style={{ flex: 2 }}>
-                            <Flex vertical gap="small">
-                                <Typography.Text type="secondary" style={tileLabelStyle}>
-                                    {action.request_type === RequestType_DataProductRoleAssignment
-                                        ? t('Requests Role')
-                                        : t('Access Mode')}
-                                </Typography.Text>
-                                <Typography.Text strong>{details.accessType}</Typography.Text>
-                            </Flex>
-                        </Card>
+                        {details.accessType && (
+                            <Card size="small" variant="outlined" style={{ flex: 2 }}>
+                                <Flex vertical gap="small">
+                                    <Typography.Text type="secondary" style={tileLabelStyle}>
+                                        {action.request_type === RequestType_DataProductRoleAssignment
+                                            ? t('Requests Role')
+                                            : t('Access Mode')}
+                                    </Typography.Text>
+                                    <Typography.Text strong>{details.accessType}</Typography.Text>
+                                </Flex>
+                            </Card>
+                        )}
                         <LinkableCard linkTo={targetLinkTo} style={{ flex: 3 }}>
                             <Flex vertical gap="small">
                                 <Typography.Text type="secondary" style={tileLabelStyle}>
