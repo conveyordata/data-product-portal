@@ -100,6 +100,7 @@ alice, domain2, port1, product1, update -- true, role1 on product1 covers its Ou
 
 The database is the source of truth; Casbin's rules are derived from it.
 
+* `rules.py`: the kinds of rule (`Permission`, `ResourceRole`, `GlobalRole`) with the ptypes `rbac_model.conf` declares, the `*` its matchers give meaning (`EVERYONE`, `ANY_RESOURCE`), the `RuleFilter` that selects rules, and `add_rules`, which writes rules to a Casbin model or the adapter.
 * `sources.py`: one query per kind of data that stands for rules (roles, role assignments, group memberships, Data Products and Output Ports visible to everyone).
 * `sync.py`: `CasbinSync(db).invalidate(Model, *ids)` marks the rules naming the ids a write changed as stale; at commit the rules whose fields `NAMED_IN` in `sources.py` says those ids fill are recomputed from `sources.py`. A role names only its permissions, plus those of the everyone role, which its rules name `*` (`NAMED_WITHOUT_ID`): a role that is still assigned can't be deleted, so its assignments never change with it. They are replaced through Casbin's `sqlalchemy_adapter`, joined to the request's transaction, under one advisory lock; after the commit this replica's memory follows, and a rollback leaves the rules alone. A failure writing the rules fails the commit; a failure updating memory after it is only logged.
 * `adapter.py`: `RuleAdapter`, Casbin's `sqlalchemy_adapter` taking a `RuleFilter` to load or remove rules, with `add_policies` adding all rules in one session, so SQLAlchemy batches the inserts instead of sending one per rule.

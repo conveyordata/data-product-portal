@@ -1,11 +1,9 @@
-from pathlib import Path
 from threading import Lock
 from typing import TYPE_CHECKING, Callable, Iterable, NamedTuple
 
 from cachetools import Cache, TTLCache, cachedmethod
 from cachetools.keys import methodkey
 from casbin import SyncedEnforcer, util
-from casbin.model import Model
 from opentelemetry import trace
 from sqlalchemy import create_engine
 
@@ -14,7 +12,7 @@ from app.settings import settings
 from app.utils.singleton import Singleton
 
 from .adapter import RuleAdapter
-from .rules import RuleFilter
+from .rules import MODEL_PATH, RuleFilter, new_model
 
 if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
@@ -24,13 +22,6 @@ tracer = trace.get_tracer(__name__)
 # Casbin finds each rule it adds or removes by scanning all rules of its kind, so past
 # this many changes, loading the whole table is faster.
 _MAX_CHANGES_APPLIED = 1000
-MODEL_PATH = str(Path(__file__).parent / "rbac_model.conf")
-
-
-def new_model() -> Model:
-    model = Model()
-    model.load_model(MODEL_PATH)
-    return model
 
 
 class CasbinEnforcer(metaclass=Singleton):

@@ -3,13 +3,13 @@ from uuid import uuid4
 import pytest
 
 from app.authorization.casbin.rules import (
+    EVERYONE,
     GlobalRole,
     Permission,
     ResourceRole,
     RuleFilter,
 )
 from app.authorization.casbin.sources import (
-    EVERYONE,
     NAMED_IN,
     all_rules,
     filters_naming,

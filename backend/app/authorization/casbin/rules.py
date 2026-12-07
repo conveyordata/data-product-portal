@@ -1,9 +1,16 @@
 from collections import defaultdict
 from collections.abc import Iterable
+from pathlib import Path
 from typing import ClassVar, NamedTuple, Protocol
 from uuid import UUID
 
+from casbin.model import Model
+
 ID = str | UUID
+
+MODEL_PATH = str(Path(__file__).parent / "rbac_model.conf")
+EVERYONE = "*"
+ANY_RESOURCE = "*"
 
 
 class _Permission(NamedTuple):
@@ -80,3 +87,9 @@ def add_rules(store: PolicyStore, rules: Iterable[Rule]) -> None:
 
 def section_of(ptype: str) -> str:
     return ptype[0]
+
+
+def new_model() -> Model:
+    model = Model()
+    model.load_model(MODEL_PATH)
+    return model

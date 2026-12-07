@@ -4,8 +4,7 @@ from uuid import UUID
 from factory.alchemy import SQLAlchemyModelFactory
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.authorization.casbin.sources import NamedModel
-from app.authorization.sync import AuthorizationSync
+from app.authorization.sync import AuthorizationSync, NamedModel
 
 
 class ModelFactory[T](SQLAlchemyModelFactory):

@@ -6,9 +6,8 @@ from sqlalchemy.orm import Session, SessionTransaction
 from app.authorization.casbin.adapter import RuleAdapter
 from app.authorization.casbin.enforcer import (  # noqa: TID251
     CasbinEnforcer,
-    new_model,
 )
-from app.authorization.casbin.rules import Rule, RuleFilter, add_rules
+from app.authorization.casbin.rules import Rule, RuleFilter, add_rules, new_model
 from app.authorization.casbin.sources import (
     NamedModel,
     all_rules,

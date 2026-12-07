@@ -19,6 +19,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session
 
 from app.authorization.casbin.rules import (
+    ANY_RESOURCE,
+    EVERYONE,
     GlobalRole,
     Permission,
     ResourceRole,
@@ -47,8 +49,6 @@ from app.database.visibility import (
 from app.groups.model import Group, GroupMembership
 from app.identities.model import Identity
 
-EVERYONE = "*"
-ANY_RESOURCE = "*"
 DATA_PRODUCT_READER_ROLE = "/role/data-product-reader"
 OUTPUT_PORT_READER_ROLE = "/role/output-port-reader"
 

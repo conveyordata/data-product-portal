@@ -2,8 +2,7 @@ from sqlalchemy import event, func, select
 from sqlalchemy_adapter import CasbinRule  # noqa: TID251
 
 from app.authorization.casbin.adapter import RuleAdapter
-from app.authorization.casbin.enforcer import new_model  # noqa: TID251
-from app.authorization.casbin.rules import GlobalRole, RuleFilter
+from app.authorization.casbin.rules import GlobalRole, RuleFilter, new_model
 
 
 class TestRuleAdapter:
