@@ -23,6 +23,7 @@ from app.authorization.casbin.rules import (
     Permission,
     ResourceRole,
     Rule,
+    RuleField,
     RuleFilter,
 )
 from app.authorization.role_assignments.data_product.model import (
@@ -53,15 +54,6 @@ OUTPUT_PORT_READER_ROLE = "/role/output-port-reader"
 
 type NamedModel = type[Identity] | type[Role] | type[DataProduct] | type[OutputPort]
 
-_READERS = values(
-    column("role", String), column("action", Integer), name="readers"
-).data(
-    [
-        (DATA_PRODUCT_READER_ROLE, int(AuthorizationAction.HIDDEN__DATA_PRODUCT__READ)),
-        (OUTPUT_PORT_READER_ROLE, int(AuthorizationAction.HIDDEN__OUTPUT_PORT__READ)),
-    ]
-)
-
 SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
     Permission: (
         select(
@@ -72,7 +64,22 @@ SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
             Role.id.label("role"),
             func.unnest(Role.permissions).label("action"),
         ).where(Role.prototype.is_distinct_from(Prototype.EVERYONE)),
-        select(_READERS.c.role, _READERS.c.action),
+        select(
+            values(
+                column("role", String), column("action", Integer), name="readers"
+            ).data(
+                [
+                    (
+                        DATA_PRODUCT_READER_ROLE,
+                        int(AuthorizationAction.HIDDEN__DATA_PRODUCT__READ),
+                    ),
+                    (
+                        OUTPUT_PORT_READER_ROLE,
+                        int(AuthorizationAction.HIDDEN__OUTPUT_PORT__READ),
+                    ),
+                ]
+            )
+        ),
     ),
     ResourceRole: (
         select(
@@ -113,19 +120,21 @@ SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
     ),
 }
 
-# An entry (kind, field) is a field the id fills; a RuleFilter is replaced whatever
-# the id: the role with the everyone prototype is named "*" in its rules, not by its id.
-NAMED_IN: Mapping[type, tuple[tuple[type[Rule], str] | RuleFilter, ...]] = {
+NAMED_IN: Mapping[NamedModel, tuple[RuleField, ...]] = {
     Group: (
-        (ResourceRole, "identity"),
-        (ResourceRole, "role"),
-        (GlobalRole, "identity"),
-        (GlobalRole, "role"),
+        RuleField(ResourceRole, "identity"),
+        RuleField(ResourceRole, "role"),
+        RuleField(GlobalRole, "identity"),
+        RuleField(GlobalRole, "role"),
     ),
-    Identity: ((ResourceRole, "identity"), (GlobalRole, "identity")),
-    Role: ((Permission, "role"), RuleFilter(Permission, "role", EVERYONE)),
-    DataProduct: ((ResourceRole, "resource"),),
-    OutputPort: ((ResourceRole, "resource"),),
+    Identity: (RuleField(ResourceRole, "identity"), RuleField(GlobalRole, "identity")),
+    Role: (RuleField(Permission, "role"),),
+    DataProduct: (RuleField(ResourceRole, "resource"),),
+    OutputPort: (RuleField(ResourceRole, "resource"),),
+}
+
+NAMED_WITHOUT_ID: Mapping[NamedModel, tuple[RuleFilter, ...]] = {
+    Role: (RuleFilter(Permission, "role", EVERYONE),),
 }
 
 
@@ -152,16 +161,17 @@ def rules_in(db: Session, filters: Sequence[RuleFilter]) -> set[Rule]:
 
 
 def filters_naming(model: NamedModel, *ids: UUID) -> list[RuleFilter]:
-    named = next((NAMED_IN[m] for m in model.__mro__ if m in NAMED_IN), None)
-    if named is None:
+    fields = _for_model(NAMED_IN, model)
+    if fields is None:
         raise TypeError(f"No Casbin rule names a {model.__name__}")
-    return list(
-        dict.fromkeys(
-            entry if isinstance(entry, RuleFilter) else RuleFilter(*entry, str(id_))
-            for id_ in ids
-            for entry in named
-        )
-    )
+    filters = [field.equal_to(str(id_)) for id_ in ids for field in fields]
+    if ids:
+        filters.extend(_for_model(NAMED_WITHOUT_ID, model) or ())
+    return filters
+
+
+def _for_model[T](table: Mapping[NamedModel, T], model: NamedModel) -> T | None:
+    return next((table[m] for m in model.__mro__ if m in table), None)
 
 
 def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:

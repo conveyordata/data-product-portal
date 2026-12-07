@@ -5,8 +5,6 @@ from sqlalchemy.orm import Session
 
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
-    GlobalRole,
-    ResourceRole,
     Rule,
     RuleFilter,
     add_rules,
@@ -36,10 +34,8 @@ def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
     )
 
 
-def holds(rule: ResourceRole | GlobalRole) -> bool:
-    return CasbinEnforcer()._enforcer.has_named_grouping_policy(
-        rule.ptype, *map(str, rule)
-    )
+def holds(rule: Rule) -> bool:
+    return (rule.ptype, *map(str, rule)) in CasbinEnforcer().rules()
 
 
 def commit(session: Session) -> None:
@@ -55,13 +51,7 @@ def seed_rules(*rules: Rule) -> None:
 
 
 def rules_out_of_step(session: Session) -> dict[str, list[tuple[str, ...]]]:
-    model = CasbinEnforcer()._enforcer.get_model()
-    held = {
-        (ptype, *rule)
-        for section in ("p", "g")
-        for ptype in model[section]
-        for rule in model[section][ptype].policy
-    }
+    held = CasbinEnforcer().rules()
     session.flush()
     built = {(rule.ptype, *map(str, rule)) for rule in all_rules(session)}
     return {

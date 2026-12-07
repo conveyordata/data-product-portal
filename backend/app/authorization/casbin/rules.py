@@ -40,14 +40,26 @@ class GlobalRole(_GlobalRole):
 Rule = Permission | ResourceRole | GlobalRole
 
 
+class RuleField(NamedTuple):
+    kind: type[Rule]
+    field: str
+
+    def equal_to(self, value: str) -> RuleFilter:
+        return RuleFilter(self.kind, self.field, value)
+
+
 class RuleFilter(NamedTuple):
     kind: type[Rule]
     field: str
     value: str
 
     @property
+    def ptype(self) -> str:
+        return self.kind.ptype
+
+    @property
     def section(self) -> str:
-        return self.kind.ptype[0]
+        return section_of(self.ptype)
 
     @property
     def position(self) -> int:
@@ -63,4 +75,8 @@ def add_rules(store: PolicyStore, rules: Iterable[Rule]) -> None:
     for rule in rules:
         by_ptype[rule.ptype].append([str(value) for value in rule])
     for ptype, values in by_ptype.items():
-        store.add_policies(ptype[0], ptype, values)
+        store.add_policies(section_of(ptype), ptype, values)
+
+
+def section_of(ptype: str) -> str:
+    return ptype[0]

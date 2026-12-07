@@ -11,9 +11,9 @@ from app.authorization.casbin.rules import (
 from app.authorization.casbin.sources import (
     EVERYONE,
     NAMED_IN,
-    SOURCES,
     all_rules,
     filters_naming,
+    rules_in,
 )
 from app.authorization.roles.model import Role
 from app.configuration.tags.model import Tag
@@ -27,10 +27,10 @@ from tests.factories import (
 
 
 class TestSources:
-    def test_all_rules__every_query_selects_the_fields_of_its_kind(self):
-        for kind, queries in SOURCES.items():
-            for query in queries:
-                assert set(query.selected_columns.keys()) == set(kind._fields), kind
+    def test_rules_in__runs_every_query_with_the_filters_of_each_model(self, session):
+        filters = [f for model in NAMED_IN for f in filters_naming(model, uuid4())]
+
+        assert {rule[0] for rule in rules_in(session, filters)} <= {EVERYONE}
 
     def test_all_rules__fills_each_field_from_the_column_of_its_name(self, session):
         user, role, data_product = UserFactory(), RoleFactory(), DataProductFactory()
@@ -40,11 +40,10 @@ class TestSources:
 
         assert ResourceRole(user.id, role.id, data_product.id) in all_rules(session)
 
-    def test_filters_naming__every_named_field_is_a_field_of_its_kind(self):
-        for model, named in NAMED_IN.items():
-            for entry in named:
-                kind, field = entry[:2]
-                assert field in kind._fields, model.__name__
+    def test_filters_naming__names_a_field_of_its_kind_for_every_model(self):
+        for model in NAMED_IN:
+            for f in filters_naming(model, uuid4()):
+                assert f.field in f.kind._fields, model.__name__
 
     def test_filters_naming__finds_the_fields_of_a_subclass(self):
         id_ = uuid4()
@@ -54,13 +53,13 @@ class TestSources:
             RuleFilter(GlobalRole, "identity", str(id_)),
         ]
 
-    def test_filters_naming__a_role_also_names_the_everyone_role_once(self):
+    def test_filters_naming__a_role_also_names_the_everyone_role(self):
         first, second = uuid4(), uuid4()
 
         assert filters_naming(Role, first, second) == [
             RuleFilter(Permission, "role", str(first)),
-            RuleFilter(Permission, "role", EVERYONE),
             RuleFilter(Permission, "role", str(second)),
+            RuleFilter(Permission, "role", EVERYONE),
         ]
 
     def test_filters_naming__refuses_a_model_no_rule_names(self):

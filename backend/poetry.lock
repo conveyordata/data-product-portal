@@ -1250,9 +1250,9 @@ develop = true
 
 [package.dependencies]
 alembic = ">=1.20.1"
-boto3 = ">=1.44.11"
+boto3 = ">=1.44.18"
 data-product-portal = ">=0.8.1"
-fastapi = ">=0.165.0"
+fastapi = ">=0.165.1"
 fastmcp = ">=4.2.6"
 pydantic = ">=2.14.4"
 sqlalchemy = ">=2.1.9"
@@ -6124,4 +6124,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "d54acae83b6b99a78bc590f761672936c42052d10b052358ddf6fe04ebf6c694"
+content-hash = "07760b3c5d3e0478d0222e1982dd713c67e2c5d63fb92ec8b394f21cb590dd40"

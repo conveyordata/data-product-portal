@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, SessionTransaction
 
-from app.authorization.casbin.adapter import BatchingAdapter
+from app.authorization.casbin.adapter import RuleAdapter
 from app.authorization.casbin.enforcer import (  # noqa: TID251
     CasbinEnforcer,
     new_model,
@@ -38,19 +38,19 @@ class CasbinSync:
 
     @classmethod
     def rebuild(cls, db: Session) -> None:
-        CasbinEnforcer()  # its adapter creates casbin_rule on a fresh database
         # No timeout: replicas starting together each wait for the other's rebuild.
         _lock_rules(db, timeout="0")
         model = new_model()
         add_rules(model, all_rules(db))
-        _adapter(db).save_policy(model)
+        RuleAdapter(db.connection()).save_policy(model)
         db.commit()
         CasbinEnforcer().reload()
         logger.info("Authorization rebuild done")
 
     def touched(self, model: NamedModel, *ids: UUID) -> None:
-        """Replaces every rule naming these ids of `model`, written or deleted,
-        including the rules of rows written or deleted along with them."""
+        """Name an entity whose id is in every rule the write changed; at commit,
+        the rules whose fields `NAMED_IN` says these ids fill are replaced. Reads
+        the ids before flushing: flush first when one is a new row's."""
         self._db.flush()
         if not self._db.in_transaction():
             self._db.begin()
@@ -74,16 +74,14 @@ def _write_rules(session: Session) -> None:
         session.info[_WRITTEN] = True
 
 
-def _replace(
-    adapter: BatchingAdapter, filters: set[RuleFilter], rules: set[Rule]
-) -> None:
+def _replace(adapter: RuleAdapter, filters: set[RuleFilter], rules: set[Rule]) -> None:
     for f in filters:
-        adapter.remove_filtered_policy(f.section, f.kind.ptype, f.position, f.value)
+        adapter.remove_rules(f)
     add_rules(adapter, rules)
 
 
-def _adapter(session: Session) -> BatchingAdapter:
-    return BatchingAdapter(session.connection(), create_table=False)
+def _adapter(session: Session) -> RuleAdapter:
+    return RuleAdapter(session.connection(), create_table=False)
 
 
 def _lock_rules(session: Session, timeout: str = _LOCK_TIMEOUT) -> None:

@@ -1,17 +1,19 @@
 from threading import Event, Thread
 
 import pytest
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlalchemy_adapter import CasbinRule  # noqa: TID251
 
 from app.authorization.casbin import enforcer as enforcer_module  # noqa: TID251
+from app.authorization.casbin.adapter import RuleAdapter
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
     GlobalRole,
     Permission,
     ResourceRole,
     RuleFilter,
+    add_rules,
 )
 from app.core.authz.actions import AuthorizationAction
 from tests.session_util import holds, seed_rules
@@ -140,12 +142,9 @@ class TestRefresh:
         monkeypatch.setattr(
             enforcer._enforcer, "load_policy", lambda: loads.append(load_policy())
         )
-        session.execute(
-            insert(casbin_rule),
-            [
-                {"ptype": "g3", "v0": "user", "v1": "one"},
-                {"ptype": "g3", "v0": "user", "v1": "two"},
-            ],
+        add_rules(
+            _another_replica(session),
+            [GlobalRole("user", "one"), GlobalRole("user", "two")],
         )
 
         enforcer.refresh([RuleFilter(GlobalRole, "identity", "user")])
@@ -158,10 +157,10 @@ class TestRefresh:
         self, enforcer: CasbinEnforcer, session: Session
     ):
         seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
-        session.execute(delete(casbin_rule).where(casbin_rule.c.v0 == "user"))
-        session.execute(
-            insert(casbin_rule).values(ptype="g", v0="user", v1="new", v2="resource")
-        )
+        another_replica = _another_replica(session)
+        another_replica.remove_rules(RuleFilter(ResourceRole, "identity", "user"))
+        another_replica.remove_rules(RuleFilter(GlobalRole, "identity", "user"))
+        add_rules(another_replica, [ResourceRole("user", "new", "resource")])
 
         enforcer.refresh([RuleFilter(ResourceRole, "identity", "user")])
 
@@ -178,7 +177,7 @@ class TestRefresh:
     def test_refresh__leaves_rules_of_other_kinds_alone(
         self, enforcer: CasbinEnforcer, session: Session
     ):
-        session.execute(insert(casbin_rule).values(ptype="g3", v0="user", v1="other"))
+        add_rules(_another_replica(session), [GlobalRole("user", "other")])
 
         enforcer.refresh([RuleFilter(ResourceRole, "identity", "user")])
 
@@ -224,10 +223,12 @@ class TestReload:
         seed_rules(Permission(role, action))
         assert enforcer.allows(sub=user, dom="*", obj=resource, act=action) is False
 
-        session.execute(
-            insert(casbin_rule).values(ptype="g", v0=user, v1=role, v2=resource)
-        )
+        add_rules(_another_replica(session), [ResourceRole(user, role, resource)])
         assert enforcer.allows(sub=user, dom="*", obj=resource, act=action) is False
 
         enforcer.reload()
         assert enforcer.allows(sub=user, dom="*", obj=resource, act=action) is True
+
+
+def _another_replica(session: Session) -> RuleAdapter:
+    return RuleAdapter(session.connection(), create_table=False)

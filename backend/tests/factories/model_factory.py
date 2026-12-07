@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from factory.alchemy import SQLAlchemyModelFactory
 
+from app.authorization.casbin.sources import NamedModel
 from app.authorization.sync import AuthorizationSync
 
 
@@ -15,6 +17,10 @@ class ModelFactory[T](SQLAlchemyModelFactory):
 
 
 class AuthorizationSyncedFactory:
+    @staticmethod
+    def _touches(obj: Any) -> tuple[NamedModel, UUID]:
+        raise NotImplementedError
+
     @classmethod
     def _save(cls, model_class, session, args, kwargs):
         obj = model_class(*args, **kwargs)
