@@ -8,10 +8,10 @@ from sqlalchemy_adapter import CasbinRule  # noqa: TID251
 from app.authorization.casbin import enforcer as enforcer_module  # noqa: TID251
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
-    Filter,
     GlobalRole,
     Permission,
     ResourceRole,
+    RuleFilter,
 )
 from app.core.authz.actions import AuthorizationAction
 from tests.session_util import holds, seed_rules
@@ -148,7 +148,7 @@ class TestRefresh:
             ],
         )
 
-        enforcer.refresh([Filter(GlobalRole, "identity", "user")])
+        enforcer.refresh([RuleFilter(GlobalRole, "identity", "user")])
 
         assert len(loads) == 1
         assert holds(GlobalRole("user", "one"))
@@ -163,7 +163,7 @@ class TestRefresh:
             insert(casbin_rule).values(ptype="g", v0="user", v1="new", v2="resource")
         )
 
-        enforcer.refresh([Filter(ResourceRole, "identity", "user")])
+        enforcer.refresh([RuleFilter(ResourceRole, "identity", "user")])
 
         assert not holds(ResourceRole("user", "old", "resource"))
         assert holds(ResourceRole("user", "new", "resource"))
@@ -180,7 +180,7 @@ class TestRefresh:
     ):
         session.execute(insert(casbin_rule).values(ptype="g3", v0="user", v1="other"))
 
-        enforcer.refresh([Filter(ResourceRole, "identity", "user")])
+        enforcer.refresh([RuleFilter(ResourceRole, "identity", "user")])
 
         assert not holds(GlobalRole("user", "other"))
 
@@ -202,7 +202,7 @@ class TestReload:
         reload.start()
         assert loading.wait(10)
         refresh = Thread(
-            target=enforcer.refresh, args=([Filter(GlobalRole, "identity", "u")],)
+            target=enforcer.refresh, args=([RuleFilter(GlobalRole, "identity", "u")],)
         )
         refresh.start()
 

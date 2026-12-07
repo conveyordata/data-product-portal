@@ -1,15 +1,14 @@
-from collections.abc import Iterable
 from uuid import UUID
 
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, SessionTransaction
-from sqlalchemy_adapter import Adapter  # noqa: TID251
 
+from app.authorization.casbin.adapter import BatchingAdapter
 from app.authorization.casbin.enforcer import (  # noqa: TID251
     CasbinEnforcer,
     new_model,
 )
-from app.authorization.casbin.rules import Filter, Rule, casbin_values
+from app.authorization.casbin.rules import Rule, RuleFilter, add_rules
 from app.authorization.casbin.sources import (
     NamedModel,
     all_rules,
@@ -43,8 +42,7 @@ class CasbinSync:
         # No timeout: replicas starting together each wait for the other's rebuild.
         _lock_rules(db, timeout="0")
         model = new_model()
-        for rule in all_rules(db):
-            model.add_policy(rule.ptype[0], rule.ptype, casbin_values(rule))
+        add_rules(model, all_rules(db))
         _adapter(db).save_policy(model)
         db.commit()
         CasbinEnforcer().reload()
@@ -76,15 +74,16 @@ def _write_rules(session: Session) -> None:
         session.info[_WRITTEN] = True
 
 
-def _replace(adapter: Adapter, filters: set[Filter], rules: Iterable[Rule]) -> None:
+def _replace(
+    adapter: BatchingAdapter, filters: set[RuleFilter], rules: set[Rule]
+) -> None:
     for f in filters:
         adapter.remove_filtered_policy(f.section, f.kind.ptype, f.position, f.value)
-    for rule in rules:
-        adapter.add_policy(rule.ptype[0], rule.ptype, casbin_values(rule))
+    add_rules(adapter, rules)
 
 
-def _adapter(session: Session) -> Adapter:
-    return Adapter(session.connection(), create_table=False)
+def _adapter(session: Session) -> BatchingAdapter:
+    return BatchingAdapter(session.connection(), create_table=False)
 
 
 def _lock_rules(session: Session, timeout: str = _LOCK_TIMEOUT) -> None:

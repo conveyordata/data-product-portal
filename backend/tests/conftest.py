@@ -43,7 +43,7 @@ def setup_and_teardown_database():
     init(force=True, seed_path=None)
     # The Casbin adapter opens its own sessions; make them join the test's
     # transaction too, so policy changes are rolled back with everything else.
-    adapter = CasbinEnforcer()._table
+    adapter = CasbinEnforcer().adapter
     adapter.session_local = rollback_sessionmaker(bind=adapter._engine)
     db = TestingSessionLocal()
     # Lets lock tests see their own row locks without a second connection.

@@ -5,11 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
-    Filter,
     GlobalRole,
     ResourceRole,
     Rule,
-    casbin_values,
+    RuleFilter,
+    add_rules,
 )
 from app.authorization.casbin.sources import all_rules
 from app.database.visibility import acting_as as as_user
@@ -48,10 +48,9 @@ def commit(session: Session) -> None:
 
 def seed_rules(*rules: Rule) -> None:
     enforcer = CasbinEnforcer()
-    for rule in rules:
-        enforcer._table.add_policy(rule.ptype[0], rule.ptype, casbin_values(rule))
+    add_rules(enforcer.adapter, rules)
     enforcer.refresh(
-        Filter(type(rule), type(rule)._fields[0], str(rule[0])) for rule in rules
+        RuleFilter(type(rule), type(rule)._fields[0], str(rule[0])) for rule in rules
     )
 
 
@@ -64,7 +63,7 @@ def rules_out_of_step(session: Session) -> dict[str, list[tuple[str, ...]]]:
         for rule in model[section][ptype].policy
     }
     session.flush()
-    built = {(rule.ptype, *casbin_values(rule)) for rule in all_rules(session)}
+    built = {(rule.ptype, *map(str, rule)) for rule in all_rules(session)}
     return {
         name: sorted(rules)
         for name, rules in (("stale", held - built), ("missing", built - held))

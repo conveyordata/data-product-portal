@@ -8,14 +8,14 @@ from casbin import SyncedEnforcer, util
 from casbin.model import Model
 from opentelemetry import trace
 from sqlalchemy import create_engine
-from sqlalchemy_adapter import Adapter  # noqa: TID251
-from sqlalchemy_adapter.adapter import Filter as StoredFilter  # noqa: TID251
+from sqlalchemy_adapter.adapter import Filter as AdapterFilter  # noqa: TID251
 
 from app.database import database
 from app.settings import settings
 from app.utils.singleton import Singleton
 
-from .rules import Filter
+from .adapter import BatchingAdapter
+from .rules import RuleFilter
 
 if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
@@ -38,8 +38,8 @@ class CasbinEnforcer(metaclass=Singleton):
     def __init__(self) -> None:
         engine = create_engine(database.get_url())
         database.apply_auth(engine)
-        self._table = Adapter(engine)
-        self._enforcer: SyncedEnforcer = self._initialize(self._table)
+        self.adapter = BatchingAdapter(engine)
+        self._enforcer: SyncedEnforcer = self._initialize(self.adapter)
         self._refreshing = Lock()
         self._cache_lock = Lock()
         self._generation = 0
@@ -73,7 +73,7 @@ class CasbinEnforcer(metaclass=Singleton):
             self._enforcer.load_policy()
             self._forget_answers()
 
-    def refresh(self, filters: Iterable[Filter]) -> None:
+    def refresh(self, filters: Iterable[RuleFilter]) -> None:
         filters = set(filters)
         enforcer: SyncedEnforcer = self._enforcer
         with self._refreshing:
@@ -95,11 +95,11 @@ class CasbinEnforcer(metaclass=Singleton):
                     _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
 
-    def _stored(self, filters: Iterable[Filter]) -> set[tuple[str, ...]]:
+    def _stored(self, filters: Iterable[RuleFilter]) -> set[tuple[str, ...]]:
         stored: set[tuple[str, ...]] = set()
         for f in filters:
             model = new_model()
-            self._table.load_filtered_policy(model, _stored_filter(f))
+            self.adapter.load_filtered_policy(model, _stored_filter(f))
             stored |= {
                 (f.kind.ptype, *rule)
                 for rule in model.get_policy(f.section, f.kind.ptype)
@@ -107,13 +107,13 @@ class CasbinEnforcer(metaclass=Singleton):
         return stored
 
     @classmethod
-    def _initialize(cls, adapter: Adapter) -> SyncedEnforcer:
+    def _initialize(cls, adapter: BatchingAdapter) -> SyncedEnforcer:
         enforcer = cls._construct_enforcer(MODEL_PATH, adapter)
         enforcer.load_policy()
         return enforcer
 
     @staticmethod
-    def _construct_enforcer(model: str, adapter: Adapter) -> SyncedEnforcer:
+    def _construct_enforcer(model: str, adapter: BatchingAdapter) -> SyncedEnforcer:
         enforcer = SyncedEnforcer(model, adapter)
         # Used to allow g(user, group, *) rules so users inherit group permissions
         enforcer.add_named_domain_matching_func("g", util.key_match)
@@ -131,8 +131,8 @@ class CasbinEnforcer(metaclass=Singleton):
             self._cache.clear()
 
 
-def _stored_filter(f: Filter) -> StoredFilter:
-    stored = StoredFilter()
+def _stored_filter(f: RuleFilter) -> AdapterFilter:
+    stored = AdapterFilter()
     stored.ptype = [f.kind.ptype]
     setattr(stored, f"v{f.position}", [f.value])
     return stored

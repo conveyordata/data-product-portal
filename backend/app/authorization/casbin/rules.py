@@ -1,4 +1,6 @@
-from typing import ClassVar, NamedTuple
+from collections import defaultdict
+from collections.abc import Iterable
+from typing import ClassVar, NamedTuple, Protocol
 from uuid import UUID
 
 ID = str | UUID
@@ -38,7 +40,7 @@ class GlobalRole(_GlobalRole):
 Rule = Permission | ResourceRole | GlobalRole
 
 
-class Filter(NamedTuple):
+class RuleFilter(NamedTuple):
     kind: type[Rule]
     field: str
     value: str
@@ -52,5 +54,13 @@ class Filter(NamedTuple):
         return self.kind._fields.index(self.field)
 
 
-def casbin_values(rule: Rule) -> list[str]:
-    return [str(value) for value in rule]
+class PolicyStore(Protocol):
+    def add_policies(self, sec: str, ptype: str, rules: list[list[str]]) -> object: ...
+
+
+def add_rules(store: PolicyStore, rules: Iterable[Rule]) -> None:
+    by_ptype: defaultdict[str, list[list[str]]] = defaultdict(list)
+    for rule in rules:
+        by_ptype[rule.ptype].append([str(value) for value in rule])
+    for ptype, values in by_ptype.items():
+        store.add_policies(ptype[0], ptype, values)

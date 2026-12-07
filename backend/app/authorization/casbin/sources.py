@@ -19,11 +19,11 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session
 
 from app.authorization.casbin.rules import (
-    Filter,
     GlobalRole,
     Permission,
     ResourceRole,
     Rule,
+    RuleFilter,
 )
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -62,78 +62,60 @@ _READERS = values(
     ]
 )
 
-EVERYONE_ROLE_PERMISSIONS = select(
-    literal(EVERYONE).label("role"),
-    func.unnest(Role.permissions).label("action"),
-).where(Role.prototype == Prototype.EVERYONE)
-
-ROLE_PERMISSIONS = select(
-    Role.id.label("role"),
-    func.unnest(Role.permissions).label("action"),
-).where(Role.prototype.is_distinct_from(Prototype.EVERYONE))
-
-READER_ROLE_PERMISSIONS = select(_READERS.c.role, _READERS.c.action)
-
-DATA_PRODUCT_ROLE_ASSIGNMENTS = select(
-    DataProductRoleAssignment.identity_id.label("identity"),
-    DataProductRoleAssignment.role_id.label("role"),
-    DataProductRoleAssignment.data_product_id.label("resource"),
-).where(DataProductRoleAssignment.decision == DecisionStatus.APPROVED)
-
-OUTPUT_PORT_ROLE_ASSIGNMENTS = select(
-    DatasetRoleAssignment.user_id.label("identity"),
-    DatasetRoleAssignment.role_id.label("role"),
-    DatasetRoleAssignment.output_port_id.label("resource"),
-).where(DatasetRoleAssignment.decision == DecisionStatus.APPROVED)
-
-DATA_PRODUCTS_READ_BY_EVERYONE = select(
-    literal(EVERYONE).label("identity"),
-    literal(DATA_PRODUCT_READER_ROLE).label("role"),
-    DataProduct.id.label("resource"),
-).where(data_product_visible_to_everyone(DataProduct))
-
-OUTPUT_PORTS_READ_BY_EVERYONE = select(
-    literal(EVERYONE).label("identity"),
-    literal(OUTPUT_PORT_READER_ROLE).label("role"),
-    OutputPort.id.label("resource"),
-).where(output_port_visible_to_everyone(OutputPort))
-
-RESOURCE_ROLES_OF_GROUP_MEMBERS = select(
-    GroupMembership.member_identity_id.label("identity"),
-    GroupMembership.group_id.label("role"),
-    literal(ANY_RESOURCE).label("resource"),
-)
-
-GLOBAL_ROLE_ASSIGNMENTS = select(
-    GlobalRoleAssignment.identity_id.label("identity"),
-    GlobalRoleAssignment.role_id.label("role"),
-).where(GlobalRoleAssignment.decision == DecisionStatus.APPROVED)
-
-GLOBAL_ROLES_OF_GROUP_MEMBERS = select(
-    GroupMembership.member_identity_id.label("identity"),
-    GroupMembership.group_id.label("role"),
-)
-
 SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
     Permission: (
-        EVERYONE_ROLE_PERMISSIONS,
-        ROLE_PERMISSIONS,
-        READER_ROLE_PERMISSIONS,
+        select(
+            literal(EVERYONE).label("role"),
+            func.unnest(Role.permissions).label("action"),
+        ).where(Role.prototype == Prototype.EVERYONE),
+        select(
+            Role.id.label("role"),
+            func.unnest(Role.permissions).label("action"),
+        ).where(Role.prototype.is_distinct_from(Prototype.EVERYONE)),
+        select(_READERS.c.role, _READERS.c.action),
     ),
     ResourceRole: (
-        DATA_PRODUCT_ROLE_ASSIGNMENTS,
-        OUTPUT_PORT_ROLE_ASSIGNMENTS,
-        DATA_PRODUCTS_READ_BY_EVERYONE,
-        OUTPUT_PORTS_READ_BY_EVERYONE,
-        RESOURCE_ROLES_OF_GROUP_MEMBERS,
+        select(
+            DataProductRoleAssignment.identity_id.label("identity"),
+            DataProductRoleAssignment.role_id.label("role"),
+            DataProductRoleAssignment.data_product_id.label("resource"),
+        ).where(DataProductRoleAssignment.decision == DecisionStatus.APPROVED),
+        select(
+            DatasetRoleAssignment.user_id.label("identity"),
+            DatasetRoleAssignment.role_id.label("role"),
+            DatasetRoleAssignment.output_port_id.label("resource"),
+        ).where(DatasetRoleAssignment.decision == DecisionStatus.APPROVED),
+        select(
+            literal(EVERYONE).label("identity"),
+            literal(DATA_PRODUCT_READER_ROLE).label("role"),
+            DataProduct.id.label("resource"),
+        ).where(data_product_visible_to_everyone(DataProduct)),
+        select(
+            literal(EVERYONE).label("identity"),
+            literal(OUTPUT_PORT_READER_ROLE).label("role"),
+            OutputPort.id.label("resource"),
+        ).where(output_port_visible_to_everyone(OutputPort)),
+        select(
+            GroupMembership.member_identity_id.label("identity"),
+            GroupMembership.group_id.label("role"),
+            literal(ANY_RESOURCE).label("resource"),
+        ),
     ),
     GlobalRole: (
-        GLOBAL_ROLE_ASSIGNMENTS,
-        GLOBAL_ROLES_OF_GROUP_MEMBERS,
+        select(
+            GlobalRoleAssignment.identity_id.label("identity"),
+            GlobalRoleAssignment.role_id.label("role"),
+        ).where(GlobalRoleAssignment.decision == DecisionStatus.APPROVED),
+        select(
+            GroupMembership.member_identity_id.label("identity"),
+            GroupMembership.group_id.label("role"),
+        ),
     ),
 }
 
-NAMED_IN: Mapping[type, tuple[tuple[type[Rule], str], ...]] = {
+# An entry (kind, field) is a field the id fills; a RuleFilter is replaced whatever
+# the id: the role with the everyone prototype is named "*" in its rules, not by its id.
+NAMED_IN: Mapping[type, tuple[tuple[type[Rule], str] | RuleFilter, ...]] = {
     Group: (
         (ResourceRole, "identity"),
         (ResourceRole, "role"),
@@ -141,7 +123,7 @@ NAMED_IN: Mapping[type, tuple[tuple[type[Rule], str], ...]] = {
         (GlobalRole, "role"),
     ),
     Identity: ((ResourceRole, "identity"), (GlobalRole, "identity")),
-    Role: ((Permission, "role"),),
+    Role: ((Permission, "role"), RuleFilter(Permission, "role", EVERYONE)),
     DataProduct: ((ResourceRole, "resource"),),
     OutputPort: ((ResourceRole, "resource"),),
 }
@@ -149,14 +131,14 @@ NAMED_IN: Mapping[type, tuple[tuple[type[Rule], str], ...]] = {
 
 def all_rules(db: Session) -> set[Rule]:
     return {
-        kind(*row)
+        kind(**row)
         for kind, queries in SOURCES.items()
         for query in queries
-        for row in db.execute(query, execution_options=UNFILTERED).tuples()
+        for row in db.execute(query, execution_options=UNFILTERED).mappings()
     }
 
 
-def rules_in(db: Session, filters: Sequence[Filter]) -> set[Rule]:
+def rules_in(db: Session, filters: Sequence[RuleFilter]) -> set[Rule]:
     rules: set[Rule] = set()
     for kind, queries in SOURCES.items():
         if not (mine := [f for f in filters if f.kind is kind]):
@@ -165,16 +147,21 @@ def rules_in(db: Session, filters: Sequence[Filter]) -> set[Rule]:
             rows = query.subquery()
             where = or_(*(_equals(rows.c[f.field], f.value) for f in mine))
             result = db.execute(select(rows).where(where), execution_options=UNFILTERED)
-            rules |= {kind(*row) for row in result.tuples()}
+            rules |= {kind(**row) for row in result.mappings()}
     return rules
 
 
-def filters_naming(model: NamedModel, *ids: UUID) -> list[Filter]:
-    named = next(fields for m in model.__mro__ if (fields := NAMED_IN.get(m)))
-    filters = [Filter(kind, field, str(id_)) for id_ in ids for kind, field in named]
-    if ids and issubclass(model, Role):
-        filters.append(Filter(Permission, "role", EVERYONE))
-    return filters
+def filters_naming(model: NamedModel, *ids: UUID) -> list[RuleFilter]:
+    named = next((NAMED_IN[m] for m in model.__mro__ if m in NAMED_IN), None)
+    if named is None:
+        raise TypeError(f"No Casbin rule names a {model.__name__}")
+    return list(
+        dict.fromkeys(
+            entry if isinstance(entry, RuleFilter) else RuleFilter(*entry, str(id_))
+            for id_ in ids
+            for entry in named
+        )
+    )
 
 
 def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
