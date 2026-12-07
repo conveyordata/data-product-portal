@@ -12,8 +12,9 @@ This ADR shows how the Portal will evaluate checks and use them for both a score
 
 ## Key trade-offs and discussion points
 
-* **Storage:** One JSON snapshot per evaluation keeps the first version simple. Queries for individual checks across Data Products are possible, but less straightforward than with separate check-result rows.
+* **Storage:** Evaluations and check results use separate rows with explicit columns; only evidence uses JSON. This makes scores and check results easier to query, at the cost of more rows and writes.
 * **History:** Daily results retain their original rules; historical recalculation is deferred to v2. A change in rules can therefore change the trend without a change to the Data Product.
+* **Request speed:** Late responses count against the product but age out of the metric, so it can improve over time.
 * **Visibility:** Everyone who can see a Data Product sees its aggregate score and level when available. This deliberately accepts that aggregates may reveal restricted relationships.
 * **Open details:** Each check's evidence and partial-credit formula, weight configuration, scheduling and check visibility still need to be defined.
 
@@ -42,23 +43,23 @@ This ADR shows how the Portal will evaluate checks and use them for both a score
 
 ### Evaluation storage
 
-1. **JSON snapshots:** store each evaluation and its check results together.
-2. **Normalized results:** store evaluations, check results and their definitions in separate relational tables.
+1. **JSON snapshots:** store each evaluation and its check results together in JSON.
+2. **Structured results:** store evaluations and their check results in separate rows with explicit columns; use JSON for evidence.
 
 ## Decision Outcome
 
-**Chosen options:** *Shared checks*, *daily evaluation* and *JSON snapshots*.
+**Chosen options:** *Shared checks*, *daily evaluation* and *structured results*.
 
 The score gives partial credit; a level requires specific checks to pass. A high score cannot compensate for a missing level requirement. Checks run daily in a separate background task, limiting operational cost and complexity at the expense of freshness.
 
-Store each evaluation in one row with a JSON snapshot of its check results and the rules used. This fits the first version's main access pattern: show one Data Product's scorecard and history. Separate check-result rows would make cross-product filtering and reporting more conventional, but add schema and coordination complexity before those queries are needed.
+Store evaluations and check results in separate rows. Scores, levels, check versions, weights and results use explicit columns; variable evidence uses JSON. This keeps checks queryable without separate tables for code-defined check definitions or policies.
 
 ### Checks, score and levels
 
 * Checks, their thresholds and their logic are controlled in Portal code and are not customizable in the first version. Each has a stable identity and a versioned definition and returns evidence and, when defined, an earned fraction. Pass, partial or fail is derived from that fraction, rather than stored separately. The same result is used for both score and level. Adding a check requires a deployment, but does not require changing either calculation.
 * Admins configure weights portal-wide, outside the Portal UI. The score is `100 × sum(weight × earned fraction) / sum(weight)`, over applicable checks. A full pass earns 1, a failure earns 0, and a partial result earns a fraction between 0 and 1.
 * Missing expected evidence fails the check. Inapplicable checks are excluded from the score and level requirements. If no applicable checks have positive weight, the score is unavailable rather than zero.
-* Levels and their required checks are fixed in the first version. Levels are cumulative: every applicable check required by that level and lower levels must pass fully; a partial result does not pass. Inapplicable gates are satisfied, including when all gates are inapplicable. Configurable levels may follow later.
+* Levels and their required checks are fixed in the first version. Levels are cumulative: each level must have at least one applicable gate, and every applicable gate at that level and lower levels must pass fully. A partial result does not pass. When a level has no applicable gates, do not advance through it; retain the highest verified lower level, or show no level if none is verified. Configurable levels may follow later.
 * An unknown required check makes the score and level unavailable, not failed. An unknown check with positive weight also makes the score unavailable; if it is not a level gate, it does not affect the level.
 * An evaluation error is not a failed check. The Portal reports the error and does not publish a new score or level for that Data Product. The last completed result, if any, remains identifiable as older. Missing expected evidence is a failed check, not an evaluation error; contradictory evidence or evidence insufficient to justify a claimed fraction is an error.
 
@@ -119,13 +120,13 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 
 * **Good, because** one row holds the evaluation and its explanation without coordinating several tables.
 * **Bad, because** filtering or aggregating checks across Data Products needs JSON queries and potentially specialized indexes.
-* **Bad, because** check-level constraints and future migrations need more application logic.
-* **Bad, because** normalizing later would require migrating historical snapshots without changing their meaning.
+* **Bad, because** check-level constraints need more application logic.
 
-### Normalized results
+### Structured results
 
-* **Good, because** check results can be filtered, joined and indexed as relational rows.
-* **Bad, because** storing each evaluation requires more tables, relationships and writes.
+* **Good, because** scores, levels and check results can be filtered, indexed and constrained as columns.
+* **Good, because** variable evidence remains flexible without separate tables for check definitions or policies.
+* **Bad, because** storing an evaluation needs a second table and more rows and writes.
 
 ## Open Questions
 
