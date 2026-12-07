@@ -61,22 +61,46 @@ Today an S3 Technical Asset `orders` with bucket `datalake` and path `sales/orde
 | `environments.context` | the AWS role ARN template |
 | `data_outputs` | `platform_id` of AWS, `service_id` of S3 |
 
-After this decision the plugin declares the same values (attribute and class names are illustrative):
+After this decision three parties each write one part. Attribute and class names are illustrative.
+
+The portal defines the base class that every value inherits from. The form lists the `identifier`s. This class exists today as `BaseEnvironmentPlatformServiceConfigurationDetail`.
 
 ```python
-class S3TechnicalAssetConfiguration(TechnicalAssetPlugin):
-    environment_values = {
-        "dev": [S3Bucket(identifier="datalake", bucket_arn="arn:aws:s3:::acme-datalake-dev", kms_key_arn="…")],
-        "prd": [S3Bucket(identifier="datalake", bucket_arn="arn:aws:s3:::acme-datalake-prd", kms_key_arn="…")],
-    }
+class EnvironmentValue(ORMModel):
+    identifier: str
 ```
 
-The form offers `datalake` as a bucket, and the technical info template `{bucket_arn}/{suffix}/{path}/*` renders `arn:aws:s3:::acme-datalake-dev/sales/orders/*` in development. An installation with other buckets subclasses the bundled plugin, keeps its plugin name and overrides only the values:
+The bundled S3 plugin defines which fields one bucket has, and declares that it expects a list of them per Environment. These are the fields of today's `AWSS3Config`, moved into the plugin. Its own values are the demo buckets that the seed SQL fills today, so the demo keeps working; an installation replaces them.
+
+```python
+class S3Bucket(EnvironmentValue):
+    bucket_name: str
+    bucket_arn: str
+    kms_key_arn: str
+    is_default: bool
+
+
+class S3TechnicalAssetConfiguration(TechnicalAssetPlugin):
+    environment_values: ClassVar[dict[str, list[S3Bucket]]] = DEMO_BUCKETS
+```
+
+The installation writes a subclass with its own values, keeps the plugin name and registers it as a plugin in its own package:
 
 ```python
 class AcmeS3(S3TechnicalAssetConfiguration):
-    environment_values = {...}
+    environment_values = {
+        "dev": [
+            S3Bucket(identifier="datalake", bucket_name="acme-datalake-dev",
+                     bucket_arn="arn:aws:s3:::acme-datalake-dev", kms_key_arn="…", is_default=True),
+        ],
+        "prd": [
+            S3Bucket(identifier="datalake", bucket_name="acme-datalake-prd",
+                     bucket_arn="arn:aws:s3:::acme-datalake-prd", kms_key_arn="…", is_default=True),
+        ],
+    }
 ```
+
+The form offers `datalake` as a bucket, and the technical info template `{bucket_arn}/{suffix}/{path}/*` renders `arn:aws:s3:::acme-datalake-dev/sales/orders/*` in development.
 
 ### Rules
 
