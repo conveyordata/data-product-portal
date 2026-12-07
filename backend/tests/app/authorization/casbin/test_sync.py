@@ -19,9 +19,8 @@ from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
-from app.data_products.model import DataProduct, DataProductVisibility
+from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
-from app.groups.model import Group
 from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
@@ -278,7 +277,7 @@ class TestAuthorizationSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         assert not _granted(assignment)
         commit(session)
 
@@ -290,7 +289,7 @@ class TestAuthorizationSyncChanges:
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         session.rollback()
         commit(session)
 
@@ -300,7 +299,7 @@ class TestAuthorizationSyncChanges:
     def test_invalidate__reads_the_rows_when_committing(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         assignment.decision = DecisionStatus.APPROVED
         commit(session)
 
@@ -310,14 +309,14 @@ class TestAuthorizationSyncChanges:
         assignment = _assignment(DecisionStatus.APPROVED)
 
         assignment.role = RoleFactory(scope=Scope.DATA_PRODUCT)
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         commit(session)
 
         assert _granted(assignment)
         assert not rules_out_of_step(session)
 
     def test_invalidate__locks_before_reading_the_rules(self, session):
-        _invalidate(session, _assignment(DecisionStatus.APPROVED))
+        AuthorizationSync(session).invalidate(_assignment(DecisionStatus.APPROVED))
         statements: list[str] = []
         event.listen(
             session.connection(),
@@ -338,7 +337,7 @@ class TestAuthorizationSyncChanges:
         assignment.decision = DecisionStatus.APPROVED
         monkeypatch.setattr(Adapter, "remove_filtered_policy", _fail)
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         with pytest.raises(RuntimeError):
             commit(session)
         session.rollback()
@@ -354,7 +353,7 @@ class TestAuthorizationSyncChanges:
         assignment.decision = DecisionStatus.APPROVED
         monkeypatch.setattr(CasbinEnforcer, "refresh", _fail)
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         commit(session)
 
         assert not _granted(assignment)
@@ -365,14 +364,14 @@ class TestAuthorizationSyncChanges:
             str(assignment.data_product_id),
         ) in _rules(session)
         monkeypatch.undo()
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         commit(session)
 
     def test_invalidate__waits_for_the_outer_commit(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         with session.begin_nested():
             pass
 
@@ -384,13 +383,13 @@ class TestAuthorizationSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         session.begin_nested()
         session.get_transaction().commit()  # allow-commit
 
         assert not _granted(assignment)
         assert "Casbin rules were not written" in caplog.text
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         commit(session)
 
     def test_invalidate__writes_the_rules_when_session_commit_closes_a_savepoint(
@@ -399,7 +398,7 @@ class TestAuthorizationSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         session.begin_nested()
         commit(session)
 
@@ -411,7 +410,7 @@ class TestAuthorizationSyncChanges:
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        _invalidate(session, assignment)
+        AuthorizationSync(session).invalidate(assignment)
         with session.begin_nested():
             pass
         commit(session)
@@ -425,7 +424,7 @@ class TestAuthorizationSyncChanges:
         ).one()
         everyone.permissions = [AuthorizationAction.GLOBAL__CREATE_USER]
 
-        AuthorizationSync(session).invalidate(Role, everyone.id)
+        AuthorizationSync(session).invalidate(everyone)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -434,7 +433,7 @@ class TestAuthorizationSyncChanges:
         membership = GroupMembershipFactory()
         session.delete(membership)
 
-        AuthorizationSync(session).invalidate(Group, membership.group_id)
+        AuthorizationSync(session).invalidate(membership)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -443,7 +442,7 @@ class TestAuthorizationSyncChanges:
         data_product = DataProductFactory(visibility=DataProductVisibility.DISCOVERABLE)
         data_product.visibility = DataProductVisibility.HIDDEN
 
-        AuthorizationSync(session).invalidate(DataProduct, data_product.id)
+        AuthorizationSync(session).invalidate(data_product)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -459,10 +458,9 @@ class TestAuthorizationSyncChanges:
             data_product_id=DataProductFactory().id,
             role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
         )
-        group_id = group.id
         session.delete(group)
 
-        AuthorizationSync(session).invalidate(Group, group_id)
+        AuthorizationSync(session).invalidate(group)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -475,10 +473,6 @@ def _assignment(decision: DecisionStatus):
         role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
         decision=decision,
     )
-
-
-def _invalidate(session, assignment):
-    AuthorizationSync(session).invalidate(DataProduct, assignment.data_product_id)
 
 
 def _fail(*_: object) -> None:

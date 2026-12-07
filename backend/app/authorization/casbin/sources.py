@@ -1,5 +1,6 @@
-from collections.abc import Mapping, Sequence
-from typing import Any
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import (
@@ -7,16 +8,19 @@ from sqlalchemy import (
     Integer,
     Select,
     String,
+    Table,
     Uuid,
     column,
     false,
     func,
+    inspect,
     literal,
     or_,
     select,
     values,
 )
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.sql.util import find_tables
 
 from app.authorization.casbin.rules import (
     ANY_RESOURCE,
@@ -41,7 +45,7 @@ from app.authorization.roles.schema import Prototype
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.model import OutputPort
-from app.database.database import UNFILTERED
+from app.database.database import UNFILTERED, Base
 from app.database.visibility import (
     data_product_visible_to_everyone,
     output_port_visible_to_everyone,
@@ -138,6 +142,44 @@ NAMED_WITHOUT_ID: Mapping[NamedModel, tuple[RuleFilter, ...]] = {
 }
 
 
+class Scope(NamedTuple):
+    model: NamedModel
+    id: InstrumentedAttribute[UUID]
+
+
+class Invalidates(NamedTuple):
+    own: Scope
+    parent: Scope | None = None
+
+
+type Named = tuple[NamedModel, UUID]
+type Invalidated = tuple[Named, Named | None]
+
+
+INVALIDATES: Mapping[type[Base], Invalidates] = {
+    DataProductRoleAssignment: Invalidates(
+        Scope(DataProduct, DataProductRoleAssignment.data_product_id)
+    ),
+    DatasetRoleAssignment: Invalidates(
+        Scope(OutputPort, DatasetRoleAssignment.output_port_id)
+    ),
+    GlobalRoleAssignment: Invalidates(
+        Scope(Identity, GlobalRoleAssignment.identity_id)
+    ),
+    GroupMembership: Invalidates(
+        Scope(Identity, GroupMembership.member_identity_id),
+        Scope(Group, GroupMembership.group_id),
+    ),
+    Group: Invalidates(Scope(Group, Group.id)),
+    Identity: Invalidates(Scope(Identity, Identity.id)),
+    Role: Invalidates(Scope(Role, Role.id)),
+    DataProduct: Invalidates(Scope(DataProduct, DataProduct.id)),
+    OutputPort: Invalidates(Scope(OutputPort, OutputPort.id)),
+}
+
+_NAME_THE_PARENT_ABOVE = 50
+
+
 def all_rules(db: Session) -> set[Rule]:
     return {
         kind(**row)
@@ -160,20 +202,49 @@ def rules_in(db: Session, filters: Sequence[RuleFilter]) -> set[Rule]:
     return rules
 
 
-def filters_naming(model: NamedModel, *ids: UUID) -> list[RuleFilter]:
-    fields = _for_model(NAMED_IN, model)
-    if fields is None:
-        raise TypeError(f"No Casbin rule names a {model.__name__}")
-    filters = [
-        RuleFilter(field.kind, field.field, str(id_)) for id_ in ids for field in fields
+def invalidated_by(*rows: Base) -> list[Invalidated]:
+    invalidated: list[Invalidated] = []
+    for row in rows:
+        invalidates = _for_model(INVALIDATES, type(row))
+        if invalidates is None:
+            raise TypeError(f"No Casbin rule stands for a {type(row).__name__}")
+        own, parent = invalidates
+        invalidated.append((_named(row, own), parent and _named(row, parent)))
+    return invalidated
+
+
+def filters_for(invalidated: Iterable[Invalidated]) -> list[RuleFilter]:
+    owns_by_parent: defaultdict[Named | None, dict[Named, None]] = defaultdict(dict)
+    for own, parent in invalidated:
+        owns_by_parent[parent][own] = None
+    named = [
+        name
+        for parent, owns in owns_by_parent.items()
+        for name in (
+            [parent] if parent and len(owns) > _NAME_THE_PARENT_ABOVE else owns
+        )
     ]
-    if ids:
-        filters.extend(_for_model(NAMED_WITHOUT_ID, model) or ())
-    return filters
+    return list(
+        dict.fromkeys(f for model, id_ in named for f in _filters_naming(model, id_))
+    )
 
 
-def _for_model[T](table: Mapping[NamedModel, T], model: NamedModel) -> T | None:
-    return next((table[m] for m in model.__mro__ if m in table), None)
+def _named(row: Base, scope: Scope) -> Named:
+    return scope.model, getattr(row, scope.id.key)
+
+
+def _filters_naming(model: NamedModel, id_: UUID) -> list[RuleFilter]:
+    fields = _for_model(NAMED_IN, model) or ()
+    return [RuleFilter(field.kind, field.field, str(id_)) for field in fields] + list(
+        _for_model(NAMED_WITHOUT_ID, model) or ()
+    )
+
+
+def _for_model[K: type, T](table: Mapping[K, T], model: type) -> T | None:
+    return next(
+        (value for m in model.__mro__ for key, value in table.items() if key is m),
+        None,
+    )
 
 
 def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
@@ -183,3 +254,28 @@ def _equals(column: ColumnElement[Any], value: str) -> ColumnElement[bool]:
         return column == UUID(value)
     except ValueError:
         return false()
+
+
+def _check_every_source_is_invalidated() -> None:
+    read = {
+        table
+        for queries in SOURCES.values()
+        for query in queries
+        for table in find_tables(query, check_columns=True)
+        if isinstance(table, Table)
+    }
+    written = {table for model in INVALIDATES for table in inspect(model).tables}
+    if unlisted := sorted(table.name for table in read - written):
+        raise ValueError(
+            f"Casbin rules read tables missing from INVALIDATES: {unlisted}"
+        )
+    if unnamed := [
+        invalidates
+        for invalidates in INVALIDATES.values()
+        for scope in invalidates
+        if scope is not None and _for_model(NAMED_IN, scope.model) is None
+    ]:
+        raise ValueError(f"INVALIDATES names models missing from NAMED_IN: {unnamed}")
+
+
+_check_every_source_is_invalidated()

@@ -126,7 +126,7 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        AuthorizationSync(session).invalidate(Role, role.id)
+        AuthorizationSync(session).invalidate(role)
         commit(session)
 
         try:
@@ -135,7 +135,7 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            AuthorizationSync(session).invalidate(Role, role.id)
+            AuthorizationSync(session).invalidate(role)
             commit(session)
 
     return _change_permissions

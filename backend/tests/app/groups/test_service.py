@@ -14,7 +14,6 @@ from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
-from app.data_products.model import DataProduct
 from app.groups.model import Group
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.service import GroupService
@@ -29,7 +28,13 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
-from tests.session_util import commit, holds, row_lock_modes, seed_rules
+from tests.session_util import (
+    commit,
+    holds,
+    row_lock_modes,
+    rules_out_of_step,
+    seed_rules,
+)
 
 
 class TestGroupService:
@@ -95,6 +100,47 @@ class TestGroupService:
         assert len(memberships) == 1
         assert memberships[0].group_id == group.id
         assert memberships[0].member_identity_id == user.id
+
+    def test_add_members__invalidates_only_the_members_it_added(
+        self, session, monkeypatch
+    ):
+        group, member, newcomer = GroupFactory(), UserFactory(), UserFactory()
+        GroupMembershipFactory(group=group, member=member)
+        invalidated = []
+        invalidate = AuthorizationSync.invalidate
+
+        def record(sync, *rows):
+            invalidated.extend(rows)
+            invalidate(sync, *rows)
+
+        monkeypatch.setattr(AuthorizationSync, "invalidate", record)
+
+        GroupService(session).add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[member.id, newcomer.id],
+        )
+
+        assert [row.member_identity_id for row in invalidated] == [newcomer.id]
+
+    def test_add_members__keeps_casbin_in_step_for_more_than_50_members(self, session):
+        group = GroupFactory()
+        users = [UserFactory() for _ in range(51)]
+        service = GroupService(session)
+
+        service.add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[user.id for user in users[:50]],
+        )
+        service.add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[users[50].id],
+        )
+        commit(session)
+
+        assert not rules_out_of_step(session)
 
     def test_deleting_group_deletes_its_memberships(self, session):
         group = GroupFactory()
@@ -268,7 +314,7 @@ class TestGroupService:
         )
 
         session.delete(assignment)
-        AuthorizationSync(session).invalidate(DataProduct, assignment.data_product_id)
+        AuthorizationSync(session).invalidate(assignment)
         commit(session)
         assert not Authorization(session).has_access(
             sub=str(user.id),

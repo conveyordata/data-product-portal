@@ -257,8 +257,7 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        self.db.flush()
-        AuthorizationSync(self.db).invalidate(DataProductModel, model.id)
+        AuthorizationSync(self.db).invalidate(model)
         self.recalculate_search(model.id)
         return model
 
@@ -271,14 +270,12 @@ class DataProductService(AbstractDataProductService):
             )
 
         result = copy.deepcopy(data_product)
-        output_port_ids = self.db.scalars(
-            select(OutputPortModel.id).where(OutputPortModel.data_product_id == id),
+        output_ports = self.db.scalars(
+            select(OutputPortModel).where(OutputPortModel.data_product_id == id),
             execution_options=UNFILTERED,
         ).all()
         self.db.delete(data_product)
-        self.db.flush()
-        AuthorizationSync(self.db).invalidate(DataProductModel, id)
-        AuthorizationSync(self.db).invalidate(OutputPortModel, *output_port_ids)
+        AuthorizationSync(self.db).invalidate(data_product, *output_ports)
         return result
 
     def update_data_product(

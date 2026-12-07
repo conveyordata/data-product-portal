@@ -10,6 +10,7 @@ from app.authorization.admin.elevations import user_is_admin_clause
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
+from app.authorization.sync import AuthorizationSync
 from app.core.authz.actions import AuthorizationAction
 from app.database.database import ensure_exists
 from app.groups.model import Group, GroupMembership
@@ -52,7 +53,7 @@ class GroupGrant:
 
     def insert_members(self, group_id: UUID, member_ids: set[UUID]) -> None:
         self._ensure_checked(group_id)
-        self._db.execute(
+        inserted = self._db.scalars(
             insert(GroupMembership)
             .values(
                 [
@@ -66,16 +67,21 @@ class GroupGrant:
                     GroupMembership.member_identity_id,
                 ]
             )
-        )
+            .returning(GroupMembership)
+        ).all()
+        AuthorizationSync(self._db).invalidate(*inserted)
 
     def remove_members(self, group_id: UUID, member_ids: set[UUID]) -> None:
         self._ensure_checked(group_id)
-        self._db.execute(
-            delete(GroupMembership).where(
+        removed = self._db.scalars(
+            delete(GroupMembership)
+            .where(
                 GroupMembership.group_id == group_id,
                 GroupMembership.member_identity_id.in_(member_ids),
             )
-        )
+            .returning(GroupMembership)
+        ).all()
+        AuthorizationSync(self._db).invalidate(*removed)
 
     def delete(self, *groups: Group) -> None:
         for group in groups:

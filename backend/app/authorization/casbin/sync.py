@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, SessionTransaction
 
@@ -9,12 +7,13 @@ from app.authorization.casbin.enforcer import (  # noqa: TID251
 )
 from app.authorization.casbin.rules import Rule, RuleFilter, add_rules, new_model
 from app.authorization.casbin.sources import (
-    NamedModel,
     all_rules,
-    filters_naming,
+    filters_for,
+    invalidated_by,
     rules_in,
 )
 from app.core.logging import logger
+from app.database.database import Base
 
 _INVALIDATED = "casbin_sync_invalidated"
 _WRITTEN = "casbin_sync_written"
@@ -46,11 +45,11 @@ class CasbinSync:
         CasbinEnforcer().reload()
         logger.info("Authorization rebuild done")
 
-    def invalidate(self, model: NamedModel, *ids: UUID) -> None:
+    def invalidate(self, *rows: Base) -> None:
         self._db.flush()
         if not self._db.in_transaction():
             self._db.begin()
-        self._db.info.setdefault(_INVALIDATED, []).extend(filters_naming(model, *ids))
+        self._db.info.setdefault(_INVALIDATED, []).extend(invalidated_by(*rows))
 
 
 # SQLAlchemy calls these in this order: before_commit, after_commit, then
@@ -63,7 +62,8 @@ def _write_rules(session: Session) -> None:
     # a writer ever commits that way
     if session.in_nested_transaction():
         return
-    if filters := session.info.get(_INVALIDATED):
+    if invalidated := session.info.get(_INVALIDATED):
+        filters = filters_for(invalidated)
         session.flush()
         _lock_rules(session)
         adapter = RuleAdapter(session.connection(), create_table=False)
@@ -87,7 +87,7 @@ def _refresh_worker(session: Session) -> None:
     if session.in_nested_transaction():
         return
     written = session.info.pop(_WRITTEN, False)
-    if filters := session.info.pop(_INVALIDATED, None):
+    if invalidated := session.info.pop(_INVALIDATED, None):
         if not written:
             logger.error(
                 "Casbin rules were not written: the outer transaction committed while"
@@ -97,7 +97,7 @@ def _refresh_worker(session: Session) -> None:
         # this replica stale until its next autoload (or restart when autoload is off);
         # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
         try:
-            CasbinEnforcer().refresh(filters)
+            CasbinEnforcer().refresh(filters_for(invalidated))
         except Exception:
             logger.exception("Refreshing Casbin rules from the table failed")
 

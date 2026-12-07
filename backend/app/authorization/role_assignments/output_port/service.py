@@ -23,7 +23,7 @@ from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
-from app.data_products.output_ports.model import OutputPort, ensure_output_port_exists
+from app.data_products.output_ports.model import ensure_output_port_exists
 from app.data_products.status import AbstractDataProductStatus
 from app.database.database import ensure_exists
 from app.shared.model import naive_utc_now
@@ -126,8 +126,7 @@ class RoleAssignmentService:
 
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
-        self.db.flush()
-        AuthorizationSync(self.db).invalidate(OutputPort, result.output_port_id)
+        AuthorizationSync(self.db).invalidate(assignment)
         return result
 
     def update_assignment(
@@ -149,7 +148,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        AuthorizationSync(self.db).invalidate(OutputPort, assignment.output_port_id)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def _guard_against_illegal_owner_removal(

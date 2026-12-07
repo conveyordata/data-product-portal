@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.authorization.casbin import sources
 from app.authorization.casbin.rules import (
     EVERYONE,
     GlobalRole,
@@ -10,13 +11,16 @@ from app.authorization.casbin.rules import (
     RuleFilter,
 )
 from app.authorization.casbin.sources import (
-    NAMED_IN,
+    INVALIDATES,
     all_rules,
-    filters_naming,
+    filters_for,
+    invalidated_by,
     rules_in,
 )
 from app.authorization.roles.model import Role
 from app.configuration.tags.model import Tag
+from app.groups.model import Group, GroupMembership
+from app.identities.model import Identity
 from app.users.model import User
 from tests.factories import (
     DataProductFactory,
@@ -27,10 +31,12 @@ from tests.factories import (
 
 
 class TestSources:
-    def test_rules_in__runs_every_query_with_the_filters_of_each_model(self, session):
-        filters = [f for model in NAMED_IN for f in filters_naming(model, uuid4())]
+    def test_rules_in__runs_every_query_with_the_filters_of_each_row(self, session):
+        rows = [_row_with_random_ids(model) for model in INVALIDATES]
 
-        assert {rule[0] for rule in rules_in(session, filters)} <= {EVERYONE}
+        rules = rules_in(session, filters_for(invalidated_by(*rows)))
+
+        assert {rule[0] for rule in rules} <= {EVERYONE}
 
     def test_all_rules__fills_each_field_from_the_column_of_its_name(self, session):
         user, role, data_product = UserFactory(), RoleFactory(), DataProductFactory()
@@ -40,23 +46,67 @@ class TestSources:
 
         assert ResourceRole(user.id, role.id, data_product.id) in all_rules(session)
 
-    def test_filters_naming__finds_the_fields_of_a_subclass(self):
+    def test_filters_for__finds_the_entry_of_a_subclass(self):
         id_ = uuid4()
 
-        assert filters_naming(User, id_) == [
+        assert filters_for(invalidated_by(User(id=id_))) == [
             RuleFilter(ResourceRole, "identity", str(id_)),
             RuleFilter(GlobalRole, "identity", str(id_)),
         ]
 
-    def test_filters_naming__a_role_also_names_the_everyone_role(self):
+    def test_filters_for__a_role_also_names_the_everyone_role_once(self):
         first, second = uuid4(), uuid4()
 
-        assert filters_naming(Role, first, second) == [
+        assert filters_for(invalidated_by(Role(id=first), Role(id=second))) == [
             RuleFilter(Permission, "role", str(first)),
-            RuleFilter(Permission, "role", str(second)),
             RuleFilter(Permission, "role", EVERYONE),
+            RuleFilter(Permission, "role", str(second)),
         ]
 
-    def test_filters_naming__refuses_a_model_no_rule_names(self):
-        with pytest.raises(TypeError, match="Tag"):
-            filters_naming(Tag, uuid4())  # type: ignore[arg-type]
+    def test_filters_for__names_the_members_of_up_to_50_memberships(self):
+        group_id = uuid4()
+        members = [uuid4() for _ in range(50)]
+
+        filters = filters_for(invalidated_by(*_memberships(group_id, members)))
+
+        assert filters == filters_for(invalidated_by(*(User(id=m) for m in members)))
+
+    def test_filters_for__names_the_group_of_more_than_50_memberships(self):
+        group_id = uuid4()
+        members = [uuid4() for _ in range(51)]
+
+        filters = filters_for(
+            invalidated_by(*_memberships(group_id, members[:25]))
+            + invalidated_by(*_memberships(group_id, members[25:]))
+        )
+
+        assert filters == filters_for(invalidated_by(Group(id=group_id)))
+
+    def test_invalidated_by__refuses_a_row_no_rule_stands_for(self):
+        with pytest.raises(TypeError, match="No Casbin rule stands for a Tag"):
+            invalidated_by(Tag())
+
+    def test_check_every_source_is_invalidated__refuses_a_missing_table(
+        self, monkeypatch
+    ):
+        monkeypatch.setattr(
+            sources,
+            "INVALIDATES",
+            {m: i for m, i in INVALIDATES.items() if m is not GroupMembership},
+        )
+
+        with pytest.raises(ValueError, match="group_memberships"):
+            sources._check_every_source_is_invalidated()
+
+
+def _row_with_random_ids(model):
+    concrete = User if model is Identity else model
+    scopes = [scope for scope in INVALIDATES[model] if scope is not None]
+    return concrete(**{scope.id.key: uuid4() for scope in scopes})
+
+
+def _memberships(group_id, member_ids):
+    return [
+        GroupMembership(group_id=group_id, member_identity_id=member_id)
+        for member_id in member_ids
+    ]

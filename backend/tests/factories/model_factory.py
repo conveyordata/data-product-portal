@@ -1,10 +1,8 @@
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
 
 from factory.alchemy import SQLAlchemyModelFactory
-from sqlalchemy.orm import InstrumentedAttribute
 
-from app.authorization.sync import AuthorizationSync, NamedModel
+from app.authorization.sync import AuthorizationSync
 
 
 class ModelFactory[T](SQLAlchemyModelFactory):
@@ -16,20 +14,11 @@ class ModelFactory[T](SQLAlchemyModelFactory):
         def __new__(cls, **kwargs: Any) -> T: ...  # type: ignore[misc]
 
 
-class Invalidates(NamedTuple):
-    model: NamedModel
-    id: InstrumentedAttribute[UUID]
-
-
 class AuthorizationSyncedFactory:
-    _invalidates: ClassVar[Invalidates]
-
     @classmethod
     def _save(cls, model_class, session, args, kwargs):
         obj = model_class(*args, **kwargs)
         session.add(obj)
-        session.flush()
-        model, id_ = cls._invalidates
-        AuthorizationSync(session).invalidate(model, getattr(obj, id_.key))
+        AuthorizationSync(session).invalidate(obj)
         session.commit()  # allow-commit
         return obj

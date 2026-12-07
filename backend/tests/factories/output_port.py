@@ -10,7 +10,7 @@ from tests import test_session
 
 from .access_duration import AccessDurationFactory
 from .data_product import DataProductFactory
-from .model_factory import AuthorizationSyncedFactory, Invalidates, ModelFactory
+from .model_factory import AuthorizationSyncedFactory, ModelFactory
 from .output_port_access_type import OutputPortAccessTypeFactory
 from .tags import TagFactory
 
@@ -20,8 +20,6 @@ fake = Faker()
 class OutputPortFactory(AuthorizationSyncedFactory, ModelFactory[OutputPort]):
     class Meta:
         model = OutputPort
-
-    _invalidates = Invalidates(OutputPort, OutputPort.id)
 
     id = factory.Faker("uuid4")
     namespace = factory.Sequence(lambda _: fake.unique.word())
