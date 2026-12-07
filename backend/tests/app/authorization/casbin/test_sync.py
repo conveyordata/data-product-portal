@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import event, select
@@ -18,10 +19,12 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
+from app.configuration.tags.model import Tag
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
+from app.groups.model import Group
 from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
@@ -442,7 +445,7 @@ class TestAuthorizationSyncChanges:
 
         assert not rules_out_of_step(session)
 
-    def test_changed__drops_every_rule_naming_a_removed_id(self, session):
+    def test_deleted__drops_every_rule_naming_a_deleted_group(self, session):
         group = GroupFactory()
         GroupMembershipFactory(group=group)
         GlobalRoleAssignmentFactory(
@@ -456,7 +459,7 @@ class TestAuthorizationSyncChanges:
         group_id = group.id
         session.delete(group)
 
-        AuthorizationSync(session).changed(group_id)
+        AuthorizationSync(session).deleted(Group, group_id)
         commit(session)
 
         assert not rules_out_of_step(session)
@@ -464,6 +467,10 @@ class TestAuthorizationSyncChanges:
     def test_changed__refuses_a_row_no_rules_stand_for(self, session):
         with pytest.raises(TypeError):
             AuthorizationSync(session).changed(UserFactory())
+
+    def test_deleted__refuses_a_model_no_rules_name(self, session):
+        with pytest.raises(TypeError):
+            AuthorizationSync(session).deleted(Tag, uuid4())
 
 
 def _assignment(decision: DecisionStatus):

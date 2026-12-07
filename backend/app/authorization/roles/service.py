@@ -62,7 +62,7 @@ class RoleService:
                 detail="This role cannot be deleted",
             )
 
-        AuthorizationSync(self.db).changed(granted.delete().id)
+        AuthorizationSync(self.db).deleted(RoleModel, granted.delete().id)
         return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:

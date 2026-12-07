@@ -119,7 +119,7 @@ class GroupService:
         group = ensure_group_exists(group_id, self.db)
         grant.delete(group)
 
-        AuthorizationSync(self.db).changed(group_id)
+        AuthorizationSync(self.db).deleted(Group, group_id)
 
     def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
@@ -131,7 +131,7 @@ class GroupService:
         group_ids = [group.id for group in groups]
         grant.delete(*groups)
 
-        AuthorizationSync(self.db).changed(*group_ids)
+        AuthorizationSync(self.db).deleted(Group, *group_ids)
 
     def get_groups_ids_identity_is_member_of(self, identity_id: UUID) -> list[UUID]:
         return list(

@@ -353,7 +353,7 @@ class OutputPortService:
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
-        AuthorizationSync(self.db).changed(id)
+        AuthorizationSync(self.db).deleted(OutputPortModel, id)
         return result
 
     def update_output_port(

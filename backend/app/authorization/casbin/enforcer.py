@@ -39,23 +39,6 @@ class CasbinEnforcer(metaclass=Singleton):
             ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
         )
 
-    @classmethod
-    def _initialize(cls, adapter: CasbinRuleTable) -> SyncedEnforcer:
-        model_location = Path(__file__).parent / "rbac_model.conf"
-        enforcer = cls._construct_enforcer(str(model_location), adapter)
-        enforcer.load_policy()
-        return enforcer
-
-    @staticmethod
-    def _construct_enforcer(model: str, adapter: CasbinRuleTable) -> SyncedEnforcer:
-        enforcer = SyncedEnforcer(model, adapter)
-        # Used to allow g(user, group, *) rules so users inherit group permissions
-        enforcer.add_named_domain_matching_func("g", util.key_match)
-        enforcer.enable_auto_save(False)
-        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
-            enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
-        return enforcer
-
     @cachedmethod(
         lambda self: self._cache,
         key=lambda self, **kwargs: self._answer_key(**kwargs),
@@ -104,6 +87,23 @@ class CasbinEnforcer(metaclass=Singleton):
                 for ptype, *rule in missing:
                     _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
+
+    @classmethod
+    def _initialize(cls, adapter: CasbinRuleTable) -> SyncedEnforcer:
+        model_location = Path(__file__).parent / "rbac_model.conf"
+        enforcer = cls._construct_enforcer(str(model_location), adapter)
+        enforcer.load_policy()
+        return enforcer
+
+    @staticmethod
+    def _construct_enforcer(model: str, adapter: CasbinRuleTable) -> SyncedEnforcer:
+        enforcer = SyncedEnforcer(model, adapter)
+        # Used to allow g(user, group, *) rules so users inherit group permissions
+        enforcer.add_named_domain_matching_func("g", util.key_match)
+        enforcer.enable_auto_save(False)
+        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
+            enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
+        return enforcer
 
     def _answer_key(self, **question: object) -> tuple[object, ...]:
         return self._generation, *methodkey(self, **question)

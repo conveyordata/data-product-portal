@@ -7,9 +7,10 @@ from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import RuleScope
 from app.authorization.casbin.sources import (
     ALL_SCOPES,
+    NamedRow,
     SourceRow,
     rules_in,
-    scopes_mentioning,
+    scopes_naming,
     scopes_of,
 )
 from app.authorization.casbin.table import CasbinRuleTable  # noqa: TID251
@@ -20,16 +21,14 @@ _WRITTEN = "casbin_sync_written"
 _CASBIN_RULE_LOCK = int.from_bytes(b"casbin")
 _LOCK_TIMEOUT = "5s"
 
-type Change = SourceRow | UUID
-
 
 class CasbinSync:
     """Keeps the Casbin rules equal to the ones the database stands for.
 
-    `changed` queues what a write changed. When the transaction commits, under one
-    advisory lock, the rules of those scopes are read from the database and replace
-    the matching casbin_rule rows in the same transaction; after the commit this
-    worker's memory follows the table, and other workers follow on their next
+    `changed` and `deleted` queue what a write changed. When the transaction commits,
+    under one advisory lock, the rules of those scopes are read from the database and
+    replace the matching casbin_rule rows in the same transaction; after the commit
+    this worker's memory follows the table, and other workers follow on their next
     autoload. A rollback leaves the rules alone.
     """
 
@@ -45,20 +44,16 @@ class CasbinSync:
         db.commit()
         logger.info("Authorization rebuild done")
 
-    def changed(self, *changes: Change) -> None:
-        """Replaces the rules of each changed row, and every rule naming each id.
-
-        Pass the row of a role, role assignment, group membership, Data Product or
-        Output Port; pass the id of something deleted.
-        """
+    def changed(self, *rows: SourceRow) -> None:
+        """Replaces the rules each row stands for: a role, role assignment, group
+        membership, Data Product or Output Port that was written or deleted."""
         self._db.flush()
-        scopes: list[RuleScope] = []
-        for change in changes:
-            if isinstance(change, UUID):
-                scopes += scopes_mentioning(change)
-            else:
-                scopes += scopes_of(change)
-        self._queue(*scopes)
+        self._queue(*(scope for row in rows for scope in scopes_of(row)))
+
+    def deleted(self, model: type[NamedRow], *ids: UUID) -> None:
+        """Replaces every rule naming the deleted `model` rows with these ids."""
+        self._db.flush()
+        self._queue(*(scope for id_ in ids for scope in scopes_naming(model, id_)))
 
     def _queue(self, *scopes: RuleScope) -> None:
         if not self._db.in_transaction():

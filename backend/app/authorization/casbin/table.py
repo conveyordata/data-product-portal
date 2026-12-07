@@ -53,10 +53,7 @@ class CasbinRuleTable(sqlalchemy_adapter.Adapter):
     def _matching(cls, scope: RuleScope) -> ColumnElement[bool]:
         return and_(
             cls.table.c.ptype == scope.kind.ptype,
-            *(
-                cls.table.c[cls.value_columns[scope.kind._fields.index(f)]] == v
-                for f, v in scope.fields.items()
-            ),
+            scope.condition([cls.table.c[c] for c in cls.value_columns]),
         )
 
     @classmethod

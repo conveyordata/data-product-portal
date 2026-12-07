@@ -276,7 +276,8 @@ class DataProductService(AbstractDataProductService):
         ).all()
         self.db.delete(data_product)
         self.db.flush()
-        AuthorizationSync(self.db).changed(id, *output_port_ids)
+        AuthorizationSync(self.db).deleted(DataProductModel, id)
+        AuthorizationSync(self.db).deleted(OutputPortModel, *output_port_ids)
         return result
 
     def update_data_product(

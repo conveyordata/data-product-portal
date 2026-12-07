@@ -101,8 +101,8 @@ alice, domain2, port1, product1, update -- true, role1 on product1 covers its Ou
 The database is the source of truth; Casbin's rules are derived from it.
 
 * `sources.py`: one query per kind of data that stands for rules (roles, role assignments, group memberships, Data Products and Output Ports visible to everyone).
-* `sync.py`: `CasbinSync(db).changed(...)` queues what a write changed; at commit the rules of those scopes are recomputed from `sources.py` and written to the `casbin_rule` table in the same transaction; after the commit this replica's memory follows.
+* `sync.py`: `CasbinSync(db).changed(*rows)` and `deleted(Model, *ids)` queue what a write changed; at commit the rules of those scopes are recomputed from `sources.py` and written to the `casbin_rule` table in the same transaction, under one advisory lock; after the commit this replica's memory follows, and a rollback leaves the rules alone. A failure writing the rules fails the commit; a failure updating memory after it is only logged.
 * `table.py`: the `casbin_rule` table, which Casbin loads from.
-* `enforcer.py`: this replica's Casbin enforcer and its cache. It reloads the whole table every `AUTHORIZER_AUTOLOAD_INTERVAL` seconds to pick up what other replicas committed.
+* `enforcer.py`: this replica's Casbin enforcer and its cache. When `AUTHORIZER_AUTOLOAD_ENABLED` is on (the default), it reloads the whole table every `AUTHORIZER_AUTOLOAD_INTERVAL` seconds to pick up what other replicas committed; otherwise it never does.
 
 Code outside this package uses `CasbinSync` as `AuthorizationSync`, imported from `app/authorization/sync.py`, never from `sync.py` here. Apart from that, only `Authorization` and the Casbin tests and test helpers import `enforcer.py` and `table.py`. Ruff bans these imports everywhere else.
