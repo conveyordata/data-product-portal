@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const currentFilePath = fileURLToPath(import.meta.url);
 const currentDirectory = path.dirname(currentFilePath);
 const apiErrorsPath = path.resolve(currentDirectory, '../src/store/common/api-errors.ts');
-const openApiPath = path.resolve(currentDirectory, '../../docs/static/openapi.json');
+const openApiPath = path.resolve(currentDirectory, '../../docs/user-facing/static/openapi.json');
 
 function extractErrorDefinitions(content) {
     const pattern = /export const (\w+)\s*=\s*(['"])([\s\S]*?)\2\s*;/g;

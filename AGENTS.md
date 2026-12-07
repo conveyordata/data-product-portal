@@ -14,7 +14,7 @@ It consists of a 3-tier web architecture.
 *   `cli/go`: Cli in Go
 *   `plugins/`: The technical asset plugins the portal ships, published as `data-product-portal-plugins` and found through entry points. No plugin code lives in `backend/`.
 *   `demo/`: Demo setups.
-*   `docs/`: Docusaurus documentation and Architecture Decision Records (ADRs in `docs/adr/`). Do not edit versioned docs
+*   `docs/`: `user-facing/` is the published Docusaurus site (do not edit versioned docs), `adr/` holds the Architecture Decision Records, `agents/` the configuration agent skills read.
 *   `integrations/`: Platform-specific integration logic (Terraform, BitOL, data quality).
 *   `helm/`: Kubernetes deployment charts.
 *   `scripts/`: Build and utility scripts.
@@ -26,7 +26,7 @@ It consists of a 3-tier web architecture.
 *   **Pre-commit**: Stage your change and run `scripts/precommit.sh` rather than invoking Ruff, mypy, or Biome directly. It sets up the backend environment (also in a worktree without its own venv), reruns the hooks until the generators (OpenAPI client, SDK, CLI, translations) stop changing files, and stages what they write. Commit only once it exits 0. To check files without staging (e.g. other edits are unstaged), run `scripts/precommit.sh --files <repo-relative paths>`. Code must pass pre-commit hooks (Ruff, mypy, Biome, gitleaks, OpenAPI spec check).
 *   **ADRs**: When adding major features or making architectural changes, consider if a new ADR (`docs/adr/`) is needed validate with user. Don't duplicate documentation — reference an existing doc instead of repeating its content.
 *   **Agent Skills**: Issue tracker and domain docs for skills are configured in `docs/agents/`.
-*   **User DOCS**: When development is done, discuss ONCE with the user that the documentation (`docs/docs/`) including AGENTS.md files is complete and consistent.
+*   **User DOCS**: When development is done, discuss ONCE with the user that the documentation (`docs/user-facing/docs/`) including AGENTS.md files is complete and consistent.
 
 ## Development Process
 

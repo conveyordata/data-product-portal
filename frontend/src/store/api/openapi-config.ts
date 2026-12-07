@@ -68,7 +68,7 @@ services.forEach(({ file, name }, i) => {
 });
 
 const config: ConfigFile = {
-    schemaFile: '../../../../docs/static/openapi.json',
+    schemaFile: '../../../../docs/user-facing/static/openapi.json',
     apiFile: './emptyApi.ts',
     apiImport: 'emptyApi',
     outputFiles,

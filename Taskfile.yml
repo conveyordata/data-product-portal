@@ -5,7 +5,7 @@ vars:
   BACKEND_VERSION_FILE: backend/VERSION
   HELM_CHART: helm/Chart.yaml
   HELM_VALUES: helm/values.yaml
-  DOCS_CONFIG: docs/docusaurus.config.ts
+  DOCS_CONFIG: docs/user-facing/docusaurus.config.ts
 
 tasks:
   bump:version-file:
@@ -29,7 +29,7 @@ tasks:
       - |
         node -e '
         const fs = require("fs");
-        const file = "docs/docs/release-notes.md";
+        const file = "docs/user-facing/docs/release-notes.md";
         const content = fs.readFileSync(file, "utf-8");
         const newVersion = "{{.CLI_ARGS}}";
         const updated = content.replace(/## Unreleased/, `## Unreleased\n\n## ${newVersion}`);
@@ -39,16 +39,16 @@ tasks:
   openapi-spec:generate:
     desc: "Generate OpenAPI spec from backend pydantic models"
     generates:
-      - docs/static/openapi.json
+      - docs/user-facing/static/openapi.json
     dir: backend
     dotenv: [.test.env]
     cmds:
-      - poetry run python -m app.open_api_export ../docs/static/openapi.json
+      - poetry run python -m app.open_api_export ../docs/user-facing/static/openapi.json
 
   docusaurus:version:
     desc: "Run Docusaurus versioning"
     cmds:
-      - cd docs && npx docusaurus docs:version {{.CLI_ARGS}}
+      - cd docs/user-facing && npx docusaurus docs:version {{.CLI_ARGS}}
 
   docusaurus:update-config:
     desc: "Update docusaurus.config.ts with new version"
@@ -72,7 +72,7 @@ tasks:
   docusaurus:build:
     desc: "Build Docusaurus"
     cmds:
-      - cd docs && npm run build
+      - cd docs/user-facing && npm run build
 
   release:commit:
     desc: "Commit and push the version bump"
@@ -103,7 +103,7 @@ tasks:
     cmds:
       - git tag {{.CLI_ARGS}}
       - git push --tags
-      - aws s3 sync docs/build/ s3://{{.S3_DOCS_BUCKET}} --delete
+      - aws s3 sync docs/user-facing/build/ s3://{{.S3_DOCS_BUCKET}} --delete
 
   bump-docs:
     desc: "Bump docs version, execute on minor releases e.g. bump-docs 0.2.x"
