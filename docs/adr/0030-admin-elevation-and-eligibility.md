@@ -84,7 +84,7 @@ Eligibility:
 
 ADR-0022 is amended: Casbin enforces role permissions; time- or state-dependent grants (consumer access and admin elevation) are decided by the database inside `has_access`. ADR-0022 also says Casbin rebuilds all its rules from the database when it reloads. It does not: autoload re-reads the Casbin table, and `CasbinSync.rebuild` runs only at startup and after seeding.
 
-The breaking API changes are listed in the [release notes](../docs/release-notes.md).
+The breaking API changes are listed in the [release notes](../user-facing/docs/release-notes.md).
 
 ## Pros and Cons of the Options
 

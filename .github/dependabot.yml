@@ -76,7 +76,7 @@ updates:
           - "elkjs"
 
   - package-ecosystem: "npm"
-    directory: "/docs"
+    directory: "/docs/user-facing"
     schedule:
       interval: "weekly"
     cooldown:

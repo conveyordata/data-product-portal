@@ -12,7 +12,7 @@ pushd sdk
 
   # Run generate-api
   poetry run openapi-python-client generate \
-    --path ./../docs/static/openapi.json \
+    --path ./../docs/user-facing/static/openapi.json \
     --output-path ./sdk/api_client \
     --meta none \
     --overwrite

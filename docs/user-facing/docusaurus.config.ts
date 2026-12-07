@@ -59,7 +59,7 @@ const config: Config = {
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
           editUrl:
-            'https://github.com/conveyordata/data-product-portal/tree/main/docs/',
+            'https://github.com/conveyordata/data-product-portal/tree/main/docs/user-facing/',
             versions: {
 							"0.8.x": {
 								label: "0.8.x",
