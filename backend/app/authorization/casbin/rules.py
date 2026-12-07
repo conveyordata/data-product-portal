@@ -62,10 +62,6 @@ class RuleField:
         return self.kind.ptype
 
     @property
-    def section(self) -> str:
-        return _section_of(self.ptype)
-
-    @property
     def position(self) -> int:
         return self.kind._fields.index(self.field)
 

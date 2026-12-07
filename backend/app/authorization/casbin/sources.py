@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 from uuid import UUID
@@ -146,22 +147,37 @@ class Scope(NamedTuple):
     id: InstrumentedAttribute[UUID]
 
 
+class Invalidates(NamedTuple):
+    own: Scope
+    parent: Scope | None = None
+
+
 type Named = tuple[NamedModel, UUID]
+type Invalidated = tuple[Named, Named | None]
 
 
-INVALIDATES: Mapping[type[Base], Scope] = {
-    DataProductRoleAssignment: Scope(
-        DataProduct, DataProductRoleAssignment.data_product_id
+INVALIDATES: Mapping[type[Base], Invalidates] = {
+    DataProductRoleAssignment: Invalidates(
+        Scope(DataProduct, DataProductRoleAssignment.data_product_id)
     ),
-    DatasetRoleAssignment: Scope(OutputPort, DatasetRoleAssignment.output_port_id),
-    GlobalRoleAssignment: Scope(Identity, GlobalRoleAssignment.identity_id),
-    GroupMembership: Scope(Identity, GroupMembership.member_identity_id),
-    Group: Scope(Group, Group.id),
-    Identity: Scope(Identity, Identity.id),
-    Role: Scope(Role, Role.id),
-    DataProduct: Scope(DataProduct, DataProduct.id),
-    OutputPort: Scope(OutputPort, OutputPort.id),
+    DatasetRoleAssignment: Invalidates(
+        Scope(OutputPort, DatasetRoleAssignment.output_port_id)
+    ),
+    GlobalRoleAssignment: Invalidates(
+        Scope(Identity, GlobalRoleAssignment.identity_id)
+    ),
+    GroupMembership: Invalidates(
+        Scope(Identity, GroupMembership.member_identity_id),
+        Scope(Group, GroupMembership.group_id),
+    ),
+    Group: Invalidates(Scope(Group, Group.id)),
+    Identity: Invalidates(Scope(Identity, Identity.id)),
+    Role: Invalidates(Scope(Role, Role.id)),
+    DataProduct: Invalidates(Scope(DataProduct, DataProduct.id)),
+    OutputPort: Invalidates(Scope(OutputPort, OutputPort.id)),
 }
+
+_NAME_THE_PARENT_ABOVE = 50
 
 
 def all_rules(db: Session) -> set[Rule]:
@@ -187,24 +203,35 @@ def rules_in(db: Session, filters: Sequence[RuleFilter]) -> set[Rule]:
     return rules
 
 
-def invalidated_by(*rows: Base) -> list[Named]:
-    named: list[Named] = []
+def invalidated_by(*rows: Base) -> list[Invalidated]:
+    invalidated: list[Invalidated] = []
     for row in rows:
-        scope = _for_model(INVALIDATES, type(row))
-        if scope is None:
+        invalidates = _for_model(INVALIDATES, type(row))
+        if invalidates is None:
             raise TypeError(f"No Casbin rule stands for a {type(row).__name__}")
-        named.append((scope.model, getattr(row, scope.id.key)))
-    return named
+        own, parent = invalidates
+        invalidated.append((_named(row, own), parent and _named(row, parent)))
+    return invalidated
 
 
-def filters_for(named: Iterable[Named]) -> list[RuleFilter]:
-    return list(
-        dict.fromkeys(
-            f
-            for model, id_ in dict.fromkeys(named)
-            for f in _filters_naming(model, id_)
+def filters_for(invalidated: Iterable[Invalidated]) -> list[RuleFilter]:
+    owns_by_parent: defaultdict[Named | None, dict[Named, None]] = defaultdict(dict)
+    for own, parent in invalidated:
+        owns_by_parent[parent][own] = None
+    named = [
+        name
+        for parent, owns in owns_by_parent.items()
+        for name in (
+            [parent] if parent and len(owns) > _NAME_THE_PARENT_ABOVE else owns
         )
+    ]
+    return list(
+        dict.fromkeys(f for model, id_ in named for f in _filters_naming(model, id_))
     )
+
+
+def _named(row: Base, scope: Scope) -> Named:
+    return scope.model, getattr(row, scope.id.key)
 
 
 def _filters_naming(model: NamedModel, id_: UUID) -> list[RuleFilter]:
@@ -250,8 +277,9 @@ def _check_every_source_is_invalidated() -> None:
         )
     if unnamed := [
         scope
-        for scope in INVALIDATES.values()
-        if _for_model(NAMED_IN, scope.model) is None
+        for invalidates in INVALIDATES.values()
+        for scope in invalidates
+        if scope is not None and _for_model(NAMED_IN, scope.model) is None
     ]:
         raise ValueError(f"INVALIDATES names models missing from NAMED_IN: {unnamed}")
 
