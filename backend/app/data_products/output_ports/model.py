@@ -107,11 +107,11 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
     )
     usage = Column(String, nullable=True)
 
-    lifecycle_id: Mapped[UUID] = mapped_column(
+    lifecycle_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_product_lifecycles.id", ondelete="SET NULL")
     )
     data_product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_products.id"))
-    access_type_id: Mapped[UUID] = mapped_column(
+    access_type_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), nullable=False, index=True
     )
 

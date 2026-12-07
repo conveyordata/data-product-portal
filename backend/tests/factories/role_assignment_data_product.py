@@ -6,7 +6,7 @@ from app.authorization.role_assignments.data_product.model import (
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.data_products.model import DataProduct
 from tests.factories import RoleFactory
-from tests.factories.model_factory import AuthorizationSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory, Invalidates
 
 
 class DataProductRoleAssignmentFactory(
@@ -15,9 +15,7 @@ class DataProductRoleAssignmentFactory(
     class Meta:
         model = DataProductRoleAssignment
 
-    @staticmethod
-    def _touches(assignment):
-        return DataProduct, assignment.data_product_id
+    _invalidates = Invalidates(DataProduct, DataProductRoleAssignment.data_product_id)
 
     id = factory.Faker("uuid4")
     data_product_id = factory.Faker("uuid4")

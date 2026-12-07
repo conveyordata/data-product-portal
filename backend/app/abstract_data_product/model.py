@@ -48,7 +48,7 @@ class AbstractDataProduct(Base, BaseORM):
     )
 
     description = Column(String)
-    domain_id: Mapped[UUID] = Column(ForeignKey("domains.id"))
+    domain_id: Mapped[uuid.UUID] = Column(ForeignKey("domains.id"))
     domain: Mapped[Domain] = relationship(
         back_populates="abstract_data_products", lazy="joined"
     )

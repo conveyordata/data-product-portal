@@ -8,7 +8,11 @@ from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
 from app.core.authz.actions import AuthorizationAction
 from tests import test_session
-from tests.factories.model_factory import AuthorizationSyncedFactory, ModelFactory
+from tests.factories.model_factory import (
+    AuthorizationSyncedFactory,
+    Invalidates,
+    ModelFactory,
+)
 
 faker: Final[Faker] = Faker()
 
@@ -17,9 +21,7 @@ class RoleFactory(AuthorizationSyncedFactory, ModelFactory[Role]):
     class Meta:
         model = Role
 
-    @staticmethod
-    def _touches(role):
-        return Role, role.id
+    _invalidates = Invalidates(Role, Role.id)
 
     id = factory.Faker("uuid4")
     name = factory.Sequence(lambda _: faker.unique.name())

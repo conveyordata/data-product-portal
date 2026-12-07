@@ -258,7 +258,7 @@ class DataProductService(AbstractDataProductService):
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
         self.db.flush()
-        AuthorizationSync(self.db).touched(DataProductModel, model.id)
+        AuthorizationSync(self.db).invalidate(DataProductModel, model.id)
         self.recalculate_search(model.id)
         return model
 
@@ -277,8 +277,8 @@ class DataProductService(AbstractDataProductService):
         ).all()
         self.db.delete(data_product)
         self.db.flush()
-        AuthorizationSync(self.db).touched(DataProductModel, id)
-        AuthorizationSync(self.db).touched(OutputPortModel, *output_port_ids)
+        AuthorizationSync(self.db).invalidate(DataProductModel, id)
+        AuthorizationSync(self.db).invalidate(OutputPortModel, *output_port_ids)
         return result
 
     def update_data_product(

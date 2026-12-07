@@ -148,7 +148,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        AuthorizationSync(self.db).touched(DataProduct, result.data_product_id)
+        AuthorizationSync(self.db).invalidate(DataProduct, result.data_product_id)
         return result
 
     def update_assignment(
@@ -178,7 +178,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        AuthorizationSync(self.db).touched(DataProduct, assignment.data_product_id)
+        AuthorizationSync(self.db).invalidate(DataProduct, assignment.data_product_id)
         return assignment
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:

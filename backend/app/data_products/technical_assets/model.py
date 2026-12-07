@@ -51,10 +51,12 @@ class TechnicalAsset(Base, BaseORM, EventTrackedMixin):
     status: TechnicalAssetStatus = Column(Enum(TechnicalAssetStatus))
     technical_mapping = Column(String)
 
-    platform_id: Mapped[Optional[UUID]] = Column(ForeignKey("platforms.id"))
-    service_id: Mapped[Optional[UUID]] = Column(ForeignKey("platform_services.id"))
-    owner_id: Mapped[UUID] = Column(ForeignKey("data_products.id"))
-    configuration_id: Mapped[UUID] = Column(ForeignKey("data_output_configurations.id"))
+    platform_id: Mapped[Optional[uuid.UUID]] = Column(ForeignKey("platforms.id"))
+    service_id: Mapped[Optional[uuid.UUID]] = Column(ForeignKey("platform_services.id"))
+    owner_id: Mapped[uuid.UUID] = Column(ForeignKey("data_products.id"))
+    configuration_id: Mapped[uuid.UUID] = Column(
+        ForeignKey("data_output_configurations.id")
+    )
 
     platform: Mapped[Optional["Platform"]] = relationship(lazy="joined")
     service: Mapped[Optional["PlatformService"]] = relationship(lazy="joined")

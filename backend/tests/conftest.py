@@ -126,7 +126,7 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        AuthorizationSync(session).touched(Role, role.id)
+        AuthorizationSync(session).invalidate(Role, role.id)
         commit(session)
 
         try:
@@ -135,7 +135,7 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            AuthorizationSync(session).touched(Role, role.id)
+            AuthorizationSync(session).invalidate(Role, role.id)
             commit(session)
 
     return _change_permissions
@@ -193,7 +193,7 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
         CasbinEnforcer().reload()
         assert not drift, (
             f"Casbin differs from the rules the database stands for: {drift}."
-            " Report the write with AuthorizationSync(db).touched(...), or build the rule"
+            " Report the write with AuthorizationSync(db).invalidate(...), or build the rule"
             " in app/authorization/casbin/sources.py."
         )
     reset_unique_fakers()

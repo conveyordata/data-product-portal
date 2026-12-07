@@ -268,7 +268,7 @@ class TestGroupService:
         )
 
         session.delete(assignment)
-        AuthorizationSync(session).touched(DataProduct, assignment.data_product_id)
+        AuthorizationSync(session).invalidate(DataProduct, assignment.data_product_id)
         commit(session)
         assert not Authorization(session).has_access(
             sub=str(user.id),

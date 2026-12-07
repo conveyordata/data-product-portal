@@ -127,7 +127,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        AuthorizationSync(self.db).touched(OutputPort, result.output_port_id)
+        AuthorizationSync(self.db).invalidate(OutputPort, result.output_port_id)
         return result
 
     def update_assignment(
@@ -149,7 +149,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        AuthorizationSync(self.db).touched(OutputPort, assignment.output_port_id)
+        AuthorizationSync(self.db).invalidate(OutputPort, assignment.output_port_id)
         return assignment
 
     def _guard_against_illegal_owner_removal(

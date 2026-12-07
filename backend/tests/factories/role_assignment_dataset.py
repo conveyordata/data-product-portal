@@ -6,7 +6,7 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.output_port.model import DatasetRoleAssignment
 from app.data_products.output_ports.model import OutputPort
 from tests import test_session
-from tests.factories.model_factory import AuthorizationSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory, Invalidates
 
 
 class DatasetRoleAssignmentFactory(
@@ -18,9 +18,7 @@ class DatasetRoleAssignmentFactory(
         # constructor (the model uses output_port_id / data_product_id scalar columns).
         exclude = ["output_port"]
 
-    @staticmethod
-    def _touches(assignment):
-        return OutputPort, assignment.output_port_id
+    _invalidates = Invalidates(OutputPort, DatasetRoleAssignment.output_port_id)
 
     id = factory.Faker("uuid4")
 

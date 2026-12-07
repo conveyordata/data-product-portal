@@ -73,7 +73,7 @@ class RoleAssignmentService:
             .ensure_may_change_assignment(id_)
             .delete()
         )
-        AuthorizationSync(self.db).touched(Identity, assignment.identity_id)
+        AuthorizationSync(self.db).invalidate(Identity, assignment.identity_id)
         return assignment
 
     def update_assignment(
@@ -95,7 +95,7 @@ class RoleAssignmentService:
             assignment.decided_by_id = actor.id
 
         granted.save()
-        AuthorizationSync(self.db).touched(Identity, assignment.identity_id)
+        AuthorizationSync(self.db).invalidate(Identity, assignment.identity_id)
         return assignment
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:

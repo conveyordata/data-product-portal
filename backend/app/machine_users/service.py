@@ -116,7 +116,7 @@ class MachineUserService:
     def delete_machine_user(self, machine_user_id: UUID) -> None:
         machine_user = ensure_machine_user_exists(machine_user_id, self.db)
         self.db.delete(machine_user)
-        AuthorizationSync(self.db).touched(MachineUser, machine_user.id)
+        AuthorizationSync(self.db).invalidate(MachineUser, machine_user.id)
 
     def delete_machine_users_batch(self, ids: list[UUID]) -> None:
         """Marks for deletion all machine users with the given ids"""
@@ -127,7 +127,9 @@ class MachineUserService:
         for machine_user in machine_users:
             self.db.delete(machine_user)
 
-        AuthorizationSync(self.db).touched(MachineUser, *(m.id for m in machine_users))
+        AuthorizationSync(self.db).invalidate(
+            MachineUser, *(m.id for m in machine_users)
+        )
 
     def _ensure_external_id_available(self, external_id: str) -> None:
         existing_id = self.db.scalar(

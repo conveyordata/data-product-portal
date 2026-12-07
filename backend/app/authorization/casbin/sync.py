@@ -26,8 +26,8 @@ _LOCK_TIMEOUT = "5s"
 class CasbinSync:
     """Keeps the Casbin rules equal to the ones the database stands for.
 
-    `touched` queues what a write changed. When the transaction commits, under one
-    advisory lock, the rules naming the touched ids are read from the database and
+    `invalidate` marks the rules a write made stale. When the transaction commits, under
+    one advisory lock, the rules naming the invalidated ids are read from the database and
     replace the matching Casbin rules through its adapter, in the same transaction;
     after the commit this worker's memory follows the table, and other workers follow
     on their next autoload. A rollback leaves the rules alone.
@@ -47,7 +47,7 @@ class CasbinSync:
         CasbinEnforcer().reload()
         logger.info("Authorization rebuild done")
 
-    def touched(self, model: NamedModel, *ids: UUID) -> None:
+    def invalidate(self, model: NamedModel, *ids: UUID) -> None:
         """Name an entity whose id is in every rule the write changed; at commit,
         the rules whose fields `NAMED_IN` says these ids fill are replaced. Reads
         the ids before flushing: flush first when one is a new row's."""

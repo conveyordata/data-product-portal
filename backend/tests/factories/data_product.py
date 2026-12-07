@@ -7,7 +7,7 @@ from tests.factories.lifecycle import LifecycleFactory
 
 from .data_product_type import DataProductTypeFactory
 from .domain import DomainFactory
-from .model_factory import AuthorizationSyncedFactory, ModelFactory
+from .model_factory import AuthorizationSyncedFactory, Invalidates, ModelFactory
 
 fake = Faker()
 
@@ -16,9 +16,7 @@ class DataProductFactory(AuthorizationSyncedFactory, ModelFactory[DataProduct]):
     class Meta:
         model = DataProduct
 
-    @staticmethod
-    def _touches(data_product):
-        return DataProduct, data_product.id
+    _invalidates = Invalidates(DataProduct, DataProduct.id)
 
     id = factory.Faker("uuid4")
     namespace = factory.Sequence(lambda _: fake.unique.word())

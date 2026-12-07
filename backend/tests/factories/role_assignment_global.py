@@ -3,7 +3,7 @@ import factory
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.identities.model import Identity
-from tests.factories.model_factory import AuthorizationSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory, Invalidates
 
 
 class GlobalRoleAssignmentFactory(
@@ -12,9 +12,7 @@ class GlobalRoleAssignmentFactory(
     class Meta:
         model = GlobalRoleAssignment
 
-    @staticmethod
-    def _touches(assignment):
-        return Identity, assignment.identity_id
+    _invalidates = Invalidates(Identity, GlobalRoleAssignment.identity_id)
 
     id = factory.Faker("uuid4")
     identity_id = factory.Faker("uuid4")
