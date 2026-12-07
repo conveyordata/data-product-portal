@@ -6,7 +6,7 @@ from typing import (
 )
 from uuid import UUID
 
-import casbin_sqlalchemy_adapter as sqlalchemy_adapter
+import sqlalchemy_adapter
 from cachetools import Cache, TTLCache, cachedmethod
 from casbin import SyncedEnforcer, util
 from fastapi import HTTPException, Request, status

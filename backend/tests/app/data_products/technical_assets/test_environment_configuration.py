@@ -208,7 +208,7 @@ class TestCreateTechnicalAsset:
 
         response = create(client, data_product)
 
-        assert response.status_code == 422, response.text
+        assert response.status_code == 400, response.text
         error = response.json()["detail"][0]
         assert error["environment_id"] == str(unknown.id)
         assert error["field"] == "label"
@@ -248,7 +248,7 @@ class TestCreateTechnicalAsset:
             client, data_product, environment_values={str(dev.id): values}
         )
 
-        assert response.status_code == 422, response.text
+        assert response.status_code == 400, response.text
         error = response.json()["detail"][0]
         assert error["environment_id"] == str(dev.id)
         assert error["field"] == field
@@ -262,7 +262,7 @@ class TestCreateTechnicalAsset:
             client, data_product, environment_values={str(dev.id): {"replicas": 99}}
         )
 
-        assert response.status_code == 422, response.text
+        assert response.status_code == 400, response.text
         assert response.json()["detail"] == [
             {
                 "environment_id": str(dev.id),
@@ -295,7 +295,7 @@ class TestCreateTechnicalAsset:
             client, data_product, environment_values={unknown: {"size": "small"}}
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == [
             {"environment_id": unknown, "field": None, "message": "Unknown environment"}
         ]
@@ -388,7 +388,7 @@ class TestUpdateEnvironmentConfiguration:
             },
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == [
             {
                 "environment_id": str(dev.id),
@@ -427,7 +427,7 @@ class TestUpdateEnvironmentConfiguration:
         )
 
         assert kept.status_code == 200, kept.text
-        assert changed.status_code == 422
+        assert changed.status_code == 400
 
     def test_update_technical_asset_environment_configuration__plugin_hook_sees_all_environments(
         self, client, member, stored_asset, dev, prd
@@ -441,7 +441,7 @@ class TestUpdateEnvironmentConfiguration:
             },
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == [
             {
                 "environment_id": str(prd.id),
@@ -459,7 +459,7 @@ class TestUpdateEnvironmentConfiguration:
             {str(dev.id): {"size": "small", "replicas": 1, "label": "l"}},
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == [
             {
                 "environment_id": str(prd.id),
@@ -480,7 +480,7 @@ class TestUpdateEnvironmentConfiguration:
             },
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"][0]["field"] == "replicas"
 
     def test_update_technical_asset_environment_configuration__rejects_plugin_without_environment_fields(
@@ -548,7 +548,7 @@ class TestValidateEnvironmentConfiguration:
             },
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == [
             {
                 "environment_id": str(dev.id),
@@ -585,7 +585,7 @@ class TestValidateNewEnvironmentConfiguration:
             client, data_product, {str(dev.id): {"size": "large"}}
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == [
             {
                 "environment_id": str(dev.id),
@@ -632,7 +632,7 @@ class TestDataProductEnvironments:
 
         response = put_environments(client, data_product, dev, prd, unknown)
 
-        assert response.status_code == 422, response.text
+        assert response.status_code == 400, response.text
         error = response.json()["detail"][0]
         assert error["environment_id"] == str(unknown.id)
         assert error["field"] == "label"
@@ -644,7 +644,7 @@ class TestDataProductEnvironments:
 
         response = put_environments(client, data_product, dev, prd, bad)
 
-        assert response.status_code == 422, response.text
+        assert response.status_code == 400, response.text
         error = response.json()["detail"][0]
         assert error["environment_id"] == str(bad.id)
         assert error["field"] == "replicas"
@@ -658,7 +658,7 @@ class TestDataProductEnvironments:
 
         response = put_environments(client, data_product, dev, prd, unlucky)
 
-        assert response.status_code == 422, response.text
+        assert response.status_code == 400, response.text
         assert response.json()["detail"] == [
             {
                 "environment_id": str(unlucky.id),

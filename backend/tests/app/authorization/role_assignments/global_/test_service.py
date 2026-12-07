@@ -56,7 +56,7 @@ class TestRoleAssignmentService:
                 actor=actor,
             )
 
-        assert error.value.status_code == 422
+        assert error.value.status_code == 409
 
     @pytest.mark.parametrize(
         ("decision", "has_rule"),

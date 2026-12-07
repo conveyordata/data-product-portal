@@ -68,12 +68,12 @@ def _ensure_valid_expiry(expiry: datetime) -> datetime:
     naive_expiry = to_naive_utc(expiry)
     if naive_expiry <= now:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Admin expiry must be in the future",
         )
     if naive_expiry > now + ADMIN_MAX_ELEVATION:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Admin expiry must be at most 1 hour away",
         )
     return naive_expiry

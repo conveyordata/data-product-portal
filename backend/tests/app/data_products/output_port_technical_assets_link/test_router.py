@@ -502,7 +502,7 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         response = self.deny_link_between_technical_asset_and_output_port(
             client, ds.data_product.id, link.technical_asset.id, link.output_port.id
         )
-        assert response.status_code == 400
+        assert response.status_code == 409
 
     def test_not_owner_cannot_deny_link(self, client):
         ds = OutputPortFactory()

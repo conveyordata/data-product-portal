@@ -323,7 +323,7 @@ class PostgreSQLEnvironmentConfigurationSchema(EnvironmentSettings):
 
 A string default can contain `{environment}`, the environment acronym, and `{field}` placeholders that refer to the plugin's shared fields, such as `{database}`. Add `:.N` to keep only the first N characters, such as `{schema:.36}`, so a default stays within a length limit. The form fills them in live until the user edits the cell, and the portal renders them the same way on the server when the values are left out.
 
-Defaults are copied into each cell once: when the technical asset is created, and when an environment is added to the Data Product. Changing a default later doesn't touch existing technical assets. Defaults must be valid: if one doesn't parse, uses a disabled option or can't be rendered, the request fails with a 422.
+Defaults are copied into each cell once: when the technical asset is created, and when an environment is added to the Data Product. Changing a default later doesn't touch existing technical assets. Defaults must be valid: if one doesn't parse, uses a disabled option or can't be rendered, the request fails with a 400.
 
 #### Validation
 
