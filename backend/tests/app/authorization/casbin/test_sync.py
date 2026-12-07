@@ -1,9 +1,8 @@
 from collections.abc import Iterable
-from uuid import uuid4
 
 import pytest
 from sqlalchemy import event, select
-from sqlalchemy_adapter import CasbinRule
+from sqlalchemy_adapter import Adapter, CasbinRule  # noqa: TID251
 
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import ResourceRole
@@ -11,7 +10,6 @@ from app.authorization.casbin.sources import (
     DATA_PRODUCT_READER_ROLE,
     OUTPUT_PORT_READER_ROLE,
 )
-from app.authorization.casbin.table import CasbinRuleTable  # noqa: TID251
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -19,10 +17,9 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
-from app.configuration.tags.model import Tag
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
-from app.data_products.model import DataProductVisibility
+from app.data_products.model import DataProduct, DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
 from app.groups.model import Group
 from tests.admin_util import privileged_role
@@ -277,50 +274,50 @@ class TestAuthorizationSync:
 
 
 class TestAuthorizationSyncChanges:
-    def test_changed__grants_the_role_only_after_the_commit(self, session):
+    def test_touched__grants_the_role_only_after_the_commit(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         assert not _granted(assignment)
         commit(session)
 
         assert _granted(assignment)
         assert not rules_out_of_step(session)
 
-    def test_changed__grants_nothing_after_a_rollback(self, session):
+    def test_touched__grants_nothing_after_a_rollback(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         session.rollback()
         commit(session)
 
         assert not _granted(session.get(DataProductRoleAssignment, assignment_id))
         assert not rules_out_of_step(session)
 
-    def test_changed__reads_the_rows_when_committing(self, session):
+    def test_touched__reads_the_rows_when_committing(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         assignment.decision = DecisionStatus.APPROVED
         commit(session)
 
         assert _granted(assignment)
 
-    def test_changed__replaces_the_grant_of_the_previous_role(self, session):
+    def test_touched__replaces_the_grant_of_the_previous_role(self, session):
         assignment = _assignment(DecisionStatus.APPROVED)
 
         assignment.role = RoleFactory(scope=Scope.DATA_PRODUCT)
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         commit(session)
 
         assert _granted(assignment)
         assert not rules_out_of_step(session)
 
-    def test_changed__locks_before_reading_the_rules(self, session):
-        AuthorizationSync(session).changed(_assignment(DecisionStatus.APPROVED))
+    def test_touched__locks_before_reading_the_rules(self, session):
+        _touch(session, _assignment(DecisionStatus.APPROVED))
         statements: list[str] = []
         event.listen(
             session.connection(),
@@ -333,13 +330,13 @@ class TestAuthorizationSyncChanges:
         assert "set_config" in statements[0]
         assert "pg_advisory_xact_lock" in statements[1]
 
-    def test_changed__fails_the_commit_when_storing_fails(self, session, monkeypatch):
+    def test_touched__fails_the_commit_when_storing_fails(self, session, monkeypatch):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment_id = assignment.id
         assignment.decision = DecisionStatus.APPROVED
-        monkeypatch.setattr(CasbinRuleTable, "replace", _fail)
+        monkeypatch.setattr(Adapter, "remove_filtered_policy", _fail)
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         with pytest.raises(RuntimeError):
             commit(session)
         session.rollback()
@@ -348,12 +345,12 @@ class TestAuthorizationSyncChanges:
         assert assignment.decision == DecisionStatus.PENDING
         assert not _granted(assignment)
 
-    def test_changed__commits_when_refreshing_memory_fails(self, session, monkeypatch):
+    def test_touched__commits_when_refreshing_memory_fails(self, session, monkeypatch):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
         monkeypatch.setattr(CasbinEnforcer, "refresh", _fail)
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         commit(session)
 
         assert not _granted(assignment)
@@ -364,51 +361,51 @@ class TestAuthorizationSyncChanges:
             str(assignment.data_product_id),
         ) in _rules(session)
         monkeypatch.undo()
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         commit(session)
 
-    def test_changed__waits_for_the_outer_commit(self, session):
+    def test_touched__waits_for_the_outer_commit(self, session):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         with session.begin_nested():
             pass
 
         assert not _granted(assignment)
 
-    def test_changed__logs_rules_not_written_when_committing_over_an_open_savepoint(
+    def test_touched__logs_rules_not_written_when_committing_over_an_open_savepoint(
         self, session, caplog
     ):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         session.begin_nested()
         session.get_transaction().commit()  # allow-commit
 
         assert not _granted(assignment)
         assert "Casbin rules were not written" in caplog.text
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         commit(session)
 
-    def test_changed__writes_the_rules_when_session_commit_closes_a_savepoint(
+    def test_touched__writes_the_rules_when_session_commit_closes_a_savepoint(
         self, session
     ):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         session.begin_nested()
         commit(session)
 
         assert _granted(assignment)
 
-    def test_changed__logs_nothing_when_the_rules_were_written(self, session, caplog):
+    def test_touched__logs_nothing_when_the_rules_were_written(self, session, caplog):
         assignment = _assignment(DecisionStatus.PENDING)
         assignment.decision = DecisionStatus.APPROVED
 
-        AuthorizationSync(session).changed(assignment)
+        _touch(session, assignment)
         with session.begin_nested():
             pass
         commit(session)
@@ -416,36 +413,36 @@ class TestAuthorizationSyncChanges:
         assert _granted(assignment)
         assert "Casbin rules were not written" not in caplog.text
 
-    def test_changed__replaces_the_permissions_of_the_everyone_role(self, session):
+    def test_touched__replaces_the_permissions_of_the_everyone_role(self, session):
         everyone = session.scalars(
             select(Role).where(Role.prototype == Prototype.EVERYONE)
         ).one()
         everyone.permissions = [AuthorizationAction.GLOBAL__CREATE_USER]
 
-        AuthorizationSync(session).changed(everyone)
+        AuthorizationSync(session).touched(Role, everyone.id)
         commit(session)
 
         assert not rules_out_of_step(session)
 
-    def test_changed__replaces_the_rules_of_a_removed_membership(self, session):
+    def test_touched__replaces_the_rules_of_a_removed_membership(self, session):
         membership = GroupMembershipFactory()
         session.delete(membership)
 
-        AuthorizationSync(session).changed(membership)
+        AuthorizationSync(session).touched(Group, membership.group_id)
         commit(session)
 
         assert not rules_out_of_step(session)
 
-    def test_changed__replaces_whether_everyone_reads(self, session):
+    def test_touched__replaces_whether_everyone_reads(self, session):
         data_product = DataProductFactory(visibility=DataProductVisibility.DISCOVERABLE)
         data_product.visibility = DataProductVisibility.HIDDEN
 
-        AuthorizationSync(session).changed(data_product)
+        AuthorizationSync(session).touched(DataProduct, data_product.id)
         commit(session)
 
         assert not rules_out_of_step(session)
 
-    def test_deleted__drops_every_rule_naming_a_deleted_group(self, session):
+    def test_touched__drops_every_rule_naming_a_deleted_group(self, session):
         group = GroupFactory()
         GroupMembershipFactory(group=group)
         GlobalRoleAssignmentFactory(
@@ -459,18 +456,10 @@ class TestAuthorizationSyncChanges:
         group_id = group.id
         session.delete(group)
 
-        AuthorizationSync(session).deleted(Group, group_id)
+        AuthorizationSync(session).touched(Group, group_id)
         commit(session)
 
         assert not rules_out_of_step(session)
-
-    def test_changed__refuses_a_row_no_rules_stand_for(self, session):
-        with pytest.raises(TypeError):
-            AuthorizationSync(session).changed(UserFactory())
-
-    def test_deleted__refuses_a_model_no_rules_name(self, session):
-        with pytest.raises(TypeError):
-            AuthorizationSync(session).deleted(Tag, uuid4())
 
 
 def _assignment(decision: DecisionStatus):
@@ -480,6 +469,10 @@ def _assignment(decision: DecisionStatus):
         role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
         decision=decision,
     )
+
+
+def _touch(session, assignment):
+    AuthorizationSync(session).touched(DataProduct, assignment.data_product_id)
 
 
 def _fail(*_: object) -> None:

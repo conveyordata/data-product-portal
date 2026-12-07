@@ -19,6 +19,7 @@ class AuthorizationSyncedFactory:
     def _save(cls, model_class, session, args, kwargs):
         obj = model_class(*args, **kwargs)
         session.add(obj)
-        AuthorizationSync(session).changed(obj)
+        session.flush()
+        AuthorizationSync(session).touched(*cls._touches(obj))
         session.commit()  # allow-commit
         return obj

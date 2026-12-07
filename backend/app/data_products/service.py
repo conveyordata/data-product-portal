@@ -257,7 +257,8 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        AuthorizationSync(self.db).changed(model)
+        self.db.flush()
+        AuthorizationSync(self.db).touched(DataProductModel, model.id)
         self.recalculate_search(model.id)
         return model
 
@@ -276,8 +277,8 @@ class DataProductService(AbstractDataProductService):
         ).all()
         self.db.delete(data_product)
         self.db.flush()
-        AuthorizationSync(self.db).deleted(DataProductModel, id)
-        AuthorizationSync(self.db).deleted(OutputPortModel, *output_port_ids)
+        AuthorizationSync(self.db).touched(DataProductModel, id)
+        AuthorizationSync(self.db).touched(OutputPortModel, *output_port_ids)
         return result
 
     def update_data_product(

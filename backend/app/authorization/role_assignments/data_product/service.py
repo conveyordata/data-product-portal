@@ -24,7 +24,7 @@ from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
-from app.data_products.model import ensure_data_product_exists
+from app.data_products.model import DataProduct, ensure_data_product_exists
 from app.data_products.status import AbstractDataProductStatus
 from app.database.database import ensure_exists
 from app.groups.model import GroupMembership
@@ -148,7 +148,7 @@ class RoleAssignmentService:
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         self.db.flush()
-        AuthorizationSync(self.db).changed(result)
+        AuthorizationSync(self.db).touched(DataProduct, result.data_product_id)
         return result
 
     def update_assignment(
@@ -178,7 +178,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        AuthorizationSync(self.db).changed(assignment)
+        AuthorizationSync(self.db).touched(DataProduct, assignment.data_product_id)
         return assignment
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:

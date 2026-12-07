@@ -263,8 +263,8 @@ known-third-party = ["casbin"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "app.authorization.admin.eligibility.GroupGrant".msg = "Get one from an `EligibilityCheck.ensure_may_*` check."
-"app.authorization.casbin.enforcer".msg = "Check access with `Authorization(db).has_access`; report Casbin changes with `AuthorizationSync(db).changed`."
-"app.authorization.casbin.table".msg = "Report Casbin changes with `AuthorizationSync(db).changed`."
+"app.authorization.casbin.enforcer".msg = "Check access with `Authorization(db).has_access`; report Casbin changes with `AuthorizationSync(db).touched`."
+"sqlalchemy_adapter".msg = "Report Casbin changes with `AuthorizationSync(db).touched`."
 "app.authorization.casbin.sync".msg = "Import `AuthorizationSync` from `app.authorization.sync`."
 "app.authorization.admin.eligibility.GrantedRow".msg = "Get one from an `EligibilityCheck.ensure_may_*` check."
 "starlette.status".msg = "Use `from fastapi import status` instead."

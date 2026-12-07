@@ -23,5 +23,9 @@ class GroupMembershipFactory(
     class Meta:
         model = GroupMembership
 
+    @staticmethod
+    def _touches(membership):
+        return Group, membership.group_id
+
     group = factory.SubFactory(GroupFactory)
     member = factory.SubFactory(UserFactory)

@@ -21,6 +21,7 @@ from app.authorization.role_assignments.global_.schema import (
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
+from app.identities.model import Identity
 from app.shared.model import naive_utc_now
 from app.users.model import ensure_user_active
 from app.users.schema import User
@@ -72,7 +73,7 @@ class RoleAssignmentService:
             .ensure_may_change_assignment(id_)
             .delete()
         )
-        AuthorizationSync(self.db).changed(assignment)
+        AuthorizationSync(self.db).touched(Identity, assignment.identity_id)
         return assignment
 
     def update_assignment(
@@ -94,7 +95,7 @@ class RoleAssignmentService:
             assignment.decided_by_id = actor.id
 
         granted.save()
-        AuthorizationSync(self.db).changed(assignment)
+        AuthorizationSync(self.db).touched(Identity, assignment.identity_id)
         return assignment
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:

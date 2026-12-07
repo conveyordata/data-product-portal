@@ -1,4 +1,4 @@
-from typing import Callable, Generic, Iterable, Sequence, TypeVar
+from typing import Callable, Generic, Iterable, TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -50,11 +50,9 @@ class GroupGrant:
         self._db = db
         self._group_ids = group_ids
 
-    def insert_members(
-        self, group_id: UUID, member_ids: set[UUID]
-    ) -> Sequence[GroupMembership]:
+    def insert_members(self, group_id: UUID, member_ids: set[UUID]) -> None:
         self._ensure_checked(group_id)
-        return self._db.scalars(
+        self._db.execute(
             insert(GroupMembership)
             .values(
                 [
@@ -68,21 +66,16 @@ class GroupGrant:
                     GroupMembership.member_identity_id,
                 ]
             )
-            .returning(GroupMembership)
-        ).all()
+        )
 
-    def remove_members(
-        self, group_id: UUID, member_ids: set[UUID]
-    ) -> Sequence[GroupMembership]:
+    def remove_members(self, group_id: UUID, member_ids: set[UUID]) -> None:
         self._ensure_checked(group_id)
-        return self._db.scalars(
-            delete(GroupMembership)
-            .where(
+        self._db.execute(
+            delete(GroupMembership).where(
                 GroupMembership.group_id == group_id,
                 GroupMembership.member_identity_id.in_(member_ids),
             )
-            .returning(GroupMembership)
-        ).all()
+        )
 
     def delete(self, *groups: Group) -> None:
         for group in groups:

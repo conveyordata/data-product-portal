@@ -306,7 +306,9 @@ class OutputPortService:
             )
             self.db.expire(output_port, ["access_function"])
         self.db.flush()
-        AuthorizationSync(self.db).changed(*output_ports)
+        AuthorizationSync(self.db).touched(
+            OutputPortModel, *(p.id for p in output_ports)
+        )
 
     def create_output_port(
         self, data_product_id: UUID, create_output_port_request: CreateOutputPortRequest
@@ -338,7 +340,7 @@ class OutputPortService:
 
         self.db.add(model)
         self.db.flush()
-        AuthorizationSync(self.db).changed(model)
+        AuthorizationSync(self.db).touched(OutputPortModel, model.id)
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
 
@@ -353,7 +355,7 @@ class OutputPortService:
         result = copy.deepcopy(output_port)
         self.db.delete(output_port)
         DataProductService(self.db).recalculate_search(data_product_id)
-        AuthorizationSync(self.db).deleted(OutputPortModel, id)
+        AuthorizationSync(self.db).touched(OutputPortModel, id)
         return result
 
     def update_output_port(
@@ -397,7 +399,7 @@ class OutputPortService:
                 setattr(current_output_port, k, v) if v else None
         self.db.flush()
         if access_function_changed:
-            AuthorizationSync(self.db).changed(current_output_port)
+            AuthorizationSync(self.db).touched(OutputPortModel, current_output_port.id)
         DataProductService(self.db).recalculate_search(data_product_id)
 
         return current_output_port.id

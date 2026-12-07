@@ -16,6 +16,10 @@ class DataProductFactory(AuthorizationSyncedFactory, ModelFactory[DataProduct]):
     class Meta:
         model = DataProduct
 
+    @staticmethod
+    def _touches(data_product):
+        return DataProduct, data_product.id
+
     id = factory.Faker("uuid4")
     namespace = factory.Sequence(lambda _: fake.unique.word())
     name = factory.Sequence(lambda _: fake.unique.word())

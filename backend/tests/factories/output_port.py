@@ -21,6 +21,10 @@ class OutputPortFactory(AuthorizationSyncedFactory, ModelFactory[OutputPort]):
     class Meta:
         model = OutputPort
 
+    @staticmethod
+    def _touches(output_port):
+        return OutputPort, output_port.id
+
     id = factory.Faker("uuid4")
     namespace = factory.Sequence(lambda _: fake.unique.word())
     name = factory.Sequence(lambda _: fake.unique.word())

@@ -17,6 +17,10 @@ class RoleFactory(AuthorizationSyncedFactory, ModelFactory[Role]):
     class Meta:
         model = Role
 
+    @staticmethod
+    def _touches(role):
+        return Role, role.id
+
     id = factory.Faker("uuid4")
     name = factory.Sequence(lambda _: faker.unique.name())
     scope = factory.Faker("random_element", elements=("global", "dataset"))

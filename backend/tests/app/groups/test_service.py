@@ -14,6 +14,7 @@ from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
 from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
+from app.data_products.model import DataProduct
 from app.groups.model import Group
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.service import GroupService
@@ -267,7 +268,7 @@ class TestGroupService:
         )
 
         session.delete(assignment)
-        AuthorizationSync(session).changed(assignment)
+        AuthorizationSync(session).touched(DataProduct, assignment.data_product_id)
         commit(session)
         assert not Authorization(session).has_access(
             sub=str(user.id),

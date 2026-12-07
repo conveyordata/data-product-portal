@@ -1,21 +1,23 @@
 from threading import Event, Thread
 
 import pytest
-from sqlalchemy import text  # noqa: TID251
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
+from sqlalchemy_adapter import CasbinRule  # noqa: TID251
 
 from app.authorization.casbin import enforcer as enforcer_module  # noqa: TID251
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
+    Filter,
     GlobalRole,
     Permission,
     ResourceRole,
-    RuleScope,
 )
 from app.core.authz.actions import AuthorizationAction
 from tests.session_util import holds, seed_rules
 
 ANY: str = "does_not_matter"
+casbin_rule = CasbinRule.__table__
 
 pytestmark = pytest.mark.seeds_casbin
 
@@ -139,13 +141,14 @@ class TestRefresh:
             enforcer._enforcer, "load_policy", lambda: loads.append(load_policy())
         )
         session.execute(
-            text(
-                "INSERT INTO casbin_rule (ptype, v0, v1)"
-                " VALUES ('g3', 'user', 'one'), ('g3', 'user', 'two')"
-            )
+            insert(casbin_rule),
+            [
+                {"ptype": "g3", "v0": "user", "v1": "one"},
+                {"ptype": "g3", "v0": "user", "v1": "two"},
+            ],
         )
 
-        enforcer.refresh([RuleScope(GlobalRole, {"identity": "user"})])
+        enforcer.refresh([Filter(GlobalRole, "identity", "user")])
 
         assert len(loads) == 1
         assert holds(GlobalRole("user", "one"))
@@ -155,22 +158,19 @@ class TestRefresh:
         self, enforcer: CasbinEnforcer, session: Session
     ):
         seed_rules(ResourceRole("user", "old", "resource"), GlobalRole("user", "other"))
-        session.execute(text("DELETE FROM casbin_rule WHERE v0 = 'user'"))
+        session.execute(delete(casbin_rule).where(casbin_rule.c.v0 == "user"))
         session.execute(
-            text(
-                "INSERT INTO casbin_rule (ptype, v0, v1, v2)"
-                " VALUES ('g', 'user', 'new', 'resource')"
-            )
+            insert(casbin_rule).values(ptype="g", v0="user", v1="new", v2="resource")
         )
 
-        enforcer.refresh([RuleScope(ResourceRole, {"identity": "user"})])
+        enforcer.refresh([Filter(ResourceRole, "identity", "user")])
 
         assert not holds(ResourceRole("user", "old", "resource"))
         assert holds(ResourceRole("user", "new", "resource"))
         assert holds(GlobalRole("user", "other"))
         assert (
             session.execute(
-                text("SELECT count(*) FROM casbin_rule WHERE v0 = 'user'")
+                select(func.count()).where(casbin_rule.c.v0 == "user")
             ).scalar_one()
             == 1
         )
@@ -178,13 +178,9 @@ class TestRefresh:
     def test_refresh__leaves_rules_of_other_kinds_alone(
         self, enforcer: CasbinEnforcer, session: Session
     ):
-        session.execute(
-            text(
-                "INSERT INTO casbin_rule (ptype, v0, v1) VALUES ('g3', 'user', 'other')"
-            )
-        )
+        session.execute(insert(casbin_rule).values(ptype="g3", v0="user", v1="other"))
 
-        enforcer.refresh([RuleScope(ResourceRole, {"identity": "user"})])
+        enforcer.refresh([Filter(ResourceRole, "identity", "user")])
 
         assert not holds(GlobalRole("user", "other"))
 
@@ -206,7 +202,7 @@ class TestReload:
         reload.start()
         assert loading.wait(10)
         refresh = Thread(
-            target=enforcer.refresh, args=([RuleScope(GlobalRole, {"identity": "u"})],)
+            target=enforcer.refresh, args=([Filter(GlobalRole, "identity", "u")],)
         )
         refresh.start()
 
@@ -220,8 +216,6 @@ class TestReload:
     def test_reload__picks_up_another_replicas_write(
         self, enforcer: CasbinEnforcer, session: Session
     ):
-        """Regression test: a role assigned by another worker (direct DB write) is
-        invisible until this replica reloads."""
         role = "staleness_role"
         user = "staleness_user"
         resource = "staleness_resource"
@@ -230,18 +224,10 @@ class TestReload:
         seed_rules(Permission(role, action))
         assert enforcer.allows(sub=user, dom="*", obj=resource, act=action) is False
 
-        # Another worker writes the assignment directly to DB, bypassing the enforcer
         session.execute(
-            text(
-                "INSERT INTO casbin_rule (ptype, v0, v1, v2) VALUES ('g', :u, :r, :obj)"
-            ),
-            {"u": user, "r": role, "obj": resource},
+            insert(casbin_rule).values(ptype="g", v0=user, v1=role, v2=resource)
         )
-
-        # In-memory is stale: still denied despite the DB change
         assert enforcer.allows(sub=user, dom="*", obj=resource, act=action) is False
 
         enforcer.reload()
-
-        # Access is now correctly granted
         assert enforcer.allows(sub=user, dom="*", obj=resource, act=action) is True

@@ -5,15 +5,17 @@ from typing import TYPE_CHECKING, Callable, Iterable, NamedTuple
 from cachetools import Cache, TTLCache, cachedmethod
 from cachetools.keys import methodkey
 from casbin import SyncedEnforcer, util
+from casbin.model import Model
 from opentelemetry import trace
 from sqlalchemy import create_engine
+from sqlalchemy_adapter import Adapter  # noqa: TID251
+from sqlalchemy_adapter.adapter import Filter as StoredFilter  # noqa: TID251
 
 from app.database import database
 from app.settings import settings
 from app.utils.singleton import Singleton
 
-from .rules import RuleScope
-from .table import CasbinRuleTable
+from .rules import Filter
 
 if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
@@ -23,13 +25,20 @@ tracer = trace.get_tracer(__name__)
 # Casbin finds each rule it adds or removes by scanning all rules of its kind, so past
 # this many changes, loading the whole table is faster.
 _MAX_CHANGES_APPLIED = 1000
+MODEL_PATH = str(Path(__file__).parent / "rbac_model.conf")
+
+
+def new_model() -> Model:
+    model = Model()
+    model.load_model(MODEL_PATH)
+    return model
 
 
 class CasbinEnforcer(metaclass=Singleton):
     def __init__(self) -> None:
         engine = create_engine(database.get_url())
         database.apply_auth(engine)
-        self._table = CasbinRuleTable(engine)
+        self._table = Adapter(engine)
         self._enforcer: SyncedEnforcer = self._initialize(self._table)
         self._refreshing = Lock()
         self._cache_lock = Lock()
@@ -64,20 +73,18 @@ class CasbinEnforcer(metaclass=Singleton):
             self._enforcer.load_policy()
             self._forget_answers()
 
-    def refresh(self, scopes: Iterable[RuleScope]) -> None:
-        """Makes this replica's rules that the scopes match equal to the table's."""
-        scopes = list(scopes)
+    def refresh(self, filters: Iterable[Filter]) -> None:
+        filters = set(filters)
         enforcer: SyncedEnforcer = self._enforcer
         with self._refreshing:
-            stored = self._table.stored(scopes)
-            held: set[tuple[str, ...]] = set()
-            for kind in {scope.kind for scope in scopes}:
-                matches = RuleScope.matching_any(s for s in scopes if s.kind is kind)
-                held |= {
-                    (kind.ptype, *rule)
-                    for rule in _policy_calls(enforcer, kind.ptype).all(kind.ptype)
-                    if matches(rule)
-                }
+            stored = self._stored(filters)
+            held = {
+                (f.kind.ptype, *rule)
+                for f in filters
+                for rule in _policy_calls(enforcer, f.kind.ptype).filtered(
+                    f.kind.ptype, f.position, f.value
+                )
+            }
             stale, missing = held - stored, stored - held
             if len(stale) + len(missing) > _MAX_CHANGES_APPLIED:
                 enforcer.load_policy()
@@ -88,15 +95,25 @@ class CasbinEnforcer(metaclass=Singleton):
                     _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
 
+    def _stored(self, filters: Iterable[Filter]) -> set[tuple[str, ...]]:
+        stored: set[tuple[str, ...]] = set()
+        for f in filters:
+            model = new_model()
+            self._table.load_filtered_policy(model, _stored_filter(f))
+            stored |= {
+                (f.kind.ptype, *rule)
+                for rule in model.get_policy(f.section, f.kind.ptype)
+            }
+        return stored
+
     @classmethod
-    def _initialize(cls, adapter: CasbinRuleTable) -> SyncedEnforcer:
-        model_location = Path(__file__).parent / "rbac_model.conf"
-        enforcer = cls._construct_enforcer(str(model_location), adapter)
+    def _initialize(cls, adapter: Adapter) -> SyncedEnforcer:
+        enforcer = cls._construct_enforcer(MODEL_PATH, adapter)
         enforcer.load_policy()
         return enforcer
 
     @staticmethod
-    def _construct_enforcer(model: str, adapter: CasbinRuleTable) -> SyncedEnforcer:
+    def _construct_enforcer(model: str, adapter: Adapter) -> SyncedEnforcer:
         enforcer = SyncedEnforcer(model, adapter)
         # Used to allow g(user, group, *) rules so users inherit group permissions
         enforcer.add_named_domain_matching_func("g", util.key_match)
@@ -114,8 +131,15 @@ class CasbinEnforcer(metaclass=Singleton):
             self._cache.clear()
 
 
+def _stored_filter(f: Filter) -> StoredFilter:
+    stored = StoredFilter()
+    stored.ptype = [f.kind.ptype]
+    setattr(stored, f"v{f.position}", [f.value])
+    return stored
+
+
 class _PolicyCalls(NamedTuple):
-    all: Callable[[str], list[list[str]]]
+    filtered: Callable[..., list[list[str]]]
     remove: Callable[..., bool]
     add: Callable[..., bool]
 
@@ -124,12 +148,12 @@ def _policy_calls(enforcer: SyncedEnforcer, ptype: str) -> _PolicyCalls:
     # Casbin names the ptypes of grouping rules g, g2, ...
     if ptype.startswith("g"):
         return _PolicyCalls(
-            enforcer.get_named_grouping_policy,
+            enforcer.get_filtered_named_grouping_policy,
             enforcer.remove_named_grouping_policy,
             enforcer.add_named_grouping_policy,
         )
     return _PolicyCalls(
-        enforcer.get_named_policy,
+        enforcer.get_filtered_named_policy,
         enforcer.remove_named_policy,
         enforcer.add_named_policy,
     )

@@ -40,7 +40,7 @@ class RoleService:
         model.prototype = prototype
         granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
         self._ensure_scope_allows(role.scope, role.permissions)
-        AuthorizationSync(self.db).changed(granted.add())
+        AuthorizationSync(self.db).touched(RoleModel, granted.add().id)
         return model
 
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
@@ -51,7 +51,7 @@ class RoleService:
         for k, v in update.items():
             setattr(granted.row, k, v)
         role = granted.save()
-        AuthorizationSync(self.db).changed(role)
+        AuthorizationSync(self.db).touched(RoleModel, role.id)
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
@@ -62,7 +62,7 @@ class RoleService:
                 detail="This role cannot be deleted",
             )
 
-        AuthorizationSync(self.db).deleted(RoleModel, granted.delete().id)
+        AuthorizationSync(self.db).touched(RoleModel, granted.delete().id)
         return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:

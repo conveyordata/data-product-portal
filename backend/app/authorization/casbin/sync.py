@@ -1,19 +1,21 @@
+from collections.abc import Iterable
 from uuid import UUID
 
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, SessionTransaction
+from sqlalchemy_adapter import Adapter  # noqa: TID251
 
-from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
-from app.authorization.casbin.rules import RuleScope
-from app.authorization.casbin.sources import (
-    ALL_SCOPES,
-    NamedRow,
-    SourceRow,
-    rules_in,
-    scopes_naming,
-    scopes_of,
+from app.authorization.casbin.enforcer import (  # noqa: TID251
+    CasbinEnforcer,
+    new_model,
 )
-from app.authorization.casbin.table import CasbinRuleTable  # noqa: TID251
+from app.authorization.casbin.rules import Filter, Rule, casbin_values
+from app.authorization.casbin.sources import (
+    NamedModel,
+    all_rules,
+    filters_naming,
+    rules_in,
+)
 from app.core.logging import logger
 
 _CHANGED = "casbin_sync_changed"
@@ -25,11 +27,11 @@ _LOCK_TIMEOUT = "5s"
 class CasbinSync:
     """Keeps the Casbin rules equal to the ones the database stands for.
 
-    `changed` and `deleted` queue what a write changed. When the transaction commits,
-    under one advisory lock, the rules of those scopes are read from the database and
-    replace the matching casbin_rule rows in the same transaction; after the commit
-    this worker's memory follows the table, and other workers follow on their next
-    autoload. A rollback leaves the rules alone.
+    `touched` queues what a write changed. When the transaction commits, under one
+    advisory lock, the rules naming the touched ids are read from the database and
+    replace the matching Casbin rules through its adapter, in the same transaction;
+    after the commit this worker's memory follows the table, and other workers follow
+    on their next autoload. A rollback leaves the rules alone.
     """
 
     def __init__(self, db: Session) -> None:
@@ -37,34 +39,24 @@ class CasbinSync:
 
     @classmethod
     def rebuild(cls, db: Session) -> None:
+        CasbinEnforcer()  # its adapter creates casbin_rule on a fresh database
         # No timeout: replicas starting together each wait for the other's rebuild.
         _lock_rules(db, timeout="0")
-        # No migration owns casbin_rule: on a fresh database nothing has created it yet.
-        CasbinRuleTable.table.create(db.connection(), checkfirst=True)
-        CasbinRuleTable.clear(db)
-        cls(db)._queue(*ALL_SCOPES)
+        model = new_model()
+        for rule in all_rules(db):
+            model.add_policy(rule.ptype[0], rule.ptype, casbin_values(rule))
+        _adapter(db).save_policy(model)
         db.commit()
+        CasbinEnforcer().reload()
         logger.info("Authorization rebuild done")
 
-    def changed(self, *rows: SourceRow) -> None:
-        """Replaces the rules each row stands for, whether it was written or deleted:
-        a role, role assignment, group membership, Data Product or Output Port.
-
-        When deleting a row takes others with it, as a role takes its assignments,
-        use `deleted`: this only covers the row's own rules."""
+    def touched(self, model: NamedModel, *ids: UUID) -> None:
+        """Replaces every rule naming these ids of `model`, written or deleted,
+        including the rules of rows written or deleted along with them."""
         self._db.flush()
-        self._queue(*(scope for row in rows for scope in scopes_of(row)))
-
-    def deleted(self, model: type[NamedRow], *ids: UUID) -> None:
-        """Replaces every rule naming the deleted `model` rows with these ids,
-        including the rules of rows deleted along with them."""
-        self._db.flush()
-        self._queue(*(scope for id_ in ids for scope in scopes_naming(model, id_)))
-
-    def _queue(self, *scopes: RuleScope) -> None:
         if not self._db.in_transaction():
             self._db.begin()
-        self._db.info.setdefault(_CHANGED, []).extend(scopes)
+        self._db.info.setdefault(_CHANGED, []).extend(filters_naming(model, *ids))
 
 
 # SQLAlchemy calls these in this order: before_commit, after_commit, then
@@ -77,11 +69,22 @@ def _write_rules(session: Session) -> None:
     # a writer ever commits that way
     if session.in_nested_transaction():
         return
-    if scopes := session.info.get(_CHANGED):
+    if filters := session.info.get(_CHANGED):
         session.flush()
         _lock_rules(session)
-        CasbinRuleTable.replace(session, scopes, rules_in(session, scopes))
+        _replace(_adapter(session), set(filters), rules_in(session, filters))
         session.info[_WRITTEN] = True
+
+
+def _replace(adapter: Adapter, filters: set[Filter], rules: Iterable[Rule]) -> None:
+    for f in filters:
+        adapter.remove_filtered_policy(f.section, f.kind.ptype, f.position, f.value)
+    for rule in rules:
+        adapter.add_policy(rule.ptype[0], rule.ptype, casbin_values(rule))
+
+
+def _adapter(session: Session) -> Adapter:
+    return Adapter(session.connection(), create_table=False)
 
 
 def _lock_rules(session: Session, timeout: str = _LOCK_TIMEOUT) -> None:
@@ -94,7 +97,7 @@ def _refresh_worker(session: Session) -> None:
     if session.in_nested_transaction():
         return
     written = session.info.pop(_WRITTEN, False)
-    if scopes := session.info.pop(_CHANGED, None):
+    if filters := session.info.pop(_CHANGED, None):
         if not written:
             logger.error(
                 "Casbin rules were not written: the outer transaction committed while"
@@ -104,7 +107,7 @@ def _refresh_worker(session: Session) -> None:
         # this replica stale until its next autoload (or restart when autoload is off);
         # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
         try:
-            CasbinEnforcer().refresh(scopes)
+            CasbinEnforcer().refresh(filters)
         except Exception:
             logger.exception("Refreshing Casbin rules from the table failed")
 

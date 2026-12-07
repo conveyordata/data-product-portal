@@ -18,6 +18,10 @@ class DatasetRoleAssignmentFactory(
         # constructor (the model uses output_port_id / data_product_id scalar columns).
         exclude = ["output_port"]
 
+    @staticmethod
+    def _touches(assignment):
+        return OutputPort, assignment.output_port_id
+
     id = factory.Faker("uuid4")
 
     # Callers may pass either:
