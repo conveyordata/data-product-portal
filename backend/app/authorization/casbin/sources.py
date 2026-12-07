@@ -164,7 +164,9 @@ def filters_naming(model: NamedModel, *ids: UUID) -> list[RuleFilter]:
     fields = _for_model(NAMED_IN, model)
     if fields is None:
         raise TypeError(f"No Casbin rule names a {model.__name__}")
-    filters = [field.equal_to(str(id_)) for id_ in ids for field in fields]
+    filters = [
+        RuleFilter(field.kind, field.field, str(id_)) for id_ in ids for field in fields
+    ]
     if ids:
         filters.extend(_for_model(NAMED_WITHOUT_ID, model) or ())
     return filters

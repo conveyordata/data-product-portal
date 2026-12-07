@@ -76,14 +76,12 @@ class CasbinEnforcer(metaclass=Singleton):
         filters = set(filters)
         enforcer: SyncedEnforcer = self._enforcer
         with self._refreshing:
-            stored = self._stored(filters)
-            held = {
-                (f.ptype, *rule)
-                for f in filters
-                for rule in _policy_calls(enforcer, f.ptype).filtered(
-                    f.ptype, f.position, f.value
-                )
-            }
+            held: set[tuple[str, ...]] = set()
+            stored: set[tuple[str, ...]] = set()
+            for f in filters:
+                calls = _policy_calls(enforcer, f.ptype)
+                held |= _tagged(f, calls.filtered(f.ptype, f.position, f.value))
+                stored |= _tagged(f, self._stored(f))
             stale, missing = held - stored, stored - held
             if len(stale) + len(missing) > _MAX_CHANGES_APPLIED:
                 enforcer.load_policy()
@@ -94,15 +92,10 @@ class CasbinEnforcer(metaclass=Singleton):
                     _policy_calls(enforcer, ptype).add(ptype, *rule)
             self._forget_answers()
 
-    def _stored(self, filters: Iterable[RuleFilter]) -> set[tuple[str, ...]]:
-        stored: set[tuple[str, ...]] = set()
-        for f in filters:
-            model = new_model()
-            self.adapter.load_rules(model, f)
-            stored |= {
-                (f.ptype, *rule) for rule in model.get_policy(f.section, f.ptype)
-            }
-        return stored
+    def _stored(self, f: RuleFilter) -> list[list[str]]:
+        model = new_model()
+        self.adapter.load_rules(model, f)
+        return model.get_policy(f.section, f.ptype)
 
     @classmethod
     def _initialize(cls, adapter: RuleAdapter) -> SyncedEnforcer:
@@ -127,6 +120,10 @@ class CasbinEnforcer(metaclass=Singleton):
         with self._cache_lock:
             self._generation += 1
             self._cache.clear()
+
+
+def _tagged(f: RuleFilter, rules: list[list[str]]) -> set[tuple[str, ...]]:
+    return {(f.ptype, *rule) for rule in rules}
 
 
 class _PolicyCalls(NamedTuple):

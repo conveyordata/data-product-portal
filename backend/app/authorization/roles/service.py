@@ -2,10 +2,17 @@ from typing import Optional, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.eligibility import EligibilityCheck
+from app.authorization.role_assignments.data_product.model import (
+    DataProductRoleAssignment,
+)
+from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
+from app.authorization.role_assignments.output_port.model import (
+    DatasetRoleAssignment,
+)
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (
     CreateRole,
@@ -16,6 +23,7 @@ from app.authorization.roles.schema import (
 )
 from app.authorization.sync import AuthorizationSync
 from app.core.authz.actions import AuthorizationAction
+from app.database.database import UNFILTERED
 from app.users.schema import User
 
 
@@ -61,6 +69,11 @@ class RoleService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This role cannot be deleted",
             )
+        if self._is_assigned(id_):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This role is still assigned",
+            )
 
         AuthorizationSync(self.db).invalidate(RoleModel, granted.delete().id)
         return granted.row
@@ -83,3 +96,16 @@ class RoleService:
                 status.HTTP_400_BAD_REQUEST,
                 detail="Only global roles can let users become admin",
             )
+
+    def _is_assigned(self, id_: UUID) -> bool:
+        return any(
+            self.db.scalar(
+                select(exists().where(assignment.role_id == id_)),
+                execution_options=UNFILTERED,
+            )
+            for assignment in (
+                DataProductRoleAssignment,
+                DatasetRoleAssignment,
+                GlobalRoleAssignment,
+            )
+        )

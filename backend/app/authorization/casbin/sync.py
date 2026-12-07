@@ -16,7 +16,7 @@ from app.authorization.casbin.sources import (
 )
 from app.core.logging import logger
 
-_CHANGED = "casbin_sync_changed"
+_INVALIDATED = "casbin_sync_invalidated"
 _WRITTEN = "casbin_sync_written"
 _CASBIN_RULE_LOCK = int.from_bytes(b"casbin")
 _LOCK_TIMEOUT = "5s"
@@ -47,13 +47,10 @@ class CasbinSync:
         logger.info("Authorization rebuild done")
 
     def invalidate(self, model: NamedModel, *ids: UUID) -> None:
-        """Name an entity whose id is in every rule the write changed; at commit,
-        the rules whose fields `NAMED_IN` says these ids fill are replaced. Reads
-        the ids before flushing: flush first when one is a new row's."""
         self._db.flush()
         if not self._db.in_transaction():
             self._db.begin()
-        self._db.info.setdefault(_CHANGED, []).extend(filters_naming(model, *ids))
+        self._db.info.setdefault(_INVALIDATED, []).extend(filters_naming(model, *ids))
 
 
 # SQLAlchemy calls these in this order: before_commit, after_commit, then
@@ -66,7 +63,7 @@ def _write_rules(session: Session) -> None:
     # a writer ever commits that way
     if session.in_nested_transaction():
         return
-    if filters := session.info.get(_CHANGED):
+    if filters := session.info.get(_INVALIDATED):
         session.flush()
         _lock_rules(session)
         adapter = RuleAdapter(session.connection(), create_table=False)
@@ -90,7 +87,7 @@ def _refresh_worker(session: Session) -> None:
     if session.in_nested_transaction():
         return
     written = session.info.pop(_WRITTEN, False)
-    if filters := session.info.pop(_CHANGED, None):
+    if filters := session.info.pop(_INVALIDATED, None):
         if not written:
             logger.error(
                 "Casbin rules were not written: the outer transaction committed while"
@@ -106,7 +103,7 @@ def _refresh_worker(session: Session) -> None:
 
 
 @event.listens_for(Session, "after_transaction_end")
-def _drop_queued(session: Session, transaction: SessionTransaction) -> None:
+def _drop_invalidated(session: Session, transaction: SessionTransaction) -> None:
     if transaction.parent is None:
-        session.info.pop(_CHANGED, None)
+        session.info.pop(_INVALIDATED, None)
         session.info.pop(_WRITTEN, None)

@@ -13957,6 +13957,10 @@ type RemoveOutputPortOKApplicationJSON jx.Raw
 
 func (*RemoveOutputPortOKApplicationJSON) removeOutputPortRes() {}
 
+type RemoveRoleConflictApplicationJSON jx.Raw
+
+func (*RemoveRoleConflictApplicationJSON) removeRoleRes() {}
+
 type RemoveRoleNotFoundApplicationJSON jx.Raw
 
 func (*RemoveRoleNotFoundApplicationJSON) removeRoleRes() {}

@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, NamedTuple, Protocol
 from uuid import UUID
@@ -47,18 +48,14 @@ class GlobalRole(_GlobalRole):
 Rule = Permission | ResourceRole | GlobalRole
 
 
-class RuleField(NamedTuple):
+@dataclass(frozen=True)
+class RuleField:
     kind: type[Rule]
     field: str
 
-    def equal_to(self, value: str) -> RuleFilter:
-        return RuleFilter(self.kind, self.field, value)
-
-
-class RuleFilter(NamedTuple):
-    kind: type[Rule]
-    field: str
-    value: str
+    def __post_init__(self) -> None:
+        if self.field not in self.kind._fields:
+            raise ValueError(f"{self.kind.__name__} has no field {self.field!r}")
 
     @property
     def ptype(self) -> str:
@@ -66,11 +63,16 @@ class RuleFilter(NamedTuple):
 
     @property
     def section(self) -> str:
-        return section_of(self.ptype)
+        return _section_of(self.ptype)
 
     @property
     def position(self) -> int:
         return self.kind._fields.index(self.field)
+
+
+@dataclass(frozen=True)
+class RuleFilter(RuleField):
+    value: str
 
 
 class PolicyStore(Protocol):
@@ -82,10 +84,10 @@ def add_rules(store: PolicyStore, rules: Iterable[Rule]) -> None:
     for rule in rules:
         by_ptype[rule.ptype].append([str(value) for value in rule])
     for ptype, values in by_ptype.items():
-        store.add_policies(section_of(ptype), ptype, values)
+        store.add_policies(_section_of(ptype), ptype, values)
 
 
-def section_of(ptype: str) -> str:
+def _section_of(ptype: str) -> str:
     return ptype[0]
 
 

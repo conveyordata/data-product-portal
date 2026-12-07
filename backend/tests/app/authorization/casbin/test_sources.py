@@ -40,11 +40,6 @@ class TestSources:
 
         assert ResourceRole(user.id, role.id, data_product.id) in all_rules(session)
 
-    def test_filters_naming__names_a_field_of_its_kind_for_every_model(self):
-        for model in NAMED_IN:
-            for f in filters_naming(model, uuid4()):
-                assert f.field in f.kind._fields, model.__name__
-
     def test_filters_naming__finds_the_fields_of_a_subclass(self):
         id_ = uuid4()
 
