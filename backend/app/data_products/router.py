@@ -49,6 +49,9 @@ from app.data_products.schema_response import (
     UpdateDataProductResponse,
 )
 from app.data_products.service import DataProductService
+from app.data_products.technical_assets.schema_response import (
+    INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+)
 from app.database.deps import DbSession
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
@@ -245,7 +248,8 @@ def remove_data_product_finalizer(
             "content": {
                 "application/json": {"example": {"detail": "Data Product id not found"}}
             },
-        }
+        },
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(

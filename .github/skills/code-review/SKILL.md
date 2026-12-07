@@ -21,7 +21,7 @@ Don't flag these, they are deliberate:
 
 ## PR Checklist
 Only for PRs that change user-facing behaviour of a released feature. Skip it for fixes to unreleased work, internal endpoints, sample or demo data, small styling tweaks, and closed PRs. Check the diff before flagging an item. Flag each item that is missing, in the review summary only, never as an inline comment:
-- User-facing behaviour changed but `docs/docs/` was not updated.
-- User-facing change without an entry in `docs/docs/release-notes.md`.
+- User-facing behaviour changed but `docs/user-facing/docs/` was not updated.
+- User-facing change without an entry in `docs/user-facing/docs/release-notes.md`.
 - New entity or feature without matching data in `backend/sample_data.sql`, so reviewers cannot test it.
 - UI changed but the PR description has no screenshots or videos.

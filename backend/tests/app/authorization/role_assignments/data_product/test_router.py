@@ -627,7 +627,7 @@ class TestDataProductRoleAssignmentsRouter:
 
         response = self.approve_data_product_role_assignment(client, assignment.id)
 
-        assert response.status_code == 422
+        assert response.status_code == 409
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):
@@ -672,7 +672,7 @@ class TestDataProductRoleAssignmentsRouter:
 
         response = self.approve_data_product_role_assignment(client, assignment.id)
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert "does not have a role assignment" in response.json()["detail"]
 
     def test_modify_assigned_role(self, client: TestClient):

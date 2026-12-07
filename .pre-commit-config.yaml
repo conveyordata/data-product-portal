@@ -93,14 +93,14 @@ repos:
       entry: ./scripts/check_generated_api.sh
       language: script
       types: [text]
-      files: ^docs/static/openapi.json$
+      files: ^docs/user-facing/static/openapi.json$
       pass_filenames: false
     - id: check-generated-sdk
       name: Check generated SDK is up to date
       entry: ./scripts/check_generated_sdk.sh
       language: script
       types: [text]
-      files: ^docs/static/openapi.json$
+      files: ^docs/user-facing/static/openapi.json$
       pass_filenames: false
     - id: check-generated-plugin-configurations
       name: Check generated SDK plugin configurations are up to date
@@ -114,14 +114,14 @@ repos:
       entry: ./scripts/check_generated_cli.sh
       language: script
       types: [text]
-      files: ^docs/static/openapi.json$
+      files: ^docs/user-facing/static/openapi.json$
       pass_filenames: false
     - id: validate-api-errors
       name: Validate API error constants against OpenAPI
       entry: bash -c "cd frontend && npm run validate-api-errors"
       language: system
       types: [text]
-      files: ^(frontend/src/store/common/api-errors\.ts|docs/static/openapi\.json)$
+      files: ^(frontend/src/store/common/api-errors\.ts|docs/user-facing/static/openapi\.json)$
       pass_filenames: false
     - id: local-fe-check
       name: fe check
@@ -129,7 +129,7 @@ repos:
       language: system
       types: [text]
       files: "\\.(jsx?|tsx?|c(js|ts)|m(js|ts)|d\\.(ts|cts|mts)|jsonc?|css|svelte|vue|astro|graphql|gql)$"
-      exclude: ^docs/
+      exclude: ^docs/user-facing/
       pass_filenames: false
     - id: no-commit
       name: Prevent .commit() in backend tests, routers and services

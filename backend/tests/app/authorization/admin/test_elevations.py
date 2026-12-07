@@ -64,7 +64,7 @@ class TestAdminElevations:
         with pytest.raises(HTTPException) as error:
             AdminElevations(session).start(user.id, in_minutes(61))
 
-        assert error.value.status_code == 422
+        assert error.value.status_code == 400
         assert AdminElevations(session).is_admin(user.id) is False
 
     def test_start__refuses_an_expiry_in_the_past(self, session):
@@ -73,7 +73,7 @@ class TestAdminElevations:
         with pytest.raises(HTTPException) as error:
             AdminElevations(session).start(user.id, in_minutes(-1))
 
-        assert error.value.status_code == 422
+        assert error.value.status_code == 400
 
     def test_start__is_seen_after_an_earlier_check(self, session):
         user = UserFactory()

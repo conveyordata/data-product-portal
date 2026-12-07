@@ -31,12 +31,12 @@ def lock_assignment(db: Session, model: type[OM], id_: UUID) -> OM:
 def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> None:
     if assignment.decision not in (DecisionStatus.PENDING, decision):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_409_CONFLICT,
             detail="This assignment was already decided",
         )
     if decision == DecisionStatus.APPROVED and assignment.role_id is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot approve a request that does not have a role assignment",
         )
 

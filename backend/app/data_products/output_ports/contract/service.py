@@ -33,13 +33,13 @@ class OutputPortContractService:
             payload = yaml.safe_load(raw)
         except yaml.YAMLError as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid YAML payload",
             ) from exc
 
         if not isinstance(payload, dict):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="YAML payload must be a mapping/object",
             )
 

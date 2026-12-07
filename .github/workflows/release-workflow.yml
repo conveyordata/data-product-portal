@@ -65,7 +65,7 @@ jobs:
           docker compose logs
           exit 1
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
@@ -99,7 +99,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::${{ secrets.BUILDACCOUNTID }}:role/portal_github_actions
           aws-region: us-east-1
@@ -131,7 +131,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::${{ secrets.BUILDACCOUNTID }}:role/portal_github_actions
           aws-region: us-east-1
@@ -174,7 +174,7 @@ jobs:
         run: |
           VERSION="${tag#v}"
           echo "Release notes for version $VERSION"
-          RELEASENOTES=$(awk -v ver="$VERSION" '/^## / { if (p) { exit }; if ($2 == ver) { p=1; next } } p && NF' docs/docs/release-notes.md | sed 's/"/\\"/g')
+          RELEASENOTES=$(awk -v ver="$VERSION" '/^## / { if (p) { exit }; if ($2 == ver) { p=1; next } } p && NF' docs/user-facing/docs/release-notes.md | sed 's/"/\\"/g')
           {
           echo 'RELEASENOTES<<EOF'
           echo "${RELEASENOTES}"
@@ -316,7 +316,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::553817834567:role/github-actions-docs
           role-session-name: GithubActions
@@ -326,16 +326,16 @@ jobs:
         with:
           arch: amd64
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: 'npm'
-          cache-dependency-path: docs/package-lock.json
-          node-version-file: docs/package.json
+          cache-dependency-path: docs/user-facing/package-lock.json
+          node-version-file: docs/user-facing/package.json
       - name: Install npm dependencies
-        working-directory: docs
+        working-directory: docs/user-facing
         run: npm ci --ignore-scripts
       - name: Release portal docs
-        working-directory: docs
+        working-directory: docs/user-facing
         run: |
           npm run build
           aws s3 cp build/ s3://data-product-portal-user-docs-tfhgye/ --recursive

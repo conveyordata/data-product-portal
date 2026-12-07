@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 
-from casbin_sqlalchemy_adapter import CasbinRule
 from sqlalchemy import select
+from sqlalchemy_adapter import CasbinRule
 
 from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import DecisionStatus

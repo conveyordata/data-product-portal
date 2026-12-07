@@ -161,6 +161,7 @@ from .elevation_status import ElevationStatus
 from .environment import Environment
 from .environment_configs_get import EnvironmentConfigsGet
 from .environment_configs_get_item import EnvironmentConfigsGetItem
+from .environment_field_error import EnvironmentFieldError
 from .environment_get_item import EnvironmentGetItem
 from .environment_platform_config_get import EnvironmentPlatformConfigGet
 from .environment_ui_metadata import EnvironmentUIMetadata
@@ -266,6 +267,9 @@ from .input_port_request import InputPortRequest
 from .input_port_request_base import InputPortRequestBase
 from .input_port_request_decision import InputPortRequestDecision
 from .input_port_status import InputPortStatus
+from .invalid_environment_configuration_response import (
+    InvalidEnvironmentConfigurationResponse,
+)
 from .link_technical_asset_to_output_port_request import (
     LinkTechnicalAssetToOutputPortRequest,
 )
@@ -596,6 +600,7 @@ __all__ = (
     "Environment",
     "EnvironmentConfigsGet",
     "EnvironmentConfigsGetItem",
+    "EnvironmentFieldError",
     "EnvironmentGetItem",
     "EnvironmentPlatformConfigGet",
     "EnvironmentsGet",
@@ -677,6 +682,7 @@ __all__ = (
     "InputPortRequestBase",
     "InputPortRequestDecision",
     "InputPortStatus",
+    "InvalidEnvironmentConfigurationResponse",
     "LinkTechnicalAssetsToOutputPortResponse",
     "LinkTechnicalAssetToOutputPortRequest",
     "ListDataProductRoleAssignmentsResponse",

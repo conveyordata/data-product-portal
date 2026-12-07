@@ -400,6 +400,14 @@ export type GetDataProductsResponse = {
 export type UpdateDataProductResponse = {
   id: string;
 };
+export type EnvironmentFieldError = {
+  environment_id: string;
+  field?: string | null;
+  message: string;
+};
+export type InvalidEnvironmentConfigurationResponse = {
+  detail: string | EnvironmentFieldError[];
+};
 export type DataProductUpdate = {
   name: string;
   namespace: string;

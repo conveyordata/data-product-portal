@@ -96,7 +96,7 @@ overview of all ongoing data initiatives.
 
 ## Portal Documentation
 
-The portal documentation can be found [online](https://docs.dataproductportal.com/) or the [docs](docs/docs/intro.md) folder.
+The portal documentation can be found [online](https://docs.dataproductportal.com/) or the [docs](docs/user-facing/docs/intro.md) folder.
 It contains more detailed information about concepts, how-to guides, installation instructions, user guides, and more.
 
 ## General Blogposts
@@ -196,7 +196,7 @@ request with the integration you would like to see in the data product portal.
 
 # Production Installation
 
-Please find the relevant info in [Getting Started](docs/docs/getting-started/installation.md).
+Please find the relevant info in [Getting Started](docs/user-facing/docs/getting-started/installation.md).
 
 # Release Process
 
@@ -206,7 +206,7 @@ To prepare a new release follow these steps, use the next minor or patch version
 - If you do a minor / major version bump:
     - Run (where Y is minor version e.g. if updating to v0.5.0 run this for 0.5.x) `task bump-docs -- 0.Y.x` in root. *DO NOT REPLACE x in this case.*
 
-- PRs will be created automatically, add important changes manually to the [Changelog](docs/docs/release-notes.md).
+- PRs will be created automatically, add important changes manually to the [Changelog](docs/user-facing/docs/release-notes.md).
 - Merge the version bump (and optional doc) PRs to main when approved.
 - Test out the current version of main locally
 - To actually execute the release: checkout main branch (and pull), run `git tag v0.3.6` and `git push --tags`.
