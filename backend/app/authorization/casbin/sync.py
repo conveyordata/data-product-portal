@@ -39,19 +39,25 @@ class CasbinSync:
     def rebuild(cls, db: Session) -> None:
         # No timeout: replicas starting together each wait for the other's rebuild.
         _lock_rules(db, timeout="0")
+        # No migration owns casbin_rule: on a fresh database nothing has created it yet.
+        CasbinRuleTable.table.create(db.connection(), checkfirst=True)
         CasbinRuleTable.clear(db)
         cls(db)._queue(*ALL_SCOPES)
         db.commit()
         logger.info("Authorization rebuild done")
 
     def changed(self, *rows: SourceRow) -> None:
-        """Replaces the rules each row stands for: a role, role assignment, group
-        membership, Data Product or Output Port that was written or deleted."""
+        """Replaces the rules each row stands for, whether it was written or deleted:
+        a role, role assignment, group membership, Data Product or Output Port.
+
+        When deleting a row takes others with it, as a role takes its assignments,
+        use `deleted`: this only covers the row's own rules."""
         self._db.flush()
         self._queue(*(scope for row in rows for scope in scopes_of(row)))
 
     def deleted(self, model: type[NamedRow], *ids: UUID) -> None:
-        """Replaces every rule naming the deleted `model` rows with these ids."""
+        """Replaces every rule naming the deleted `model` rows with these ids,
+        including the rules of rows deleted along with them."""
         self._db.flush()
         self._queue(*(scope for id_ in ids for scope in scopes_naming(model, id_)))
 

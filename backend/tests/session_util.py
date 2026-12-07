@@ -43,10 +43,10 @@ def commit(session: Session) -> None:
 
 
 def seed_rules(*rules: Rule) -> None:
-    policies = CasbinEnforcer()
-    with policies._table.session_local() as session, session.begin():
+    enforcer = CasbinEnforcer()
+    with enforcer._table.session_local() as session, session.begin():
         CasbinRuleTable.replace(session, (), rules)
-    policies.refresh(RuleScope.of(rule) for rule in rules)
+    enforcer.refresh(RuleScope.of(rule) for rule in rules)
 
 
 def rules_out_of_step(session: Session) -> dict[str, list[tuple[str, ...]]]:

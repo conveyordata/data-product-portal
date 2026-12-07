@@ -256,7 +256,7 @@ def admin() -> UserFactory:
 
 
 @pytest.fixture
-def policies() -> CasbinEnforcer:
+def enforcer() -> CasbinEnforcer:
     return CasbinEnforcer()
 
 

@@ -77,12 +77,14 @@ type NamedRow = User | MachineUser | Group | Role | DataProduct | OutputPort
 
 def rules_in(db: Session, scopes: Sequence[RuleScope]) -> set[Rule]:
     """The rules the database stands for that the scopes match."""
-    return {rule for source in _SOURCES for rule in source.rules_in(db, scopes)}
+    return {
+        rule for source in _SOURCES.values() for rule in source.rules_in(db, scopes)
+    }
 
 
 def scopes_of(row: SourceRow) -> list[RuleScope]:
     """The scopes holding every rule the row stands for."""
-    if scopes := [s.scope_of(row) for s in _SOURCES if s.is_changed_by(row)]:
+    if scopes := [s.scope_of(row) for s in _SOURCES.values() if s.is_changed_by(row)]:
         return scopes
     raise TypeError(f"No Casbin rules stand for {type(row).__name__}")
 
@@ -158,8 +160,8 @@ _READERS = values(
     column("role", String), column("action", Integer), name="readers"
 ).data([(p.role, int(p.action)) for p in READER_PERMISSIONS])
 
-_SOURCES: tuple[_Source, ...] = (
-    _Source(
+_SOURCES: Mapping[str, _Source] = {
+    "role permissions": _Source(
         Permission,
         query=select(
             case(
@@ -173,8 +175,10 @@ _SOURCES: tuple[_Source, ...] = (
             "role": EVERYONE if role.prototype == Prototype.EVERYONE else role.id
         },
     ),
-    _Source(Permission, query=select(_READERS.c.role, _READERS.c.action)),
-    _Source(
+    "reader role permissions": _Source(
+        Permission, query=select(_READERS.c.role, _READERS.c.action)
+    ),
+    "Data Product role assignments": _Source(
         ResourceRole,
         query=select(
             DataProductRoleAssignment.identity_id.label("identity"),
@@ -184,7 +188,7 @@ _SOURCES: tuple[_Source, ...] = (
         changed_by=DataProductRoleAssignment,
         fields=lambda a: {"identity": a.identity_id, "resource": a.data_product_id},
     ),
-    _Source(
+    "Output Port role assignments": _Source(
         ResourceRole,
         query=select(
             DatasetRoleAssignment.user_id.label("identity"),
@@ -194,13 +198,13 @@ _SOURCES: tuple[_Source, ...] = (
         changed_by=DatasetRoleAssignment,
         fields=lambda a: {"identity": a.user_id, "resource": a.output_port_id},
     ),
-    _Source.readable_by_everyone(
+    "Data Products visible to everyone": _Source.readable_by_everyone(
         DataProduct, DATA_PRODUCT_READER_ROLE, data_product_visible_to_everyone
     ),
-    _Source.readable_by_everyone(
+    "Output Ports visible to everyone": _Source.readable_by_everyone(
         OutputPort, OUTPUT_PORT_READER_ROLE, output_port_visible_to_everyone
     ),
-    _Source(
+    "resource roles of group members": _Source(
         ResourceRole,
         query=select(
             GroupMembership.member_identity_id.label("identity"),
@@ -210,7 +214,7 @@ _SOURCES: tuple[_Source, ...] = (
         changed_by=GroupMembership,
         fields=_membership,
     ),
-    _Source(
+    "global role assignments": _Source(
         GlobalRole,
         query=select(
             GlobalRoleAssignment.identity_id.label("identity"),
@@ -219,7 +223,7 @@ _SOURCES: tuple[_Source, ...] = (
         changed_by=GlobalRoleAssignment,
         fields=lambda a: {"identity": a.identity_id},
     ),
-    _Source(
+    "global roles of group members": _Source(
         GlobalRole,
         query=select(
             GroupMembership.member_identity_id.label("identity"),
@@ -228,7 +232,7 @@ _SOURCES: tuple[_Source, ...] = (
         changed_by=GroupMembership,
         fields=_membership,
     ),
-)
+}
 
 _NAMED_IN: Mapping[type[NamedRow], frozenset[str]] = {
     User: frozenset({"identity"}),
