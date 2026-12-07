@@ -2,6 +2,7 @@ import factory
 from faker import Faker
 
 from app.groups.model import Group, GroupMembership
+from app.identities.model import Identity
 
 from .identity import IdentityFactory
 from .model_factory import AuthorizationSyncedFactory, Invalidates
@@ -23,7 +24,7 @@ class GroupMembershipFactory(
     class Meta:
         model = GroupMembership
 
-    _invalidates = Invalidates(Group, GroupMembership.group_id)
+    _invalidates = Invalidates(Identity, GroupMembership.member_identity_id)
 
     group = factory.SubFactory(GroupFactory)
     member = factory.SubFactory(UserFactory)

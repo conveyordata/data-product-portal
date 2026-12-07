@@ -69,7 +69,8 @@ def _write_rules(session: Session) -> None:
     if filters := session.info.get(_CHANGED):
         session.flush()
         _lock_rules(session)
-        _replace(_adapter(session), set(filters), rules_in(session, filters))
+        adapter = RuleAdapter(session.connection(), create_table=False)
+        _replace(adapter, set(filters), rules_in(session, filters))
         session.info[_WRITTEN] = True
 
 
@@ -77,10 +78,6 @@ def _replace(adapter: RuleAdapter, filters: set[RuleFilter], rules: set[Rule]) -
     for f in filters:
         adapter.remove_rules(f)
     add_rules(adapter, rules)
-
-
-def _adapter(session: Session) -> RuleAdapter:
-    return RuleAdapter(session.connection(), create_table=False)
 
 
 def _lock_rules(session: Session, timeout: str = _LOCK_TIMEOUT) -> None:

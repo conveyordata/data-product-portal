@@ -62,7 +62,7 @@ class GroupService:
         ensure_users_active(requested_ids - self._member_ids(group_id), self.db)
 
         grant.insert_members(group_id, requested_ids)
-        AuthorizationSync(self.db).invalidate(Group, group_id)
+        AuthorizationSync(self.db).invalidate(Identity, *requested_ids)
 
     def remove_members(
         self,
@@ -82,7 +82,7 @@ class GroupService:
         self._lock_group(group_id)
 
         grant.remove_members(group_id, requested_ids)
-        AuthorizationSync(self.db).invalidate(Group, group_id)
+        AuthorizationSync(self.db).invalidate(Identity, *requested_ids)
 
     def replace_members(
         self,
@@ -112,7 +112,7 @@ class GroupService:
             grant.insert_members(group_id, ids_to_add)
         if ids_to_remove:
             grant.remove_members(group_id, ids_to_remove)
-        AuthorizationSync(self.db).invalidate(Group, group_id)
+        AuthorizationSync(self.db).invalidate(Identity, *(ids_to_add | ids_to_remove))
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
