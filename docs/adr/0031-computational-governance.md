@@ -41,7 +41,7 @@ The score gives partial credit; a level requires specific checks to pass. A high
 
 ### Checks, score and levels
 
-* Checks are defined in Portal code. Each has a stable identity and a versioned definition and returns evidence and, when defined, an earned fraction. Pass, partial or fail is derived from that fraction, rather than stored separately. The same result is used for both score and level. Adding a check requires a deployment, but does not require changing either calculation.
+* Checks, their thresholds and their logic are controlled in Portal code and are not customizable in the first version. Each has a stable identity and a versioned definition and returns evidence and, when defined, an earned fraction. Pass, partial or fail is derived from that fraction, rather than stored separately. The same result is used for both score and level. Adding a check requires a deployment, but does not require changing either calculation.
 * Admins configure weights portal-wide, outside the Portal UI. The score is `100 × sum(weight × earned fraction) / sum(weight)`, over applicable checks. A full pass earns 1, a failure earns 0, and a partial result earns a fraction between 0 and 1.
 * Missing expected evidence fails the check. Inapplicable checks are excluded from the score and level requirements. If no applicable checks have positive weight, the score is unavailable rather than zero.
 * Levels and their required checks are fixed in the first version. Levels are cumulative: every applicable check required by that level and lower levels must pass fully; a partial result does not pass. Inapplicable gates are satisfied, including when all gates are inapplicable. Configurable levels may follow later.
@@ -107,3 +107,4 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 2. **Configuration:** How are weights deployed and validated? Suggested: deploy a versioned portal-wide configuration outside the UI and validate it before use.
 3. **Operations:** Decide the scheduler, retention, initial evaluation and retries.
 4. **Disclosure:** Total score and level remain visible; inaccessible checks are redacted. Define how each check's visibility is determined, including historical evidence and deleted resources.
+5. **Future customization:** If checks or thresholds become customizable, decide who can change them, how their versions and scope are recorded, and how results remain comparable across rule changes. Custom check implementations and their security implications would need a separate decision.

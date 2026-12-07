@@ -10,7 +10,31 @@ Implement checks in Portal code, rather than storing executable rules in the dat
 * An evaluator that reads the necessary evidence and returns an earned fraction when defined, evidence for the explanation and, where needed, a reason why evidence is missing, inapplicable or unknown.
 * The conditions for a full pass and for partial credit, and which evidence is expected or inapplicable.
 
-Give a check a new version when its meaning, evidence or scoring changes. Register it with the score weight and, if applicable, the earliest level it gates. The implementation and its persisted definition must agree; changing a weight alone does not require a new check version.
+Give a check a new version when its meaning, evidence or scoring changes. The implementation and its persisted definition must agree; changing a weight alone does not require a new check version.
+
+### Code, database and versioning
+
+Checks and their thresholds live in the Portal backend; they are deployed with it and are not configurable separately. A registry in the code lists each check's key, version, metadata and evaluator. For example, in pseudocode:
+
+```text
+consumption_v1(product):
+  count = count_consuming_data_products(product)
+  return fraction = min(count / 5, 1), evidence = {count, target: 5}
+
+checks = {("consumption", 1): consumption_v1}
+```
+
+The target of five is part of version 1's code. To change it to ten, change the code and register it as version 2. A change to a shared helper that changes the check's behaviour also requires a new version. Tests and review must ensure that an existing key and version do not silently acquire different behaviour.
+
+The daily task uses the registry in its own Portal code:
+
+1. Register each check's key, version and metadata in `governance_check_versions`, without overwriting an existing version. Conflicting metadata is an error.
+2. Record a policy snapshot containing those check versions, the configured weights and the fixed level gates. Reuse an identical snapshot or create a new one. Changing only a weight creates a new policy snapshot, not a check version.
+3. Run the registered evaluators and store their results against the evaluation and policy snapshot. The database records which code version produced each result; it does not select or execute the code.
+
+No separate check deployment or policy-activation step is needed. During a rolling Portal deployment, an evaluation may run on either release; it records the actual check versions and weights it used. Daily jobs must still be coordinated across replicas to avoid duplicate publications. Old completed results remain readable without keeping old evaluator code runnable.
+
+Admins can configure weights, but cannot customize check definitions, thresholds or level gates in the first version. If these become configurable later, their values and scope must be captured in versioned policy snapshots. Custom evaluators would also need a decision on execution, authorization and security; the current code registry does not provide that capability.
 
 A pillar groups related checks for presentation, such as discoverability or product lifecycle and maintenance. It does not have a separate weight or affect the score calculation.
 
@@ -63,7 +87,7 @@ With `min(count / 5, 1)`, three Consuming Data Products earn `0.6`. If all check
 
 ## Adding or changing a check
 
-1. Add the evaluator and a versioned definition. Add its weight and any level gate to a new policy version.
+1. Add or change the evaluator in Portal code and register its new version, weight and any level gate.
 2. Evaluate it for current Data Products in the next daily run. Persist its result alongside the other results and calculate the score and level under the new policy.
 3. Keep completed evaluations and their policy references unchanged. They show what was reported under the rules in effect at the time.
 
