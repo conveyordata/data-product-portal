@@ -6,15 +6,21 @@
 
 The Portal holds information about a Data Product's governance in several places. Producers and consumers need an explainable assessment of that information and a way to see how it changes over time.
 
-The first version needs a weighted score and a governance level. Checks will be added and changed as the Portal gains more information, without requiring a new scoring system. History must distinguish rule changes from product improvements.
+The first version needs a weighted score and a governance level. A check evaluates one aspect of a Data Product, such as consumption. Its definition specifies the evidence it needs and how to interpret it. A weighted score combines check results, giving some checks more influence than others. A governance level represents requirements that must all be met, regardless of the score.
+
+For example, if three of five targeted Consuming Data Products earn a consumption check 60% of its 10 points and all other checks earn their 90 points, the score is 96%. If the consumption check is required for Adopted, the Data Product remains Trusted, assuming it meets all lower-level requirements. The target and weights are illustrative.
+
+Checks will be added and changed as the Portal gains more information, without requiring a new scoring system. History must distinguish changes to check definitions, weights and level requirements from product improvements.
+
+The Portal already accepts Open Data Contract Standard (ODCS) documents and stores their schema section for Output Ports. Schema checks can use that stored information; this ADR does not propose validating full ODCS compliance or storing the complete contract. See [schema information](../docs/developer-guide/schema-information.md).
 
 This ADR shows how the Portal will evaluate checks and use them for both a score and a level, while allowing the assessment to evolve.
 
 ## Key trade-offs and discussion points
 
-* **Storage:** Evaluations and check results use separate rows with explicit columns; only evidence uses JSON. This makes scores and check results easier to query, at the cost of more rows and writes.
-* **History:** Daily results retain their original rules; historical recalculation is deferred to v2. A change in rules can therefore change the trend without a change to the Data Product.
-* **Request speed:** Late responses count against the product but age out of the metric, so it can improve over time.
+* **Storage:** Evaluations and check results use separate rows with explicit columns; only evidence uses JSON. Evidence is the facts used to explain a result, such as the number of Consuming Data Products and the target, not the original API payload. This makes scores and check results easier to query, at the cost of more rows and writes.
+* **History:** Daily and API-triggered results record the check versions, weights and level requirements used at the time; historical recalculation is deferred to v2. Changing any of these can change the trend without a change to the Data Product.
+* **Request speed:** Overdue Input Port requests count against the Data Product, including after a late response. Once both the request and its late response are more than 30 days old, it no longer affects the metric, so the score can improve.
 * **Visibility:** Everyone who can see a Data Product sees its aggregate score and level when available. This deliberately accepts that aggregates may reveal restricted relationships.
 * **Open details:** Each check's evidence and partial-credit formula, weight configuration, scheduling and check visibility still need to be defined.
 
@@ -39,7 +45,8 @@ This ADR shows how the Portal will evaluate checks and use them for both a score
 
 1. **Daily:** evaluate on a daily schedule.
 2. **Hourly:** evaluate on an hourly schedule.
-3. **Scheduled and manual:** evaluate on a schedule and allow users to request a refresh.
+3. **Scheduled and API-triggered:** evaluate on a schedule and allow an authorized caller to request a refresh.
+4. **Event-driven:** reevaluate when relevant Portal data changes, with scheduled evaluation for time-based checks and reconciliation.
 
 ### Evaluation storage
 
@@ -48,9 +55,11 @@ This ADR shows how the Portal will evaluate checks and use them for both a score
 
 ## Decision Outcome
 
-**Chosen options:** *Shared checks*, *daily evaluation* and *structured results*.
+**Chosen options:** *Shared checks*, *scheduled and API-triggered evaluation* and *structured results*.
 
-The score gives partial credit; a level requires specific checks to pass. A high score cannot compensate for a missing level requirement. Checks run daily in a separate background task, limiting operational cost and complexity at the expense of freshness.
+The score gives partial credit; a level requires specific checks to pass. A high score cannot compensate for a missing level requirement. Checks run daily in a separate background task. An authorized caller can also request an asynchronous evaluation of one Data Product through the API and check its status.
+
+The trigger, `POST /v2/data_products/{id}/governance/evaluations`, requires permission to update the Data Product. The caller can check its status through `GET /v2/data_products/{id}/governance/evaluations/{evaluation_id}`, subject to Data Product read access. Producers can call the trigger after pushing source information such as schemas and quality results; those uploads do not automatically trigger evaluations. An API-triggered evaluation does not automatically refresh downstream Data Products.
 
 Store evaluations and check results in separate rows. Scores, levels, check versions, weights and results use explicit columns; variable evidence uses JSON. This keeps checks queryable without separate tables for code-defined check definitions or policies.
 
@@ -63,23 +72,28 @@ Store evaluations and check results in separate rows. Scores, levels, check vers
 * An unknown required check makes the score and level unavailable, not failed. An unknown check with positive weight also makes the score unavailable; if it is not a level gate, it does not affect the level.
 * An evaluation error is not a failed check. The Portal reports the error and does not publish a new score or level for that Data Product. The last completed result, if any, remains identifiable as older. Missing expected evidence is a failed check, not an evaluation error; contradictory evidence or evidence insufficient to justify a claimed fraction is an error.
 
-For example, a consumption check could compare the number of distinct Consuming Data Products with a target of five, using `min(count / 5, 1)` as its earned fraction. Three Consuming Data Products earn `0.6`: with a weight of 10 out of a total weight of 100, the check contributes 6 percentage points to the score. It is partial and does not satisfy a level requiring it. Five or more earn `1` and pass. The counting and partial-credit rules are illustrative and remain to be decided.
+In the consumption example above, the earned fraction is `min(count / 5, 1)`. Three Consuming Data Products earn `0.6`; five or more earn `1`. The counting and partial-credit rules are illustrative and remain to be decided.
 
 ### Dependencies
 
 Upstream stability requires upstream Data Products to be Trusted or above. A Data Product in a dependency cycle fails this check, with an explanation: otherwise products in the cycle could justify each other's Trusted level without a starting point. Products depending on them are evaluated against that result. If an upstream evaluation fails, downstream products use its last completed level; the error does not itself affect their scores or levels. If an upstream has no completed level, upstream stability is unknown, making the downstream score and level unavailable. This does not change Input Port requests or grants; blocking dependency cycles may be considered separately.
 
+An API-triggered evaluation uses the latest completed upstream levels. Downstream products pick up a changed level at their next daily or API-triggered evaluation.
+
 ### History and visibility
 
-Store daily results, evidence, scores, levels and the versions of checks and weights used. Each completed evaluation is immutable: changes to checks or weights apply to future evaluations only. The history view shows the original results and marks rule changes so they are not mistaken for changes to a Data Product.
+Store each completed daily or API-triggered evaluation, its evidence, score, level, check versions and weights. Each completed evaluation is immutable: changes to checks or weights apply to future evaluations only. The history view shows the original results and marks rule changes so they are not mistaken for changes to a Data Product.
 
 Recalculating or backfilling historical results is deferred to v2. A new or changed check cannot be evaluated for the past.
+An API trigger creates a new evaluation of the current state; it does not change an earlier result.
+
+Check versions describe the evaluation logic, not the Data Product. The Portal's current Data Product model has no product version; each evaluation records the result and supporting evidence observed at its evaluation time, not a complete versioned snapshot of the product. How future Data Product or Output Port versions relate to evaluations remains open.
 
 Anyone who can see a Data Product can see its aggregate score and level when available. Checks the viewer cannot access are redacted, including their outcomes, contributions and evidence. The same aggregate is shown to all viewers. We accept that totals and changes over time can reveal the presence or state of restricted relationships; redaction does not eliminate this inference risk.
 
 ### Confirmation
 
-Implement daily evaluation, persisted results, portal-wide weights, scores, levels and history. Validate calculations, dependency cycles, failures and visibility. The [implementation reference](./reference/0031-computational-governance-implementation.md) proposes the check contract, database schema and handling of rule changes.
+Implement daily and API-triggered evaluation, persisted results, portal-wide weights, scores, levels and history. Validate calculations, concurrent triggers, dependency cycles, failures and visibility. The [implementation reference](./reference/0031-computational-governance-implementation.md) proposes the check contract, database schema and handling of rule changes.
 
 ## Pros and Cons of the Options
 
@@ -111,10 +125,16 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 * **Good, because** results reflect changes sooner.
 * **Bad, because** it increases evaluation frequency and cost without eliminating stale results.
 
-### Scheduled and manual evaluation
+### Scheduled and API-triggered evaluation
 
-* **Good, because** users can see the effect of changes sooner.
-* **Bad, because** concurrent refreshes, rate limits and authorization need additional handling.
+* **Good, because** producers and pipelines can see the effect of changes sooner.
+* **Bad, because** concurrent refreshes, rate limits, authorization and additional history entries need handling.
+
+### Event-driven evaluation
+
+* **Good, because** results can reflect a change sooner than the next daily run.
+* **Bad, because** it needs reliable events for all relevant changes, retries, and reevaluation of affected downstream products.
+* **Bad, because** time-based checks can change without an event, so scheduling is still needed. Event-triggered results also need a history policy alongside daily snapshots.
 
 ### JSON snapshots
 
@@ -135,3 +155,4 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 3. **Operations:** Decide the scheduler, retention, initial evaluation and retries.
 4. **Disclosure:** Total score and level remain visible; inaccessible checks are redacted. Define how each check's visibility is determined, including historical evidence and deleted resources.
 5. **Future customization:** If checks or thresholds become customizable, decide who can change them, how their versions and scope are recorded, and how results remain comparable across rule changes. Custom check implementations and their security implications would need a separate decision.
+6. **Product versioning:** If Data Product or Output Port versioning is introduced, decide how evaluations and their history are associated with versions. See [ADR-0017](./0017-versioning.md).

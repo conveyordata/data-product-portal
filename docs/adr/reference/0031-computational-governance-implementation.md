@@ -10,6 +10,8 @@ Implement checks in Portal code, rather than storing executable rules in the dat
 * An evaluator that reads the necessary evidence and returns an earned fraction when defined, evidence for the explanation and, where needed, a reason why evidence is missing, inapplicable or unknown.
 * The conditions for a full pass and for partial credit, and which evidence is expected or inapplicable.
 
+Evidence consists of the facts needed to explain and authorize the result, not necessarily the original data sent to the Portal. For example, a consumption check can record the observed count, its target and references to contributing resources.
+
 Give a check a new version when its meaning, evidence or scoring changes. The implementation and its persisted definition must agree; changing a weight alone does not require a new check version.
 
 ### Code, database and versioning
@@ -26,18 +28,18 @@ checks = {("consumption", 1): consumption_v1}
 
 The target of five is part of version 1's code. To change it to ten, change the code and register it as version 2. A change to a shared helper that changes the check's behaviour also requires a new version. Tests and review must ensure that an existing key and version do not silently acquire different behaviour.
 
-The daily task uses the registry in its own Portal code:
+Both the daily task and API-triggered evaluations use the registry in their own Portal code:
 
 1. Run the registered evaluators, then calculate the score and level using the configured weights and fixed gates.
 2. Store the evaluation and its check results, including the versions, weights and gates used. Changing only a weight does not require a new check version.
 
-The database stores results, not executable checks. No separate check deployment or policy-activation step is needed. During a rolling Portal deployment, an evaluation may run on either release; it records the actual check versions and weights it used. Daily jobs must still be coordinated across replicas to avoid duplicate publications. Old completed results remain readable without keeping old evaluator code runnable.
+The database stores results, not executable checks. No separate check deployment or policy-activation step is needed. During a rolling Portal deployment, an evaluation may run on either release; it records the actual check versions and weights it used. Evaluations must be coordinated across replicas. Old completed results remain readable without keeping old evaluator code runnable.
 
 Admins can configure weights, but cannot customize check definitions, thresholds or level gates in the first version. If these become configurable later, their values and scope must be captured in evaluations. Custom evaluators would also need a decision on execution, authorization and security; the current code registry does not provide that capability.
 
 A pillar groups related checks for presentation, such as discoverability or product lifecycle and maintenance. It does not have a separate weight or affect the score calculation.
 
-The first version uses Portal data for discoverability, interoperability, reliability and consumption checks. The intended initial set includes descriptions and About, Technical Asset configuration, Output Port schemas, quality results, upstream stability, request handling speed, consumption and orphaning. Configuration does not prove that the underlying resource exists or contains data; quality checks use Portal summaries rather than individual test counts.
+The first version uses Portal data for discoverability, interoperability, reliability and consumption checks. The intended initial set includes descriptions and About, Technical Asset configuration, Output Port schemas, quality results, upstream stability, request handling speed, consumption and orphaning. Configuration does not prove that the underlying resource exists or contains data; quality checks use Portal summaries rather than individual test counts. Schema checks can use the schema ingested from an ODCS document; the Portal does not retain the full contract, so other contract sections cannot be checked from that ingestion.
 
 The initial levels follow the lean design: Registered requires description and configured Technical Assets; Discoverable adds About and schema; Trusted adds quality and upstream stability; Adopted adds active consumers and at least five Consuming Data Products. Request handling speed contributes to the score, not a level gate.
 
@@ -67,8 +69,9 @@ Use two tables. Check definitions and evaluators remain in Portal code; there ar
 | Field | Purpose |
 |---|---|
 | `id`, `data_product_id` | Primary key and foreign key to the Data Product. |
-| `evaluation_slot`, `evaluated_at` | Scheduled run and actual evaluation time. Index by Data Product and slot for current results and history. |
-| `status`, `error` | Evaluation attempt status; failed attempts report an error and do not replace the last completed result. |
+| `trigger`, `evaluation_slot` | Whether the evaluation was scheduled or API-triggered; the slot identifies a scheduled run and is null for API triggers. |
+| `requested_at`, `evaluated_at`, `evaluation_order` | When evaluation was requested, when it started after acquiring the product lock, and a monotonic order assigned at that point. The latter two are null until evaluation starts. Index by Data Product and evaluation order for current results and history. |
+| `status`, `error` | Queued, running, completed or failed; failed attempts report an error and do not replace the last completed result. |
 | `score`, `level`, `level_name` | The calculated result. Score and level may be null when unavailable; retain the earned level's name for history. Failed attempts have no score or level. |
 | `ruleset_version` | Identifies the version of the Portal's scoring and level rules used for the evaluation. |
 
@@ -82,7 +85,9 @@ Use two tables. Check definitions and evaluators remain in Portal code; there ar
 | `earned_fraction`, `evidence_reason` | Result and any reason evidence is missing, inapplicable or unknown. |
 | `evidence` | JSONB with the check-specific facts and resource references needed for explanations and visibility. |
 
-Each completed evaluation and its check results are immutable. Publish them together atomically; failed attempts have no published check results. Use a database constraint to allow at most one completed evaluation per Data Product and scheduled slot, while permitting failed attempts and retries. Coordinate daily jobs across replicas to avoid duplicate work. Read the latest completed evaluation by slot, not by the time an older job finishes; show failures separately. Retention and deletion behaviour remain open.
+Each completed evaluation and its check results are immutable. Publish them together atomically; failed attempts have no published check results. Use a database constraint to allow at most one completed evaluation per Data Product and scheduled slot, while permitting failed attempts, retries and multiple API-triggered evaluations. Serialize evaluations per Data Product across replicas and read the latest completed result by evaluation order, not by request or completion time. Show failures separately. Retention and deletion behaviour remain open.
+
+The Data Product ID identifies the product evaluated, not a product version. Evidence explains the result but is not a complete snapshot from which the Data Product can be reconstructed. If product or Output Port versioning is introduced, its association with evaluations must be designed separately.
 
 Constrain check keys to be unique per evaluation, weights to be non-negative and defined fractions to the range 0–1. Validate a positive total weight and valid level gates before publication. Together, the evaluation and check rows record the ruleset version, check versions, weights and level gates so rule changes can be shown in history. Change the ruleset version when the scoring or level rules change.
 
@@ -125,17 +130,21 @@ The scorecard and history read an evaluation and its check-result rows. A query 
 ## Adding or changing a check
 
 1. Add or change the evaluator in Portal code and register its new version, weight and any level gate.
-2. Evaluate it for current Data Products in the next daily run. Persist its result alongside the other results and calculate the score and level under the current rules.
+2. Evaluate it for current Data Products in their next daily or API-triggered run. Persist its result alongside the other results and calculate the score and level under the current rules.
 3. Keep completed evaluations and their check results unchanged. They show what was reported under the rules in effect at the time.
 
 Historical recalculation and backfilling are deferred to v2. They may require historical evidence, upstream results and dependency relationships that were not captured; current state cannot substitute for them.
 
 ## Evaluation and validation
 
+The trigger endpoint requires `DATA_PRODUCT__UPDATE_PROPERTIES`; the status endpoint uses the existing Data Product read authorization and must not expose restricted check details. Persist an accepted request and return its evaluation ID and status so callers can observe completion or failure. Each completed request creates its own history entry. Calls to existing ingestion endpoints do not implicitly request an evaluation.
+
 Evaluate the dependency graph without recursive score or level calls. Detect cycles, fail upstream stability for products in them, and process other products after their upstream dependencies. If an upstream evaluation fails, use its last completed level for downstream evaluations. If no completed level exists, upstream stability is unknown and the downstream score and level are unavailable. Do not reject Input Port requests or grants because of this evaluation.
+
+For an API-triggered evaluation, use the latest completed upstream levels; do not automatically evaluate upstream or downstream products. The next daily run evaluates all products in dependency order.
 
 For levels, require at least one applicable gate at each level. If a level has none, stop at the highest verified lower level; if there is none, the level is unavailable. An unknown required check follows the ADR's unknown rule, not the inapplicable-gate rule.
 
 Show the evaluation time, check outcomes and contributions, and history. Redact inaccessible checks, including their outcomes, contributions and evidence; aggregate values remain shared as decided in the ADR.
 
-Cover weighted and partial results, missing and inapplicable evidence, unavailable scores and levels, request cohorts, cumulative level gates, cycles and dependent products, evaluation errors, configuration changes, history and restricted evidence.
+Cover weighted and partial results, missing and inapplicable evidence, unavailable scores and levels, request cohorts, cumulative level gates, cycles and dependent products, evaluation errors, concurrent daily and API triggers, authorization, configuration changes, history and restricted evidence.
