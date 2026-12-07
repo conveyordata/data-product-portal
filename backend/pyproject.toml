@@ -54,7 +54,7 @@ opentelemetry-instrumentation-fastapi = "^0.66b2"
 opentelemetry-instrumentation-sqlalchemy = "^0.66b2"
 opentelemetry-distro = "^0.66b2"
 pycasbin = "^2.8.0"
-azure-identity = "^1.27.0"
+azure-identity = "^1.27.1"
 
 [tool.poetry.group.plugins.dependencies]
 data-product-portal-plugins = { path = "../plugins", develop = true }
