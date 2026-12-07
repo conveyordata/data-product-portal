@@ -6,7 +6,7 @@
 
 The Portal holds information about a Data Product's governance in several places. Producers and consumers need an explainable assessment of that information and a way to see how it changes over time.
 
-The first version needs a weighted score and a governance level. Checks will be added and changed as the Portal gains more information, without requiring a new scoring system or presenting rule changes as product improvements.
+The first version needs a weighted score and a governance level. Checks will be added and changed as the Portal gains more information, without requiring a new scoring system. History must distinguish rule changes from product improvements.
 
 This ADR shows how the Portal will evaluate checks and use them for both a score and a level, while allowing the assessment to evolve?
 
@@ -54,7 +54,9 @@ Upstream stability requires upstream Data Products to be Trusted or above. A Dat
 
 ### History and visibility
 
-Store daily results, evidence, scores, levels and the versions of checks and weights used. Mark rule changes in the history view so they are not mistaken for changes to a Data Product. This preserves the original explanation and permits recalculation when the necessary historical results are available. A new check cannot be evaluated for the past unless the required historical evidence exists; missing results must not be presented as known results.
+Store daily results, evidence, scores, levels and the versions of checks and weights used. Each completed evaluation is immutable: changes to checks or weights apply to future evaluations only. The history view shows the original results and marks rule changes so they are not mistaken for changes to a Data Product.
+
+Recalculating or backfilling historical results is deferred to v2. A new or changed check cannot be evaluated for the past.
 
 Anyone who can see a Data Product can see its aggregate score and level. Checks the viewer cannot access are redacted, including their outcomes, contributions and evidence. The same aggregate is shown to all viewers, accepting that its value or changes over time may reveal information about restricted relationships.
 
@@ -100,7 +102,6 @@ Implement daily evaluation, persisted results, portal-wide weights, scores, leve
 ## Open Questions
 
 1. **Missing and inapplicable evidence:** Which cases fail a check, and which are excluded? Suggested: fail checks when expected evidence is missing; exclude genuinely inapplicable checks from the score and level requirements. This would require adjusting the cumulative-level rule above. Define the cases, including an upstream Data Product without a completed evaluation.
-2. **History under changed rules:** Show scores as evaluated, recalculate with current rules, or show both? Suggested: retain original scores and offer a recalculated view where compatible historical evidence exists; mark other points unavailable rather than infer missing results.
-3. **Configuration and check semantics:** How are weights deployed and validated, and how are check rules defined? Suggested: deploy a versioned portal-wide configuration outside the UI, validate it before use, and version each check's evidence and partial-credit rules with its code.
-4. **Operations:** Checks run in a separate background task, and downstream products use the last completed upstream level after an error. Decide the scheduler, retention, initial evaluation and retries.
-5. **Disclosure:** Total score and level remain visible; inaccessible checks are redacted. Define how each check's visibility is determined, including historical evidence and deleted resources.
+2. **Configuration and check semantics:** How are weights deployed and validated, and how are check rules defined? Suggested: deploy a versioned portal-wide configuration outside the UI, validate it before use, and version each check's evidence and partial-credit rules with its code.
+3. **Operations:** Checks run in a separate background task, and downstream products use the last completed upstream level after an error. Decide the scheduler, retention, initial evaluation and retries.
+4. **Disclosure:** Total score and level remain visible; inaccessible checks are redacted. Define how each check's visibility is determined, including historical evidence and deleted resources.
