@@ -112,7 +112,7 @@ class GroupService:
             grant.insert_members(group_id, ids_to_add)
         if ids_to_remove:
             grant.remove_members(group_id, ids_to_remove)
-        AuthorizationSync(self.db).invalidate(Identity, *(ids_to_add | ids_to_remove))
+        AuthorizationSync(self.db).invalidate(Group, group_id)
 
     def delete_group(self, group_id: UUID, *, actor: User) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
