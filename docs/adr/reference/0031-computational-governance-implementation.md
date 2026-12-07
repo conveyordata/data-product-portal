@@ -71,7 +71,7 @@ Derive fail, partial and pass from an earned fraction of `0`, between `0` and `1
 
 Evidence must support the fraction. A known absence of expected evidence is a failed check; contradictory evidence or evidence insufficient to justify the claimed fraction is an evaluation error and cannot produce a published result.
 
-Evidence and check details need enough resource references to enforce visibility when read. Do not rely on a stored display name or a previously authorized snapshot to grant access; if a resource can no longer be authorized, do not expose its evidence. The exact check-visibility rules remain open.
+Evidence and check details need enough resource references to enforce visibility when read. Do not rely on a stored display name or a previously authorized snapshot to grant access; if a resource needed to authorize a check can no longer be authorized, redact that check. The exact check-visibility rules remain open.
 
 ### Example JSON snapshot
 

@@ -14,7 +14,7 @@ This ADR shows how the Portal will evaluate checks and use them for both a score
 
 * **Storage:** One JSON snapshot per evaluation keeps the first version simple. Queries for individual checks across Data Products are possible, but less straightforward than with separate check-result rows.
 * **History:** Daily results retain their original rules; historical recalculation is deferred to v2. A change in rules can therefore change the trend without a change to the Data Product.
-* **Visibility:** Everyone who can see a Data Product sees its aggregate score and level. This deliberately accepts that aggregates may reveal restricted relationships.
+* **Visibility:** Everyone who can see a Data Product sees its aggregate score and level when available. This deliberately accepts that aggregates may reveal restricted relationships.
 * **Open details:** Each check's evidence and partial-credit formula, weight configuration, scheduling and check visibility still need to be defined.
 
 ## Decision Drivers
