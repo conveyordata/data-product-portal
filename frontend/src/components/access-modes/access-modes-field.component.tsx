@@ -16,18 +16,17 @@ type Props = {
 export function AccessModesField({ accessModes, className }: Props) {
     const { t } = useTranslation();
 
+    if (accessModes.length === 0) {
+        return null;
+    }
     return (
         <Flex className={className} align="center" gap="small">
             <Typography.Text strong>{t('Access modes')}</Typography.Text>
-            {accessModes.length === 0 ? (
-                <Typography.Text>{t('None')}</Typography.Text>
-            ) : (
-                <Space size={[4, 4]} wrap>
-                    {accessModes.map((accessMode) => (
-                        <AccessMode key={accessMode.id} accessMode={accessMode} />
-                    ))}
-                </Space>
-            )}
+            <Space size={[4, 4]} wrap>
+                {accessModes.map((accessMode) => (
+                    <AccessMode key={accessMode.id} accessMode={accessMode} />
+                ))}
+            </Space>
         </Flex>
     );
 }

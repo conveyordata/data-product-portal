@@ -77,7 +77,7 @@ type RequestDetails = {
         icon: React.ReactNode;
         linkTo?: string;
     };
-    accessType: string | ReactNode;
+    accessType?: ReactNode;
     justification: string;
     hasJustification: boolean;
     requestedOn: string;
@@ -149,15 +149,18 @@ const hiddenDataProductName = (name: string, t: TFunction, token: GlobalToken): 
 );
 
 function LinkableCard({ linkTo, style, children }: { linkTo?: string; style?: CSSProperties; children: ReactNode }) {
-    const card = (
-        <Card size="small" variant="outlined" hoverable={Boolean(linkTo)} style={style}>
-            {children}
-        </Card>
-    );
-    if (!linkTo) return card;
+    if (!linkTo) {
+        return (
+            <Card size="small" variant="outlined" style={style}>
+                {children}
+            </Card>
+        );
+    }
     return (
-        <Link to={linkTo} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
-            {card}
+        <Link to={linkTo} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', ...style }}>
+            <Card size="small" variant="outlined" hoverable style={{ height: '100%' }}>
+                {children}
+            </Card>
         </Link>
     );
 }
@@ -200,13 +203,11 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
                     action.input_port.output_port_id,
                 ),
             },
-            accessType: action.access_mode ? (
+            accessType: action.access_mode && (
                 <AccessMode
                     accessMode={action.access_mode}
                     tagProps={{ style: { fontSize: 16, fontWeight: 700, paddingInline: 10, paddingBlock: 2 } }}
                 />
-            ) : (
-                t('READ ONLY')
             ),
             justification: action.justification || t('No justification provided'),
             hasJustification: true,
@@ -243,7 +244,6 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
                 icon: <OutputPortOutlined />,
                 linkTo: createOutputPortPath(action.output_port.data_product_id, action.output_port_id),
             },
-            accessType: t('INCLUDE'),
             justification: '',
             hasJustification: false,
             requestedOn: action.requested_on,
@@ -287,6 +287,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const tileLabelStyle = { fontSize: token.fontSizeSM, textTransform: 'uppercase' as const };
+    const tileStyle = { flex: 3, minWidth: 0 };
     const [form] = Form.useForm<{ decisionNote: string }>();
     const [isAccepting, setIsAccepting] = useState(false);
     const [showPreviousRequest, setShowPreviousRequest] = useState(false);
@@ -457,7 +458,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
             >
                 <Flex vertical gap="medium">
                     <Flex gap="small" align="stretch">
-                        <LinkableCard linkTo={sourceLinkTo} style={{ flex: 3, minWidth: 0 }}>
+                        <LinkableCard linkTo={sourceLinkTo} style={tileStyle}>
                             <Flex vertical gap="small">
                                 <Typography.Text type="secondary" style={tileLabelStyle}>
                                     {action.request_type === RequestType_DataProductRoleAssignment
@@ -492,17 +493,19 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
                                 </Flex>
                             </Flex>
                         </LinkableCard>
-                        <Card size="small" variant="outlined" style={{ flex: 2 }}>
-                            <Flex vertical gap="small">
-                                <Typography.Text type="secondary" style={tileLabelStyle}>
-                                    {action.request_type === RequestType_DataProductRoleAssignment
-                                        ? t('Requests Role')
-                                        : t('Access Mode')}
-                                </Typography.Text>
-                                <Typography.Text strong>{details.accessType}</Typography.Text>
-                            </Flex>
-                        </Card>
-                        <LinkableCard linkTo={targetLinkTo} style={{ flex: 3 }}>
+                        {details.accessType && (
+                            <Card size="small" variant="outlined" style={{ ...tileStyle, flex: 2 }}>
+                                <Flex vertical gap="small">
+                                    <Typography.Text type="secondary" style={tileLabelStyle}>
+                                        {action.request_type === RequestType_DataProductRoleAssignment
+                                            ? t('Requests Role')
+                                            : t('Access Mode')}
+                                    </Typography.Text>
+                                    <Typography.Text strong>{details.accessType}</Typography.Text>
+                                </Flex>
+                            </Card>
+                        )}
+                        <LinkableCard linkTo={targetLinkTo} style={tileStyle}>
                             <Flex vertical gap="small">
                                 <Typography.Text type="secondary" style={tileLabelStyle}>
                                     {t('Requested Resource')}
