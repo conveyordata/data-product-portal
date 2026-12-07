@@ -1,7 +1,9 @@
 from collections.abc import Iterable
+from uuid import UUID
 
 import pytest
 from sqlalchemy import event, select
+from sqlalchemy.orm import Session
 from sqlalchemy_adapter import CasbinRule  # noqa: TID251
 
 from app.authorization.casbin.adapter import RuleAdapter
@@ -10,6 +12,7 @@ from app.authorization.casbin.rules import ResourceRole
 from app.authorization.casbin.sources import (
     DATA_PRODUCT_READER_ROLE,
     OUTPUT_PORT_READER_ROLE,
+    all_rules,
 )
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
@@ -22,6 +25,7 @@ from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.model import OutputPortAccessFunction
+from tests import session_factory
 from tests.admin_util import privileged_role
 from tests.factories import (
     AdminElevationFactory,
@@ -330,6 +334,35 @@ class TestAuthorizationSyncChanges:
         assert "set_config" in statements[0]
         assert "pg_advisory_xact_lock" in statements[1]
 
+    @pytest.mark.commits
+    def test_invalidate__stores_the_committed_rows_when_overlapping_writes_commit_in_reverse(
+        self,
+    ):
+        data_product_id = DataProductFactory().id
+        first, second, rolled_back = (
+            _grant(_assignment(DecisionStatus.PENDING, data_product_id))
+            for _ in range(3)
+        )
+        sessions = [session_factory() for _ in range(3)]
+        try:
+            for writer, grant in zip(sessions, (first, second, rolled_back)):
+                _approve(writer, grant)
+
+            sessions[1].commit()  # allow-commit
+            sessions[2].rollback()
+            sessions[0].commit()  # allow-commit
+        finally:
+            for writer in sessions:
+                writer.close()
+
+        with session_factory() as reader:
+            stored = _stored_rules(reader)
+            assert stored == {
+                (rule.ptype, *map(str, rule)) for rule in all_rules(reader)
+            }
+        assert {first, second} <= stored
+        assert rolled_back not in stored
+
     def test_invalidate__fails_the_commit_when_storing_fails(
         self, session, monkeypatch
     ):
@@ -467,13 +500,51 @@ class TestAuthorizationSyncChanges:
         assert not rules_out_of_step(session)
 
 
-def _assignment(decision: DecisionStatus):
+def _assignment(decision: DecisionStatus, data_product_id: UUID | None = None):
     return DataProductRoleAssignmentFactory(
         identity_id=UserFactory().id,
-        data_product_id=DataProductFactory().id,
+        data_product_id=data_product_id or DataProductFactory().id,
         role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
         decision=decision,
     )
+
+
+def _grant(assignment: DataProductRoleAssignment) -> tuple[str, ...]:
+    return (
+        "g",
+        str(assignment.identity_id),
+        str(assignment.role_id),
+        str(assignment.data_product_id),
+    )
+
+
+def _approve(session: Session, grant: tuple[str, ...]) -> None:
+    _, identity_id, role_id, data_product_id = grant
+    assignment = session.scalars(
+        select(DataProductRoleAssignment).where(
+            DataProductRoleAssignment.identity_id == UUID(identity_id),
+            DataProductRoleAssignment.role_id == UUID(role_id),
+            DataProductRoleAssignment.data_product_id == UUID(data_product_id),
+        )
+    ).one()
+    assignment.decision = DecisionStatus.APPROVED
+    AuthorizationSync(session).invalidate(assignment)
+
+
+def _stored_rules(session: Session) -> set[tuple[str, ...]]:
+    columns = select(
+        CasbinRule.ptype,
+        CasbinRule.v0,
+        CasbinRule.v1,
+        CasbinRule.v2,
+        CasbinRule.v3,
+        CasbinRule.v4,
+        CasbinRule.v5,
+    )
+    return {
+        tuple(value for value in row if value is not None)
+        for row in session.execute(columns)
+    }
 
 
 def _fail(*_: object) -> None:
