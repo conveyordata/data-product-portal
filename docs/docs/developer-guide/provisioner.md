@@ -275,7 +275,7 @@ resource it manages.
 
 #### 2.4 Technical assets
 
-A provisioner that builds the resources behind Technical Assets reads their configuration and their settings per environment. Don't define those fields again in your provisioner: import them from the same `config.py` that your plugin builds on, so there is one definition of the Technical Asset Type. [Reuse your definition in a provisioner](./adding-integrations.md#step-5-reuse-your-definition-in-a-provisioner) shows how to set this up.
+If your provisioner builds the resources behind Technical Assets, it reads their configuration and their settings per environment. Import those fields from the `config.py` that your plugin uses, so the plugin and the provisioner share one definition of the Technical Asset Type. [Reuse your definition in a provisioner](./adding-integrations.md#step-5-reuse-your-definition-in-a-provisioner) shows how to set this up.
 
 ### 3. Wire everything into a FastAPI app
 
