@@ -791,7 +791,6 @@
     "Queries per Consumer": "Queries per Consumer",
     "Query Count": "Query Count",
     "Read more": "Read more",
-    "READ ONLY": "READ ONLY",
     "Reassign the {{count}} Output Ports using this access type first_one": "Reassign the $t(Output Port) using this access type first",
     "Reassign the {{count}} Output Ports using this access type first_other": "Reassign the {{count}} $t(Output Ports) using this access type first",
     "Redo": "Redo",

@@ -200,13 +200,11 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
                     action.input_port.output_port_id,
                 ),
             },
-            accessType: action.access_mode ? (
+            accessType: (
                 <AccessMode
                     accessMode={action.access_mode}
                     tagProps={{ style: { fontSize: 16, fontWeight: 700, paddingInline: 10, paddingBlock: 2 } }}
                 />
-            ) : (
-                t('READ ONLY')
             ),
             justification: action.justification || t('No justification provided'),
             hasJustification: true,
