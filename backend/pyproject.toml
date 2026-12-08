@@ -81,6 +81,12 @@ types-requests = "*"
 types-PyYAML = "*"
 locust = "^2.46.5"
 
+[tool.poetry.group.eval]
+optional = true
+
+[tool.poetry.group.eval.dependencies]
+pydantic-monty = ">=1.1,<2"
+
 [tool.mypy]
 ignore_missing_imports = true
 
