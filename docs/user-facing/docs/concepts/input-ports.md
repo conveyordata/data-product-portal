@@ -9,6 +9,7 @@ sidebar_position: 5
 **Input Ports** are logical counterparts of **[Output Ports](./output-ports)**.
 Their function is to record and facilitate access to the data of other products.
 Both **[Data Products](./data-products)** and **[Explorations](./explorations)** can have Input Ports.
+See [Choosing How to Consume](./choosing-how-to-consume) for when to use which.
 
 ## What’s in an Input Port?
 

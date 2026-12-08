@@ -28,6 +28,8 @@ These technical aspects are also governed by the Data Product concept.
 - Register **[Input Ports](./input-ports)** by requesting access to the **[Output Ports](./output-ports)** of other Data Products
 - Implement fine-grained access control, observability, and versioning on **[Output Ports](./output-ports)**
 
+See [Choosing How to Consume](./choosing-how-to-consume) for when to consume through a Data Product, an Exploration or your own identity.
+
 ## Environments
 
 Each Data Product stores its environments and the date each was declared. Technical Assets and Output Ports inherit that scope.
