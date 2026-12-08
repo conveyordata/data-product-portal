@@ -78,7 +78,7 @@ Ship a Scorecard tab on every Data Product page with the checks below, a weighte
 
 A check evaluates one requirement. Its earned fraction ranges from 0 to 1; evidence records the facts that explain it, such as a count, target and affected Output Ports. Areas group checks for display and have no separate weight.
 
-Each check has a stable key and versioned definition in Portal code. Evaluate it once per assessment and use its result for both score and level. Pass, partial and fail derive from the fraction rather than being stored separately. Adding a check requires a Portal deployment, not a new scoring implementation or a separate policy-activation step.
+Each check has a stable key and an implementation in Portal code, without an individual version. Evaluate it once per assessment and use its result for both score and level. Pass, partial and fail derive from the fraction rather than being stored separately. Adding a check requires a Portal deployment, not a new scoring implementation or a separate policy-activation step.
 
 Only active Output Ports are included. An active consumer or upstream relationship has a currently valid, non-revoked approved grant; pending requests alone do not count. Consumption counts distinct other Data Products, not Explorations or individual users.
 
@@ -124,19 +124,25 @@ For example, with all 12 checks applicable, 11 passing and the reuse target at 3
 
 Relevant Portal writes automatically invalidate the affected products' assessments. Evaluation happens asynchronously after the write commits, using current Portal state. A daily reconciliation run also evaluates products: request windows and grant validity can change without a write. Neither a public refresh endpoint nor a new external evidence endpoint is part of v1.
 
-When an upstream assessment changes, reevaluate affected downstream products. Evaluate upstreams before downstreams rather than recursively calling score calculations. A dependency cycle fails upstream stability for its members; this does not block creating Input Ports.
+One active background worker processes affected products sequentially, upstream first. V1 favors simple cross-replica coordination over parallel evaluation. When an upstream level or its availability changes, reevaluate affected downstream products. Output Port or relationship changes also invalidate consuming products, even when the producer's level stays unchanged. Dependency-graph changes conservatively invalidate all products so cycle membership is refreshed without incremental graph tracking.
 
-An upstream with no completed evaluation makes upstream stability unknown, so the dependent score and level are unavailable until it can be assessed. A completed evaluation with no earned level is a known failure of the Trusted requirement, not an uninitialized product. Evaluation errors retain the last completed result as stale rather than publishing a failure-shaped score. If an upstream evaluation errors, its last completed level remains usable, with its age visible.
+A dependency cycle fails upstream stability for its members; this does not block creating Input Ports. Evaluate the graph without recursively calling score calculations.
+
+An upstream with no completed evaluation or an unknown level makes upstream stability unknown, so the dependent score and level are unavailable. This uncertainty propagates through further downstream products, even when an intermediate evaluation completed. Distinguish a known result with no earned level, which fails the Trusted requirement, from an unknown level caused by missing required knowledge.
+
+Evaluation errors retain the last completed result as stale rather than publishing a failure-shaped score. If an upstream evaluation errors, its last completed assessment remains usable, preserving whether its level was known or unknown, with its age visible.
 
 Missing expected information is a failed check, not an evaluation error. Contradictory evidence or evidence insufficient to justify a claimed fraction is an evaluation error: report it without publishing a new score or level.
 
 ### History, visibility and compatibility
 
-An evaluation is a point-in-time assessment. Store it and its check results in separate rows with explicit columns for score, level, check versions, weights and level requirements. Store evidence relationally too: shared count and target columns, dedicated request-handling and upstream observations, and resource-reference rows for explanations and authorization. The fixed v1 checks do not require a JSON evidence field or a generic key/value model.
+An evaluation is a point-in-time assessment. Store it and its check results in separate rows with explicit columns for score, level, assessment revision, weights and level requirements. Store evidence relationally too: shared count and target columns, dedicated request-handling and upstream observations, and resource-reference rows for explanations and authorization. The fixed v1 checks do not require a JSON evidence field or a generic key/value model.
 
 Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
 
-Each completed evaluation records the actual check versions, weights, level requirements, evidence, score and level used. Results are immutable; rule changes apply to future evaluations and are marked in history. Change a check's version when its meaning, evidence or scoring changes, and change the ruleset version when aggregation or level rules change. Old results remain readable without keeping old evaluators runnable.
+Each completed evaluation records one assessment revision (`ruleset_version`) for the complete built-in assessment, alongside the actual weights, level requirements, evidence, score and level used. Increment this revision when checks are added or removed, calculation semantics, thresholds, weights or level requirements change, or a behavior-changing bug is fixed. An unrelated Portal release does not change it.
+
+Results are immutable; changes apply to future evaluations and revision changes are marked in history. Stored facts explain the old result, while the revision identifies changes in meaning that those facts alone cannot show. There are no separately versioned checks, selectable policy versions or activation workflow. Old results remain readable without keeping old evaluators runnable.
 
 Historical recalculation and backfilling are not in v1: current information cannot substitute for historical evidence or relationships that were not captured. Results belong to the existing Data Product identity. Their evidence is not a complete product snapshot. Association with future Data Product or Output Port versions requires a separate decision; see [ADR-0017](./0017-versioning.md).
 
@@ -181,7 +187,7 @@ Implement only this check set, scorecard, levels, automatic invalidation, daily 
 
 * Good, because one check result explains both score and level without duplicated logic.
 * Good, because levels guarantee specific requirements passed; unrelated points cannot compensate.
-* Bad, because versioned definitions and cumulative level requirements need more bookkeeping than score bands.
+* Bad, because assessment revisions and cumulative level requirements need more bookkeeping than score bands.
 
 ### Input-driven refresh versus scheduled-only or API-triggered refresh
 
@@ -196,5 +202,5 @@ Implement only this check set, scorecard, levels, automatic invalidation, daily 
 * Good, because resource references used for authorization have an explicit, shared representation.
 * Good, because the evidence shapes follow the known v1 checks rather than a hypothetical extensibility requirement.
 * Bad, because publishing an evaluation requires coordinated writes across more tables.
-* Bad, because a new evidence shape can require a schema migration and historical queries must still account for check versions.
+* Bad, because a new evidence shape can require a schema migration and historical queries must still account for assessment revisions.
 * JSON evidence would reduce schema changes, but move validation and interpretation into application code. V1 favors explicit structure; future checks can introduce a new structure when needed.

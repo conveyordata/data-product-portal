@@ -18,13 +18,13 @@ Reuse the existing grant-validity rules rather than approximating consumption wi
 
 For rich text, check readable content rather than the presence of editor markup. For schema presence, each included Output Port needs at least one object containing a property. Type and description fractions count all stored properties of active Output Ports, including nested properties; their separate presence gate prevents a product from passing Discoverable when one of its Output Ports has no schema.
 
-## Code-owned policy
+## Code-owned assessment
 
-Use ordinary backend functions and one fixed list of definitions. A definition contains a stable key, version, area, display name, weight 1 and optional required level. There is no database definition table, runtime plugin discovery or deployment configuration.
+Use ordinary backend functions and one fixed list of definitions. A definition contains a stable key, area, display name, weight 1 and optional required level. There is no per-check version, database definition table, runtime plugin discovery or deployment configuration.
 
-For example, `reuse_target` version 1 computes `min(count / 5, 1)`. It records the count, target and contributing resource references. Changing the target, meaning, evidence or scoring requires a new check version in a Portal release, including changes introduced through shared helpers. Changing only a weight does not require a new check version; changing aggregation or level rules requires a new ruleset version. Tests and review must prevent an existing key and version from silently acquiring different behavior. Existing evaluator implementations do not have to remain runnable once replaced.
+Record one assessment revision as `ruleset_version` on each evaluation. Increment it for added/removed checks, changed calculation semantics, thresholds, weights or level requirements, and behavior-changing fixes, including changes introduced through shared helpers. Cosmetic changes and unrelated Portal releases do not require a new revision. There is no version selection, policy activation or need to retain runnable old evaluators.
 
-During a rolling deployment, workers can run different Portal releases. Each evaluation must use one release's complete definitions and policy and record the versions, weights and gates actually used, rather than relabel a result with the newest release's versions. The same per-product coordination applies across releases.
+For example, `reuse_target` computes `min(count / 5, 1)` and records its count, target and contributing resource references. Changing the target to ten increments the assessment revision, not a check-specific version. Earlier evaluations retain target 5 and their original result. Changing which products count also increments the revision, even if the numeric target stays the same. Tests and review must ensure behavior-changing edits update the assessment revision.
 
 Persist `earned_fraction` and an optional reason distinguishing missing evidence, inapplicability and unknown input. Pass, partial and fail derive from fractions 1, between 0 and 1, and 0; do not store a second outcome. Inapplicable and unknown results have null fractions. An unknown required check makes score and level unavailable; an unknown positively weighted non-gate check makes only the score unavailable. No positively weighted applicable checks means unavailable, not zero.
 
@@ -32,7 +32,7 @@ The evidence must justify the fraction. Missing expected evidence produces fract
 
 ### Adding or changing a check
 
-1. Add the evaluator and its stable key, version, weight and level requirement to the built-in definitions. Reuse an existing evidence shape or add explicit columns/a dedicated table when the new facts require one. Review helper changes for effects on existing check versions.
+1. Add or change the evaluator, its stable key, weight and level requirement in the built-in definitions, and increment the assessment revision. Reuse an existing evidence shape or add explicit columns/a dedicated table when the new facts require one. Include behavior changes introduced through shared helpers.
 2. Invalidate all products after deployment. Their next assessment evaluates the complete check set against current Portal information, then derives score and level from those shared results.
 3. Keep completed evaluations unchanged and mark the rule change in history. Current state cannot be used to manufacture results for past evaluations.
 
@@ -55,7 +55,8 @@ Invalidation is an internal consequence of existing writes, not a public event s
 | Changed input | Products to invalidate |
 |---|---|
 | Description, About or usage | The Data Product |
-| Output Port creation, status, deletion or owning product | Old and new owning products as applicable |
+| Output Port creation, status, deletion or owning product | Old and new owning products, and products consuming affected ports, as applicable |
+| Data Product deletion | Surviving producers and consuming products affected by its removed relationships |
 | Technical Asset status/configuration or link approval/removal | Products owning affected Output Ports |
 | Schema ingestion or replacement | Product owning the Output Port |
 | Input Port request creation, decision or cancellation | Producing product for request handling |
@@ -66,7 +67,17 @@ Invalidation is an internal consequence of existing writes, not a public event s
 
 Metadata-only edits cannot be assumed to emit all required events today. In particular, schema ingestion replaces schema rows directly, and request changes have their own write paths. Add invalidation to the relevant service transactions; do not rely solely on existing outbound webhooks. Capture old relationship IDs before deletion or reassignment.
 
+Port and relationship changes invalidate consuming products even if the producing product's level stays unchanged. When the active dependency graph changes, conservatively invalidate all Data Products: cycle membership can change beyond the directly edited relationship. V1 accepts this extra work instead of implementing incremental cycle tracking.
+
 V1 can reevaluate all built-in checks for each affected product rather than maintain a fine-grained execution graph per check. The dependency table determines which products are dirty. This trades a small amount of repeated local computation for fewer invalidation paths and no generic rules engine.
+
+## Background evaluation
+
+Run one active governance worker across Portal replicas, protected by one global database advisory lock. Process dirty products sequentially, upstream first. There are no concurrent per-product workers or per-product advisory locks in v1. This follows the existing background-task approach, favoring simpler coordination over throughput.
+
+Hold the global lock on the worker's dedicated database connection for the batch and use that connection for the sequential per-product transactions. Release the lock on exit and stop processing if the connection is lost. Individual products publish in separate transactions, so one failed assessment does not roll back the batch. Keep synchronous database work off the application's event loop.
+
+Capture the dependency graph and dirty products' requested revisions in one consistent snapshot at the start of the batch. Detect cycles once for that graph, then evaluate the dirty products in dependency order. Read each product's inputs in a consistent snapshot and acknowledge only its captured revision. Writes or topology changes arriving during the batch remain pending, even if an input read already includes them; rebuild the graph for the next batch rather than trying to repair a running execution plan.
 
 ## Proposed data model
 
@@ -76,31 +87,34 @@ Store results and all v1 evidence in explicit columns and related rows. Reuse co
 
 One row per Data Product, deleted with it.
 
+This is durable work bookkeeping, not check or policy versioning. An equivalent queue could replace it, but v1 keeps pending work separate from immutable evaluation history rather than adding queued/running states and recovery to evaluation records. The counters ensure a write arriving during evaluation still requires another run; an in-memory flag or an unconditionally cleared dirty flag cannot provide that guarantee.
+
 | Column | Purpose |
 |---|---|
 | `data_product_id` | Primary key and cascading Data Product FK |
 | `requested_revision`, `evaluated_revision` | Monotonic counters; unequal means pending work |
 | `requested_at`, `last_attempt_at` | Refresh scheduling and operational visibility |
 
-Increment `requested_revision` in the same transaction as the input change. Daily reconciliation also increments it to schedule time-based work. Workers serialize evaluation per product using database locking; an in-process lock is insufficient across replicas. Read a target revision and the inputs from one consistent database snapshot, then only advance `evaluated_revision` to that revision after successful publication. A newer invalidation remains pending and the published result is marked stale until it is processed. Retry failed work with backoff and log errors explicitly.
+Increment `requested_revision` in the same transaction as the input change. Daily reconciliation also increments it to schedule time-based work. The single worker advances `evaluated_revision` to the captured revision atomically with successful publication. A newer invalidation remains pending and the published result is marked stale until it is processed. Failed attempts leave the revision pending; retry with backoff and log errors explicitly.
 
 ### `governance_evaluations`
 
 | Column | Purpose |
 |---|---|
 | `id`, `data_product_id` | Primary key and cascading Data Product FK |
-| `input_revision`, `evaluation_order` | Revision assessed and monotonic order assigned under the product lock |
+| `input_revision` | Captured refresh revision; also orders completed evaluations for the product |
 | `trigger` | Internal invalidation or daily reconciliation |
 | `evaluated_at`, `status`, `error` | Evaluation time and completed/failed attempt information |
 | `score`, `level`, `level_name` | Nullable aggregate result; failed attempts publish neither |
-| `ruleset_version` | Scoring and maturity policy used |
+| `level_state` | `known` or `unknown` for completed evaluations; null for failed attempts |
+| `ruleset_version` | Single assessment revision identifying the complete built-in check set and its semantics |
 
 ### `governance_check_results`
 
 | Column | Purpose |
 |---|---|
 | `evaluation_id`, `check_key` | Composite primary key; cascading evaluation FK |
-| `check_version`, `area`, `display_name` | Actual definition and presentation metadata used |
+| `area`, `display_name` | Presentation metadata used |
 | `weight`, `required_level`, `required_level_name` | Fixed v1 policy, copied into history |
 | `earned_fraction`, `evidence_reason` | Result, or reason it is missing, inapplicable or unknown |
 | `observed_count` | Observed quantity, such as typed properties, timely requests or active Consuming Data Products |
@@ -146,9 +160,10 @@ One row per distinct upstream Data Product, not per grant or Input Port.
 | `evaluation_id`, `check_key`, `upstream_product_id` | Composite primary key; the first two reference the check result, restricted to `upstream_stability` |
 | `source_evaluation_id`, `source_evaluated_at` | Identity and time of the completed upstream assessment actually used; null if none exists |
 | `observed_level` | Nullable level observed in that assessment; do not join to today's level to explain history |
+| `observed_level_state` | Captured `known` or `unknown`; unknown if no completed source assessment exists |
 | `source_was_stale` | Whether the upstream result was already stale when used |
 
-A source evaluation with no earned level differs from no source evaluation. Store cycle membership on the check through the `dependency_cycle` evidence reason, rather than trying to justify it from previous levels. Upstream product and source evaluation IDs are historical references, not cascading FKs to live resources.
+A completed source assessment can have a known result with no earned level, or an unknown level because its own required evidence is unknown. Snapshot `observed_level_state` as well as `observed_level`; source evaluation existence alone cannot distinguish them. Store cycle membership on the check through the `dependency_cycle` evidence reason, rather than trying to justify it from previous levels. Upstream product and source evaluation IDs are historical references, not cascading FKs to live resources.
 
 ### `governance_resource_evidence`
 
@@ -156,12 +171,12 @@ Relational references for checks' scope, contributors and affected resources. Up
 
 | Column | Purpose |
 |---|---|
-| `id` | Primary key |
 | `evaluation_id`, `check_key` | Composite cascading FK to the check result |
-| `data_product_id`, `output_port_id`, `technical_asset_id`, `input_port_id` | Exactly one non-null typed UUID reference per row |
+| `resource_kind` | Fixed enum: `data_product`, `output_port`, `technical_asset` or `input_port` |
+| `resource_id` | UUID of the referenced resource |
 | `finding` | Fixed enum: `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` or `missing_description` |
 
-Use explicit resource columns rather than arbitrary property names or JSON paths. Prevent duplicate references with the same finding within a check. References are captured IDs, not FKs that delete historical rows when a resource disappears. Resolve and authorize them on read; a missing resource redacts the whole check without deleting its stored facts.
+Use `(evaluation_id, check_key, resource_kind, resource_id, finding)` as the primary key. This structured reference avoids both arbitrary key/value evidence and separate nullable columns for each resource kind. References are captured IDs, not FKs that delete historical rows when a resource disappears. Dispatch to the existing visibility rules for each resource kind on read; a missing resource redacts the whole check without deleting its stored facts.
 
 Record all scoped active Output Ports, not just failures. Add contributing Technical Assets for configured resources and distinct Consuming Data Products for reuse. For upstream stability, record the Input Ports and upstream Output Ports establishing the relationships; seeing an upstream product alone does not grant access to a restricted relationship. Apply existing Input Port visibility as well as resource visibility.
 
@@ -171,9 +186,11 @@ For schema checks, record affected Output Ports with the corresponding finding; 
 
 Constrain non-negative weights and counts, fractions in 0-1, valid levels and unique evaluation/check pairs. Require positive count targets and response durations, a request target fraction greater than 0 and at most 1, and ordered cohort boundaries. When both counts are known, an observed coverage/rate count cannot exceed its eligible count. Validate the required evidence shape for each check, request count totals, and upstream counts against the captured upstream rows. Publish a completed evaluation, its checks and all evidence atomically. Failed attempts retain an error but no published check or evidence rows.
 
-Validate the built-in policy's positive total weight and valid level requirements before evaluation. A product-specific empty applicable denominator still yields a null score. Keep failed attempts observable separately from the latest completed result. Order current results by evaluation order, not completion timestamp. Keep history for the product's lifetime and show the latest six months initially.
+Validate the built-in policy's positive total weight and valid level requirements before evaluation. A product-specific empty applicable denominator still yields a null score. Keep failed attempts observable separately from the latest completed result. Read the latest completed result by highest `input_revision`, not completion timestamp. Keep history for the product's lifetime and show the latest six months initially.
 
-Use UUIDs for identities, big integers for revisions, counts and evaluation order, timezone-aware timestamps, numeric columns for scores/fractions/weights, small integers for ordered levels, and text or enums for keys, names, reasons and statuses. Enforce unique `(data_product_id, evaluation_order)`. Evidence rows are immutable with their completed evaluation and cascade only from that evaluation/check, not from referenced live resources. Deleting the assessed Data Product still deletes its own evaluations.
+Use UUIDs for identities, big integers for revisions and counts, timezone-aware timestamps, numeric columns for scores/fractions/weights, small integers for ordered levels, and text or enums for keys, names, reasons and statuses. A partial unique constraint on `(data_product_id, input_revision)` for completed evaluations permits failed retries but only one completed result per revision. Skip revisions already acknowledged. Evidence rows are immutable with their completed evaluation and cascade only from that evaluation/check, not from referenced live resources. Deleting the assessed Data Product still deletes its own evaluations.
+
+For completed evaluations, `level_state = unknown` requires a null level; `level_state = known` permits either an earned level or null when no level is earned. Failed attempts have no level state. Apply the same consistency rules to upstream observations, using `unknown` when there is no completed source assessment.
 
 ### Examples
 
@@ -181,9 +198,12 @@ IDs below are shortened for readability, and scores/fractions are rounded for di
 
 | Table | Stored values |
 |---|---|
-| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `score = 96.7`, `level = 3`, `level_name = Trusted` |
-| `governance_check_results` | `evaluation_id = E1`, `check_key = reuse_target`, `check_version = 1`, `weight = 1`, `required_level = 4`, `required_level_name = Adopted`, `observed_count = 3`, `eligible_count = null`, `target_count = 5`, `earned_fraction = 0.6` |
-| `governance_resource_evidence` | Four rows for `E1 / reuse_target`: scope Output Port `OP1`; contributing Data Products `D2`, `D3`, `D4` |
+| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `input_revision = 17`, `status = completed`, `ruleset_version = 1`, `score = 96.7`, `level = 3`, `level_name = Trusted`, `level_state = known` |
+| `governance_check_results` | `evaluation_id = E1`, `check_key = reuse_target`, `weight = 1`, `required_level = 4`, `required_level_name = Adopted`, `observed_count = 3`, `eligible_count = null`, `target_count = 5`, `earned_fraction = 0.6` |
+| `governance_resource_evidence` | `evaluation_id = E1`, `check_key = reuse_target`, `resource_kind = output_port`, `resource_id = OP1`, `finding = scope` |
+| `governance_resource_evidence` | `evaluation_id = E1`, `check_key = reuse_target`, `resource_kind = data_product`, `resource_id = D2`, `finding = contributor` |
+| `governance_resource_evidence` | `evaluation_id = E1`, `check_key = reuse_target`, `resource_kind = data_product`, `resource_id = D3`, `finding = contributor` |
+| `governance_resource_evidence` | `evaluation_id = E1`, `check_key = reuse_target`, `resource_kind = data_product`, `resource_id = D4`, `finding = contributor` |
 
 The fraction is `min(3 / 5, 1) = 0.6`. The score is `100 * (11 + 0.6) / 12 = 96.7%`; the partial reuse target prevents Adopted. Removing a consumer tomorrow does not change these rows. The next evaluation records the new count.
 
@@ -191,7 +211,7 @@ For request handling, 8 timely requests, 1 overdue pending and 1 late rejection 
 
 | Table | Stored values |
 |---|---|
-| `governance_evaluations` | `id = E2`, `evaluated_at = 2026-12-08T12:00:00Z` |
+| `governance_evaluations` | `id = E2`, `data_product_id = D1`, `input_revision = 18`, `ruleset_version = 1`, `evaluated_at = 2026-12-08T12:00:00Z` |
 | `governance_check_results` | `evaluation_id = E2`, `check_key = request_handling`, `observed_count = 8`, `eligible_count = 10`, `target_count = null`, `earned_fraction = 0.8889` |
 | `governance_request_handling_evidence` | `evaluation_id = E2`, `check_key = request_handling`, `arrival_window_start = 2026-11-08T12:00:00Z`, `arrival_window_end = 2026-12-07T12:00:00Z`, `response_target_seconds = 86400`, `on_time_target_fraction = 0.9`, `overdue_pending_count = 1`, `late_decision_count = 1`, `late_cancellation_count = 0` |
 
@@ -199,7 +219,7 @@ The fraction is `min((8 / 10) / 0.9, 1)`. It cannot be reconstructed from curren
 
 ### Cross-product queries
 
-Consumer counts, schema coverage and request rates can be queried through columns; upstream observations and resource references use ordinary joins. Historical comparisons still need to account for check and ruleset versions, but do not require interpreting JSON payloads.
+Consumer counts, schema coverage and request rates can be queried through columns; upstream observations and resource references use ordinary joins. Historical comparisons still need to account for assessment revisions, but do not require interpreting JSON payloads.
 
 Cross-product queries select the latest completed evaluation per visible Data Product. Apply check authorization when filtering as well as displaying results, so filtering on a hidden check cannot reveal it.
 
@@ -209,9 +229,17 @@ An initial run evaluates existing products after deployment; new products become
 
 Build the graph from current active grants. Detect strongly connected components, including self-loops: their upstream-stability checks fail regardless of their previous levels. Process the remaining graph upstream first. No active upstreams makes the check inapplicable, allowing independent products to reach Trusted through the other gates.
 
-For acyclic products, divide upstreams at Trusted or Adopted by the total number of upstream Data Products. If any upstream has never completed an evaluation, return unknown instead. A completed result with a null level does not pass. Use the last completed level after an upstream error and surface its age in evidence.
+For acyclic products, divide upstreams at Trusted or Adopted by the total number of upstream Data Products. If any upstream has no completed assessment or has `level_state = unknown`, return unknown instead. Use the last completed assessment after an upstream error, preserving its level state and showing its age.
 
-When a level or its availability changes, invalidate direct downstream products transactionally with publication. Repeated invalidations coalesce; propagation stops when the relevant level/availability stops changing. Never interpret a cycle as permission to recursively evaluate it.
+| Upstream assessment | Effect on upstream stability |
+|---|---|
+| No completed assessment | Unknown |
+| Completed, `level_state = unknown`, `level = null` | Unknown, including through further downstream products |
+| Completed, `level_state = known`, `level = null` | Known failure to meet Trusted |
+| Completed, `level_state = known`, level Registered or Discoverable | Known failure to meet Trusted |
+| Completed, `level_state = known`, level Trusted or Adopted | Meets Trusted |
+
+When the pair `(level_state, level)` changes, invalidate direct downstream products transactionally with publication. Repeated invalidations coalesce; propagation stops when that pair stops changing. Never interpret a cycle as permission to recursively evaluate it.
 
 ## Read API and UI
 
@@ -228,6 +256,8 @@ Show score, maturity level, checks grouped by area, evaluation time and history 
 
 Cover the defined checks and their exact boundaries: empty rich text, absent Output Ports, pending versus approved resource links, nested schema properties, duplicate consumers, Explorations, overlapping grants, expiry and revocation.
 
-Cover request-cohort boundaries and recovery after late resolution; partial scores versus cumulative levels; unknown upstream initialization; cycles and downstream convergence; changes committed while evaluation is running; rollback without invalidation; replica coordination and rolling releases; immutable counts and upstream observations after live data changes; retained evidence after referenced-resource deletion; contradictory counts and invalid resource references; and redaction on current, historical and filtered reads.
+Cover request-cohort boundaries and recovery after late resolution; partial scores versus cumulative levels; unknown levels propagating through completed assessments across multiple dependency hops; known results with no earned level; cycle changes; port archival/deletion invalidating consuming products without a producer-level change; and downstream convergence.
+
+Also cover writes and topology changes arriving during a batch; rollback without invalidation; one active worker across replicas and recovery after lock loss; failed retries sharing a revision with at most one completion; immutable counts and upstream observations after live data changes; retained evidence after referenced-resource deletion; invalid resource kinds or duplicate references; contradictory counts; and redaction on current, historical and filtered reads.
 
 The implementation must also verify schema replacement, relationship deletion and non-HTTP write paths. Check the scorecard with existing sample products and a product with no setup: no configuration should be required, and missing metadata must lead to clear corrective actions rather than an empty screen.
