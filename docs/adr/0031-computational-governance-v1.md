@@ -6,7 +6,7 @@
 
 The Portal should offer useful computational governance out of the box: help producing teams see what to improve and help consumers understand how well a Data Product is documented, exposed, maintained and reused. Teams should not first have to choose a framework, configure a policy or integrate another service to get an assessment.
 
-Computational governance covers documentation, interoperability, reliability and product lifecycle, with an explainable score, maturity levels and history. This first version assesses information the Portal already manages. It does not certify the underlying data or implement a general governance framework.
+This first version covers documentation, interoperability, reliability and reuse, with an explainable score, maturity levels and history. It assesses information the Portal already manages. It does not certify the underlying data or implement a general governance framework.
 
 The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Future capabilities should build on demonstrated use of this scorecard. Some later requirements may require redesign rather than an extension point built in advance.
 
@@ -17,16 +17,16 @@ The decision is to ship a concrete set of Portal-owned checks, not an empty engi
 | Data Product description, About and usage instructions | Whether documentation is present | Whether the explanation is accurate or useful |
 | Output Ports, Technical Asset configurations and approved links | Whether published data has configured resources behind it | Whether a resource exists, contains data or is reachable |
 | Stored Output Port schema objects and properties | Schema presence, declared types and property descriptions | Whether the schema matches the actual data |
-| Input Port request and decision timestamps | How quickly access requests are handled | Outside portal discussion / pending questions |
+| Submitted Output Port quality summaries | Whether the latest reported quality statuses are passing | Independent verification of quality tests or contract targets |
 | Input Ports and their grants | Active consumption and upstream relationships | Actual query activity (maybe through usage) or business value |
 | Governance results introduced by this feature | Whether upstream products meet the Portal's Trusted requirements | Independent proof of upstream data quality |
 
-Schema information can already be ingested from an ODCS document. Quality summaries also exist, but require externally supplied measurements; neither is a reason to require a new integration for this release. V1 uses whatever schema metadata is already present, and does not include quality-summary checks or execute contract rules.
+Schema information can already be ingested from a [Bitol Open Data Contract Standard (ODCS) document](../docs/developer-guide/schema-information.md). V1 also uses quality summaries already submitted through the [existing quality-reporting API](../docs/developer-guide/data-quality-information.md). It does not require a new integration, execute quality tests or evaluate contract-defined rules. Products without submitted quality reports still receive the other checks.
 
 ## Key trade-offs
 
 * Ship a fixed, useful policy without setup, accepting that its checks and targets will not suit every product.
-* Measure Portal documentation and relationships, not physical data quality or availability.
+* Measure Portal documentation, relationships and reported quality statuses, not independently verified data quality or availability.
 * Keep score, four levels and history, accepting the scheduling and dependency handling they require.
 * Derive score and level from the same check results; a high score cannot compensate for a missing level requirement.
 * Store results and v1 evidence in explicit columns and related rows, accepting more tables and schema migrations in return for queryable, constrained facts.
@@ -66,7 +66,7 @@ Schema information can already be ingested from an ODCS document. Quality summar
 
 1. **JSON snapshots:** store the evaluation and all its check results together in JSON.
 2. **Structured results with JSON evidence:** use columns for evaluations and check results, with a check-specific JSON evidence payload.
-3. **Structured results and evidence:** also store counts, targets, request-handling facts, upstream observations and resource references relationally.
+3. **Structured results and evidence:** also store counts, targets, quality statuses, upstream observations and resource references relationally.
 
 ## Decision Outcome
 
@@ -92,16 +92,18 @@ Only active Output Ports are included. An active consumer or upstream relationsh
 | Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property | Discoverable |
 | Interoperability | Property types | Fraction of stored properties with a declared logical or physical type, including nested properties | Trusted |
 | Interoperability | Property descriptions | Fraction of stored properties with a non-empty description, including nested properties | Trusted |
-| Reliability and operations | Request handling | `min(on_time_fraction / 0.9, 1)`; on time means approved or rejected within 24 hours | Score only |
-| Reliability and operations | Upstream stability | Fraction of distinct upstream Data Products at Trusted or above | Trusted |
+| Reliability | Reported quality | Fraction of reported active Output Ports whose latest overall quality status is `success` | Score only |
+| Reliability | Upstream stability | Fraction of distinct upstream Data Products at Trusted or above | Trusted |
 | Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 | Adopted |
-| Reuse | Reuse target | `min(distinct_active_consuming_products / 5, 1)` | Adopted |
+| Reuse | Reuse target | `min(distinct_active_consuming_products / reuse_target, 1)` | Adopted |
 
 These are the v1 checks, portal will ship the implementation.
 
-For products without active Output Ports, the published-Output-Port check fails; resource and schema checks are inapplicable. If active Output Ports exist but no properties are stored, property-type and property-description checks fail. No active upstreams makes upstream stability inapplicable. No eligible access requests makes request handling inapplicable. Zero consumers is a failure, not an exclusion.
+The numerical reuse target is a positive, Portal-owned constant to validate during implementation against representative products and user feedback. Five is illustrative, not an agreed threshold. Active consumption passes with one Consuming Data Product; three in the worked example is an observed count, not a minimum. V1 does not introduce different scoring policies for source-aligned and consumer-aligned products, so reuse is an indicator rather than a universal measure of product value.
 
-Request handling uses a rolling 30-day arrival cohort, excluding requests younger than 24 hours. An older overdue pending request continues to count. After a late approval, rejection or cancellation, it continues to fail for 30 days, then ages out. Timely cancellations are excluded. Grant expiry or revocation does not change the original handling result. This prevents waiting out the window while still allowing recovery after late decisions.
+For products without active Output Ports, the published-Output-Port check fails; resource and schema checks are inapplicable. If active Output Ports exist but no properties are stored, property-type and property-description checks fail. No active upstreams makes upstream stability inapplicable. Zero consumers is a failure, not an exclusion.
+
+Reported quality uses only active Output Ports with a submitted summary; ports without reports are excluded from this check. If none have reports, the check is inapplicable. Only `success` earns credit; `warning`, `failure`, `error` and `unknown` do not demonstrate passing quality. The check affects the score, not maturity requirements. It reflects the latest submitted status, not report freshness, test coverage or independently verified quality.
 
 ### Score and maturity
 
@@ -116,15 +118,15 @@ Levels are cumulative:
 * Trusted: Discoverable plus property types, property descriptions and applicable upstream stability pass.
 * Adopted: Trusted plus active consumption and the reuse target pass.
 
-Each level must have at least one applicable requirement. An empty level cannot be skipped: retain the highest verified lower level, or show no level if none is verified. Request handling affects the score, not the level. Trusted describes these Portal checks; it is not a data-quality certification.
+Each level must have at least one applicable requirement. An empty level cannot be skipped: retain the highest verified lower level, or show no level if none is verified. Trusted describes these Portal checks; it is not a data-quality certification or a guarantee of passing quality reports.
 
-For example, with all 12 checks applicable, 11 passing and the reuse target at 3 of 5, the score is `100 * 11.6 / 12 = 96.7%`. The product remains Trusted because the partial reuse target does not pass Adopted.
+For example, using an illustrative reuse target of five, with all 12 checks applicable, 11 passing and three Consuming Data Products, the score is `100 * 11.6 / 12 = 96.7%`. The product remains Trusted because the partial reuse target does not pass Adopted.
 
 ### Updating results
 
-Relevant Portal writes automatically invalidate the affected products' assessments. Evaluation happens asynchronously after the write commits, using current Portal state. A daily reconciliation run also evaluates products: request windows and grant validity can change without a write. Neither a public refresh endpoint nor a new external evidence endpoint is part of v1.
+Relevant Portal writes, including submitted quality-summary changes, automatically invalidate the affected products' assessments. Evaluation happens asynchronously after the write commits, using current Portal state. A daily reconciliation run also evaluates products: grant validity can change without a write. Neither a public refresh endpoint nor a new external evidence endpoint is part of v1.
 
-One active background worker processes affected products sequentially, upstream first. V1 favors simple cross-replica coordination over parallel evaluation. When an upstream level or its availability changes, reevaluate affected downstream products. Output Port or relationship changes also invalidate consuming products, even when the producer's level stays unchanged. Dependency-graph changes conservatively invalidate all products so cycle membership is refreshed without incremental graph tracking.
+One active background worker processes a queue of affected products sequentially. A product's upstream assessment must be processed first because its level affects the product's result; parallel workers would need additional dependency coordination. When an upstream level or its availability changes, reevaluate affected downstream products. Output Port or relationship changes also invalidate consuming products, even when the producer's level stays unchanged. Dependency-graph changes conservatively invalidate all products so cycle membership is refreshed without incremental graph tracking.
 
 A dependency cycle fails upstream stability for its members; this does not block creating Input Ports. Evaluate the graph without recursively calling score calculations.
 
@@ -136,7 +138,7 @@ Missing expected information is a failed check, not an evaluation error. Contrad
 
 ### History, visibility and compatibility
 
-An evaluation is a point-in-time assessment. Store it and its check results in separate rows with explicit columns for score, level, assessment revision, weights and level requirements. Store evidence relationally too: shared count and target columns, dedicated request-handling and upstream observations, and resource-reference rows for explanations and authorization. The fixed v1 checks do not require a JSON evidence field or a generic key/value model.
+An evaluation is a point-in-time assessment. Store it and its check results in separate rows with explicit columns for score, level, assessment revision, weights and level requirements. Store evidence relationally too: shared count and target columns, dedicated quality and upstream observations, and resource-reference rows for explanations and authorization. The fixed v1 checks do not require a JSON evidence field or a generic key/value model.
 
 Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
 
@@ -146,7 +148,9 @@ Results are immutable; changes apply to future evaluations and revision changes 
 
 Historical recalculation and backfilling are not in v1: current information cannot substitute for historical evidence or relationships that were not captured. Results belong to the existing Data Product identity. Their evidence is not a complete product snapshot. Association with future Data Product or Output Port versions requires a separate decision; see [ADR-0017](./0017-versioning.md).
 
-Anyone who can see a Data Product can see its aggregate score and level. A check is fully redacted if the viewer cannot access any resource needed to explain it, including historical or deleted resources that can no longer be authorized. This deliberately accepts that shared aggregates can reveal information about restricted relationships even when checks are redacted.
+Anyone who can see a Data Product can see its aggregate score and level. A check is fully redacted if the viewer cannot access any resource needed to explain it, including historical or deleted resources that can no longer be authorized. Its fraction, counts (such as Input Ports or Consuming Data Products), contribution, resource references and links are not returned, and the check cannot be opened in the UI. Other authorized checks remain available.
+
+This deliberately accepts that shared aggregates can reveal information about restricted relationships even when checks are redacted. Preventing reverse engineering of those aggregates is outside v1; results are not recalculated per viewer.
 
 The feature is advisory. It does not alter visibility, access approval, publishing or provisioning. The existing read authorization applies to the scorecard and history. Users see when results are pending, stale or unavailable, and visible failed checks link to the Portal information they can improve.
 
@@ -154,7 +158,7 @@ The feature is advisory. It does not alter visibility, access approval, publishi
 
 The longer-term goal is opinionated, out-of-the-box computational governance based on meaningful metrics. The Portal brings evidence together and explains what it means for a Data Product; it does not become a low-level data-quality execution engine.
 
-FAIR, DAFT/UNIVRS, external evidence ingestion, contract-target execution, schema drift, security scanning, support metrics, tooling versions, custom checks and configurable weights or levels are outside this ADR. No framework mapping or extension mechanism is promised by v1.
+FAIR, DAFT/UNIVRS, new external integrations or evidence-ingestion endpoints, contract-target execution, schema drift, security scanning, support metrics, product lifecycle, tooling versions, product-type-specific scoring, custom checks and configurable weights or levels are outside this ADR. Access-request handling speed is deferred to v2: organizational approval processes can make a universal 24-hour target misleading, and its cohort/recovery logic would increase v1 complexity. No framework mapping or extension mechanism is promised by v1.
 
 ### Confirmation
 
@@ -173,7 +177,7 @@ Implement only this check set, scorecard, levels, automatic invalidation, daily 
 * Good, because existing products get an assessment without extra setup.
 * Good, because a fixed policy can be explained, tested and improved by the Portal team.
 * Bad, because documentation presence and configured resources are proxies, not proof of data quality.
-* Bad, because request windows and upstream assessments still require scheduling and dependency handling.
+* Bad, because grant validity and upstream assessments still require scheduling and dependency handling.
 * Bad, because fixed targets will not suit every product; future evidence may justify changing them.
 * Bad, because later frameworks or integrations may need a different data model.
 

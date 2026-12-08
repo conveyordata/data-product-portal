@@ -21,21 +21,15 @@ Keep check keys, display metadata, weights and level requirements together in co
 
 ## Reading inputs
 
-Load documentation, active Output Ports, approved Technical Asset links/configurations, schema properties, requests, grants and completed upstream assessments. Reuse `InputPort.active_grants` semantics, including dates and revocation. Count distinct Consuming Data Products, excluding Explorations and self-consumption; keep self-dependencies for cycle detection.
+Load documentation, active Output Ports, approved Technical Asset links/configurations, schema properties, existing quality summaries, grants and completed upstream assessments. Reuse `InputPort.active_grants` semantics, including dates and revocation. Count distinct Consuming Data Products, excluding Explorations and self-consumption; keep self-dependencies for cycle detection.
 
 Check readable rich-text content, not editor markup. Include nested schema properties. Configuration presence needs no platform call, and schema metadata needs no new ingestion mechanism.
 
-### Request handling
+### Reported quality
 
-At evaluation time `T`, select requests for active Output Ports of the producing product, deduplicated by request ID:
+Reuse the existing latest-quality-summary selection (`created_at`, then ID, descending) for each active Output Port. Set `eligible_count` to the number with a summary and `observed_count` to the number whose latest `overall_status` is `success`. The fraction is `observed_count / eligible_count`; zero eligible ports makes the check inapplicable.
 
-1. Requests arriving in `(T - 30 days, T - 24 hours]`.
-2. Older requests still pending at `T`.
-3. Older requests decided or cancelled late in `(T - 30 days, T]`.
-
-Exclude timely cancellations and all arrivals younger than 24 hours. An approval or rejection within 24 hours earns a successful handling result; late decisions, late cancellations and overdue pending requests fail. Compute `min(successful / eligible / 0.9, 1)`. An empty set is inapplicable.
-
-A request arriving 45 days ago remains a failure while pending and for 30 days after late resolution. Grant expiry/revocation does not change request handling. Invalid decision timestamps are evaluation errors, not excluded requests.
+`warning`, `failure`, `error` and `unknown` reports count as not passing, not as evaluator errors. Preserve the actual reported status and time; do not infer test counts, apply freshness thresholds or execute quality tests. Access-request handling speed and its cohort calculations are not implemented in v1.
 
 ## Input invalidation
 
@@ -48,7 +42,7 @@ Record invalidation in the existing write transaction, not through outbound webh
 | Data Product deletion | Surviving producers and consuming products affected by its removed relationships |
 | Technical Asset status/configuration or link approval/removal | Products owning affected Output Ports |
 | Schema ingestion or replacement | Product owning the Output Port |
-| Input Port request creation, decision or cancellation | Producing product for request handling |
+| Quality-summary submission, overwrite or deletion | Product owning the Output Port |
 | Grant approval, revocation, validity or Input Port removal | Producing product for consumption; consuming product for upstream stability |
 | Upstream level or availability changes | Direct downstream products; propagate through affected descendants |
 | Assessment changes, initial deployment or daily reconciliation | All Data Products |
@@ -82,11 +76,9 @@ governance_check_results
   earned_fraction, evidence_reason
   observed_count, eligible_count, target_count
 
-governance_request_handling_evidence
-  evaluation_id, check_key                    -- PK/FK to check result
-  arrival_window_start, arrival_window_end
-  response_target_seconds, on_time_target_fraction
-  overdue_pending_count, late_decision_count, late_cancellation_count
+governance_quality_evidence
+  evaluation_id, check_key, output_port_id     -- composite PK
+  summary_id, reported_at, overall_status
 
 governance_upstream_evidence
   evaluation_id, check_key, upstream_product_id -- composite PK
@@ -97,7 +89,7 @@ governance_resource_evidence
   evaluation_id, check_key, resource_kind, resource_id, finding -- composite PK
 ```
 
-Each evidence table has a cascading FK `(evaluation_id, check_key)` to the check result. Restrict the dedicated evidence tables to their corresponding check keys. Use UUID identities, integer counters/counts, timezone-aware timestamps and numeric fractions/scores.
+Each evidence table has a cascading FK `(evaluation_id, check_key)` to the check result. Restrict the dedicated evidence tables to `reported_quality` and `upstream_stability` respectively. Use UUID identities, integer counters/counts, timezone-aware timestamps and numeric fractions/scores.
 
 ### Pending work versus assessment revision
 
@@ -107,21 +99,23 @@ Each evidence table has a cascading FK `(evaluation_id, check_key)` to the check
 
 * `status` distinguishes completed and failed attempts. Failed attempts publish no score, checks or evidence.
 * `level_state` is `known` or `unknown` on completed assessments; unknown requires a null level. Known with a null level means no level was earned. Failed attempts have no level state.
-* Presence/count checks use `observed_count` and `target_count`; coverage/rate checks use `observed_count` and `eligible_count`. For documentation, presence is 0 or 1. Request handling also uses its stored target fraction.
+* Presence/count checks use `observed_count` and `target_count`; coverage/rate checks use `observed_count` and `eligible_count`. For documentation, presence is 0 or 1.
 * `earned_fraction` stores the result, not a duplicate pass/fail flag. `evidence_reason` distinguishes missing expected information, inapplicability, unknown input and dependency cycles. Unknown quantities stay null, not zero.
-* Request evidence stores the actual cohort boundaries and thresholds. Timely count plus the three failure counts must equal the eligible count, including retained old requests.
+* Quality evidence stores one row per active Output Port with a report: the selected summary ID, its `created_at` as `reported_at`, and `overall_status`. Those snapshots justify the passing and eligible counts after a report is overwritten or replaced.
 * Upstream evidence records one row per distinct upstream product and the assessment actually used, including its level state and age. Do not join to today's assessment to explain history.
 * Resource evidence records typed references (`data_product`, `output_port`, `technical_asset`, `input_port`) and findings (`scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type`, `missing_description`).
 
-Capture all scoped Output Ports and relevant contributing resources, not just failures. Upstream checks also need Input Port and Output Port references to authorize restricted relationships. Schema diagnostics need counts and affected Output Ports, not a copy of every property's text.
+Capture all scoped Output Ports and relevant contributing resources, not just failures. Authorize quality-evidence Output Ports as well as general resource references. Upstream checks also need Input Port and Output Port references to authorize restricted relationships. Schema diagnostics need counts and affected Output Ports, not a copy of every property's text.
 
 Publish each completed evaluation, its check/evidence rows and refresh acknowledgement in one transaction. Constrain fractions to 0-1, counts/weights to non-negative values, targets to valid positive values and results to one check key per evaluation. Validate evidence against the fraction; contradictions fail the assessment.
 
-Allow only one completed evaluation per `(data_product_id, input_revision)` through a partial unique constraint, while permitting failed retries. Completed rows are immutable. Cascade deletion from the assessed product through its results/evidence, but never from referenced live resources: captured resource and upstream IDs are historical observations, not live-resource FKs.
+Allow only one completed evaluation per `(data_product_id, input_revision)` through a partial unique constraint, while permitting failed retries. Completed rows are immutable. Cascade deletion from the assessed product through its results/evidence, but never from referenced live resources: captured resource, summary and upstream IDs are historical observations, not live-resource FKs.
 
 ### Examples
 
-IDs below are shortened for readability, and scores/fractions are rounded for display. Assume the other 11 checks pass and all 12 are applicable.
+IDs below are shortened for readability, and scores/fractions are rounded for display. Five is an illustrative reuse target, to validate during implementation/user feedback, not an agreed minimum. Three is the observed count in this example; active consumption needs only one product. Product-type-specific targets are outside v1.
+
+Assume the other 11 checks pass and all 12 are applicable, including reported quality.
 
 | Table | Stored values |
 |---|---|
@@ -134,7 +128,7 @@ IDs below are shortened for readability, and scores/fractions are rounded for di
 
 The fraction is `min(3 / 5, 1) = 0.6`. The score is `100 * (11 + 0.6) / 12 = 96.7%`; the partial reuse target prevents Adopted. Removing a consumer tomorrow does not change these rows. The next evaluation records the new count.
 
-For request handling, 8 timely requests, 1 overdue pending and 1 late rejection give `observed_count = 8`, `eligible_count = 10` and `earned_fraction = min((8 / 10) / 0.9, 1) = 0.8889` (rounded). The dedicated row stores those failure counts, target fraction 0.9, response target 86400 seconds and the actual cohort boundaries. These facts remain unchanged after the requests are handled.
+In a separate quality example, three active Output Ports have latest statuses `success`, `success` and `warning`; a fourth has no report. Store three quality-evidence rows and `observed_count = 2`, `eligible_count = 3`, `earned_fraction = 2 / 3`. The unreported port does not reduce this fraction. With no reports the check would be inapplicable, and no new integration is needed for the other checks.
 
 ## Dependencies and publication
 
@@ -159,11 +153,12 @@ Invalidate direct downstream products in the publication transaction when `(leve
 
 Select the latest completed assessment by highest `input_revision`; show subsequent errors separately without exposing raw exceptions. Keep completed assessments for the product's lifetime, initially showing six months. Each completed refresh produces history; coalesced writes need not produce separate entries.
 
-Use existing Data Product read authorization and reauthorize evidence through existing resource/Input Port visibility rules. Inaccessible or deleted references redact the whole check, not the shared aggregate. Apply the same rule to history and cross-product filters. Show the scorecard, age, errors and revision markers as specified by the ADR; no settings or refresh API is needed.
+Use existing Data Product read authorization and reauthorize evidence through existing resource/Input Port visibility rules. Inaccessible or deleted resources redact the whole check, not the shared aggregate. Omit fractions, counts, contributions, resource IDs and links from its API response, and disable opening those check details in the UI. Apply the same rule to history and cross-product filters; hiding UI details alone is insufficient. Aggregate-inference prevention is outside v1. Show age, errors and revision markers as specified by the ADR; no settings or refresh API is needed.
 
 ## Validation
 
-* Check calculations and edge cases: empty rich text/schema, nested properties, active grants, distinct consumers and request-window boundaries/recovery.
+* Check calculations and edge cases: empty rich text/schema, nested properties, active grants and distinct consumers; one consumer passing active consumption versus the separate reuse target.
+* Quality reports: none, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
 * Partial scores versus cumulative levels; known/no-level versus unknown; multi-hop unknown propagation and cycles.
 * All relevant write paths, including schema replacement, deletion and non-HTTP writes; changes during a batch; rollback; retries and worker restart/lock loss.
 * Immutable history and evidence, resource deletion, revision markers and current/historical/filter authorization.
