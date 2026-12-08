@@ -11,7 +11,8 @@ The diagrams below show the sign-in flows. They are useful background if you bui
 
 ## Browser sign-in
 
-The backend fetches the provider's public keys once at startup, and uses them to check every access token itself.
+The backend fetches the provider's public keys at startup, and uses them to check every access token itself.
+It fetches them again once a day, and when a token is signed with a key it doesn't know yet, so a key rotation needs no restart.
 It only asks for the user's details when it sees a user for the first time.
 
 ``` mermaid
@@ -148,6 +149,7 @@ This is not a full explanation on how to set up Cognito, but the key points to k
 
 - Add email, family_name and name to the required attributes in your user pool.
 - Create an app integration and note the client ID and secret.
+- Leave `OIDC_AUDIENCE` unset: Cognito access tokens have no audience. The backend then only accepts access tokens whose `client_id` is `OIDC_CLIENT_ID`, so the frontend, CLI and MCP server must all use that app client.
 - Find the authority URL using the format: `https://cognito-idp.<COGNITO_REGION>.amazonaws.com/<COGNITO_USER_POOL_ID>`
 
 ### Configuring callback urls

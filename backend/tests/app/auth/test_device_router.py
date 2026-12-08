@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from freezegun import freeze_time
 from starlette.routing import _DefaultLifespan
 
-from app.core.auth.device_flows.service import verify_auth_header
+from app.core.auth.device_flows.schema import DeviceFlowStatus
+from app.core.auth.device_flows.service import utc_now, verify_auth_header
 from app.database.database import get_system_db_session
 from app.settings import settings
 from tests.conftest import override_unauthenticated_get_db
@@ -94,7 +95,7 @@ class TestAuthDeviceRouter:
         response = oidc_enabled_client.post(f"{ENDPOINT}/device_token?client_id=test")
         device_code = response.json()["device_code"]
         response = oidc_enabled_client.get(
-            f"{ENDPOINT}/allow?client_id=test&device_code={device_code}",
+            f"{ENDPOINT}/allow?device_code={device_code}",
             follow_redirects=False,
         )
         assert response.status_code == 302, response.text
@@ -124,8 +125,51 @@ class TestAuthDeviceRouter:
         assert response.headers["location"] == "/"
 
     def test_get_callback(self, oidc_enabled_client, session):
-        DeviceFlowFactory(
-            authz_state="test",
-        )
+        DeviceFlowFactory(authz_state="test", max_expiry=utc_now() + timedelta(1))
         response = oidc_enabled_client.get(f"{ENDPOINT}/callback?code=test&state=test")
         assert response.status_code == 200
+
+    def test_allow_device_flow__unknown_device_code_is_not_found(
+        self, oidc_enabled_client
+    ):
+        response = oidc_enabled_client.get(
+            f"{ENDPOINT}/allow?device_code=00000000-0000-0000-0000-000000000000",
+            follow_redirects=False,
+        )
+        assert response.status_code == 404, response.text
+
+    def test_deny_device_flow__unknown_device_code_is_not_found(
+        self, oidc_enabled_client
+    ):
+        response = oidc_enabled_client.get(
+            f"{ENDPOINT}/deny?device_code=00000000-0000-0000-0000-000000000000",
+            follow_redirects=False,
+        )
+        assert response.status_code == 404, response.text
+
+    @pytest.mark.parametrize(
+        "status", [DeviceFlowStatus.DENIED, DeviceFlowStatus.EXPIRED]
+    )
+    def test_allow_device_flow__decided_flow_is_refused(
+        self, oidc_enabled_client, session, status
+    ):
+        device = DeviceFlowFactory(
+            status=status, client_id="test", max_expiry=utc_now() + timedelta(1)
+        )
+        response = oidc_enabled_client.get(
+            f"{ENDPOINT}/allow?device_code={device.device_code}",
+            follow_redirects=False,
+        )
+        assert response.status_code == 400, response.text
+        assert device.authz_state is None
+
+    def test_process_authz_code_callback__expired_flow_is_refused(
+        self, oidc_enabled_client, session
+    ):
+        device = DeviceFlowFactory(
+            authz_state="test", max_expiry=utc_now() - timedelta(minutes=1)
+        )
+        response = oidc_enabled_client.get(f"{ENDPOINT}/callback?code=test&state=test")
+        assert response.status_code == 400, response.text
+        assert device.status == DeviceFlowStatus.AUTHORIZATION_PENDING
+        assert device.authz_code is None
