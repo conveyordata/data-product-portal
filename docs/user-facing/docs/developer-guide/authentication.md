@@ -11,7 +11,8 @@ The diagrams below show the sign-in flows. They are useful background if you bui
 
 ## Browser sign-in
 
-The backend fetches the provider's public keys once at startup, and uses them to check every access token itself.
+The backend fetches the provider's public keys at startup, and uses them to check every access token itself.
+It fetches them again once a day, and when a token is signed with a key it doesn't know yet, so a key rotation needs no restart.
 It only asks for the user's details when it sees a user for the first time.
 
 ``` mermaid
