@@ -469,3 +469,134 @@ Discovered plugins: GitHubPlugin, GlueTechnicalAssetConfiguration, ...
 
 If your plugin isn't in that list, the entry point from step 3 is usually the cause: check the group name and the `module:Class` path. If it is in the list but doesn't show up in the portal, check that its `name` is in the enabled plugins.
 Other setup problems may appear either in startup logs or when the portal loads the plugin's metadata; use the reported error to identify the failing configuration.
+
+## Step 5: Reuse your definition in a provisioner
+
+Your plugin tells the portal which fields a Technical Asset Type has. A [provisioner](./provisioner.md) needs the same fields to build the real resources, for example the database a data product owner asked for. Put those fields in one file and import that file on both sides. The portal and the provisioner then always agree on them.
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#F2F1EC', 'edgeLabelBackground':'#ffffff', 'tertiaryColor': '#ffffff', 'primaryTextColor': '#000000', 'lineColor': '#8A95A5', 'fontFamily': 'inter, helvetica, sans-serif'}}}%%
+graph TB
+    Config["<b>config.py</b><br/>my_portal_plugins/postgres/config.py<br/><i>the fields of the Technical Asset Type</i>"]
+    Schema["<b>schema.py</b><br/>my_portal_plugins/postgres/schema.py<br/><i>the plugin: tile, form, database table</i>"]
+    Provisioner["<b>Your provisioner</b><br/><i>a separate service that builds the resources</i>"]
+    Portal["<b>Portal</b>"]
+    Infra["<b>Your infrastructure</b>"]
+
+    Config -->|imported by| Schema
+    Config -->|imported by| Provisioner
+    Schema -->|loaded at startup| Portal
+    Portal -->|sends events to| Provisioner
+    Provisioner -->|reads and creates Technical Assets| Portal
+    Provisioner -->|builds| Infra
+
+    classDef fileBox fill:#FFFFFF,stroke:#8A95A5,stroke-width:2px,rx:5,ry:5;
+    class Config,Schema fileBox;
+    classDef mainBox fill:#F2F1EC,stroke:#8A95A5,stroke-width:1px,rx:5,ry:5;
+    class Portal,Provisioner,Infra mainBox;
+```
+
+### Split the plugin folder
+
+Give each plugin folder two files. `config.py` holds the fields and `schema.py` holds the plugin:
+
+```
+my_portal_plugins/
+└── postgres/
+    ├── config.py   # the Technical Asset Type: its fields, nothing else
+    ├── schema.py   # the plugin: builds on config.py and adds what only the portal needs
+    └── ...
+```
+
+### config.py: the fields
+
+`config.py` describes the Technical Asset Type and nothing more. It holds the fields of the configuration and of the [settings per environment](#settings-per-environment) as plain Pydantic models. The configuration extends `TechnicalAssetConfiguration` from the provisioner SDK (`data-product-portal-sdk`), which gives it `from_configuration` and `to_dict`.
+
+Don't import anything from the portal package in this file. The provisioner imports it, and the provisioner doesn't have the portal installed.
+
+```python
+from enum import Enum
+from typing import ClassVar
+
+from pydantic import BaseModel
+from sdk.plugins import TechnicalAssetConfiguration
+
+
+class Size(str, Enum):
+    small = "small"
+    large = "large"
+
+
+class PostgresConfiguration(TechnicalAssetConfiguration):
+    name: ClassVar[str] = "PostgresTechnicalAssetConfiguration"
+
+    database: str
+    schema_name: str = ""
+
+
+class PostgresEnvironmentSettings(BaseModel):
+    size: Size
+    instance_name: str
+```
+
+### schema.py: the plugin
+
+The plugin class extends your configuration from `config.py` and `TechnicalAssetPlugin`. It gets its fields and its `name` from `config.py`, so you only add the portal parts from [Step 2](#step-2-write-your-plugin): the tile, the form and the database table.
+
+```python
+class PostgresEnvironmentSettingsSchema(PostgresEnvironmentSettings, EnvironmentSettings):
+    size: Size = env_field(label="Size", type=UIElementType.Select, ...)
+    instance_name: str = env_field(label="Instance name", type=UIElementType.String, ...)
+
+    class Meta:
+        orm_model = PostgresEnvironmentConfigurationModel
+
+
+class PostgresPlugin(PostgresConfiguration, TechnicalAssetPlugin):
+    environment_configuration: ClassVar[type[EnvironmentSettings]] = PostgresEnvironmentSettingsSchema
+
+    _platform_metadata = PlatformMetadata(display_name="Postgres", ...)
+
+    class Meta:
+        orm_model = PostgresModel
+```
+
+The settings per environment need one extra line per field. Pydantic only accepts `env_field` on a field that also states its type, so you write each settings field once more in `schema.py`. The types still come from `config.py`. If you add a field to `config.py` and forget it in `schema.py`, the portal fails to load the plugin with the error `<field> must be declared with env_field`.
+
+### The provisioner
+
+Your provisioner imports `config.py` and never `schema.py`. When it reads a Technical Asset:
+
+- `from_configuration` turns the asset's configuration into your model. It returns `None` when the asset has a different Technical Asset Type, so you can skip that asset.
+- `environment_values` holds the settings per environment, keyed by environment id. Validate each entry with your settings model.
+
+```python
+from sdk.api_client.api.data_products_technical_assets import get_technical_asset
+
+from my_portal_plugins.postgres.config import PostgresConfiguration, PostgresEnvironmentSettings
+
+asset = await get_technical_asset.asyncio(data_product_id=data_product_id, id=asset_id, client=client)
+configuration = PostgresConfiguration.from_configuration(asset.configuration)
+if configuration is not None:
+    for environment_id, values in asset.environment_values.additional_properties.items():
+        settings = PostgresEnvironmentSettings.model_validate(values.to_dict())
+        ...  # provision settings.instance_name of settings.size for configuration.database
+```
+
+To create a Technical Asset, pass an instance of your configuration model as its `configuration`. The [basic demo's provisioner](https://github.com/conveyordata/data-product-portal/blob/main/demo/basic/provisioner/provisioner/reconciler.py) reads and creates Technical Assets this way, using the PostgreSQL type that ships with the portal.
+
+### Packaging
+
+The provisioner needs `config.py` but not the portal. Make `data-product-portal` an optional dependency of your plugin package, and depend on `data-product-portal-sdk` directly:
+
+```toml
+[project]
+dependencies = ["data-product-portal-sdk==0.8.0"]
+
+[project.optional-dependencies]
+portal = ["data-product-portal==0.8.0"]
+```
+
+Install `my-portal-plugins` in the provisioner, and `my-portal-plugins[portal]` while you develop the plugin. The portal image already contains the portal package, so [Step 4](#step-4-add-the-plugin-to-your-portal) stays the same.
+
+The Technical Asset Types that ship with the portal are examples. `sdk.plugins` has a copy of each of their configurations, such as `sdk.plugins.PostgreSQLTechnicalAssetConfiguration`, so a provisioner can use them without installing the plugins.
