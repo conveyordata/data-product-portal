@@ -7121,11 +7121,11 @@
             }
           },
           "409": {
-            "description": "Role is still assigned",
+            "description": "Role still has assignments or requests",
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "This role is still assigned"
+                  "detail": "This role still has assignments or requests"
                 }
               }
             }

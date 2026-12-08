@@ -46,6 +46,17 @@ class TestSources:
 
         assert ResourceRole(user.id, role.id, data_product.id) in all_rules(session)
 
+    def test_all_rules__skips_an_approved_assignment_without_a_role(self, session):
+        user, data_product = UserFactory(), DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            data_product_id=data_product.id, identity_id=user.id, role_id=None
+        )
+
+        assert not any(
+            isinstance(rule, ResourceRole) and str(rule.identity) == str(user.id)
+            for rule in all_rules(session)
+        )
+
     def test_filters_for__finds_the_entry_of_a_subclass(self):
         id_ = uuid4()
 

@@ -50,10 +50,10 @@ def create_role(
             "content": {"application/json": {"example": {"detail": "Role not found"}}},
         },
         409: {
-            "description": "Role is still assigned",
+            "description": "Role still has assignments or requests",
             "content": {
                 "application/json": {
-                    "example": {"detail": "This role is still assigned"}
+                    "example": {"detail": "This role still has assignments or requests"}
                 }
             },
         },

@@ -90,12 +90,18 @@ SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
             DataProductRoleAssignment.identity_id.label("identity"),
             DataProductRoleAssignment.role_id.label("role"),
             DataProductRoleAssignment.data_product_id.label("resource"),
-        ).where(DataProductRoleAssignment.decision == DecisionStatus.APPROVED),
+        ).where(
+            DataProductRoleAssignment.decision == DecisionStatus.APPROVED,
+            DataProductRoleAssignment.role_id.is_not(None),
+        ),
         select(
             DatasetRoleAssignment.user_id.label("identity"),
             DatasetRoleAssignment.role_id.label("role"),
             DatasetRoleAssignment.output_port_id.label("resource"),
-        ).where(DatasetRoleAssignment.decision == DecisionStatus.APPROVED),
+        ).where(
+            DatasetRoleAssignment.decision == DecisionStatus.APPROVED,
+            DatasetRoleAssignment.role_id.is_not(None),
+        ),
         select(
             literal(EVERYONE).label("identity"),
             literal(DATA_PRODUCT_READER_ROLE).label("role"),

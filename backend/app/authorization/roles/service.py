@@ -71,7 +71,7 @@ class RoleService:
                 raise
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="This role is still assigned",
+                detail="This role still has assignments or requests",
             ) from error
 
         AuthorizationSync(self.db).invalidate(deleted)
