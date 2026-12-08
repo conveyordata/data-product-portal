@@ -28,6 +28,10 @@ class AuthorizationAction(IntEnum):
     GLOBAL__DELETE_MACHINE_USER = 115
     GLOBAL__BECOME_ADMIN = 116
 
+    DOMAIN__CREATE_USER = 201
+    DOMAIN__UPDATE_USER = 202
+    DOMAIN__DELETE_USER = 203
+
     DATA_PRODUCT__UPDATE_PROPERTIES = 301
     DATA_PRODUCT__UPDATE_SETTINGS = 302
     DATA_PRODUCT__UPDATE_STATUS = 303
@@ -67,6 +71,10 @@ class AuthorizationAction(IntEnum):
     # Discoverable Data Products or public, restricted Output Ports ensure that everyone has this permission on their Data Product without any role.
     HIDDEN__DATA_PRODUCT__READ = 901
     HIDDEN__OUTPUT_PORT__READ = 902
+
+    @property
+    def targets_domain(self) -> bool:
+        return self.name.startswith("DOMAIN__")
 
     @property
     def targets_output_port(self) -> bool:

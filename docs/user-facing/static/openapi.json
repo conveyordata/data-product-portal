@@ -7574,6 +7574,202 @@
         }
       }
     },
+    "/api/v2/authz/role_assignments/domain": {
+      "get": {
+        "tags": [
+          "Authorization - Role assignments"
+        ],
+        "summary": "List Domain Role Assignments",
+        "operationId": "list_domain_role_assignments",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Domain Id"
+            }
+          },
+          {
+            "name": "identity_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Identity Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDomainRoleAssignmentsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authorization - Role assignments"
+        ],
+        "summary": "Create Domain Role Assignment",
+        "operationId": "create_domain_role_assignment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDomainRoleAssignment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainRoleAssignmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/authz/role_assignments/domain/{id}": {
+      "put": {
+        "tags": [
+          "Authorization - Role assignments"
+        ],
+        "summary": "Modify Domain Role Assignment",
+        "operationId": "modify_domain_role_assignment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModifyDomainRoleAssignment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainRoleAssignmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Authorization - Role assignments"
+        ],
+        "summary": "Delete Domain Role Assignment",
+        "operationId": "delete_domain_role_assignment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteDomainRoleAssignmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/authz/role_assignments/data_product/{id}": {
       "delete": {
         "tags": [
@@ -10589,6 +10785,9 @@
                     "$ref": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent"
                   },
                   {
+                    "$ref": "#/components/schemas/CloudEvent_DomainRoleAssignmentEvent"
+                  },
+                  {
                     "$ref": "#/components/schemas/CloudEvent_OutputPortRoleAssignmentEvent"
                   },
                   {
@@ -10616,6 +10815,7 @@
                     "data_product.environment_added": "#/components/schemas/CloudEvent_DataProductEnvironmentAddedEvent",
                     "input_port.event": "#/components/schemas/CloudEvent_InputPortEvent",
                     "data_product_role_assignment.event": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent",
+                    "domain_role_assignment.event": "#/components/schemas/CloudEvent_DomainRoleAssignmentEvent",
                     "output_port_role_assignment.event": "#/components/schemas/CloudEvent_OutputPortRoleAssignmentEvent",
                     "technical_asset.event": "#/components/schemas/CloudEvent_TechnicalAssetEvent",
                     "output_port.event": "#/components/schemas/CloudEvent_OutputPortEvent",
@@ -11249,6 +11449,9 @@
           114,
           115,
           116,
+          201,
+          202,
+          203,
           301,
           302,
           303,
@@ -11607,6 +11810,50 @@
           "data"
         ],
         "title": "CloudEvent_DomainEvent"
+      },
+      "CloudEvent_DomainRoleAssignmentEvent": {
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "title": "Specversion",
+            "description": "The CloudEvents specification version.",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A unique UUID identifier for this specific event instance."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Identifies the context in which an event happened.",
+            "default": "data-product-portal"
+          },
+          "type": {
+            "type": "string",
+            "const": "domain_role_assignment.event",
+            "title": "Type",
+            "description": "The unique type string belonging to this event.",
+            "default": "domain_role_assignment.event"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "Timestamp of when the event occurred in ISO 8601 UTC format."
+          },
+          "data": {
+            "$ref": "#/components/schemas/DomainRoleAssignmentEvent",
+            "description": "The specific data payload corresponding to this event type."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "data"
+        ],
+        "title": "CloudEvent_DomainRoleAssignmentEvent"
       },
       "CloudEvent_ExplorationEvent": {
         "properties": {
@@ -12001,6 +12248,32 @@
           "id"
         ],
         "title": "CreateDomainResponse"
+      },
+      "CreateDomainRoleAssignment": {
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Domain Id"
+          },
+          "identity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Identity Id"
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Role Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain_id",
+          "identity_id",
+          "role_id"
+        ],
+        "title": "CreateDomainRoleAssignment"
       },
       "CreateExplorationRequestWithInputPorts": {
         "properties": {
@@ -13671,6 +13944,26 @@
         ],
         "title": "DeleteDataProductRoleAssignmentResponse"
       },
+      "DeleteDomainRoleAssignmentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Domain Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain_id"
+        ],
+        "title": "DeleteDomainRoleAssignmentResponse"
+      },
       "DeleteGlobalRoleAssignmentResponse": {
         "properties": {
           "id": {
@@ -13897,6 +14190,59 @@
           "id"
         ],
         "title": "DomainEvent"
+      },
+      "DomainRoleAssignmentEvent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Domain Id"
+          },
+          "identity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Identity Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain_id",
+          "identity_id"
+        ],
+        "title": "DomainRoleAssignmentEvent",
+        "description": "Fired on insert, update, and delete of a domain role assignment."
+      },
+      "DomainRoleAssignmentResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/Domain"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityGet"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "identity",
+          "role"
+        ],
+        "title": "DomainRoleAssignmentResponse"
       },
       "DomainStatus": {
         "type": "string",
@@ -16854,6 +17200,22 @@
         ],
         "title": "ListDataProductRoleAssignmentsResponse"
       },
+      "ListDomainRoleAssignmentsResponse": {
+        "properties": {
+          "role_assignments": {
+            "items": {
+              "$ref": "#/components/schemas/DomainRoleAssignmentResponse"
+            },
+            "type": "array",
+            "title": "Role Assignments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_assignments"
+        ],
+        "title": "ListDomainRoleAssignmentsResponse"
+      },
       "ListGlobalRoleAssignmentsResponse": {
         "properties": {
           "role_assignments": {
@@ -17026,6 +17388,20 @@
           "role_id"
         ],
         "title": "ModifyDataProductRoleAssignment"
+      },
+      "ModifyDomainRoleAssignment": {
+        "properties": {
+          "role_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Role Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_id"
+        ],
+        "title": "ModifyDomainRoleAssignment"
       },
       "ModifyGlobalRoleAssignment": {
         "properties": {

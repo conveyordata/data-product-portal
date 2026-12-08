@@ -12,6 +12,23 @@ ID = str | UUID
 MODEL_PATH = str(Path(__file__).parent / "rbac_model.conf")
 EVERYONE = "*"
 ANY_RESOURCE = "*"
+ANY_DOMAIN = "*"
+
+
+class _TypedRule(tuple):
+    """Rules of different kinds with the same values, like `g` and `g2` group memberships, differ."""
+
+    __slots__ = ()
+    ptype: ClassVar[str]
+
+    def __eq__(self, other: object) -> bool:
+        return type(self) is type(other) and super().__eq__(other)
+
+    def __ne__(self, other: object) -> bool:
+        return not self == other
+
+    def __hash__(self) -> int:
+        return hash((self.ptype, *self))
 
 
 class _Permission(NamedTuple):
@@ -19,7 +36,7 @@ class _Permission(NamedTuple):
     action: int
 
 
-class Permission(_Permission):
+class Permission(_TypedRule, _Permission):
     __slots__ = ()
     ptype: ClassVar[str] = "p"
 
@@ -30,9 +47,20 @@ class _ResourceRole(NamedTuple):
     resource: ID
 
 
-class ResourceRole(_ResourceRole):
+class ResourceRole(_TypedRule, _ResourceRole):
     __slots__ = ()
     ptype: ClassVar[str] = "g"
+
+
+class _DomainRole(NamedTuple):
+    identity: ID
+    role: ID
+    domain: ID
+
+
+class DomainRole(_TypedRule, _DomainRole):
+    __slots__ = ()
+    ptype: ClassVar[str] = "g2"
 
 
 class _GlobalRole(NamedTuple):
@@ -40,12 +68,12 @@ class _GlobalRole(NamedTuple):
     role: ID
 
 
-class GlobalRole(_GlobalRole):
+class GlobalRole(_TypedRule, _GlobalRole):
     __slots__ = ()
     ptype: ClassVar[str] = "g3"
 
 
-Rule = Permission | ResourceRole | GlobalRole
+Rule = Permission | ResourceRole | DomainRole | GlobalRole
 
 
 @dataclass(frozen=True)

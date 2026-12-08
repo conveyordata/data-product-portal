@@ -970,6 +970,9 @@ const (
 	AuthorizationAction114 AuthorizationAction = 114
 	AuthorizationAction115 AuthorizationAction = 115
 	AuthorizationAction116 AuthorizationAction = 116
+	AuthorizationAction201 AuthorizationAction = 201
+	AuthorizationAction202 AuthorizationAction = 202
+	AuthorizationAction203 AuthorizationAction = 203
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -1025,6 +1028,9 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction114,
 		AuthorizationAction115,
 		AuthorizationAction116,
+		AuthorizationAction201,
+		AuthorizationAction202,
+		AuthorizationAction203,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -1327,6 +1333,43 @@ func (s *CreateDomainResponse) SetID(val uuid.UUID) {
 }
 
 func (*CreateDomainResponse) createDomainRes() {}
+
+// Ref: #/components/schemas/CreateDomainRoleAssignment
+type CreateDomainRoleAssignment struct {
+	DomainID   uuid.UUID `json:"domain_id"`
+	IdentityID uuid.UUID `json:"identity_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *CreateDomainRoleAssignment) GetDomainID() uuid.UUID {
+	return s.DomainID
+}
+
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateDomainRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *CreateDomainRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *CreateDomainRoleAssignment) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
+}
+
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateDomainRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *CreateDomainRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
 
 // Ref: #/components/schemas/CreateExplorationRequestWithInputPorts
 type CreateExplorationRequestWithInputPorts struct {
@@ -3853,6 +3896,34 @@ func (s *DeleteDataProductRoleAssignmentResponse) SetDataProductID(val uuid.UUID
 
 func (*DeleteDataProductRoleAssignmentResponse) deleteDataProductRoleAssignmentRes() {}
 
+// Ref: #/components/schemas/DeleteDomainRoleAssignmentResponse
+type DeleteDomainRoleAssignmentResponse struct {
+	ID       uuid.UUID `json:"id"`
+	DomainID uuid.UUID `json:"domain_id"`
+}
+
+// GetID returns the value of ID.
+func (s *DeleteDomainRoleAssignmentResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DeleteDomainRoleAssignmentResponse) GetDomainID() uuid.UUID {
+	return s.DomainID
+}
+
+// SetID sets the value of ID.
+func (s *DeleteDomainRoleAssignmentResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DeleteDomainRoleAssignmentResponse) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
+}
+
+func (*DeleteDomainRoleAssignmentResponse) deleteDomainRoleAssignmentRes() {}
+
 // Ref: #/components/schemas/DeleteGlobalRoleAssignmentResponse
 type DeleteGlobalRoleAssignmentResponse struct {
 	ID uuid.UUID `json:"id"`
@@ -4246,6 +4317,57 @@ func (s *DomainCreate) SetDescription(val string) {
 func (s *DomainCreate) SetNamespace(val string) {
 	s.Namespace = val
 }
+
+// Ref: #/components/schemas/DomainRoleAssignmentResponse
+type DomainRoleAssignmentResponse struct {
+	ID       uuid.UUID   `json:"id"`
+	Domain   Domain      `json:"domain"`
+	Identity IdentityGet `json:"identity"`
+	Role     Role        `json:"role"`
+}
+
+// GetID returns the value of ID.
+func (s *DomainRoleAssignmentResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetDomain returns the value of Domain.
+func (s *DomainRoleAssignmentResponse) GetDomain() Domain {
+	return s.Domain
+}
+
+// GetIdentity returns the value of Identity.
+func (s *DomainRoleAssignmentResponse) GetIdentity() IdentityGet {
+	return s.Identity
+}
+
+// GetRole returns the value of Role.
+func (s *DomainRoleAssignmentResponse) GetRole() Role {
+	return s.Role
+}
+
+// SetID sets the value of ID.
+func (s *DomainRoleAssignmentResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetDomain sets the value of Domain.
+func (s *DomainRoleAssignmentResponse) SetDomain(val Domain) {
+	s.Domain = val
+}
+
+// SetIdentity sets the value of Identity.
+func (s *DomainRoleAssignmentResponse) SetIdentity(val IdentityGet) {
+	s.Identity = val
+}
+
+// SetRole sets the value of Role.
+func (s *DomainRoleAssignmentResponse) SetRole(val Role) {
+	s.Role = val
+}
+
+func (*DomainRoleAssignmentResponse) createDomainRoleAssignmentRes() {}
+func (*DomainRoleAssignmentResponse) modifyDomainRoleAssignmentRes() {}
 
 // Ref: #/components/schemas/DomainStatus
 type DomainStatus string
@@ -7595,6 +7717,7 @@ func (*HTTPValidationError) createDataProductRoleAssignmentRes()                
 func (*HTTPValidationError) createDataProductSettingRes()                          {}
 func (*HTTPValidationError) createDataProductTypeRes()                             {}
 func (*HTTPValidationError) createDomainRes()                                      {}
+func (*HTTPValidationError) createDomainRoleAssignmentRes()                        {}
 func (*HTTPValidationError) createExplorationRes()                                 {}
 func (*HTTPValidationError) createGlobalRoleAssignmentRes()                        {}
 func (*HTTPValidationError) createGroupRes()                                       {}
@@ -7615,6 +7738,7 @@ func (*HTTPValidationError) decideGlobalRoleAssignmentRes()                     
 func (*HTTPValidationError) decideOutputPortRoleAssignmentRes()                    {}
 func (*HTTPValidationError) deleteAccessModeRes()                                  {}
 func (*HTTPValidationError) deleteDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) deleteDomainRoleAssignmentRes()                        {}
 func (*HTTPValidationError) deleteGlobalRoleAssignmentRes()                        {}
 func (*HTTPValidationError) deleteGroupRes()                                       {}
 func (*HTTPValidationError) deleteGroupsBatchRes()                                 {}
@@ -7690,12 +7814,14 @@ func (*HTTPValidationError) ingestOutputPortContractRes()                       
 func (*HTTPValidationError) ingestOutputPortContractYamlRes()                      {}
 func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()                    {}
 func (*HTTPValidationError) listDataProductRoleAssignmentsRes()                    {}
+func (*HTTPValidationError) listDomainRoleAssignmentsRes()                         {}
 func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                         {}
 func (*HTTPValidationError) listOutputPortRoleAssignmentsRes()                     {}
 func (*HTTPValidationError) markTourAsSeenRes()                                    {}
 func (*HTTPValidationError) migrateDataProductTypeRes()                            {}
 func (*HTTPValidationError) migrateDomainRes()                                     {}
 func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) modifyDomainRoleAssignmentRes()                        {}
 func (*HTTPValidationError) modifyGlobalRoleAssignmentRes()                        {}
 func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()                    {}
 func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()             {}
@@ -8589,6 +8715,23 @@ func (s *ListDataProductRoleAssignmentsResponse) SetRoleAssignments(val []DataPr
 
 func (*ListDataProductRoleAssignmentsResponse) listDataProductRoleAssignmentsRes() {}
 
+// Ref: #/components/schemas/ListDomainRoleAssignmentsResponse
+type ListDomainRoleAssignmentsResponse struct {
+	RoleAssignments []DomainRoleAssignmentResponse `json:"role_assignments"`
+}
+
+// GetRoleAssignments returns the value of RoleAssignments.
+func (s *ListDomainRoleAssignmentsResponse) GetRoleAssignments() []DomainRoleAssignmentResponse {
+	return s.RoleAssignments
+}
+
+// SetRoleAssignments sets the value of RoleAssignments.
+func (s *ListDomainRoleAssignmentsResponse) SetRoleAssignments(val []DomainRoleAssignmentResponse) {
+	s.RoleAssignments = val
+}
+
+func (*ListDomainRoleAssignmentsResponse) listDomainRoleAssignmentsRes() {}
+
 // Ref: #/components/schemas/ListGlobalRoleAssignmentsResponse
 type ListGlobalRoleAssignmentsResponse struct {
 	RoleAssignments []GlobalRoleAssignmentResponse `json:"role_assignments"`
@@ -8826,6 +8969,21 @@ func (s *ModifyDataProductRoleAssignment) GetRoleID() uuid.UUID {
 
 // SetRoleID sets the value of RoleID.
 func (s *ModifyDataProductRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+// Ref: #/components/schemas/ModifyDomainRoleAssignment
+type ModifyDomainRoleAssignment struct {
+	RoleID uuid.UUID `json:"role_id"`
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *ModifyDomainRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *ModifyDomainRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
 }
 

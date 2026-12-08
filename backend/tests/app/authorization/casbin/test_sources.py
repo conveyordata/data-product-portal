@@ -5,6 +5,7 @@ import pytest
 from app.authorization.casbin import sources
 from app.authorization.casbin.rules import (
     EVERYONE,
+    DomainRole,
     GlobalRole,
     Permission,
     ResourceRole,
@@ -62,6 +63,7 @@ class TestSources:
 
         assert filters_for(invalidated_by(User(id=id_))) == [
             RuleFilter(ResourceRole, "identity", str(id_)),
+            RuleFilter(DomainRole, "identity", str(id_)),
             RuleFilter(GlobalRole, "identity", str(id_)),
         ]
 

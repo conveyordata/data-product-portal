@@ -52,6 +52,48 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.modifyGlobalRoleAssignment,
       }),
     }),
+    listDomainRoleAssignments: build.query<
+      ListDomainRoleAssignmentsApiResponse,
+      ListDomainRoleAssignmentsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain`,
+        params: {
+          domain_id: queryArg.domainId,
+          identity_id: queryArg.identityId,
+          role_id: queryArg.roleId,
+        },
+      }),
+    }),
+    createDomainRoleAssignment: build.mutation<
+      CreateDomainRoleAssignmentApiResponse,
+      CreateDomainRoleAssignmentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    modifyDomainRoleAssignment: build.mutation<
+      ModifyDomainRoleAssignmentApiResponse,
+      ModifyDomainRoleAssignmentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain/${queryArg.id}`,
+        method: "PUT",
+        body: queryArg.modifyDomainRoleAssignment,
+      }),
+    }),
+    deleteDomainRoleAssignment: build.mutation<
+      DeleteDomainRoleAssignmentApiResponse,
+      DeleteDomainRoleAssignmentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain/${queryArg}`,
+        method: "DELETE",
+      }),
+    }),
     deleteDataProductRoleAssignment: build.mutation<
       DeleteDataProductRoleAssignmentApiResponse,
       DeleteDataProductRoleAssignmentApiArg
@@ -206,6 +248,25 @@ export type ModifyGlobalRoleAssignmentApiArg = {
   id: string;
   modifyGlobalRoleAssignment: ModifyGlobalRoleAssignment;
 };
+export type ListDomainRoleAssignmentsApiResponse =
+  /** status 200 Successful Response */ ListDomainRoleAssignmentsResponse;
+export type ListDomainRoleAssignmentsApiArg = {
+  domainId?: string;
+  identityId?: string;
+  roleId?: string;
+};
+export type CreateDomainRoleAssignmentApiResponse =
+  /** status 200 Successful Response */ DomainRoleAssignmentResponse;
+export type CreateDomainRoleAssignmentApiArg = CreateDomainRoleAssignment;
+export type ModifyDomainRoleAssignmentApiResponse =
+  /** status 200 Successful Response */ DomainRoleAssignmentResponse;
+export type ModifyDomainRoleAssignmentApiArg = {
+  id: string;
+  modifyDomainRoleAssignment: ModifyDomainRoleAssignment;
+};
+export type DeleteDomainRoleAssignmentApiResponse =
+  /** status 200 Successful Response */ DeleteDomainRoleAssignmentResponse;
+export type DeleteDomainRoleAssignmentApiArg = string;
 export type DeleteDataProductRoleAssignmentApiResponse =
   /** status 200 Successful Response */ DeleteDataProductRoleAssignmentResponse;
 export type DeleteDataProductRoleAssignmentApiArg = string;
@@ -318,6 +379,9 @@ export type AuthorizationAction =
   | 114
   | 115
   | 116
+  | 201
+  | 202
+  | 203
   | 301
   | 302
   | 303
@@ -406,6 +470,33 @@ export type DecideGlobalRoleAssignment = {
 };
 export type ModifyGlobalRoleAssignment = {
   role_id: string;
+};
+export type Domain = {
+  id: string;
+  name: string;
+  namespace: string;
+  description: string;
+};
+export type DomainRoleAssignmentResponse = {
+  id: string;
+  domain: Domain;
+  identity: IdentityGet;
+  role: Role;
+};
+export type ListDomainRoleAssignmentsResponse = {
+  role_assignments: DomainRoleAssignmentResponse[];
+};
+export type CreateDomainRoleAssignment = {
+  domain_id: string;
+  identity_id: string;
+  role_id: string;
+};
+export type ModifyDomainRoleAssignment = {
+  role_id: string;
+};
+export type DeleteDomainRoleAssignmentResponse = {
+  id: string;
+  domain_id: string;
 };
 export type DeleteDataProductRoleAssignmentResponse = {
   id: string;
@@ -534,6 +625,11 @@ export const {
   useDeleteGlobalRoleAssignmentMutation,
   useDecideGlobalRoleAssignmentMutation,
   useModifyGlobalRoleAssignmentMutation,
+  useListDomainRoleAssignmentsQuery,
+  useLazyListDomainRoleAssignmentsQuery,
+  useCreateDomainRoleAssignmentMutation,
+  useModifyDomainRoleAssignmentMutation,
+  useDeleteDomainRoleAssignmentMutation,
   useDeleteDataProductRoleAssignmentMutation,
   useModifyDataProductRoleAssignmentMutation,
   useListDataProductRoleAssignmentsQuery,

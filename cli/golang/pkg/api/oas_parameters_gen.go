@@ -104,6 +104,11 @@ type DeleteDataProductRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
+// DeleteDomainRoleAssignmentParams is parameters of delete_domain_role_assignment operation.
+type DeleteDomainRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
 // DeleteGlobalRoleAssignmentParams is parameters of delete_global_role_assignment operation.
 type DeleteGlobalRoleAssignmentParams struct {
 	ID uuid.UUID
@@ -407,6 +412,13 @@ type ListDataProductRoleAssignmentsParams struct {
 	Decision      OptDecisionStatus `json:",omitempty,omitzero"`
 }
 
+// ListDomainRoleAssignmentsParams is parameters of list_domain_role_assignments operation.
+type ListDomainRoleAssignmentsParams struct {
+	DomainID   OptUUID `json:",omitempty,omitzero"`
+	IdentityID OptUUID `json:",omitempty,omitzero"`
+	RoleID     OptUUID `json:",omitempty,omitzero"`
+}
+
 // ListGlobalRoleAssignmentsParams is parameters of list_global_role_assignments operation.
 type ListGlobalRoleAssignmentsParams struct {
 	IdentityID OptUUID `json:",omitempty,omitzero"`
@@ -435,6 +447,11 @@ type MigrateDomainParams struct {
 
 // ModifyDataProductRoleAssignmentParams is parameters of modify_data_product_role_assignment operation.
 type ModifyDataProductRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
+// ModifyDomainRoleAssignmentParams is parameters of modify_domain_role_assignment operation.
+type ModifyDomainRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 

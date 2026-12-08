@@ -11,6 +11,7 @@ from app.abstract_data_product.input_ports.model import (
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
+from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -164,6 +165,27 @@ class DataProductRoleAssignmentResolver(SubjectResolver):
             )
             if assignment:
                 return assignment.data_product_id
+        return cls.DEFAULT
+
+
+class DomainResolver(SubjectResolver):
+    @classmethod
+    async def _resolve_domain(cls, db: Session, id_: str) -> str:
+        return id_
+
+
+class DomainRoleAssignmentResolver(DomainResolver):
+    @classmethod
+    async def _resolve(cls, request: Request, key: str, db: Session):
+        obj = await super()._resolve(request, key, db)
+        if obj != cls.DEFAULT:
+            domain_id = db.scalar(
+                select(DomainRoleAssignment.domain_id).where(
+                    DomainRoleAssignment.id == obj
+                )
+            )
+            if domain_id:
+                return domain_id
         return cls.DEFAULT
 
 

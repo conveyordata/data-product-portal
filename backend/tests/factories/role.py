@@ -43,6 +43,14 @@ class RoleFactory(AuthorizationSyncedFactory, ModelFactory[Role]):
         )
 
     @classmethod
+    def domain_owner(cls) -> Role:
+        return test_session.scalar(
+            select(Role)
+            .where(Role.prototype == Prototype.OWNER)
+            .where(Role.scope == "domain")
+        )
+
+    @classmethod
     def dataset_owner(cls) -> Role:
         return test_session.scalar(
             select(Role)
