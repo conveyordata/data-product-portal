@@ -140,7 +140,7 @@ An evaluation is a point-in-time assessment. Store it and its check results in s
 
 Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
 
-Each completed evaluation records one assessment revision (`ruleset_version`) for the complete built-in assessment, alongside the actual weights, level requirements, evidence, score and level used. Increment this revision when checks are added or removed, calculation semantics, thresholds, weights or level requirements change, or a behavior-changing bug is fixed. An unrelated Portal release does not change it.
+Each completed evaluation records one `assessment_revision` for the complete built-in assessment, alongside the actual weights, level requirements, evidence, score and level used. Increment this revision when checks are added or removed, calculation semantics, thresholds, weights or level requirements change, or a behavior-changing bug is fixed. An unrelated Portal release does not change it.
 
 Results are immutable; changes apply to future evaluations and revision changes are marked in history. Stored facts explain the old result, while the revision identifies changes in meaning that those facts alone cannot show. There are no separately versioned checks, selectable policy versions or activation workflow. Old results remain readable without keeping old evaluators runnable.
 
