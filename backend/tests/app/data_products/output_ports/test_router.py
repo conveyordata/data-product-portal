@@ -226,6 +226,7 @@ class TestOutputPortRouter:
             output_port_payload,
         )
         assert created_dataset.status_code == 400
+        assert created_dataset.json()["detail"] == "Invalid namespace: DUPLICATE"
 
     def test_create_dataset_invalid_characters_namespace(
         self, session, output_port_payload, client

@@ -16,15 +16,14 @@ from app.configuration.domains.schema_response import (
     UpdateDomainResponse,
 )
 from app.configuration.domains.status import DomainStatus
-from app.core.namespace.validation import NamespaceValidator
 from app.database.database import UNFILTERED
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.service import ResourceNameService, ResourceNameValidityType
 
 
 class DomainService:
     def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = NamespaceValidator(DomainModel)
+        self.namespace_validator = ResourceNameService(model=DomainModel)
 
     def get_domains(self) -> Sequence[GetDomainsItem]:
         counts = dict(
@@ -89,7 +88,7 @@ class DomainService:
 
     def create_domain(self, domain_create: DomainCreate) -> CreateDomainResponse:
         if (
-            validity := self.namespace_validator.validate_namespace(
+            validity := self.namespace_validator.validate_resource_name(
                 domain_create.namespace, self.db
             ).validity
         ) != ResourceNameValidityType.VALID:

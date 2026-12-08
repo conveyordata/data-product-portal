@@ -1,11 +1,10 @@
 import re
 from enum import Enum
-from typing import Annotated, Optional, Type, TypeVar
+from typing import Optional, Type, TypeVar
+from uuid import UUID
 
-from fastapi import Query
 from pydantic import BaseModel
-from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy import UUID, and_, exists, select
+from sqlalchemy import and_, exists, select
 from sqlalchemy.orm import Mapper, Session
 
 from app.configuration.data_product_settings.enums import DataProductSettingScope
@@ -80,9 +79,7 @@ class ResourceNameService:
         self,
         resource_name: str,
         db: Session,
-        scope: Annotated[
-            UUID | DataProductSettingScope | SkipJsonSchema[None], Query()
-        ] = None,
+        scope: Optional[UUID | DataProductSettingScope] = None,
     ) -> ResourceNameValidation:
         if not (len(resource_name) <= self.max_length):
             validity = ResourceNameValidityType.INVALID_LENGTH

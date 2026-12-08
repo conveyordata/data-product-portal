@@ -22,17 +22,18 @@ from app.configuration.data_product_settings.schema_response import (
     DataProductSettingsGetItem,
     UpdateDataProductSettingResponse,
 )
-from app.core.namespace.validation import (
-    DataProductSettingNamespaceValidator,
-)
 from app.data_products.output_ports.model import ensure_output_port_exists
-from app.resource_names.service import ResourceNameValidityType
+from app.database.database import ensure_exists
+from app.resource_names.service import (
+    DataProductSettingResourceNameValidator,
+    ResourceNameValidityType,
+)
 
 
 class DataProductSettingService:
     def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = DataProductSettingNamespaceValidator()
+        self.namespace_validator = DataProductSettingResourceNameValidator()
 
     def get_data_product_settings(self) -> Sequence[DataProductSettingsGetItem]:
         return self.db.scalars(
@@ -97,7 +98,7 @@ class DataProductSettingService:
         self, setting: DataProductSettingCreate
     ) -> CreateDataProductSettingResponse:
         if (
-            validity := self.namespace_validator.validate_namespace(
+            validity := self.namespace_validator.validate_resource_name(
                 setting.namespace, self.db, setting.scope
             ).validity
         ) != ResourceNameValidityType.VALID:
@@ -114,18 +115,17 @@ class DataProductSettingService:
     def update_data_product_setting(
         self, id: UUID, setting: DataProductSettingUpdate
     ) -> UpdateDataProductSettingResponse:
-        current_setting = self.db.get(DataProductSettingModel, id)
+        current_setting = ensure_exists(id, self.db, DataProductSettingModel)
         update_setting = setting.model_dump(exclude_unset=True)
 
-        if (
-            current_setting.namespace != setting.namespace
-            and (
-                validity := self.namespace_validator.validate_namespace(
-                    setting.namespace, self.db, current_setting.scope
-                ).validity
-            )
-            != ResourceNameValidityType.VALID
-        ):
+        if (current_setting.namespace, current_setting.scope) != (
+            setting.namespace,
+            setting.scope,
+        ) and (
+            validity := self.namespace_validator.validate_resource_name(
+                setting.namespace, self.db, setting.scope
+            ).validity
+        ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid namespace: {validity.value}",

@@ -39,9 +39,6 @@ from app.configuration.output_port_access_types.model import (
 )
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
-from app.core.namespace.validation import (
-    NamespaceValidator,
-)
 from app.data_products.model import (
     DataProduct as DataProductModel,
 )
@@ -80,7 +77,7 @@ from app.database.visibility import (
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.service import ResourceNameService, ResourceNameValidityType
 from app.users.model import User as UserModel
 from app.users.schema import User
 
@@ -103,7 +100,7 @@ def get_dataset_load_options() -> Sequence[ExecutableOption]:
 class OutputPortService:
     def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = NamespaceValidator(OutputPortModel)
+        self.namespace_validator = ResourceNameService(model=OutputPortModel)
 
     def _ensure_access_durations_are_configured(
         self,
@@ -315,13 +312,13 @@ class OutputPortService:
             dp, create_output_port_request.access_type_id
         )
         if (
-            validity := self.namespace_validator.validate_namespace(
+            validity := self.namespace_validator.validate_resource_name(
                 create_output_port_request.namespace, self.db
             ).validity
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity}",
+                detail=f"Invalid namespace: {validity.value}",
             )
         self._ensure_access_durations_are_configured(
             create_output_port_request.data_product_access_duration_type,
@@ -368,7 +365,7 @@ class OutputPortService:
         if (
             current_output_port.namespace != output_port_update.namespace
             and (
-                validity := self.namespace_validator.validate_namespace(
+                validity := self.namespace_validator.validate_resource_name(
                     output_port_update.namespace, self.db
                 ).validity
             )

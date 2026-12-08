@@ -256,7 +256,7 @@ class TechnicalAssetService:
     ) -> ResourceNameValidityType:
         return (
             TechnicalAssetNamespaceValidator(technical_asset_type)
-            .validate_namespace(namespace, self.db, data_product_id)
+            .validate_resource_name(namespace, self.db, data_product_id)
             .validity
         )
 
