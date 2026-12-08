@@ -1,0 +1,200 @@
+# Computational Governance
+
+**Status:** Proposed
+
+## Context and Problem Statement
+
+The Portal should offer useful computational governance out of the box: help producing teams see what to improve and help consumers understand how well a Data Product is documented, exposed, maintained and reused. Teams should not first have to choose a framework, configure a policy or integrate another service to get an assessment.
+
+Computational governance covers documentation, interoperability, reliability and product lifecycle, with an explainable score, maturity levels and history. This first version assesses information the Portal already manages. It does not certify the underlying data or implement a general governance framework.
+
+The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Future capabilities should build on demonstrated use of this scorecard. Some later requirements may require redesign rather than an extension point built in advance.
+
+### What we can assess today
+
+| Information already in Portal | Useful v1 assessment | What it cannot establish |
+|---|---|---|
+| Data Product description, About and usage instructions | Whether documentation is present | Whether the explanation is accurate or useful |
+| Output Ports, Technical Asset configurations and approved links | Whether published data has configured resources behind it | Whether a resource exists, contains data or is reachable |
+| Stored Output Port schema objects and properties | Schema presence, declared types and property descriptions | Whether the schema matches the actual data |
+| Input Port request and decision timestamps | How quickly access requests are handled | Outside portal discussion / pending questions |
+| Input Ports and their grants | Active consumption and upstream relationships | Actual query activity (maybe through usage) or business value |
+| Governance results introduced by this feature | Whether upstream products meet the Portal's Trusted requirements | Independent proof of upstream data quality |
+
+Schema information can already be ingested from an ODCS document. Quality summaries also exist, but require externally supplied measurements; neither is a reason to require a new integration for this release. V1 uses whatever schema metadata is already present, and does not include quality-summary checks or execute contract rules.
+
+## Key trade-offs
+
+* Ship a fixed, useful policy without setup, accepting that its checks and targets will not suit every product.
+* Measure Portal documentation and relationships, not physical data quality or availability.
+* Keep score, four levels and history, accepting the scheduling and dependency handling they require.
+* Derive score and level from the same check results; a high score cannot compensate for a missing level requirement.
+* Store results and v1 evidence in explicit columns and related rows, accepting more tables and schema migrations in return for queryable, constrained facts.
+* Preserve the rules used by each evaluation; rule changes can alter the trend without any change to the Data Product.
+* Extend through reviewed Portal changes when needed, accepting possible redesign instead of building a general framework now.
+
+## Decision Drivers
+
+* Deliver a useful assessment without extra configuration or new integrations.
+* Make the initial checks and their limitations explicit.
+* Show concrete improvements, not an unexplained grade.
+* Refresh results when their inputs change.
+* Keep score, maturity requirements and history understandable.
+* Leave room for evidence-backed additions without building a configurable framework.
+
+## Considered Options
+
+### Assessment policy
+
+1. **Configurable governance engine:** let deployments supply checks, thresholds, weights and frameworks.
+2. **Built-in Portal assessment:** ship one opinionated check set and scoring policy using Portal information.
+3. **External governance integration first:** depend on external frameworks or measurement systems for the initial scorecard.
+
+### Score and level
+
+1. **Independent calculations:** evaluate requirements separately for the score and level.
+2. **Shared checks:** evaluate each check once and derive both score and level from that result.
+3. **Score bands:** derive the level from the weighted score alone.
+
+### Evaluation frequency
+
+1. **Scheduled only:** evaluate daily or hourly.
+2. **Scheduled and API-triggered:** also let an authorized caller request a refresh.
+3. **Input-driven with daily reconciliation:** automatically refresh affected products after Portal changes, and reconcile time-based changes daily.
+
+### Evaluation storage
+
+1. **JSON snapshots:** store the evaluation and all its check results together in JSON.
+2. **Structured results with JSON evidence:** use columns for evaluations and check results, with a check-specific JSON evidence payload.
+3. **Structured results and evidence:** also store counts, targets, request-handling facts, upstream observations and resource references relationally.
+
+## Decision Outcome
+
+**Chosen options:** *Built-in Portal assessment*, *shared checks*, *input-driven with daily reconciliation* and *structured results and evidence*.
+
+Ship a Scorecard tab on every Data Product page with the checks below, a weighted score, a maturity level and history. The Portal team owns the checks, thresholds, weights and level requirements in code. All checks have weight 1 in v1. There is no administrator setup, check plugin system or custom policy.
+
+### Initial checks
+
+A check evaluates one requirement. Its earned fraction ranges from 0 to 1; evidence records the facts that explain it, such as a count, target and affected Output Ports. Areas group checks for display and have no separate weight.
+
+Each check has a stable key and versioned definition in Portal code. Evaluate it once per assessment and use its result for both score and level. Pass, partial and fail derive from the fraction rather than being stored separately. Adding a check requires a Portal deployment, not a new scoring implementation or a separate policy-activation step.
+
+Only active Output Ports are included. An active consumer or upstream relationship has a currently valid, non-revoked approved grant; pending requests alone do not count. Consumption counts distinct other Data Products, not Explorations or individual users.
+
+| Area | Check | Full pass and partial credit | First required level |
+|---|---|---|---|
+| Documentation | Description | Non-empty Data Product description; otherwise 0 | Registered |
+| Documentation | About | Non-empty readable About content; otherwise 0 | Discoverable |
+| Documentation | Usage instructions | Non-empty readable Data Product usage instructions; otherwise 0 | Discoverable |
+| Interoperability | Published Output Port | At least one active Output Port; otherwise 0 | Registered |
+| Interoperability | Configured resources | Fraction of active Output Ports with an approved link to at least one active, configured Technical Asset | Registered |
+| Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property | Discoverable |
+| Interoperability | Property types | Fraction of stored properties with a declared logical or physical type, including nested properties | Trusted |
+| Interoperability | Property descriptions | Fraction of stored properties with a non-empty description, including nested properties | Trusted |
+| Reliability and operations | Request handling | `min(on_time_fraction / 0.9, 1)`; on time means approved or rejected within 24 hours | Score only |
+| Reliability and operations | Upstream stability | Fraction of distinct upstream Data Products at Trusted or above | Trusted |
+| Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 | Adopted |
+| Reuse | Reuse target | `min(distinct_active_consuming_products / 5, 1)` | Adopted |
+
+These are the v1 checks, portal will ship the implementation.
+
+For products without active Output Ports, the published-Output-Port check fails; resource and schema checks are inapplicable. If active Output Ports exist but no properties are stored, property-type and property-description checks fail. No active upstreams makes upstream stability inapplicable. No eligible access requests makes request handling inapplicable. Zero consumers is a failure, not an exclusion.
+
+Request handling uses a rolling 30-day arrival cohort, excluding requests younger than 24 hours. An older overdue pending request continues to count. After a late approval, rejection or cancellation, it continues to fail for 30 days, then ages out. Timely cancellations are excluded. Grant expiry or revocation does not change the original handling result. This prevents waiting out the window while still allowing recovery after late decisions.
+
+### Score and maturity
+
+The score is `100 * sum(weight * earned_fraction) / sum(weight)` across applicable checks. A partial result earns points but does not pass a maturity requirement. Missing expected information fails; it is not inapplicable.
+
+Inapplicable checks are excluded from both the score and level requirements. If no applicable checks have positive weight, the score is unavailable, not zero. An unknown required check makes score and level unavailable; an unknown positively weighted check that is not required for a level makes only the score unavailable.
+
+Levels are cumulative:
+
+* Registered: description, published Output Port and configured resources pass.
+* Discoverable: Registered plus About, usage instructions and schema presence pass.
+* Trusted: Discoverable plus property types, property descriptions and applicable upstream stability pass.
+* Adopted: Trusted plus active consumption and the reuse target pass.
+
+Each level must have at least one applicable requirement. An empty level cannot be skipped: retain the highest verified lower level, or show no level if none is verified. Request handling affects the score, not the level. Trusted describes these Portal checks; it is not a data-quality certification.
+
+For example, with all 12 checks applicable, 11 passing and the reuse target at 3 of 5, the score is `100 * 11.6 / 12 = 96.7%`. The product remains Trusted because the partial reuse target does not pass Adopted.
+
+### Updating results
+
+Relevant Portal writes automatically invalidate the affected products' assessments. Evaluation happens asynchronously after the write commits, using current Portal state. A daily reconciliation run also evaluates products: request windows and grant validity can change without a write. Neither a public refresh endpoint nor a new external evidence endpoint is part of v1.
+
+When an upstream assessment changes, reevaluate affected downstream products. Evaluate upstreams before downstreams rather than recursively calling score calculations. A dependency cycle fails upstream stability for its members; this does not block creating Input Ports.
+
+An upstream with no completed evaluation makes upstream stability unknown, so the dependent score and level are unavailable until it can be assessed. A completed evaluation with no earned level is a known failure of the Trusted requirement, not an uninitialized product. Evaluation errors retain the last completed result as stale rather than publishing a failure-shaped score. If an upstream evaluation errors, its last completed level remains usable, with its age visible.
+
+Missing expected information is a failed check, not an evaluation error. Contradictory evidence or evidence insufficient to justify a claimed fraction is an evaluation error: report it without publishing a new score or level.
+
+### History, visibility and compatibility
+
+An evaluation is a point-in-time assessment. Store it and its check results in separate rows with explicit columns for score, level, check versions, weights and level requirements. Store evidence relationally too: shared count and target columns, dedicated request-handling and upstream observations, and resource-reference rows for explanations and authorization. The fixed v1 checks do not require a JSON evidence field or a generic key/value model.
+
+Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
+
+Each completed evaluation records the actual check versions, weights, level requirements, evidence, score and level used. Results are immutable; rule changes apply to future evaluations and are marked in history. Change a check's version when its meaning, evidence or scoring changes, and change the ruleset version when aggregation or level rules change. Old results remain readable without keeping old evaluators runnable.
+
+Historical recalculation and backfilling are not in v1: current information cannot substitute for historical evidence or relationships that were not captured. Results belong to the existing Data Product identity. Their evidence is not a complete product snapshot. Association with future Data Product or Output Port versions requires a separate decision; see [ADR-0017](./0017-versioning.md).
+
+Anyone who can see a Data Product can see its aggregate score and level. A check is fully redacted if the viewer cannot access any resource needed to explain it, including historical or deleted resources that can no longer be authorized. This deliberately accepts that shared aggregates can reveal information about restricted relationships even when checks are redacted.
+
+The feature is advisory. It does not alter visibility, access approval, publishing or provisioning. The existing read authorization applies to the scorecard and history. Users see when results are pending, stale or unavailable, and visible failed checks link to the Portal information they can improve.
+
+### Scope boundary and direction
+
+The longer-term goal is opinionated, out-of-the-box computational governance based on meaningful metrics. The Portal brings evidence together and explains what it means for a Data Product; it does not become a low-level data-quality execution engine.
+
+FAIR, DAFT/UNIVRS, external evidence ingestion, contract-target execution, schema drift, security scanning, support metrics, tooling versions, custom checks and configurable weights or levels are outside this ADR. No framework mapping or extension mechanism is promised by v1.
+
+### Confirmation
+
+Implement only this check set, scorecard, levels, automatic invalidation, daily reconciliation and history. Add the introduced terms to the project glossary with the implementation. Validate the rules against representative products before release. The [implementation reference](./reference/0031-computational-governance-v1-implementation.md) describes the data model, input dependencies and validation cases.
+
+## Pros and Cons of the Options
+
+### Configurable governance engine
+
+* Good, because it can accommodate deployment-specific policies.
+* Bad, because customers must design and configure governance before getting value.
+* Bad, because policy versioning, plugin execution and configuration increase the first release's scope.
+
+### Built-in Portal assessment
+
+* Good, because existing products get an assessment without extra setup.
+* Good, because a fixed policy can be explained, tested and improved by the Portal team.
+* Bad, because documentation presence and configured resources are proxies, not proof of data quality.
+* Bad, because request windows and upstream assessments still require scheduling and dependency handling.
+* Bad, because fixed targets will not suit every product; future evidence may justify changing them.
+* Bad, because later frameworks or integrations may need a different data model.
+
+### External governance integration first
+
+* Good, because specialist systems can provide deeper evidence.
+* Bad, because it delays value until an integration and an interpretation policy exist.
+* Bad, because products without those integrations start with little useful feedback.
+
+### Shared checks versus independent calculations or score bands
+
+* Good, because one check result explains both score and level without duplicated logic.
+* Good, because levels guarantee specific requirements passed; unrelated points cannot compensate.
+* Bad, because versioned definitions and cumulative level requirements need more bookkeeping than score bands.
+
+### Input-driven refresh versus scheduled-only or API-triggered refresh
+
+* Good, because users see the effect of Portal changes without waiting for a schedule or explicitly requesting a refresh.
+* Bad, because every relevant write path needs reliable invalidation, retries and downstream propagation.
+* Bad, because time-based checks still need a schedule; writes alone cannot keep results current.
+* Scheduled-only evaluation is simpler but leaves results stale between runs. More frequent runs increase cost; an API trigger adds authorization and concurrency handling and leaves callers responsible for requesting an early refresh.
+
+### Structured results and evidence versus JSON storage
+
+* Good, because scores, levels, observed counts, targets and upstream observations can be queried and constrained without check-specific JSON expressions.
+* Good, because resource references used for authorization have an explicit, shared representation.
+* Good, because the evidence shapes follow the known v1 checks rather than a hypothetical extensibility requirement.
+* Bad, because publishing an evaluation requires coordinated writes across more tables.
+* Bad, because a new evidence shape can require a schema migration and historical queries must still account for check versions.
+* JSON evidence would reduce schema changes, but move validation and interpretation into application code. V1 favors explicit structure; future checks can introduce a new structure when needed.
