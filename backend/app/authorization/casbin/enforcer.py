@@ -2,7 +2,6 @@ from threading import Lock
 from typing import TYPE_CHECKING, Callable, Iterable, NamedTuple
 
 from cachetools import Cache, TTLCache, cachedmethod
-from cachetools.keys import methodkey
 from casbin import SyncedEnforcer, util
 from casbin.model import Model
 from opentelemetry import trace
@@ -44,17 +43,9 @@ class CasbinEnforcer(metaclass=Singleton):
         self._enforcer: SyncedEnforcer = self._initialize(self.adapter)
         self._refreshing = Lock()
         self._cache_lock = Lock()
-        self._generation = 0
-        self._cache: Cache = TTLCache(
-            maxsize=settings.AUTHORIZER_CACHE_SIZE,
-            ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
-        )
+        self._replace_cache()
 
-    @cachedmethod(
-        lambda self: self._cache,
-        key=lambda self, **kwargs: self._answer_key(**kwargs),
-        lock=lambda self: self._cache_lock,
-    )
+    @cachedmethod(lambda self: self._cache, lock=lambda self: self._cache_lock)
     def allows(
         self,
         *,
@@ -73,7 +64,7 @@ class CasbinEnforcer(metaclass=Singleton):
         """Makes all of this replica's rules equal to the table's."""
         with self._refreshing:
             self._enforcer.load_policy()
-            self._forget_answers()
+            self._replace_cache()
 
     def rules(self) -> set[tuple[str, ...]]:
         return _rules_of(self._enforcer.get_model())
@@ -99,7 +90,7 @@ class CasbinEnforcer(metaclass=Singleton):
                     _policy_calls(enforcer, ptype).remove(ptype, *rule)
                 for ptype, *rule in missing:
                     _policy_calls(enforcer, ptype).add(ptype, *rule)
-            self._forget_answers()
+            self._replace_cache()
 
     def _stored(self, filters: list[RuleFilter]) -> set[tuple[str, ...]]:
         model = new_model()
@@ -122,13 +113,12 @@ class CasbinEnforcer(metaclass=Singleton):
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
         return enforcer
 
-    def _answer_key(self, **question: object) -> tuple[object, ...]:
-        return self._generation, *methodkey(self, **question)
-
-    def _forget_answers(self) -> None:
-        with self._cache_lock:
-            self._generation += 1
-            self._cache.clear()
+    def _replace_cache(self) -> None:
+        # Not clear(): allows() stores into the cache it read on entry, so stale answers land in the old one.
+        self._cache: Cache = TTLCache(
+            maxsize=settings.AUTHORIZER_CACHE_SIZE,
+            ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
+        )
 
 
 def _rules_of(model: Model) -> set[tuple[str, ...]]:
