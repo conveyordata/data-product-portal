@@ -129,10 +129,20 @@ class TestAuthDeviceRouter:
         response = oidc_enabled_client.get(f"{ENDPOINT}/callback?code=test&state=test")
         assert response.status_code == 200
 
-    @pytest.mark.parametrize("route", ["allow", "deny"])
-    def test_decide__unknown_device_code_is_not_found(self, oidc_enabled_client, route):
+    def test_allow_device_flow__unknown_device_code_is_not_found(
+        self, oidc_enabled_client
+    ):
         response = oidc_enabled_client.get(
-            f"{ENDPOINT}/{route}?device_code=00000000-0000-0000-0000-000000000000",
+            f"{ENDPOINT}/allow?device_code=00000000-0000-0000-0000-000000000000",
+            follow_redirects=False,
+        )
+        assert response.status_code == 404, response.text
+
+    def test_deny_device_flow__unknown_device_code_is_not_found(
+        self, oidc_enabled_client
+    ):
+        response = oidc_enabled_client.get(
+            f"{ENDPOINT}/deny?device_code=00000000-0000-0000-0000-000000000000",
             follow_redirects=False,
         )
         assert response.status_code == 404, response.text

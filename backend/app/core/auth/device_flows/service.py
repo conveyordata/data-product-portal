@@ -239,7 +239,7 @@ class DeviceFlowService:
 
     @staticmethod
     def deny_device_flow(device_code: str, db: Session) -> RedirectResponse:
-        device = _pending(db.get(DeviceFlowModel, device_code))
+        device = _pending(db.get(DeviceFlowModel, device_code, with_for_update=True))
         device.status = DeviceFlowStatus.DENIED
         db.flush()
         return RedirectResponse("/")
@@ -254,7 +254,7 @@ class DeviceFlowService:
 
         state = uuid4().hex
 
-        device = _pending(db.get(DeviceFlowModel, device_code))
+        device = _pending(db.get(DeviceFlowModel, device_code, with_for_update=True))
         device.authz_state = state
         device.authz_verif = code_verifier
         db.flush()
@@ -284,7 +284,9 @@ class DeviceFlowService:
         self, authz_code: str, state: str, db: Session
     ) -> HTMLResponse:
         devices = db.scalars(
-            select(DeviceFlowModel).where(DeviceFlowModel.authz_state == state)
+            select(DeviceFlowModel)
+            .where(DeviceFlowModel.authz_state == state)
+            .with_for_update()
         ).all()
         if len(devices) != 1:
             self.logger.debug("Not exactly one device flow found with this state")
