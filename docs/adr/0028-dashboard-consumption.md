@@ -127,6 +127,7 @@ Datasets, dashboards and APIs stay one concept, every reader justifies their own
 * Who may consume an Output Port can change when its Technical Assets change, so the owner sees the restriction on the Output Port and on each Technical Asset before linking it.
 * A team that only builds a dashboard on other teams' data creates a Data Product for it.
 * A large audience means many requests, unless Groups request or the Access Type approves automatically.
+* Users pick between three kinds of consumer; [Choosing How to Consume](../user-facing/docs/concepts/choosing-how-to-consume.md) explains when to use a Data Product, an Exploration or an identity.
 
 ## Pros and Cons of the Options
 
