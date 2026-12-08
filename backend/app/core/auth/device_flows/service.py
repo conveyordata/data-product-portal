@@ -2,6 +2,7 @@ from base64 import urlsafe_b64encode
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from typing import Annotated
+from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
@@ -156,7 +157,6 @@ class DeviceFlowService:
 
             response.raise_for_status()
             tokens = response.json()
-            self.logger.debug(tokens)
             device_flow.status = DeviceFlowStatus.EXPIRED
             db.flush()
             return OIDCTokenResponse(**tokens)
@@ -223,15 +223,9 @@ class DeviceFlowService:
         self.logger.debug("User Code is valid and action is authorize")
         # Generate URIs using url_for for base path, then add query params manually
         confirm_base = request.url_for("device_flow_allow")
-        confirm_uri = (
-            f"{confirm_base}?client_id={device_flow.client_id}"
-            f"&device_code={device_flow.device_code}"
-        )
+        confirm_uri = f"{confirm_base}?device_code={device_flow.device_code}"
         deny_base = request.url_for("device_flow_deny")
-        deny_uri = (
-            f"{deny_base}?client_id={device_flow.client_id}"
-            f"&device_code={device_flow.device_code}"
-        )
+        deny_uri = f"{deny_base}?device_code={device_flow.device_code}"
         return HTMLResponse(
             content=render_html_template(
                 "device_confirm.html",
@@ -245,14 +239,14 @@ class DeviceFlowService:
 
     @staticmethod
     def deny_device_flow(device_code: str, db: Session) -> RedirectResponse:
-        device = db.get(DeviceFlowModel, device_code)
+        device = _pending(db.get(DeviceFlowModel, device_code))
         device.status = DeviceFlowStatus.DENIED
         db.flush()
         return RedirectResponse("/")
 
     @staticmethod
     def allow_device_flow(
-        client_id: str, device_code: str, db: Session, request: Request
+        device_code: str, db: Session, request: Request
     ) -> RedirectResponse:
         code_verifier = uuid4().hex
         digest = sha256(code_verifier.encode("utf-8")).digest()
@@ -260,7 +254,7 @@ class DeviceFlowService:
 
         state = uuid4().hex
 
-        device = db.get(DeviceFlowModel, device_code)
+        device = _pending(db.get(DeviceFlowModel, device_code))
         device.authz_state = state
         device.authz_verif = code_verifier
         db.flush()
@@ -269,18 +263,21 @@ class DeviceFlowService:
         callback_url = (
             f"{oidc.redirect_uri}{request.app.url_path_for('device_flow_callback')}"
         )
-
+        query = urlencode(
+            {
+                "response_type": "code",
+                "client_id": device.client_id,
+                "scope": device.scope,
+                "redirect_uri": callback_url,
+                "state": state,
+                "code_challenge_method": "S256",
+                "code_challenge": code_challenge,
+                "identity_provider": oidc.provider.name,
+            }
+        )
         return RedirectResponse(
             status_code=status.HTTP_302_FOUND,
-            url=(
-                f"{oidc.authorization_endpoint}?"
-                f"response_type=code&client_id={client_id}"
-                f"&scope={device.scope}&"
-                f"redirect_uri={callback_url}"
-                f"&state={state}&scope={device.scope}&code_challenge_method=S256"
-                f"&code_challenge={code_challenge}"
-                f"&identity_provider={oidc.provider.name}"
-            ),
+            url=f"{oidc.authorization_endpoint}?{query}",
         )
 
     def process_authz_code_callback(
@@ -296,8 +293,24 @@ class DeviceFlowService:
                 detail="not exactly one device flow found with this state",
             )
 
-        device = devices[0]
+        device = _pending(devices[0])
         device.authz_code = authz_code
         device.status = DeviceFlowStatus.AUTHORIZED
         db.flush()
         return HTMLResponse(content=render_html_template("device_authorized.html"))
+
+
+def _pending(device: DeviceFlowModel | None) -> DeviceFlowModel:
+    if device is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Device code not found"
+        )
+    if (
+        device.status != DeviceFlowStatus.AUTHORIZATION_PENDING
+        or utc_now() > device.max_expiry
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The device code has expired or was already used",
+        )
+    return device

@@ -1,9 +1,12 @@
-import json
 from typing import Any
 
 import jwt
-from jwt.algorithms import RSAAlgorithm
-from jwt.exceptions import ExpiredSignatureError, PyJWTError
+from jwt.exceptions import (
+    ExpiredSignatureError,
+    InvalidAudienceError,
+    PyJWKClientConnectionError,
+    PyJWTError,
+)
 from pydantic import BaseModel, Field
 
 from app.core.auth.oidc import OIDCConfiguration
@@ -30,22 +33,24 @@ class JWTTokenValid:
         self.valid_jwt_token: dict[str, str] = {}
 
     def is_valid(self) -> bool:
-        verifiable_token = bytes(self.token[len("Bearer ") :], encoding="utf-8")
-
-        public_keys = {}
-        for jwk in self.oidc.jwks_keys["keys"]:
-            kid = jwk["kid"]
-            public_keys[kid] = RSAAlgorithm.from_jwk(json.dumps(jwk))
-
+        verifiable_token = self.token[len("Bearer ") :]
         try:
-            kid = jwt.get_unverified_header(verifiable_token)["kid"]
             self.valid_jwt_token = jwt.decode(
                 jwt=verifiable_token,
-                key=public_keys[kid],
+                key=self.oidc.jwks_client.get_signing_key_from_jwt(verifiable_token),
                 algorithms=["RS256"],
                 issuer=self.oidc.authority,
                 audience=self.oidc.audience,
             )
+            # Tokens without aud (Cognito access tokens) only pass for our own client
+            if (
+                self.oidc.audience is None
+                and self.valid_jwt_token.get("client_id") != self.oidc.client_id
+            ):
+                raise InvalidAudienceError("Token was issued to another client")
+        except PyJWKClientConnectionError as e:
+            self.logger.warning(f"Access token rejected, signing keys unavailable: {e}")
+            return False
         except ExpiredSignatureError:
             self.logger.debug("Access token rejected: expired")
             return False

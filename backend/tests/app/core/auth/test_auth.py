@@ -125,10 +125,14 @@ def idp(monkeypatch, force_oidc_enabled):
         monkeypatch.setattr(settings, "OIDC_IDENTITY_SOURCE", source)
         monkeypatch.setattr(settings, "OIDC_USER_ID_CLAIM", user_id_claim)
         monkeypatch.setattr(settings, "OIDC_EMAIL_CLAIM", email_claim)
-        jwk = json.loads(RSAAlgorithm.to_jwk(SIGNING_KEY.public_key()))
-        jwk["kid"] = KID
         monkeypatch.setattr(
-            jwt_module.oidc, "jwks_keys", {"keys": [jwk]}, raising=False
+            jwt_module.oidc,
+            "jwks_client",
+            jwks_client({KID: SIGNING_KEY}),
+            raising=False,
+        )
+        monkeypatch.setattr(
+            jwt_module.oidc, "client_id", COGNITO_CLIENT_ID, raising=False
         )
         monkeypatch.setattr(jwt_module.oidc, "authority", ISSUER, raising=False)
         monkeypatch.setattr(jwt_module.oidc, "audience", audience, raising=False)
@@ -137,6 +141,18 @@ def idp(monkeypatch, force_oidc_enabled):
         )
 
     return configure
+
+
+def jwks_client(keys_by_kid):
+    jwks = {
+        "keys": [
+            {**json.loads(RSAAlgorithm.to_jwk(key.public_key())), "kid": kid}
+            for kid, key in keys_by_kid.items()
+        ]
+    }
+    client = pyjwt.PyJWKClient("https://idp.example.com/jwks")
+    client.fetch_data = lambda: jwks
+    return client
 
 
 @pytest.fixture
@@ -149,11 +165,11 @@ def entra_idp(idp):
     )
 
 
-def sign(claims, key=SIGNING_KEY, expires_in=300):
+def sign(claims, key=SIGNING_KEY, expires_in=300, kid=KID):
     now = int(time.time())
     payload = {"iss": ISSUER, "iat": now, "exp": now + expires_in, **claims}
     return "Bearer " + pyjwt.encode(
-        payload, key, algorithm="RS256", headers={"kid": KID}
+        payload, key, algorithm="RS256", headers={"kid": kid}
     )
 
 
@@ -177,10 +193,11 @@ def stored_user(session, external_id):
     return session.scalar(select(User).where(User.external_id == external_id))
 
 
+COGNITO_CLIENT_ID = "cognito-client"
 COGNITO_ACCESS_TOKEN = {
     "sub": "cognito-sub-1",
     "cognito:groups": ["admins"],
-    "client_id": "cognito-client",
+    "client_id": COGNITO_CLIENT_ID,
     "origin_jti": "origin",
     "event_id": "event",
     "token_use": "access",
@@ -809,6 +826,53 @@ class TestAccessTokenValidation:
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
         post.assert_not_called()
         assert stored_user(session, "entra-pairwise-sub-1") is None
+
+    def test_secured_call__token_without_audience_for_other_client_is_rejected(
+        self, idp, session
+    ):
+        idp(audience=None)
+        bearer = sign({**COGNITO_ACCESS_TOKEN, "client_id": "other-client"})
+
+        with (
+            userinfo_returns(200, {}) as post,
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            log_in(bearer, session)
+
+        assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+        post.assert_not_called()
+
+    def test_secured_call__rotated_signing_key_is_fetched(
+        self, entra_idp, monkeypatch, session
+    ):
+        client = jwks_client({KID: SIGNING_KEY})
+        client.get_signing_key(KID)
+        client.fetch_data = jwks_client({"rotated": OTHER_KEY}).fetch_data
+        monkeypatch.setattr(jwt_module.oidc, "jwks_client", client)
+
+        log_in(sign(ENTRA_ACCESS_TOKEN, key=OTHER_KEY, kid="rotated"), session)
+
+        assert stored_user(session, "object-id-1") is not None
+
+    def test_secured_call__unreachable_signing_keys_are_rejected_with_warning(
+        self, entra_idp, monkeypatch, session
+    ):
+        client = pyjwt.PyJWKClient("https://idp.example.com/jwks")
+
+        def unreachable():
+            raise pyjwt.PyJWKClientConnectionError("down")
+
+        client.fetch_data = unreachable
+        monkeypatch.setattr(jwt_module.oidc, "jwks_client", client)
+
+        with (
+            patch("app.core.auth.jwt.logger") as logger,
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            log_in(sign(ENTRA_ACCESS_TOKEN), session)
+
+        assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+        logger.warning.assert_called_once()
 
     def test_authorize_user__missing_access_token_is_rejected(self, idp, session):
         idp(audience=ENTRA_AUDIENCE)

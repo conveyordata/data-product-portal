@@ -4,6 +4,7 @@ from typing import Optional, TypeGuard
 
 import httpx
 from fastapi.security import OpenIdConnect
+from jwt import PyJWKClient
 from pydantic import (
     BaseModel,
     EmailStr,
@@ -55,7 +56,9 @@ class OIDCConfiguration:
             self.jwks_uri = json_config.get(
                 "jwks_uri", f"{self.authority}/.well-known/jwks.json"
             )
-            self.jwks_keys = httpx.get(url=self.jwks_uri).json()
+            # Unknown key ids still refetch, so rotation works with a long lifespan
+            self.jwks_client = PyJWKClient(self.jwks_uri, lifespan=24 * 3600, timeout=5)
+            self.jwks_client.get_signing_keys()
 
 
 class OIDCIdentity(BaseModel):
