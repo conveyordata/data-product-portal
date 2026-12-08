@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from app.core.auth.api_key import secured_api_key
 from app.core.auth.jwt import JWTToken, JWTTokenValid
 from app.core.auth.oidc import OIDCIdentity
-from app.core.auth.sign_in import IdentitySource, SignInRefusedError, SignInService
+from app.core.auth.sign_in import (
+    IdentitySource,
+    SignInRefusedError,
+    SignInService,
+    UserDeactivatedError,
+)
 from app.core.logging import logger
 from app.database.database import SystemDbSession
 from app.settings import settings
@@ -16,6 +21,18 @@ from app.users.model import User as UserModel
 from app.users.schema import User
 
 SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
+
+
+USER_DEACTIVATED_ERROR = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail="User is deactivated, contact a Portal admin",
+)
+
+
+def ensure_active(user: UserModel) -> UserModel:
+    if user.deactivated_at is not None:
+        raise USER_DEACTIVATED_ERROR
+    return user
 
 
 if settings.OIDC_ENABLED:
@@ -67,7 +84,11 @@ if settings.OIDC_ENABLED:
         except httpx.HTTPError as e:
             logger.warning(f"Userinfo unreachable: {type(e).__name__}")
             raise _identity_provider_unavailable()
-        if response.status_code in (400, 401, 403):
+        if response.status_code in (
+            status.HTTP_400_BAD_REQUEST,
+            status.HTTP_401_UNAUTHORIZED,
+            status.HTTP_403_FORBIDDEN,
+        ):
             logger.warning(
                 f"Userinfo rejected the access token: {response.status_code}"
             )
@@ -135,7 +156,7 @@ if settings.OIDC_ENABLED:
         ).one_or_none()
         if not result:
             return authorize_user(token, db)
-        return result
+        return ensure_active(result)
 
 else:
 
@@ -183,12 +204,12 @@ else:
         token: Annotated[JWTToken, Depends(secured_call)],
         db: SystemDbSession,
     ) -> User:
-        user: Optional[User] = db.scalars(
+        user: Optional[UserModel] = db.scalars(
             select(UserModel).where(UserModel.external_id == token.sub)
         ).one_or_none()
         if not user:
             return authorize_user(token, db)
-        return user
+        return ensure_active(user)
 
     def api_key_authenticated(
         api_key: Annotated[bool, Depends(secured_api_key)],
@@ -211,6 +232,8 @@ def _sign_in(
         db_user = SignInService(db).sign_in(token.sub, identity, source, claims)
     except SignInRefusedError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+    except UserDeactivatedError:
+        raise USER_DEACTIVATED_ERROR
     db.commit()
 
     User.model_validate(db_user)

@@ -1,6 +1,7 @@
 import importlib
 import json
 import time
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 import httpx
@@ -817,3 +818,73 @@ class TestAccessTokenValidation:
             authorize_user(token=secured_call(token=None), db=session)
 
         assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+class TestDeactivatedUser:
+    def test_get_authenticated_user__deactivated_user_is_refused(self, idp, session):
+        idp(audience="portal")
+        UserFactory(
+            external_id="keycloak-sub-1",
+            email="karel@example.com",
+            deactivated_at=datetime.now(tz=timezone.utc),
+        )
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+
+        with pytest.raises(HTTPException) as exc_info:
+            log_in(bearer, session)
+
+        assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_authorize_user__deactivated_user_is_refused_and_left_unchanged(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        known = UserFactory(
+            external_id="keycloak-sub-1",
+            email="karel@example.com",
+            first_name="Old",
+            deactivated_at=datetime.now(tz=timezone.utc),
+        )
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+        from app.core.auth.auth import authorize_user, secured_call
+
+        with (
+            userinfo_returns(200, KEYCLOAK_ACCESS_TOKEN),
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            authorize_user(token=secured_call(token=bearer), db=session)
+
+        assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN
+        session.refresh(known)
+        assert known.first_name == "Old"
+
+    def test_get_authenticated_user__new_subject_with_deactivated_email_is_refused(
+        self, idp, session
+    ):
+        idp(audience="portal")
+        existing = UserFactory(
+            external_id="old-sub",
+            email="karel@example.com",
+            deactivated_at=datetime.now(tz=timezone.utc),
+        )
+        bearer = sign(KEYCLOAK_ACCESS_TOKEN)
+
+        with (
+            userinfo_returns(200, KEYCLOAK_ACCESS_TOKEN),
+            pytest.raises(HTTPException) as exc_info,
+        ):
+            log_in(bearer, session)
+
+        assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN
+        session.refresh(existing)
+        assert existing.external_id == "old-sub"
+        assert stored_user(session, "keycloak-sub-1") is None
+
+    def test_get_authenticated_user__deactivated_default_user_is_refused(
+        self, client, admin, session
+    ):
+        admin.deactivated_at = datetime.now(tz=timezone.utc)
+        session.flush()
+
+        assert client.get("/api/v2/users/current").status_code == 403
+        assert client.get("/api/v2/users/current/groups").status_code == 403

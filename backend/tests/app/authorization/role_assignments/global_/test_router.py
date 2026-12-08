@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 import pytest
@@ -225,7 +226,7 @@ class TestGlobalRoleAssignmentsRouter:
             json={"decision": DecisionStatus.APPROVED},
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code == status.HTTP_409_CONFLICT
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):
@@ -314,6 +315,20 @@ class TestGlobalRoleAssignmentsRouter:
         response = client.delete(f"{ENDPOINT}/{assignment.id}")
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_assignment__deactivated_user_returns_bad_request(
+        self, client: TestClient
+    ):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        role = RoleFactory(scope=Scope.GLOBAL)
+
+        response = client.post(
+            ENDPOINT,
+            json={"identity_id": str(user.id), "role_id": str(role.id)},
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
 
 
 def _user_manager(permission: AuthorizationAction) -> None:

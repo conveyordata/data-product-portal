@@ -60,6 +60,7 @@ export function InputPortTab({
             <InputPortTable
                 query={query}
                 inputPorts={filteredDatasets}
+                showAccessMode={inputPorts.some(({ current_request }) => current_request.access_mode)}
                 handleCancel={handleCancel}
                 handleRevoke={handleRevoke}
                 handleRenew={handleRenew}

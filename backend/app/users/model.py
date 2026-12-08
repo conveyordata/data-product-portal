@@ -1,6 +1,8 @@
 import uuid
-from typing import TYPE_CHECKING, Any, Optional, Sequence
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
+from fastapi import HTTPException, status
 from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, func, select
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
@@ -9,6 +11,7 @@ from app.database.database import ensure_exists
 from app.events.model import Event
 from app.identities.model import Identity
 from app.identities.type import IdentityType
+from app.shared.model import UTCDateTime
 
 if TYPE_CHECKING:
     from app.authorization.role_assignments.output_port.model import (
@@ -44,6 +47,7 @@ class User(Identity):
     )
 
     has_seen_tour = Column(Boolean, default=False, nullable=False)
+    deactivated_at = Column(UTCDateTime(), nullable=True)
 
     notifications: Mapped[list["Notification"]] = relationship(
         back_populates="user",
@@ -109,6 +113,23 @@ class User(Identity):
 
 def ensure_user_exists(user_id: UUID, db: Session, options: Sequence[Any] = ()) -> User:
     return ensure_exists(user_id, db, User, options=options)
+
+
+def ensure_user_active(identity_id: UUID, db: Session) -> None:
+    ensure_users_active([identity_id], db)
+
+
+def ensure_users_active(identity_ids: Iterable[UUID], db: Session) -> None:
+    deactivated: Iterable[datetime | None] = db.scalars(
+        select(User.__table__.c.deactivated_at)
+        .where(User.__table__.c.id.in_(identity_ids))
+        .with_for_update()
+    )
+    if any(deactivated_at is not None for deactivated_at in deactivated):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User is deactivated",
+        )
 
 
 def lock_user_email(db: Session, email: str) -> None:

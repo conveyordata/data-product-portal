@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import suppress
 
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.context import close_event_context, open_event_context, pop_events
@@ -157,7 +157,7 @@ class DispatchQueuedEventsMiddleware:
         dispatcher.request_started()
 
         token = open_event_context()
-        status_code = 500
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
 
         async def send_wrapper(message: Message) -> None:
             nonlocal status_code
@@ -183,7 +183,7 @@ class DispatchQueuedEventsMiddleware:
     ) -> None:
         if not events or not settings.WEBHOOK_V2_URL:
             return
-        if status_code >= 400:
+        if status_code >= status.HTTP_400_BAD_REQUEST:
             logger.debug(
                 "Request failed with status %s, dropping %s webhook v2 events",
                 status_code,

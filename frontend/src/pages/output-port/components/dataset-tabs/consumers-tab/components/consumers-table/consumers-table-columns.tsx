@@ -17,6 +17,7 @@ type Props = {
     t: TFunction;
     outputPortId: string;
     dataProductLinks: OutputPortInputPort[];
+    showAccessMode: boolean;
     onRevokeInputPort: (name: string, consumingDataProductId: string) => void;
     onRenewInputPort: (name: string, consumingDataProductId: string) => void;
     isLoading?: boolean;
@@ -29,6 +30,7 @@ type Props = {
 export const getConsumerColumns = ({
     t,
     dataProductLinks,
+    showAccessMode,
     onRevokeInputPort,
     onRenewInputPort,
     canApprove,
@@ -88,6 +90,7 @@ export const getConsumerColumns = ({
             title: t('Access mode'),
             dataIndex: ['current_request', 'access_mode'],
             width: '10%',
+            hidden: !showAccessMode,
             render: (_, { current_request }) => <AccessMode accessMode={current_request.access_mode} />,
         },
         {

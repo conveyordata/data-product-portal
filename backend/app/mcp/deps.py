@@ -15,7 +15,7 @@ from fastmcp.server.dependencies import get_access_token, get_context
 from sqlalchemy import select as sa_select
 from sqlalchemy.orm import Session, configure_mappers
 
-from app.core.auth.auth import get_authenticated_user
+from app.core.auth.auth import ensure_active, get_authenticated_user
 from app.core.auth.jwt import get_oidc
 from app.core.authz import Action, Authorization
 from app.core.logging import logger
@@ -159,7 +159,7 @@ def _resolve_mcp_user(db: Session) -> UserModel:
         raise ValueError(f"Authenticated user not found: sub={sub!r}")
 
     logger.debug(f"[MCP] Resolved user from upstream_claims: sub={sub!r}")
-    return user_model
+    return ensure_active(user_model)
 
 
 @contextmanager

@@ -80,6 +80,22 @@ function renderModal(props: Partial<Parameters<typeof ReviewRequestModal>[0]> = 
 }
 
 describe('ReviewRequestModal — InputPort', () => {
+    it('hides the access mode tile when the request has no access mode', () => {
+        renderModal();
+        expect(screen.queryByText('Access Mode')).not.toBeInTheDocument();
+    });
+
+    it('shows the requested access mode', () => {
+        renderModal({
+            action: {
+                ...mockInputPortAction,
+                access_mode: { id: 'mode-1', name: 'Basic', description: 'Non-sensitive data' },
+            },
+        });
+        expect(screen.getByText('Access Mode')).toBeInTheDocument();
+        expect(screen.getByText('Basic')).toBeInTheDocument();
+    });
+
     it('calls onAccept with the action when Accept is clicked (no decision note required)', async () => {
         const onClose = vi.fn();
         const onAccept = vi.fn();

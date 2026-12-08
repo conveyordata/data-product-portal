@@ -141,7 +141,7 @@ class TestRoleAssignmentDecisions:
                 actor=actor,
             )
 
-        assert error.value.status_code == 422
+        assert error.value.status_code == 409
 
     def test_update_assignment__locks_the_assignment(self, session, kind):
         assignment = _assignment(kind, DecisionStatus.DENIED)

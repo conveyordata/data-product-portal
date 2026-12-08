@@ -75,6 +75,7 @@ function renderTable(link: OutputPortInputPort) {
             dataProductId="dp-1"
             outputPortId="op-1"
             dataProducts={[link]}
+            showAccessMode={false}
             query={{ isFetching: false, isUninitialized: false, isError: false, refetch: () => undefined }}
         />,
         {
@@ -187,5 +188,33 @@ describe('ConsumersTable', () => {
 
         expect(await screen.findByRole('button', { name: 'Revoke Access' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
+    });
+
+    it.each([false, true])('shows the access mode column if any consumer has an access mode: %s', async (visible) => {
+        const user = userEvent.setup();
+        const withoutMode = consumer(InputPortStatus.Approved, null, null);
+        const other = consumer(InputPortStatus.Approved, null, null);
+        other.id = 'input-port-2';
+        other.consuming_abstract_data_product = { ...other.consuming_abstract_data_product, name: 'Other Product' };
+        if (visible) {
+            other.current_request.access_mode = { id: 'mode-1', name: 'Basic', description: '' };
+        }
+        mockApi();
+        server.use(
+            http.get('*/api/v2/data_products/dp-1/output_ports/op-1/input_ports/', () =>
+                HttpResponse.json({ input_ports: [withoutMode, other] }),
+            ),
+        );
+        renderWithProviders(<ConsumersTab dataProductId="dp-1" outputPortId="op-1" />, { routerProps: {} });
+
+        await screen.findByText('Other Product');
+        await user.type(screen.getByPlaceholderText('Search consumers by name'), 'Consumer');
+        await waitFor(() => expect(screen.queryByText('Other Product')).not.toBeInTheDocument());
+
+        if (visible) {
+            expect(screen.getByText('Access mode')).toBeInTheDocument();
+        } else {
+            expect(screen.queryByText('Access mode')).not.toBeInTheDocument();
+        }
     });
 });

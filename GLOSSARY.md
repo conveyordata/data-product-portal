@@ -4,6 +4,12 @@ The portal where teams publish Data Products, expose data through Output Ports, 
 
 ## Language
 
+### Deployment
+
+**Organisation**:
+The company that runs one self-hosted portal deployment and configures its roles, Access Types and Domains.
+_Avoid_: tenant, customer
+
 ### Domains, products and ports
 
 **Domain**:

@@ -27,11 +27,12 @@ type Props = {
     dataProductId: string;
     outputPortId: string;
     dataProducts: OutputPortInputPort[];
+    showAccessMode: boolean;
     query: EmptyStateQuery;
     filter?: EmptyStateFilter;
 };
 
-export function ConsumersTable({ outputPortId, dataProductId, dataProducts, query, filter }: Props) {
+export function ConsumersTable({ outputPortId, dataProductId, dataProducts, showAccessMode, query, filter }: Props) {
     const { t } = useTranslation();
     const [revokeOutputPortAsInputPort, { isLoading: isRevokingOutputPortAsInputPort }] =
         useRevokeOutputPortAsInputPortMutation();
@@ -133,6 +134,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, quer
             t,
             outputPortId,
             dataProductLinks: dataProducts,
+            showAccessMode,
             onRevokeInputPort: handleRevokeInputPort,
             onRenewInputPort: handleRenewInputPort,
             isLoading:
@@ -149,6 +151,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, quer
         t,
         outputPortId,
         dataProducts,
+        showAccessMode,
         handleRevokeInputPort,
         handleRenewInputPort,
         isApprovingDataProductLink,

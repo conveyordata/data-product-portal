@@ -30,6 +30,7 @@ from app.data_products.status import AbstractDataProductStatus
 from app.database.database import ensure_exists
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
+from app.users.model import ensure_user_active
 from app.users.schema import User
 
 
@@ -64,6 +65,7 @@ class RoleAssignmentService:
         self, dataset_id: UUID, role_id: UUID, user_id: UUID, *, actor: User
     ) -> RoleAssignmentOld:
         self.ensure_is_dataset_scope(role_id)
+        ensure_user_active(user_id, self.db)
         output_port = ensure_output_port_exists(
             dataset_id,
             self.db,
@@ -141,6 +143,7 @@ class RoleAssignmentService:
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_dataset_scope(role_id)
+            ensure_user_active(assignment.user_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             assignment.decision = decision
@@ -215,6 +218,7 @@ class RoleAssignmentService:
                     DatasetRoleAssignmentModel.output_port_id == dataset_id,
                     DatasetRoleAssignmentModel.decision == DecisionStatus.APPROVED,
                     Role.permissions.contains([action]),
+                    UserModel.deactivated_at.is_(None),
                 )
             )
             .unique()

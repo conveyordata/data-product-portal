@@ -20,10 +20,34 @@ from app.data_products.technical_assets.enums import TechnicalMapping
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.shared.schema import ORMModel
 from app.technical_asset_configuration.base_schema import (
+    EnvironmentFieldError,
     PluginContext,
     TechnicalAssetContext,
 )
 from app.technical_asset_configuration.schema_union import DataOutputConfiguration
+
+
+class InvalidEnvironmentConfigurationResponse(ORMModel):
+    detail: str | list[EnvironmentFieldError]
+
+
+INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE = {
+    "model": InvalidEnvironmentConfigurationResponse,
+    "description": "Invalid environment configuration",
+    "content": {
+        "application/json": {
+            "example": {
+                "detail": [
+                    {
+                        "environment_id": "random environment id",
+                        "field": "size",
+                        "message": "Option is not allowed in this environment",
+                    }
+                ]
+            }
+        }
+    },
+}
 
 
 class TechnicalInfo(ORMModel):

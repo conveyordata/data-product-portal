@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import update
@@ -56,7 +58,7 @@ class TestRoleAssignmentService:
                 actor=actor,
             )
 
-        assert error.value.status_code == 422
+        assert error.value.status_code == 409
 
     @pytest.mark.parametrize(
         ("decision", "has_rule"),
@@ -101,6 +103,24 @@ class TestRoleAssignmentService:
         assert not policies.has_global_role(
             user_id=str(identity_id), role_id=str(role_id)
         )
+
+    def test_update_assignment__role_change_for_deactivated_user_is_refused(
+        self, session
+    ):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        assignment = GlobalRoleAssignmentFactory(
+            identity_id=user.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
+        )
+        request = UpdateGlobalRoleAssignment(
+            id=assignment.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
+        )
+
+        with pytest.raises(HTTPException) as exc_info:
+            RoleAssignmentService(session).update_assignment(
+                request, actor=UserFactory()
+            )
+
+        assert exc_info.value.status_code == 400
 
 
 def _assignment(decision: DecisionStatus):

@@ -84,7 +84,7 @@ class TestResourceNamesRouter:
             client, "valid-namespace", str(data_product.id), "UnknownType"
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
 
     def test_validate_resource_name__technical_asset_missing_type(
         self, client: TestClient

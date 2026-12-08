@@ -21,6 +21,7 @@ from app.identities.schema_response import (
 )
 from app.identities.service import validate_batch_create_items
 from app.identities.type import IdentityType
+from app.users.model import ensure_users_active
 from app.users.schema import User
 
 
@@ -59,6 +60,7 @@ class GroupService:
 
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
+        ensure_users_active(requested_ids - self._member_ids(group_id), self.db)
 
         inserted_ids = grant.insert_members(group_id, requested_ids)
         self._add_members_auth(group_id, inserted_ids)
@@ -101,16 +103,11 @@ class GroupService:
         self._lock_group(group_id)
         self._validate_member_identities(requested_ids)
 
-        current_ids = set(
-            self.db.scalars(
-                select(GroupMembership.member_identity_id).where(
-                    GroupMembership.group_id == group_id,
-                )
-            ).all()
-        )
+        current_ids = self._member_ids(group_id)
 
         ids_to_add = requested_ids - current_ids
         ids_to_remove = current_ids - requested_ids
+        ensure_users_active(ids_to_add, self.db)
 
         inserted_ids = grant.insert_members(group_id, ids_to_add) if ids_to_add else []
         removed_ids = (
@@ -232,6 +229,15 @@ class GroupService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="A group with this external ID already exists.",
             )
+
+    def _member_ids(self, group_id: UUID) -> set[UUID]:
+        return set(
+            self.db.scalars(
+                select(GroupMembership.member_identity_id).where(
+                    GroupMembership.group_id == group_id,
+                )
+            ).all()
+        )
 
     def _validate_member_identities(
         self,

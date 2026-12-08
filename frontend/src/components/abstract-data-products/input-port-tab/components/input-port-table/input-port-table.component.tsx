@@ -17,6 +17,7 @@ type Props = {
     handleRevoke: (outputPortId: string) => Promise<void>;
     handleRenew: (outputPortId: string) => Promise<void>;
     inputPorts: InputPort[];
+    showAccessMode: boolean;
     query: EmptyStateQuery;
     filter?: EmptyStateFilter;
 };
@@ -27,6 +28,7 @@ export function InputPortTable({
     handleRevoke,
     handleRenew,
     inputPorts,
+    showAccessMode,
     query,
     filter,
 }: Props) {
@@ -49,8 +51,9 @@ export function InputPortTable({
             handleRevoke,
             handleRenew,
             inputPorts: inputPorts,
+            showAccessMode,
         });
-    }, [t, inputPorts, canRemoveAccess, canRequestAccess, handleCancel, handleRevoke, handleRenew]);
+    }, [t, inputPorts, showAccessMode, canRemoveAccess, canRequestAccess, handleCancel, handleRevoke, handleRenew]);
 
     return (
         <ListTable<InputPort>

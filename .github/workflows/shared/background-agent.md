@@ -62,7 +62,7 @@ You are one of several scheduled background agents for the Data Product Portal. 
 
 ### 1. Learn the repository as it is today
 
-Read `AGENTS.md`, `CONTEXT.md` and the `AGENTS.md` of every area you touch (for example `backend/AGENTS.md`, `frontend/AGENTS.md`). They define the domain language, conventions and commands. Discover the structure by exploring; never assume a path exists because it existed before. Never edit generated files (the AGENTS.md files name them).
+Read `AGENTS.md`, `GLOSSARY.md` and the `AGENTS.md` of every area you touch (for example `backend/AGENTS.md`, `frontend/AGENTS.md`). They define the domain language, conventions and commands. Discover the structure by exploring; never assume a path exists because it existed before. Never edit generated files (the AGENTS.md files name them).
 
 ### 2. Never repeat a proposal
 
@@ -82,11 +82,11 @@ If the top candidate does not clearly pass every point above, or you cannot prod
 
 ### 5. Fix and verify
 
-Make the minimal change. Add the regression test or proof your role asks for. Run `pre-commit run --files <the files you changed>` and the test suites of every area you changed (see the AGENTS.md files for the commands). Everything must pass. Poetry is not on your PATH: the backend dependencies are installed in `backend/.venv`, so wherever the docs say `poetry run python`, use `backend/.venv/bin/python` instead (for example `.venv/bin/python -m pytest` from `backend/`). The `regen-openapi-spec` hook calls `poetry` itself, so when you changed backend Python files run its export yourself from `backend/` with `set -a && source .test.env && set +a && .venv/bin/python -m app.open_api_export ../docs/static/openapi.json`, then run pre-commit with `SKIP=regen-openapi-spec` and include `docs/static/openapi.json` and any regenerated files in your change. The PostgreSQL service is reachable at `host.docker.internal:5432`; set `POSTGRES_SERVER=host.docker.internal` and pass `-o env_override_existing_values=0` to pytest when running backend tests, otherwise `backend/.test.env` resets it to `localhost`. If you cannot get the checks green, call `noop` instead.
+Make the minimal change. Add the regression test or proof your role asks for. Run `pre-commit run --files <the files you changed>` and the test suites of every area you changed (see the AGENTS.md files for the commands). Everything must pass. Poetry is not on your PATH: the backend dependencies are installed in `backend/.venv`, so wherever the docs say `poetry run python`, use `backend/.venv/bin/python` instead (for example `.venv/bin/python -m pytest` from `backend/`). The `regen-openapi-spec` hook calls `poetry` itself, so when you changed backend Python files run its export yourself from `backend/` with `set -a && source .test.env && set +a && .venv/bin/python -m app.open_api_export ../docs/user-facing/static/openapi.json`, then run pre-commit with `SKIP=regen-openapi-spec` and include `docs/user-facing/static/openapi.json` and any regenerated files in your change. The PostgreSQL service is reachable at `host.docker.internal:5432`; set `POSTGRES_SERVER=host.docker.internal` and pass `-o env_override_existing_values=0` to pytest when running backend tests, otherwise `backend/.test.env` resets it to `localhost`. If you cannot get the checks green, call `noop` instead.
 
 ### 6. Report
 
 Create exactly one issue and one pull request:
 
-- Issue: what is wrong, where, the evidence, and the impact. Use the domain language from `CONTEXT.md`. Pick a temporary id of the form `aw_` plus 3 to 8 letters or digits (for example `aw_fix1`) and pass it as the `temporary_id` argument of `create_issue`.
+- Issue: what is wrong, where, the evidence, and the impact. Use the domain language from `GLOSSARY.md`. Pick a temporary id of the form `aw_` plus 3 to 8 letters or digits (for example `aw_fix1`) and pass it as the `temporary_id` argument of `create_issue`.
 - Pull request: read `.claude/skills/pr-description/SKILL.md` first and write the body with exactly its sections, in its order and with its headings. Start the body with `Fixes #<the same temporary id>` (for example `Fixes #aw_fix1`) and put the evidence and the test or proof output under the matching sections. The id is only replaced by the real issue number if you passed it to `create_issue`; otherwise the merged PR leaves the issue open and that open issue stops every later run of this agent.

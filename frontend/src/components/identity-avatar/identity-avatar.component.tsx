@@ -1,6 +1,7 @@
 import { RobotOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Flex, Tooltip, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { UserAvatar } from '@/components/user-avatar/user-avatar.component.tsx';
 import {
     getIdentityDisplayName,
@@ -42,9 +43,12 @@ export function IdentityAvatarWithDetails({ identity }: { identity: Identity }) 
                 </span>
             </Tooltip>
             <Flex vertical style={{ minWidth: 0 }}>
-                <Typography.Text strong ellipsis={{ tooltip: name }}>
-                    {name}
-                </Typography.Text>
+                <Flex gap="small" align="center" style={{ minWidth: 0 }}>
+                    <Typography.Text strong ellipsis={{ tooltip: name }}>
+                        {name}
+                    </Typography.Text>
+                    {identity.type === 'user' && <DeactivatedTag user={identity} />}
+                </Flex>
                 <Typography.Text type="secondary" ellipsis={{ tooltip: secondaryLabel }}>
                     {secondaryLabel}
                 </Typography.Text>

@@ -12,6 +12,7 @@ from app.data_products.technical_assets.schema_request import (
     TechnicalAssetUpdate,
 )
 from app.data_products.technical_assets.schema_response import (
+    INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     CreateTechnicalAssetResponse,
     GetTechnicalAssetResponse,
     GetTechnicalAssetsResponse,
@@ -29,23 +30,6 @@ from app.events.schema_response import (
 from app.events.service import EventService
 from app.graph.graph import Graph
 from app.users.notifications.service import NotificationService
-
-INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE = {
-    "description": "Invalid environment configuration",
-    "content": {
-        "application/json": {
-            "example": {
-                "detail": [
-                    {
-                        "environment_id": "random environment id",
-                        "field": "size",
-                        "message": "Option is not allowed in this environment",
-                    }
-                ]
-            }
-        }
-    },
-}
 
 router = APIRouter(
     tags=["Data Products - Technical assets"],
@@ -233,7 +217,7 @@ def update_technical_asset(
                 }
             },
         },
-        422: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -277,7 +261,7 @@ def update_technical_asset_environment_configuration(
                 }
             },
         },
-        422: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -372,6 +356,7 @@ def get_technical_asset_graph_data(
                 }
             },
         },
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -419,7 +404,7 @@ def create_technical_asset(
                 }
             },
         },
-        422: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -626,7 +627,7 @@ class TestDataProductRoleAssignmentsRouter:
 
         response = self.approve_data_product_role_assignment(client, assignment.id)
 
-        assert response.status_code == 422
+        assert response.status_code == 409
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):
@@ -671,7 +672,7 @@ class TestDataProductRoleAssignmentsRouter:
 
         response = self.approve_data_product_role_assignment(client, assignment.id)
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert "does not have a role assignment" in response.json()["detail"]
 
     def test_modify_assigned_role(self, client: TestClient):
@@ -965,3 +966,22 @@ class TestDataProductRoleAssignmentsRouter:
     @staticmethod
     def get_data_product_history(client: TestClient, data_product_id):
         return client.get(f"/api/v2/data_products/{data_product_id}/history")
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_assignment__deactivated_user_returns_bad_request(
+        self, client: TestClient
+    ):
+        data_product = DataProductFactory()
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        role = RoleFactory(scope=Scope.DATA_PRODUCT)
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "data_product_id": str(data_product.id),
+                "identity_id": str(user.id),
+                "role_id": str(role.id),
+            },
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth.oidc import OIDCIdentity, normalized_address
 from app.core.auth.sign_in.enums import IdentitySource
-from app.core.auth.sign_in.exceptions import SignInRefusedError
+from app.core.auth.sign_in.exceptions import SignInRefusedError, UserDeactivatedError
 from app.core.logging import logger
 from app.settings import settings
 from app.users.model import User as UserModel
@@ -73,6 +73,8 @@ class SignInService:
     def _sign_in_once(self, sign_in: _SignIn) -> UserModel:
         with self.db.begin_nested():
             user = self._resolve(sign_in)
+            if user.deactivated_at is not None:
+                raise UserDeactivatedError
             self.db.flush()
         return user
 
