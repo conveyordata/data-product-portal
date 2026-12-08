@@ -41,7 +41,9 @@ def send_mail(
                 "If you have questions or need assistance, "
                 "feel free to reach out — we're here to help!"
             )
-            email.add_outros("Made with ❤️ by Dataminded.")
+
+            if settings.EMAIL_OUTRO:
+                email.add_outros(settings.EMAIL_OUTRO)
 
             html_output = generator.html(email)
 
