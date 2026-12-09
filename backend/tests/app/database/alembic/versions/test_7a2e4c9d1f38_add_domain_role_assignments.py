@@ -65,3 +65,51 @@ def test_upgrade__keeps_only_domain_actions_on_domain_roles():
                 Action.DOMAIN__DELETE_USER,
             ]
         ]
+
+
+def test_upgrade__renames_custom_domain_owner_role():
+    custom_owner = uuid4()
+    with before_migration(REVISION), engine.begin() as connection:
+        connection.execute(
+            insert(roles),
+            {
+                "id": custom_owner,
+                "name": "Owner",
+                "scope": "domain",
+                "prototype": 0,
+                "description": "",
+                "permissions": [201],
+            },
+        )
+
+    with engine.begin() as connection:
+        rows = dict(
+            connection.execute(
+                select(roles.c.id, roles.c.name).where(roles.c.scope == "domain")
+            ).all()
+        )
+        assert rows.pop(custom_owner) == f"Owner ({custom_owner})"
+        assert list(rows.values()) == ["Owner"]
+
+
+def test_downgrade__restores_custom_domain_owner_role_name():
+    custom_owner = uuid4()
+    with before_migration(REVISION), engine.begin() as connection:
+        connection.execute(
+            insert(roles),
+            {
+                "id": custom_owner,
+                "name": "Owner",
+                "scope": "domain",
+                "prototype": 0,
+                "description": "",
+                "permissions": [201],
+            },
+        )
+
+    with before_migration(REVISION), engine.begin() as connection:
+        rows = connection.execute(
+            select(roles.c.id, roles.c.name).where(roles.c.scope == "domain")
+        ).all()
+
+    assert [tuple(row) for row in rows] == [(custom_owner, "Owner")]

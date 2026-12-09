@@ -44,6 +44,12 @@ def upgrade() -> None:
     )
     op.execute(
         """
+        UPDATE roles SET name = 'Owner (' || id || ')'
+        WHERE name = 'Owner' AND scope = 'domain'
+        """
+    )
+    op.execute(
+        """
         INSERT INTO roles (id, name, scope, prototype, description, permissions)
         VALUES (
             gen_random_uuid(), 'Owner', 'domain', 2, 'The owner of a Domain',
@@ -56,6 +62,12 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("role_assignments_domain")
     op.execute("DELETE FROM roles WHERE scope = 'domain' AND prototype = 2")
+    op.execute(
+        """
+        UPDATE roles SET name = 'Owner'
+        WHERE name = 'Owner (' || id || ')' AND scope = 'domain'
+        """
+    )
     op.execute(
         """
         UPDATE roles SET permissions = ARRAY(

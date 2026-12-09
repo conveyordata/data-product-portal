@@ -1,12 +1,13 @@
 import asyncio
 import json
+from uuid import UUID
 
 import pytest
 from fastapi import Request
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
-from app.core.authz.resolvers import DataProductResolver
+from app.core.authz.resolvers import DataProductResolver, DomainResolver
 
 
 class _DataProductPayload(BaseModel):
@@ -110,3 +111,25 @@ def test_resolve__reads_only_declared_location(http_request: Request, expected):
         DataProductResolver._resolve(http_request, "data_product_id", None)
     )
     assert resolved == expected
+
+
+_ID = UUID("0f8fad5b-d9cb-469f-a165-70867728950e")
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (str(_ID).upper(), str(_ID)),
+        (_ID.hex, str(_ID)),
+        ("not-a-uuid", "not-a-uuid"),
+    ],
+)
+def test_resolve_context__spells_uuids_canonically(value, expected):
+    http_request = _request(
+        _query_or_path_endpoint, "/x/{data_product_id}", {"data_product_id": value}
+    )
+    context = asyncio.run(
+        DomainResolver.resolve_context(http_request, "data_product_id", None)
+    )
+    assert context.object_id == expected
+    assert context.domain_id == expected

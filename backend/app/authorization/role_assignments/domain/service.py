@@ -6,17 +6,19 @@ from fastapi import HTTPException, status
 from psycopg.errors import UniqueViolation
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.authorization.role_assignments.decisions import lock_assignment
 from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
-from app.configuration.domains.model import ensure_domain_exists
+from app.configuration.domains.service import DomainService
+from app.groups.model import Group
 from app.identities.model import ensure_identity_exists
 from app.identities.type import IdentityType
-from app.users.model import ensure_user_active
+from app.machine_users.model import MachineUser
+from app.users.model import User, ensure_user_active
 
 
 class DomainRoleAssignmentService:
@@ -30,7 +32,11 @@ class DomainRoleAssignmentService:
         identity_id: Optional[UUID] = None,
         role_id: Optional[UUID] = None,
     ) -> Sequence[DomainRoleAssignment]:
-        query = select(DomainRoleAssignment)
+        query = select(DomainRoleAssignment).options(
+            joinedload(DomainRoleAssignment.identity).selectin_polymorphic(
+                [User, Group, MachineUser]
+            )
+        )
         if domain_id is not None:
             query = query.where(DomainRoleAssignment.domain_id == domain_id)
         if identity_id is not None:
@@ -43,7 +49,7 @@ class DomainRoleAssignmentService:
         self, domain_id: UUID, identity_id: UUID, role_id: UUID
     ) -> DomainRoleAssignment:
         self._ensure_assignable(role_id, identity_id)
-        ensure_domain_exists(domain_id, self.db)
+        DomainService(self.db).ensure_assignable(domain_id)
         assignment = DomainRoleAssignment(
             domain_id=domain_id, identity_id=identity_id, role_id=role_id
         )

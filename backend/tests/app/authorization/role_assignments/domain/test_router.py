@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.authorization.casbin.rules import DomainRole
 from app.authorization.roles.schema import Scope
+from app.configuration.domains.status import DomainStatus
 from app.core.authz import Action
 from app.identities.type import IdentityType
 from app.settings import settings
@@ -59,6 +60,53 @@ class TestDomainRoleAssignmentsRouter:
         assert assignment["identity"]["id"] == str(identity.id)
         assert assignment["role"]["id"] == str(role.id)
         assert holds(DomainRole(str(identity.id), str(role.id), str(domain.id)))
+
+    @pytest.mark.parametrize(
+        "spelling", [lambda id_: str(id_).upper(), lambda id_: id_.hex]
+    )
+    def test_create_assignment__non_canonical_domain_id(
+        self, client: TestClient, spelling
+    ):
+        domain = _me_with(Action.DOMAIN__CREATE_USER)
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "domain_id": spelling(domain.id),
+                "identity_id": str(UserFactory().id),
+                "role_id": str(RoleFactory(scope=Scope.DOMAIN).id),
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()["domain"]["id"] == str(domain.id)
+
+    def test_create_assignment__domain_pending_deletion(self, client: TestClient):
+        domain = _me_with(
+            Action.DOMAIN__CREATE_USER,
+            domain=DomainFactory(status=DomainStatus.DELETING, finalizers=["x"]),
+        )
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "domain_id": str(domain.id),
+                "identity_id": str(UserFactory().id),
+                "role_id": str(RoleFactory(scope=Scope.DOMAIN).id),
+            },
+        )
+
+        assert response.status_code == status.HTTP_409_CONFLICT, response.text
+
+    @pytest.mark.parametrize("method", ["put", "delete"])
+    def test_assignment__non_uuid_id(self, client: TestClient, method):
+        _me_with(Action.DOMAIN__UPDATE_USER, Action.DOMAIN__DELETE_USER)
+
+        response = client.request(
+            method.upper(), f"{ENDPOINT}/abc", json={"role_id": str(uuid4())}
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
 
     def test_create_assignment__generates_webhook_v2_event(
         self, client: TestClient, capture_events
