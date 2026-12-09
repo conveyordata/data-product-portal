@@ -45,7 +45,7 @@ from app.graph.graph import Graph
 from app.plugins.registry import TechnicalAssetType, plugin_registry
 from app.resource_names.service import (
     ResourceNameValidityType,
-    TechnicalAssetNamespaceValidator,
+    TechnicalAssetResourceNameValidator,
 )
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.schema import User
@@ -257,7 +257,7 @@ class TechnicalAssetService:
         technical_asset_type: TechnicalAssetType,
     ) -> ResourceNameValidityType:
         return (
-            TechnicalAssetNamespaceValidator(technical_asset_type)
+            TechnicalAssetResourceNameValidator(technical_asset_type)
             .validate_resource_name(namespace, self.db, data_product_id)
             .validity
         )

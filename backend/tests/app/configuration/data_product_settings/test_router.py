@@ -172,42 +172,33 @@ class TestDataProductSettingsRouter:
 
     @pytest.mark.usefixtures("admin")
     def test_update_data_product_setting__scope_change_to_duplicate_namespace(
-        self, client
+        self, default_setting_payload, client
     ):
-        namespace = "namespace"
-        DataProductSettingFactory(namespace=namespace, scope="dataproduct")
+        namespace = default_setting_payload["namespace"]
+        DataProductSettingFactory(
+            namespace=namespace, scope=DataProductSettingScope.DATAPRODUCT
+        )
         data_product_setting = DataProductSettingFactory(
-            namespace=namespace, scope="dataset"
+            namespace=namespace, scope=DataProductSettingScope.DATASET
         )
 
-        update_payload = {
-            "namespace": namespace,
-            "tooltip": "tooltip",
-            "name": "name",
-            "type": "checkbox",
-            "category": "category",
-            "default": "False",
-            "order": 3,
-            "scope": "dataproduct",
-        }
         response = self.update_data_product_setting(
-            client, update_payload, data_product_setting.id
+            client, default_setting_payload, data_product_setting.id
         )
         assert response.status_code == 400
 
     @pytest.mark.usefixtures("admin")
-    def test_update_data_product_setting__unknown_setting_is_not_found(self, client):
-        update_payload = {
-            "namespace": "namespace",
-            "tooltip": "tooltip",
-            "name": "name",
-            "type": "checkbox",
-            "category": "category",
-            "default": "False",
-            "order": 3,
-            "scope": "dataproduct",
-        }
-        response = self.update_data_product_setting(client, update_payload, uuid4())
+    def test_update_data_product_setting__unknown_setting_is_not_found(
+        self, default_setting_payload, client
+    ):
+        response = self.update_data_product_setting(
+            client, default_setting_payload, uuid4()
+        )
+        assert response.status_code == 404
+
+    @pytest.mark.usefixtures("admin")
+    def test_delete_data_product_setting__unknown_setting_is_not_found(self, client):
+        response = self.remove_data_product_setting(client, uuid4())
         assert response.status_code == 404
 
     @staticmethod

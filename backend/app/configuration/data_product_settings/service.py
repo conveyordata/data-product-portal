@@ -48,7 +48,7 @@ class DataProductSettingService:
         product_id: UUID,
         value: str,
     ) -> None:
-        scope = self.db.get(DataProductSettingModel, setting_id).scope
+        scope = ensure_exists(setting_id, self.db, DataProductSettingModel).scope
         output_port_data_product_id = None
         if scope == DataProductSettingScope.DATAPRODUCT:
             setting = self.db.scalars(
@@ -138,9 +138,8 @@ class DataProductSettingService:
         return UpdateDataProductSettingResponse(id=id)
 
     def delete_data_product_setting(self, setting_id: UUID) -> None:
-        data_product_setting = self.db.get(
-            DataProductSettingModel,
-            setting_id,
+        data_product_setting = ensure_exists(
+            setting_id, self.db, DataProductSettingModel
         )
         self.db.delete(data_product_setting)
         self.db.flush()

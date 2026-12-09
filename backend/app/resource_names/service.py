@@ -132,7 +132,7 @@ class DataProductSettingResourceNameValidator(ResourceNameService):
         )
 
 
-class TechnicalAssetNamespaceValidator(ResourceNameService):
+class TechnicalAssetResourceNameValidator(ResourceNameService):
     def __init__(self, technical_asset_type: TechnicalAssetType):
         super().__init__(model=TechnicalAsset)
         self.technical_asset_type = technical_asset_type
@@ -150,7 +150,7 @@ class TechnicalAssetNamespaceValidator(ResourceNameService):
     ) -> bool:
         if not isinstance(scope, UUID):
             raise ValueError(
-                "TechnicalAssetNamespaceValidator requires a Data Product ID "
+                "TechnicalAssetResourceNameValidator requires a Data Product ID "
                 "to check uniqueness with the Data Product as scope"
             )
 
