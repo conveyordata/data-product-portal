@@ -29,11 +29,13 @@ class NamespaceValidator:
         model: type[NamespacedModel],
         *,
         conditions: Sequence[ColumnElement[bool]] = (),
-        max_length: int = settings.NAMESPACE_MAX_LENGTH,
+        max_length: int | None = None,
     ):
         self.model = model
         self.conditions = conditions
-        self.max_length = max_length
+        self.max_length = (
+            settings.NAMESPACE_MAX_LENGTH if max_length is None else max_length
+        )
 
     @classmethod
     def for_data_product_setting(
