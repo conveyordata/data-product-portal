@@ -11,7 +11,7 @@ There is no way to control who can create Data Products in a Domain. That permis
 
 The authorization model already has an unused domain level.
 The Casbin model defines `g2 = user, role, domain` and checks `g2(r.sub, p.sub, r.dom)`, roles have `Scope.DOMAIN`, and every Data Product and Output Port check already resolves the domain from `data_product.domain_id`.
-What is missing is everything around it: there is no domain role assignment table, API or UI, nothing calls `CasbinPolicies.assign_domain_role`, and no permission is scoped to a domain.
+What is missing is everything around it: there is no domain role assignment table, API or UI, no `g2` rules are built, and no permission is scoped to a domain.
 Group membership is stored as a `g` rule, so a domain role given to a group would not reach its members today.
 
 This ADR decides how domain roles work, how "who can create a Data Product in a Domain" is determined, and how roles at the domain, Data Product and Output Port level relate to each other.
