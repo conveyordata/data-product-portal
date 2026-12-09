@@ -20,7 +20,7 @@ fastapi = "0.165.0"
 gunicorn = ">=27.0.1,<28.0"
 uvicorn = ">=0.55.0,<0.56.0"
 pydantic = { version = "^2.14.4", extras = ['email'] }
-pydantic-settings = "^2.16.3"
+pydantic-settings = "^2.16.4"
 typer = ">=0.29.3,<0.30.0"
 requests = "^2.34.2"
 httpx = "^0.28.1"
