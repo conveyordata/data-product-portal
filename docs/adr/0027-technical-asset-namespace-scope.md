@@ -31,7 +31,7 @@ Which scope should technical asset namespace uniqueness have?
 ### Confirmation
 
 * A Technical Asset Type is the name of a plugin with its own configuration (e.g. `S3TechnicalAssetConfiguration`), stored on the configuration as `configuration_type`. The backend encodes it as the `TechnicalAssetType` type, which rejects names that are not an installed Technical Asset Type.
-* `TechnicalAssetService.validate_namespace` checks uniqueness on owner, namespace and Technical Asset Type. Creating a Technical Asset and the validation endpoint both use it.
+* `NamespaceValidator.for_technical_asset` (`app/resource_names/validator.py`) checks uniqueness on owner, namespace and Technical Asset Type. Creating a Technical Asset and the validation endpoint both use it.
 * `GET /api/v2/resource_names/validate` with `model=technical_asset` requires `data_product_id` and `technical_asset_type`. It returns 400 when either is missing or the Technical Asset Type is unknown. This is a breaking change for API clients that called it without a type.
 * The Technical Asset form checks the namespace once a Technical Asset Type is selected, and checks it again when the type changes.
 * Uniqueness is enforced in the application only; there is no database constraint.

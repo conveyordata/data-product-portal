@@ -16,7 +16,7 @@ from app.core.authz import Action
 from app.data_products.model import DataProductEnvironment, DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType, EventType
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
     DataProductFactory,

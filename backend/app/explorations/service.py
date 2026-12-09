@@ -9,7 +9,7 @@ from sqlalchemy.orm import joinedload
 from app.abstract_data_product.service import AbstractDataProductService
 from app.configuration.domains.service import DomainService
 from app.database.deps import DbSession
-from app.resource_names.service import ResourceNameService, ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 from app.users.model import User
 
 from .model import Exploration as ExplorationModel
@@ -26,15 +26,9 @@ class ExplorationService(AbstractDataProductService):
         exploration: CreateExplorationRequest,
         authenticated_user: User,
     ) -> ExplorationModel:
-        if (
-            validity := ResourceNameService(model=ExplorationModel)
-            .validate_resource_name(exploration.namespace, self.db)
-            .validity
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator(ExplorationModel).ensure_valid(
+            exploration.namespace, self.db
+        )
         DomainService(self.db).ensure_assignable(exploration.domain_id)
         model = ExplorationModel(
             **exploration.parse_pydantic_schema(), owner_id=authenticated_user.id

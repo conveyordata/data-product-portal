@@ -4,8 +4,8 @@ import pytest
 from fastapi import HTTPException
 from starlette.testclient import TestClient
 
+from app.resource_names.enums import ResourceNameValidityType
 from app.resource_names.router import validate_resource_name
-from app.resource_names.service import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
     DataProductFactory,

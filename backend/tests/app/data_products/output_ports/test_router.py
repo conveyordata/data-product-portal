@@ -22,7 +22,7 @@ from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
 from app.events.enums import EventEntityType
 from app.events.service import EventService
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
     AccessDurationFactory,
@@ -226,6 +226,7 @@ class TestOutputPortRouter:
             output_port_payload,
         )
         assert created_dataset.status_code == 400
+        assert created_dataset.json()["detail"] == "Invalid namespace: DUPLICATE"
 
     def test_create_dataset_invalid_characters_namespace(
         self, session, output_port_payload, client
