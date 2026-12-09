@@ -1,5 +1,6 @@
 import asyncio
 from types import SimpleNamespace
+from typing import Annotated
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
@@ -8,6 +9,7 @@ from fastmcp.dependencies import Depends
 
 from app.mcp.deps import get_mcp_authenticated_user
 from app.mcp.middleware import LoggingMiddleware
+from app.users.model import User
 
 
 def build_server(posthog):
@@ -20,7 +22,7 @@ def build_server(posthog):
     server.add_middleware(middleware)
 
     @server.tool
-    def whoami(user=Depends(get_mcp_authenticated_user)) -> str:
+    def whoami(user: Annotated[User, Depends(get_mcp_authenticated_user)]) -> str:
         return str(user.id)
 
     return server

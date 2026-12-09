@@ -298,7 +298,7 @@ class TestDispatcherLifecycle:
         emitted: list[V2Event] = []
 
         with _dispatcher_on_another_loop() as stale:
-            setattr(app.state, "webhook_v2_dispatcher", stale)
+            app.state.webhook_v2_dispatcher = stale
             assert not stale.is_running()
 
             with webhook_v2_config(), capture_emitted(emitted):
@@ -306,7 +306,7 @@ class TestDispatcherLifecycle:
                     await http.get("/ok")
                 await stop_event_dispatcher(app)
 
-            assert getattr(app.state, "webhook_v2_dispatcher") is not stale
+            assert app.state.webhook_v2_dispatcher is not stale
             assert stale._queue.empty()
 
         assert len(emitted) == 1
@@ -325,7 +325,7 @@ class TestDispatcherLifecycle:
                 await http.get("/ok")
             await stop_event_dispatcher(app)
 
-        assert getattr(app.state, "webhook_v2_dispatcher") is not dispatcher
+        assert app.state.webhook_v2_dispatcher is not dispatcher
         assert len(emitted) == 1
 
     @pytest.mark.asyncio
@@ -338,7 +338,7 @@ class TestDispatcherLifecycle:
                 await http.get("/ok")
                 await http.get("/ok")
 
-            assert getattr(app.state, "webhook_v2_dispatcher") is dispatcher
+            assert app.state.webhook_v2_dispatcher is dispatcher
             await stop_event_dispatcher(app)
 
 

@@ -467,7 +467,7 @@ def _notify_input_port_links(
             for input_port in input_ports
         ]
     )
-    for input_port, event_id in zip(input_ports, event_ids):
+    for input_port, event_id in zip(input_ports, event_ids, strict=True):
         if input_port.pending_request is None:
             NotificationService(db).create_data_product_notifications(
                 data_product_id=input_port.consuming_abstract_data_product_id,

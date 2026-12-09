@@ -1,4 +1,5 @@
 import os
+from collections.abc import Mapping
 
 from jinja2 import Template
 
@@ -8,6 +9,6 @@ def get_html_template(filename: str) -> str:
         return f.read()
 
 
-def render_html_template(filename: str, data: dict[str, str] = {}) -> str:
+def render_html_template(filename: str, data: Mapping[str, str] = {}) -> str:
     template = Template(get_html_template(filename))
     return template.render(data)

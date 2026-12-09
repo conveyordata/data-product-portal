@@ -151,11 +151,11 @@ class PluginService:
             )
         try:
             return plugin_class.get_url(id, self.db, actor, environment)
-        except NotImplementedError:
+        except NotImplementedError as err:
             raise HTTPException(
                 status_code=status.HTTP_501_NOT_IMPLEMENTED,
                 detail=f"Plugin '{plugin_name}' does not implement URL retrieval",
-            )
+            ) from err
 
     @staticmethod
     def _parent_platform_url_plugin(

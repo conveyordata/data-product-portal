@@ -39,7 +39,9 @@ def test_get_output_port_details(session):
     ds = OutputPortFactory()
     user = UserFactory()
     with as_user(session, user.id):
-        result = get_output_port_details(output_port_id=str(ds.id), db=session)
+        result = get_output_port_details(
+            output_port_id=str(ds.id), db=session, user=user
+        )
     assert result["id"] == ds.id
 
 
@@ -157,7 +159,7 @@ def test_universal_search(session):
 
     user = UserFactory()
     with as_user(session, user.id):
-        result = universal_search(query="", db=session)
+        result = universal_search(query="", db=session, user=user)
     assert result["total_count"] == 2
     assert dp.id == result["results"]["data_products"][0]["id"]
     assert dp.domain.id == result["results"]["domains"][0]["id"]
@@ -167,9 +169,10 @@ def test_universal_search__output_ports(session):
     output_port = OutputPortFactory(name="needle port")
     OutputPortFactory(name="other port")
 
-    with as_user(session, UserFactory().id):
+    user = UserFactory()
+    with as_user(session, user.id):
         result = universal_search(
-            query="needle", entity_types=["output_ports"], db=session
+            query="needle", entity_types=["output_ports"], db=session, user=user
         )
 
     assert [op["id"] for op in result["results"]["output_ports"]] == [output_port.id]
@@ -199,9 +202,10 @@ def test_universal_search__technical_asset_of_hidden_data_product(
         owner=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
     )
 
-    with as_user(session, UserFactory().id):
+    user = UserFactory()
+    with as_user(session, user.id):
         result = universal_search(
-            query=query, entity_types=["technical_assets"], db=session
+            query=query, entity_types=["technical_assets"], db=session, user=user
         )
 
     assert [

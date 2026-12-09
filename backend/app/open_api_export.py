@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from fastapi.openapi.utils import get_openapi
@@ -19,7 +19,9 @@ app = typer.Typer(
 
 @app.command()
 def export_openapi(
-    output: Path = typer.Argument(default="openapi.json", help="Path where to export"),
+    output: Annotated[Path, typer.Argument(help="Path where to export")] = Path(
+        "openapi.json"
+    ),
 ):
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
