@@ -89,7 +89,7 @@ Only active Output Ports are included. An active consumer or upstream relationsh
 | Documentation | Usage instructions | Non-empty readable Data Product usage instructions; otherwise 0 | Discoverable |
 | Interoperability | Published Output Port | At least one active Output Port; otherwise 0 | Registered |
 | Interoperability | Configured resources | Fraction of active Output Ports with an approved link to at least one active, configured Technical Asset | Registered |
-| Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property | Discoverable |
+| Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property | Trusted |
 | Interoperability | Property types | Fraction of stored properties with a declared logical or physical type, including nested properties | Trusted |
 | Interoperability | Property descriptions | Fraction of stored properties with a non-empty description, including nested properties | Trusted |
 | Reliability | Reported quality | Fraction of reported active Output Ports whose latest overall quality status is `success` | Score only |
@@ -115,12 +115,13 @@ Levels are cumulative:
 
 * Registered: description, published Output Port and configured resources pass.
 * Discoverable: Registered plus About, usage instructions and schema presence pass.
-* Trusted: Discoverable plus property types, property descriptions and applicable upstream stability pass.
-* Adopted: Trusted plus active consumption and the reuse target pass.
+* Adopted: Discoverable plus active consumption and the reuse target pass.
+* Trusted: Trusted plus property types, property descriptions and applicable upstream stability pass.
+
 
 Each level must have at least one applicable requirement. An empty level cannot be skipped: retain the highest verified lower level, or show no level if none is verified. Trusted describes these Portal checks; it is not a data-quality certification or a guarantee of passing quality reports.
 
-For example, using an illustrative reuse target of five, with all 12 checks applicable, 11 passing and three Consuming Data Products, the score is `100 * 11.6 / 12 = 96.7%`. The product remains Trusted because the partial reuse target does not pass Adopted.
+For example, using an illustrative reuse target of five, with all 12 checks applicable, 11 passing and three Consuming Data Products, the score is `100 * 11.6 / 12 = 96.7%`. The product remains Discoverable because the partial reuse target does not pass Adopted.
 
 ### Updating results
 
