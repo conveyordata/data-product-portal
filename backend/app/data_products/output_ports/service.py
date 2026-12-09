@@ -77,7 +77,6 @@ from app.database.visibility import (
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.resource_names.enums import ResourceNameValidityType
 from app.resource_names.validator import NamespaceValidator
 from app.users.model import User as UserModel
 from app.users.schema import User
@@ -312,15 +311,9 @@ class OutputPortService:
         access_type = self._resolve_access_type(
             dp, create_output_port_request.access_type_id
         )
-        if (
-            validity := self.namespace_validator.validate(
-                create_output_port_request.namespace, self.db
-            )
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        self.namespace_validator.ensure_valid(
+            create_output_port_request.namespace, self.db
+        )
         self._ensure_access_durations_are_configured(
             create_output_port_request.data_product_access_duration_type,
             create_output_port_request.exploration_access_duration_type,
@@ -363,19 +356,8 @@ class OutputPortService:
         updated_output_port = output_port_update.model_dump(exclude_unset=True)
         updated_output_port.pop("access_type_id")
 
-        if (
-            current_output_port.namespace != output_port_update.namespace
-            and (
-                validity := self.namespace_validator.validate(
-                    output_port_update.namespace, self.db
-                )
-            )
-            != ResourceNameValidityType.VALID
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        if current_output_port.namespace != output_port_update.namespace:
+            self.namespace_validator.ensure_valid(output_port_update.namespace, self.db)
         self._ensure_access_durations_are_configured(
             output_port_update.data_product_access_duration_type,
             output_port_update.exploration_access_duration_type,

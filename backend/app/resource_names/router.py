@@ -8,7 +8,6 @@ from app.configuration.data_product_settings.enums import DataProductSettingScop
 from app.configuration.domains.model import Domain
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.model import OutputPort
-from app.data_products.technical_assets.service import TechnicalAssetService
 from app.database.deps import DbSession
 from app.explorations.model import Exploration
 from app.plugins.registry import ensure_technical_asset_type
@@ -53,9 +52,9 @@ def validate_resource_name(
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
                 ) from e
-            validity = TechnicalAssetService(db).validate_namespace(
-                data_product_id, resource_name, technical_asset_type
-            )
+            validity = NamespaceValidator.for_technical_asset(
+                technical_asset_type, data_product_id
+            ).validate(resource_name, db)
         case ResourceNameModel.OUTPUT_PORT:
             validity = NamespaceValidator(OutputPort).validate(resource_name, db)
         case ResourceNameModel.DATA_PRODUCT_SETTING:

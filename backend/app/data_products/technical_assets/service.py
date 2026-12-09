@@ -42,8 +42,7 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
-from app.plugins.registry import TechnicalAssetType, plugin_registry
-from app.resource_names.enums import ResourceNameValidityType
+from app.plugins.registry import plugin_registry
 from app.resource_names.validator import NamespaceValidator
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.schema import User
@@ -196,17 +195,9 @@ class TechnicalAssetService:
             .where(DataProductModel.id == data_product_id)
             .with_for_update()
         )
-        if (
-            validity := self.validate_namespace(
-                data_product_id,
-                technical_asset.namespace,
-                technical_asset.configuration.name,
-            )
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator.for_technical_asset(
+            technical_asset.configuration.name, data_product_id
+        ).ensure_valid(technical_asset.namespace, self.db)
 
         context = self._new_asset_context(
             data_product_id,
@@ -247,16 +238,6 @@ class TechnicalAssetService:
         )
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
-
-    def validate_namespace(
-        self,
-        data_product_id: UUID,
-        namespace: str,
-        technical_asset_type: TechnicalAssetType,
-    ) -> ResourceNameValidityType:
-        return NamespaceValidator.for_technical_asset(
-            technical_asset_type, data_product_id
-        ).validate(namespace, self.db)
 
     def get_technical_asset_with_environment_values(
         self, data_product_id: UUID, id: UUID

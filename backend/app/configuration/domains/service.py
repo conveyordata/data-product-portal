@@ -17,7 +17,6 @@ from app.configuration.domains.schema_response import (
 )
 from app.configuration.domains.status import DomainStatus
 from app.database.database import UNFILTERED
-from app.resource_names.enums import ResourceNameValidityType
 from app.resource_names.validator import NamespaceValidator
 
 
@@ -88,15 +87,7 @@ class DomainService:
         self._ensure_not_deleting(self._get_locked(id, read=True))
 
     def create_domain(self, domain_create: DomainCreate) -> CreateDomainResponse:
-        if (
-            validity := self.namespace_validator.validate(
-                domain_create.namespace, self.db
-            )
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        self.namespace_validator.ensure_valid(domain_create.namespace, self.db)
         domain = DomainModel(**domain_create.model_dump())
         self.db.add(domain)
         self.db.flush()

@@ -69,7 +69,6 @@ from app.database.visibility import member_of, output_port_visible_ignoring_cons
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.resource_names.enums import ResourceNameValidityType
 from app.resource_names.validator import NamespaceValidator
 from app.users.model import User as UserModel
 from app.users.schema import User
@@ -238,15 +237,9 @@ class DataProductService(AbstractDataProductService):
         self,
         data_product: DataProductCreate,
     ) -> DataProductModel:
-        if (
-            validity := NamespaceValidator(DataProductModel).validate(
-                data_product.namespace, self.db
-            )
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator(DataProductModel).ensure_valid(
+            data_product.namespace, self.db
+        )
 
         RoleAssignmentService(self.db).ensure_owners_are_users(data_product.owners)
         DomainService(self.db).ensure_assignable(data_product.domain_id)
@@ -305,18 +298,9 @@ class DataProductService(AbstractDataProductService):
         if data_product.domain_id != current_data_product.domain_id:
             DomainService(self.db).ensure_assignable(data_product.domain_id)
 
-        if (
-            current_data_product.namespace != data_product.namespace
-            and (
-                validity := NamespaceValidator(DataProductModel).validate(
-                    data_product.namespace, self.db
-                )
-            )
-            != ResourceNameValidityType.VALID
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
+        if current_data_product.namespace != data_product.namespace:
+            NamespaceValidator(DataProductModel).ensure_valid(
+                data_product.namespace, self.db
             )
 
         for k, v in update_data_product.items():

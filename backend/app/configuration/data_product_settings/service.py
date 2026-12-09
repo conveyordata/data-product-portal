@@ -1,7 +1,6 @@
 from typing import Sequence
 from uuid import UUID
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,7 +23,6 @@ from app.configuration.data_product_settings.schema_response import (
 )
 from app.data_products.output_ports.model import ensure_output_port_exists
 from app.database.database import ensure_exists
-from app.resource_names.enums import ResourceNameValidityType
 from app.resource_names.validator import NamespaceValidator
 
 
@@ -94,15 +92,9 @@ class DataProductSettingService:
     def create_data_product_setting(
         self, setting: DataProductSettingCreate
     ) -> CreateDataProductSettingResponse:
-        if (
-            validity := NamespaceValidator.for_data_product_setting(
-                setting.scope
-            ).validate(setting.namespace, self.db)
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator.for_data_product_setting(setting.scope).ensure_valid(
+            setting.namespace, self.db
+        )
 
         setting = DataProductSettingModel(**setting.parse_pydantic_schema())
         self.db.add(setting)
@@ -118,14 +110,9 @@ class DataProductSettingService:
         if (current_setting.namespace, current_setting.scope) != (
             setting.namespace,
             setting.scope,
-        ) and (
-            validity := NamespaceValidator.for_data_product_setting(
-                setting.scope
-            ).validate(setting.namespace, self.db)
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
+        ):
+            NamespaceValidator.for_data_product_setting(setting.scope).ensure_valid(
+                setting.namespace, self.db
             )
 
         for k, v in update_setting.items():
