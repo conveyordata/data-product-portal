@@ -94,7 +94,7 @@ def recover_admin_cmd(
             recover_admin(db, email)
     except LookupError as error:
         logger.error(str(error))
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()

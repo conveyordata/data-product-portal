@@ -623,7 +623,7 @@ class DataProductService(AbstractDataProductService):
         )
         # Search index maintenance is not a domain change, so emit no webhook events
         with discard_events():
-            for data_product, emb in zip(data_products, embeddings):
+            for data_product, emb in zip(data_products, embeddings, strict=True):
                 data_product.embeddings = emb.tolist()
                 self.db.add(data_product)
             self.db.flush()

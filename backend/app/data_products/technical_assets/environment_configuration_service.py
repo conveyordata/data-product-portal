@@ -135,7 +135,7 @@ class TechnicalAssetEnvironmentConfigurationService:
                     {**stored, **added}, self._context(technical_asset), self.db
                 )
             except EnvironmentConfigurationError as error:
-                raise self._http_error(error.errors)
+                raise self._http_error(error.errors) from error
             for environment_id, values in added.items():
                 self._add_row(
                     plugin, technical_asset.configuration_id, environment_id, values
@@ -197,7 +197,7 @@ class TechnicalAssetEnvironmentConfigurationService:
         try:
             configuration.validate_environment_configuration(values, context, self.db)
         except EnvironmentConfigurationError as error:
-            raise self._http_error(error.errors)
+            raise self._http_error(error.errors) from error
         return values
 
     def _check_environments(
@@ -310,7 +310,7 @@ class TechnicalAssetEnvironmentConfigurationService:
                         message=f"Default of plugin {plugin.name} for environment {environment.name} is invalid: cannot render {value!r} ({error!r})",
                     )
                 ]
-            )
+            ) from error
 
     def _add_row(
         self,

@@ -26,9 +26,10 @@ from app.users.model import User as UserModel
 def universal_search(
     query: str,
     entity_types: Sequence[str] = (),
+    *,
     limit: int = 10,
-    db: Session = Depends(get_user_db_session),
-    user: UserModel = Depends(get_mcp_authenticated_user),
+    db: Annotated[Session, Depends(get_user_db_session)],
+    user: Annotated[UserModel, Depends(get_mcp_authenticated_user)],
 ) -> dict[str, Any]:
     results: dict[str, Any] = {
         "query": query,
@@ -132,8 +133,9 @@ def universal_search(
 
 def search_data_products(
     query: Optional[str] = None,
+    *,
     limit: Annotated[int, Field(ge=1, le=1000)] = 20,
-    db: Session = Depends(get_user_db_session),
+    db: Annotated[Session, Depends(get_user_db_session)],
 ) -> dict[str, Any]:
     data_products = DataProductService(db).search_data_products(
         query=query, limit=limit
@@ -151,7 +153,7 @@ def search_data_products(
 def get_consuming_products(
     output_port_id: str,
     data_product_id: str,
-    db: Session = Depends(get_user_db_session),
+    db: Annotated[Session, Depends(get_user_db_session)],
 ) -> dict[str, Any]:
     """Get consuming data products for a specific output port.
 

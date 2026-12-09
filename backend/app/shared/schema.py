@@ -60,10 +60,10 @@ class ORMModel(BaseModel):
                         parsed_schema[key] = value.Meta.orm_model(
                             **self._orm_kwargs(value)
                         )
-        except AttributeError:
+        except AttributeError as err:
             raise AttributeError(
                 "Found nested Pydantic model but Meta.orm_model was not specified."
-            )
+            ) from err
         return parsed_schema
 
 

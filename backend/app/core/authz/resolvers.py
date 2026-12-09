@@ -1,4 +1,3 @@
-from abc import ABC
 from dataclasses import dataclass
 from typing import Type, TypeAlias, Union
 
@@ -35,7 +34,7 @@ class AuthorizationContext:
     domain_id: str
 
 
-class SubjectResolver(ABC):
+class SubjectResolver:
     DEFAULT: str = "*"
     model: Model = None
 

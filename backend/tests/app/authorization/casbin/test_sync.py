@@ -177,7 +177,7 @@ class TestAuthorizationSync:
     def test_rebuild__keeps_discoverable_data_products(self, session):
         existing = len(session.query(CasbinRule).all())
 
-        for i in range(5):
+        for _ in range(5):
             DataProductFactory(visibility=DataProductVisibility.DISCOVERABLE)
             DataProductFactory(visibility=DataProductVisibility.HIDDEN)
 
@@ -345,7 +345,9 @@ class TestAuthorizationSyncChanges:
         )
         sessions = [session_factory() for _ in range(3)]
         try:
-            for writer, grant in zip(sessions, (first, second, rolled_back)):
+            for writer, grant in zip(
+                sessions, (first, second, rolled_back), strict=True
+            ):
                 _approve(writer, grant)
 
             sessions[1].commit()  # allow-commit

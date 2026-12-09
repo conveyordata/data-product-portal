@@ -83,7 +83,7 @@ if settings.OIDC_ENABLED:
             )
         except httpx.HTTPError as e:
             logger.warning(f"Userinfo unreachable: {type(e).__name__}")
-            raise _identity_provider_unavailable()
+            raise _identity_provider_unavailable() from None
         if response.status_code in (
             status.HTTP_400_BAD_REQUEST,
             status.HTTP_401_UNAUTHORIZED,
@@ -106,7 +106,7 @@ if settings.OIDC_ENABLED:
                 "Userinfo answered with a body that is not JSON: "
                 f"{response.headers.get('content-type')}"
             )
-            raise _identity_provider_unavailable()
+            raise _identity_provider_unavailable() from None
         try:
             return OIDCIdentity.model_validate(body), body
         except ValueError as e:
@@ -114,7 +114,7 @@ if settings.OIDC_ENABLED:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Userinfo returned no usable identity",
-            )
+            ) from None
 
     def _identity_from_claims(token: JWTToken) -> OIDCIdentity:
         try:
@@ -126,7 +126,7 @@ if settings.OIDC_ENABLED:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Access token lacks identity claims",
-            )
+            ) from None
 
     def _identity_provider_unavailable() -> HTTPException:
         return HTTPException(
@@ -231,9 +231,11 @@ def _sign_in(
     try:
         db_user = SignInService(db).sign_in(token.sub, identity, source, claims)
     except SignInRefusedError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e)
+        ) from None
     except UserDeactivatedError:
-        raise USER_DEACTIVATED_ERROR
+        raise USER_DEACTIVATED_ERROR from None
     db.commit()
 
     User.model_validate(db_user)

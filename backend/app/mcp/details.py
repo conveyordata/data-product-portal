@@ -1,6 +1,6 @@
 """Tools for retrieving detailed information about data products, output ports, and technical assets."""
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastmcp.dependencies import Depends
@@ -22,7 +22,7 @@ from app.users.model import User as UserModel
 
 def get_data_product_details(
     data_product_id: str,
-    db: Session = Depends(get_user_db_session),
+    db: Annotated[Session, Depends(get_user_db_session)],
 ) -> dict[str, Any]:
     data_product = DataProductService(db).get_data_product(
         id=UUID(data_product_id),
@@ -32,8 +32,8 @@ def get_data_product_details(
 
 def get_output_port_details(
     output_port_id: str,
-    db: Session = Depends(get_user_db_session),
-    user: UserModel = Depends(get_mcp_authenticated_user),
+    db: Annotated[Session, Depends(get_user_db_session)],
+    user: Annotated[UserModel, Depends(get_mcp_authenticated_user)],
 ) -> dict[str, Any]:
     dataset = OutputPortService(db).get_output_port(id=UUID(output_port_id), user=user)
     return GetOutputPortResponse.model_validate(dataset).model_dump()
@@ -41,7 +41,7 @@ def get_output_port_details(
 
 def get_technical_asset_details(
     technical_asset_id: str,
-    db: Session = Depends(get_user_db_session),
+    db: Annotated[Session, Depends(get_user_db_session)],
 ) -> dict[str, Any]:
     technical_asset = TechnicalAssetService(db).get_technical_asset_by_id(
         UUID(technical_asset_id)
@@ -50,7 +50,7 @@ def get_technical_asset_details(
 
 
 def get_domain_details(
-    domain_id: str, db: Session = Depends(get_user_db_session)
+    domain_id: str, db: Annotated[Session, Depends(get_user_db_session)]
 ) -> dict[str, Any]:
     domain = DomainService(db).get_domain(
         id=UUID(domain_id),
