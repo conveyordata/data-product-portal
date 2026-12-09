@@ -12,7 +12,6 @@ from app.configuration.access_modes.model import AccessMode as AccessModeModel
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.core.context import queue_event
-from app.core.namespace.validation import TechnicalAssetNamespaceValidator
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.output_port_technical_assets_link.model import (
@@ -44,7 +43,10 @@ from app.data_products.technical_assets.schema_response import (
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
 from app.plugins.registry import TechnicalAssetType, plugin_registry
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.service import (
+    ResourceNameValidityType,
+    TechnicalAssetNamespaceValidator,
+)
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.schema import User
 

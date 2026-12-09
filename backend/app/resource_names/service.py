@@ -1,19 +1,22 @@
 import re
 from enum import Enum
-from typing import Optional, Type, TypeVar
+from typing import Optional, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import and_, exists, select
-from sqlalchemy.orm import Mapper, Session
+from sqlalchemy import Column, and_, exists, select
+from sqlalchemy.orm import Session
 
 from app.configuration.data_product_settings.enums import DataProductSettingScope
 from app.configuration.data_product_settings.model import DataProductSetting
-from app.plugins.registry import plugin_registry
+from app.data_products.technical_assets.model import TechnicalAsset
+from app.plugins.registry import TechnicalAssetType, plugin_registry
 from app.settings import settings
-from app.shared.schema import ORMModel
+from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
 
-OM = TypeVar("OM", bound=ORMModel)
+
+class NamespacedModel(Protocol):
+    namespace: Column[str]
 
 
 class ResourceNameValidityType(str, Enum):
@@ -38,7 +41,7 @@ class ResourceNameLengthLimits(BaseModel):
 class ResourceNameService:
     max_length: int = settings.NAMESPACE_MAX_LENGTH
 
-    def __init__(self, model: Type[OM] | Mapper[Type[OM]]):
+    def __init__(self, model: type[NamespacedModel]):
         self.model = model
 
     @classmethod
@@ -109,9 +112,9 @@ class DataProductSettingResourceNameValidator(ResourceNameService):
         self,
         resource_name: str,
         db: Session,
-        scope: Optional[DataProductSettingScope] = None,
+        scope: Optional[UUID | DataProductSettingScope] = None,
     ) -> bool:
-        if scope is None:
+        if not isinstance(scope, DataProductSettingScope):
             raise ValueError(
                 "DataProductSettingResourceNameValidator requires "
                 "a scope to determine uniqueness"
@@ -123,6 +126,44 @@ class DataProductSettingResourceNameValidator(ResourceNameService):
                     and_(
                         DataProductSetting.namespace == resource_name,
                         DataProductSetting.scope == scope,
+                    )
+                )
+            )
+        )
+
+
+class TechnicalAssetNamespaceValidator(ResourceNameService):
+    def __init__(self, technical_asset_type: TechnicalAssetType):
+        super().__init__(model=TechnicalAsset)
+        self.technical_asset_type = technical_asset_type
+        self.max_length = (
+            plugin_registry.get(technical_asset_type)
+            .get_platform_metadata()
+            .namespace_max_length
+        )
+
+    def _is_unique(
+        self,
+        resource_name: str,
+        db: Session,
+        scope: Optional[UUID | DataProductSettingScope] = None,
+    ) -> bool:
+        if not isinstance(scope, UUID):
+            raise ValueError(
+                "TechnicalAssetNamespaceValidator requires a Data Product ID "
+                "to check uniqueness with the Data Product as scope"
+            )
+
+        return not db.scalar(
+            select(
+                exists().where(
+                    and_(
+                        TechnicalAsset.namespace == resource_name,
+                        TechnicalAsset.owner_id == scope,
+                        TechnicalAsset.configuration_id
+                        == TechnicalAssetConfiguration.id,
+                        TechnicalAssetConfiguration.configuration_type
+                        == self.technical_asset_type,
                     )
                 )
             )
