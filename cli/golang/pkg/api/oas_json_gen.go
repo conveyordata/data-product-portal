@@ -6856,10 +6856,6 @@ func (s *DataProductCreate) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		e.FieldStart("domain_id")
-		json.EncodeUUID(e, s.DomainID)
-	}
-	{
 		if s.TagIds != nil {
 			e.FieldStart("tag_ids")
 			e.ArrStart()
@@ -6878,6 +6874,10 @@ func (s *DataProductCreate) encodeFields(e *jx.Encoder) {
 			e.FieldStart("environment_ids")
 			s.EnvironmentIds.Encode(e)
 		}
+	}
+	{
+		e.FieldStart("domain_id")
+		json.EncodeUUID(e, s.DomainID)
 	}
 	{
 		if s.Visibility.Set {
@@ -6907,10 +6907,10 @@ var jsonFieldsNameOfDataProductCreate = [12]string{
 	2:  "description",
 	3:  "type_id",
 	4:  "about",
-	5:  "domain_id",
-	6:  "tag_ids",
-	7:  "lifecycle_id",
-	8:  "environment_ids",
+	5:  "tag_ids",
+	6:  "lifecycle_id",
+	7:  "environment_ids",
+	8:  "domain_id",
 	9:  "visibility",
 	10: "owners",
 	11: "input_ports",
@@ -6984,18 +6984,6 @@ func (s *DataProductCreate) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"about\"")
 			}
-		case "domain_id":
-			requiredBitSet[0] |= 1 << 5
-			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.DomainID = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"domain_id\"")
-			}
 		case "tag_ids":
 			if err := func() error {
 				s.TagIds = make([]uuid.UUID, 0)
@@ -7016,7 +7004,7 @@ func (s *DataProductCreate) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tag_ids\"")
 			}
 		case "lifecycle_id":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := json.DecodeUUID(d)
 				s.LifecycleID = v
@@ -7036,6 +7024,18 @@ func (s *DataProductCreate) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"environment_ids\"")
+			}
+		case "domain_id":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.DomainID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"domain_id\"")
 			}
 		case "visibility":
 			if err := func() error {
@@ -7087,8 +7087,8 @@ func (s *DataProductCreate) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b10101111,
-		0b00000100,
+		0b01001111,
+		0b00000101,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -7130,6 +7130,102 @@ func (s *DataProductCreate) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *DataProductCreate) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *DataProductDomainUpdate) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *DataProductDomainUpdate) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("domain_id")
+		json.EncodeUUID(e, s.DomainID)
+	}
+}
+
+var jsonFieldsNameOfDataProductDomainUpdate = [1]string{
+	0: "domain_id",
+}
+
+// Decode decodes DataProductDomainUpdate from json.
+func (s *DataProductDomainUpdate) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode DataProductDomainUpdate to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "domain_id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.DomainID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"domain_id\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode DataProductDomainUpdate")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfDataProductDomainUpdate) {
+					name = jsonFieldsNameOfDataProductDomainUpdate[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *DataProductDomainUpdate) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *DataProductDomainUpdate) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -10460,10 +10556,6 @@ func (s *DataProductUpdate) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		e.FieldStart("domain_id")
-		json.EncodeUUID(e, s.DomainID)
-	}
-	{
 		if s.TagIds != nil {
 			e.FieldStart("tag_ids")
 			e.ArrStart()
@@ -10485,16 +10577,15 @@ func (s *DataProductUpdate) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfDataProductUpdate = [9]string{
+var jsonFieldsNameOfDataProductUpdate = [8]string{
 	0: "name",
 	1: "namespace",
 	2: "description",
 	3: "type_id",
 	4: "about",
-	5: "domain_id",
-	6: "tag_ids",
-	7: "lifecycle_id",
-	8: "environment_ids",
+	5: "tag_ids",
+	6: "lifecycle_id",
+	7: "environment_ids",
 }
 
 // Decode decodes DataProductUpdate from json.
@@ -10502,7 +10593,7 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode DataProductUpdate to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [1]uint8
 	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
@@ -10565,18 +10656,6 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"about\"")
 			}
-		case "domain_id":
-			requiredBitSet[0] |= 1 << 5
-			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.DomainID = v
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"domain_id\"")
-			}
 		case "tag_ids":
 			if err := func() error {
 				s.TagIds = make([]uuid.UUID, 0)
@@ -10597,7 +10676,7 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tag_ids\"")
 			}
 		case "lifecycle_id":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := json.DecodeUUID(d)
 				s.LifecycleID = v
@@ -10627,9 +10706,8 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b10101111,
-		0b00000000,
+	for i, mask := range [1]uint8{
+		0b01001111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -44736,6 +44814,90 @@ func (s UpdateDataProductAboutOKApplicationJSON) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *UpdateDataProductAboutOKApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UpdateDataProductDomainNotFoundApplicationJSON as json.
+func (s UpdateDataProductDomainNotFoundApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes UpdateDataProductDomainNotFoundApplicationJSON from json.
+func (s *UpdateDataProductDomainNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UpdateDataProductDomainNotFoundApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UpdateDataProductDomainNotFoundApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s UpdateDataProductDomainNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UpdateDataProductDomainNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UpdateDataProductDomainOKApplicationJSON as json.
+func (s UpdateDataProductDomainOKApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes UpdateDataProductDomainOKApplicationJSON from json.
+func (s *UpdateDataProductDomainOKApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UpdateDataProductDomainOKApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UpdateDataProductDomainOKApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s UpdateDataProductDomainOKApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UpdateDataProductDomainOKApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

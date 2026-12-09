@@ -8,19 +8,23 @@ from app.data_products.output_port_technical_assets_link.service import (
     TechnicalAssetOutputPortService,
 )
 from app.data_products.output_ports.service import OutputPortService
-from app.data_products.schema_request import DataProductAboutUpdate
+from app.data_products.schema_request import (
+    DataProductAboutUpdate,
+    DataProductDomainUpdate,
+)
 from app.data_products.service import DataProductService
 from app.data_products.technical_assets.model import TechnicalAsset
 from app.data_products.technical_assets.service import TechnicalAssetService
 from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
 from tests.factories import (
     DataProductFactory,
+    DomainFactory,
     OutputPortFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
-from tests.session_util import commit, holds, seed_rules
+from tests.session_util import commit, holds, row_lock_modes, seed_rules
 
 
 class TestDataProductService:
@@ -101,6 +105,17 @@ class TestDataProductService:
         )
 
         assert self._embeddings(session, data_product.id) != before
+
+    def test_update_data_product_domain__locks_data_product(self, session):
+        data_product = DataProductFactory()
+
+        DataProductService(session).update_data_product_domain(
+            data_product.id, DataProductDomainUpdate(domain_id=DomainFactory().id)
+        )
+
+        assert "For Update" in row_lock_modes(
+            session, DataProduct.__table__, data_product.id
+        )
 
     def test_remove_output_port__recalculates_data_product_search(self, session):
         data_product = DataProductFactory()

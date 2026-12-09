@@ -20,7 +20,6 @@ class DataProductUpdate:
         namespace (str):
         description (str):
         type_id (UUID):
-        domain_id (UUID):
         lifecycle_id (UUID):
         about (None | str | Unset):
         tag_ids (list[UUID] | Unset):
@@ -31,7 +30,6 @@ class DataProductUpdate:
     namespace: str
     description: str
     type_id: UUID
-    domain_id: UUID
     lifecycle_id: UUID
     about: None | str | Unset = UNSET
     tag_ids: list[UUID] | Unset = UNSET
@@ -46,8 +44,6 @@ class DataProductUpdate:
         description = self.description
 
         type_id = str(self.type_id)
-
-        domain_id = str(self.domain_id)
 
         lifecycle_id = str(self.lifecycle_id)
 
@@ -84,7 +80,6 @@ class DataProductUpdate:
                 "namespace": namespace,
                 "description": description,
                 "type_id": type_id,
-                "domain_id": domain_id,
                 "lifecycle_id": lifecycle_id,
             }
         )
@@ -107,8 +102,6 @@ class DataProductUpdate:
         description = d.pop("description")
 
         type_id = UUID(d.pop("type_id"))
-
-        domain_id = UUID(d.pop("domain_id"))
 
         lifecycle_id = UUID(d.pop("lifecycle_id"))
 
@@ -157,7 +150,6 @@ class DataProductUpdate:
             namespace=namespace,
             description=description,
             type_id=type_id,
-            domain_id=domain_id,
             lifecycle_id=lifecycle_id,
             about=about,
             tag_ids=tag_ids,

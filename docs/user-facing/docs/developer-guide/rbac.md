@@ -33,6 +33,9 @@ Examples of actions include:
 - `GLOBAL__CREATE_GROUP` - Add groups to the platform
 - `GLOBAL__CREATE_MACHINE_USER` - Add machine users to the platform
 
+**Domain Actions:**
+- `DOMAIN__CREATE_DATA_PRODUCT` - Move a Data Product into the domain. A global role holding it allows this in every domain
+
 **Data Product Actions:**
 - `DATA_PRODUCT__CREATE_OUTPUT_PORT` - Add output ports to the data product
 - `DATA_PRODUCT__UPDATE_PROPERTIES` - Modify data product metadata

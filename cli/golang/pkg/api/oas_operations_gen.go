@@ -183,6 +183,7 @@ const (
 	UpdateAccessModeOperation                                  OperationName = "UpdateAccessMode"
 	UpdateDataProductOperation                                 OperationName = "UpdateDataProduct"
 	UpdateDataProductAboutOperation                            OperationName = "UpdateDataProductAbout"
+	UpdateDataProductDomainOperation                           OperationName = "UpdateDataProductDomain"
 	UpdateDataProductLifecycleOperation                        OperationName = "UpdateDataProductLifecycle"
 	UpdateDataProductSettingOperation                          OperationName = "UpdateDataProductSetting"
 	UpdateDataProductStatusOperation                           OperationName = "UpdateDataProductStatus"

@@ -702,6 +702,11 @@ type UpdateDataProductAboutParams struct {
 	ID uuid.UUID
 }
 
+// UpdateDataProductDomainParams is parameters of update_data_product_domain operation.
+type UpdateDataProductDomainParams struct {
+	ID uuid.UUID
+}
+
 // UpdateDataProductLifecycleParams is parameters of update_data_product_lifecycle operation.
 type UpdateDataProductLifecycleParams struct {
 	ID uuid.UUID

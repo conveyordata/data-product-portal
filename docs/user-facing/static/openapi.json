@@ -2129,6 +2129,67 @@
         }
       }
     },
+    "/api/v2/data_products/{id}/domain": {
+      "put": {
+        "tags": [
+          "Data Products"
+        ],
+        "summary": "Update Data Product Domain",
+        "operationId": "update_data_product_domain",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataProductDomainUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Data Product not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Data Product id not found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/data_products/{id}/about": {
       "put": {
         "tags": [
@@ -11452,6 +11513,7 @@
           201,
           202,
           203,
+          204,
           301,
           302,
           303,
@@ -12765,11 +12827,6 @@
             ],
             "title": "About"
           },
-          "domain_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Domain Id"
-          },
           "tag_ids": {
             "items": {
               "type": "string",
@@ -12799,6 +12856,11 @@
               }
             ],
             "title": "Environment Ids"
+          },
+          "domain_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Domain Id"
           },
           "visibility": {
             "$ref": "#/components/schemas/DataProductVisibility",
@@ -12830,11 +12892,25 @@
           "namespace",
           "description",
           "type_id",
-          "domain_id",
           "lifecycle_id",
+          "domain_id",
           "owners"
         ],
         "title": "DataProductCreate"
+      },
+      "DataProductDomainUpdate": {
+        "properties": {
+          "domain_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Domain Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain_id"
+        ],
+        "title": "DataProductDomainUpdate"
       },
       "DataProductEnvironment": {
         "properties": {
@@ -13738,11 +13814,6 @@
             ],
             "title": "About"
           },
-          "domain_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Domain Id"
-          },
           "tag_ids": {
             "items": {
               "type": "string",
@@ -13780,7 +13851,6 @@
           "namespace",
           "description",
           "type_id",
-          "domain_id",
           "lifecycle_id"
         ],
         "title": "DataProductUpdate"

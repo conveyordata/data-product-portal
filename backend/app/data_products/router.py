@@ -25,10 +25,11 @@ from app.authorization.roles.service import RoleService
 from app.configuration.data_product_settings.service import DataProductSettingService
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
-from app.core.authz.resolvers import EmptyResolver
+from app.core.authz.resolvers import DomainResolver, EmptyResolver
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
     DataProductCreate,
+    DataProductDomainUpdate,
     DataProductStatusUpdate,
     DataProductUpdate,
     DataProductUsageUpdate,
@@ -275,6 +276,48 @@ def update_data_product(
         )
     )
     return result
+
+
+@router.put(
+    "/{id}/domain",
+    responses={
+        404: {
+            "description": "Data Product not found",
+            "content": {
+                "application/json": {"example": {"detail": "Data Product id not found"}}
+            },
+        }
+    },
+    dependencies=[
+        Depends(
+            Authorization.enforce(
+                Action.DATA_PRODUCT__UPDATE_PROPERTIES, DataProductResolver
+            )
+        ),
+        Depends(
+            Authorization.enforce(
+                Action.DOMAIN__CREATE_DATA_PRODUCT,
+                DomainResolver,
+                object_id="domain_id",
+            )
+        ),
+    ],
+)
+def update_data_product_domain(
+    id: UUID,
+    data_product: DataProductDomainUpdate,
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
+) -> None:
+    if DataProductService(db).update_data_product_domain(id, data_product):
+        EventService(db).create_event(
+            CreateEvent(
+                name=EventType.DATA_PRODUCT_UPDATED,
+                subject_id=id,
+                subject_type=EventEntityType.DATA_PRODUCT,
+                actor_id=authenticated_user.id,
+            )
+        )
 
 
 @router.put(

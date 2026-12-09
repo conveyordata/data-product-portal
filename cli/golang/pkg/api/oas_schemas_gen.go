@@ -973,6 +973,7 @@ const (
 	AuthorizationAction201 AuthorizationAction = 201
 	AuthorizationAction202 AuthorizationAction = 202
 	AuthorizationAction203 AuthorizationAction = 203
+	AuthorizationAction204 AuthorizationAction = 204
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -1031,6 +1032,7 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction201,
 		AuthorizationAction202,
 		AuthorizationAction203,
+		AuthorizationAction204,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -2104,10 +2106,10 @@ type DataProductCreate struct {
 	Description    string                                       `json:"description"`
 	TypeID         uuid.UUID                                    `json:"type_id"`
 	About          OptNilString                                 `json:"about"`
-	DomainID       uuid.UUID                                    `json:"domain_id"`
 	TagIds         []uuid.UUID                                  `json:"tag_ids"`
 	LifecycleID    uuid.UUID                                    `json:"lifecycle_id"`
 	EnvironmentIds OptNilUUIDArray                              `json:"environment_ids"`
+	DomainID       uuid.UUID                                    `json:"domain_id"`
 	Visibility     OptDataProductVisibility                     `json:"visibility"`
 	Owners         []uuid.UUID                                  `json:"owners"`
 	InputPorts     OptNilRequestInputPortsForDataProductRequest `json:"input_ports"`
@@ -2138,11 +2140,6 @@ func (s *DataProductCreate) GetAbout() OptNilString {
 	return s.About
 }
 
-// GetDomainID returns the value of DomainID.
-func (s *DataProductCreate) GetDomainID() uuid.UUID {
-	return s.DomainID
-}
-
 // GetTagIds returns the value of TagIds.
 func (s *DataProductCreate) GetTagIds() []uuid.UUID {
 	return s.TagIds
@@ -2156,6 +2153,11 @@ func (s *DataProductCreate) GetLifecycleID() uuid.UUID {
 // GetEnvironmentIds returns the value of EnvironmentIds.
 func (s *DataProductCreate) GetEnvironmentIds() OptNilUUIDArray {
 	return s.EnvironmentIds
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DataProductCreate) GetDomainID() uuid.UUID {
+	return s.DomainID
 }
 
 // GetVisibility returns the value of Visibility.
@@ -2198,11 +2200,6 @@ func (s *DataProductCreate) SetAbout(val OptNilString) {
 	s.About = val
 }
 
-// SetDomainID sets the value of DomainID.
-func (s *DataProductCreate) SetDomainID(val uuid.UUID) {
-	s.DomainID = val
-}
-
 // SetTagIds sets the value of TagIds.
 func (s *DataProductCreate) SetTagIds(val []uuid.UUID) {
 	s.TagIds = val
@@ -2218,6 +2215,11 @@ func (s *DataProductCreate) SetEnvironmentIds(val OptNilUUIDArray) {
 	s.EnvironmentIds = val
 }
 
+// SetDomainID sets the value of DomainID.
+func (s *DataProductCreate) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
+}
+
 // SetVisibility sets the value of Visibility.
 func (s *DataProductCreate) SetVisibility(val OptDataProductVisibility) {
 	s.Visibility = val
@@ -2231,6 +2233,21 @@ func (s *DataProductCreate) SetOwners(val []uuid.UUID) {
 // SetInputPorts sets the value of InputPorts.
 func (s *DataProductCreate) SetInputPorts(val OptNilRequestInputPortsForDataProductRequest) {
 	s.InputPorts = val
+}
+
+// Ref: #/components/schemas/DataProductDomainUpdate
+type DataProductDomainUpdate struct {
+	DomainID uuid.UUID `json:"domain_id"`
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DataProductDomainUpdate) GetDomainID() uuid.UUID {
+	return s.DomainID
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DataProductDomainUpdate) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
 }
 
 // Ref: #/components/schemas/DataProductEnvironment
@@ -3524,7 +3541,6 @@ type DataProductUpdate struct {
 	Description    string          `json:"description"`
 	TypeID         uuid.UUID       `json:"type_id"`
 	About          OptNilString    `json:"about"`
-	DomainID       uuid.UUID       `json:"domain_id"`
 	TagIds         []uuid.UUID     `json:"tag_ids"`
 	LifecycleID    uuid.UUID       `json:"lifecycle_id"`
 	EnvironmentIds OptNilUUIDArray `json:"environment_ids"`
@@ -3553,11 +3569,6 @@ func (s *DataProductUpdate) GetTypeID() uuid.UUID {
 // GetAbout returns the value of About.
 func (s *DataProductUpdate) GetAbout() OptNilString {
 	return s.About
-}
-
-// GetDomainID returns the value of DomainID.
-func (s *DataProductUpdate) GetDomainID() uuid.UUID {
-	return s.DomainID
 }
 
 // GetTagIds returns the value of TagIds.
@@ -3598,11 +3609,6 @@ func (s *DataProductUpdate) SetTypeID(val uuid.UUID) {
 // SetAbout sets the value of About.
 func (s *DataProductUpdate) SetAbout(val OptNilString) {
 	s.About = val
-}
-
-// SetDomainID sets the value of DomainID.
-func (s *DataProductUpdate) SetDomainID(val uuid.UUID) {
-	s.DomainID = val
 }
 
 // SetTagIds sets the value of TagIds.
@@ -7871,6 +7877,7 @@ func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()             
 func (*HTTPValidationError) updateAccessDurationRes()                              {}
 func (*HTTPValidationError) updateAccessModeRes()                                  {}
 func (*HTTPValidationError) updateDataProductAboutRes()                            {}
+func (*HTTPValidationError) updateDataProductDomainRes()                           {}
 func (*HTTPValidationError) updateDataProductLifecycleRes()                        {}
 func (*HTTPValidationError) updateDataProductRes()                                 {}
 func (*HTTPValidationError) updateDataProductSettingRes()                          {}
@@ -16899,6 +16906,14 @@ func (*UpdateDataProductAboutNotFoundApplicationJSON) updateDataProductAboutRes(
 type UpdateDataProductAboutOKApplicationJSON jx.Raw
 
 func (*UpdateDataProductAboutOKApplicationJSON) updateDataProductAboutRes() {}
+
+type UpdateDataProductDomainNotFoundApplicationJSON jx.Raw
+
+func (*UpdateDataProductDomainNotFoundApplicationJSON) updateDataProductDomainRes() {}
+
+type UpdateDataProductDomainOKApplicationJSON jx.Raw
+
+func (*UpdateDataProductDomainOKApplicationJSON) updateDataProductDomainRes() {}
 
 // Ref: #/components/schemas/UpdateDataProductLifeCycleResponse
 type UpdateDataProductLifeCycleResponse struct {

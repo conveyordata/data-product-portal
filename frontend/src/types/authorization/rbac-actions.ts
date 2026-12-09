@@ -22,6 +22,7 @@ export enum AuthorizationAction {
     DOMAIN__CREATE_USER = 201,
     DOMAIN__UPDATE_USER = 202,
     DOMAIN__DELETE_USER = 203,
+    DOMAIN__CREATE_DATA_PRODUCT = 204,
 
     // Data Product actions
     DATA_PRODUCT__UPDATE_PROPERTIES = 301,

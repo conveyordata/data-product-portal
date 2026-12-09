@@ -35,6 +35,13 @@ export const dataProductTags = {
                   ]
                 : [{ type: TagTypes.DataProduct, id: STATIC_TAG_ID.LIST }],
     },
+    updateDataProductDomain: {
+        invalidatesTags: (_, __, { id }) => [
+            { type: TagTypes.DataProduct, id: STATIC_TAG_ID.LIST },
+            { type: TagTypes.DataProduct, id },
+            { type: TagTypes.Domain, id: STATIC_TAG_ID.LIST },
+        ],
+    },
     updateDataProductAbout: {
         invalidatesTags: (resp) =>
             resp?.id
