@@ -23,7 +23,6 @@ def export_openapi(
         "openapi.json"
     ),
 ):
-    output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
         json.dumps(custom_openapi(f_app), indent=2) + "\n",
