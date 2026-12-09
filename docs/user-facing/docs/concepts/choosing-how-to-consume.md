@@ -15,8 +15,8 @@ The owner of the Output Port sees who reads their data and why, and can revoke t
 | You want to | Consume as | Example |
 |---|---|---|
 | Build something that others use | Data Product | A sales forecast table that the finance team reads |
-| Work on data yourself or with a few colleagues, without sharing the result | Exploration | Trying out a churn model in a notebook |
-| Use something that is already built | Identity | Opening the regional sales dashboard |
+| Query, join or transform data yourself or with a few colleagues, without sharing the result | Exploration | Trying out a churn model in a notebook |
+| Read the end result, without building on it or passing it on | Identity | Opening the regional sales dashboard |
 
 ## Data Product: You Publish Something
 
@@ -28,26 +28,28 @@ This also applies when a team builds a dashboard on another team's data.
 The team creates a Data Product for the dashboard, and the dashboard becomes one of its Output Ports.
 An integration that moves data to another system, or an app that reads with a service account, consumes through a Data Product too, so that it has an owner and a purpose.
 
-## Exploration: You Work on the Data Without Sharing It
+## Exploration: You Need to Transform Data Without Sharing the Result
 
-Use an Exploration when you need the platform's tools and infrastructure to work with data, but you don't plan to share the result with other Data Products or other people yet.
+Use an Exploration when you need the platform's tools and infrastructure to query, join, transform or model data, but you don't plan to share the result with other Data Products or other people yet.
 It is a personal sandbox, or a shared one for a few direct colleagues.
 The people in the Exploration read the data under the business justification of its Input Ports.
 
 An Exploration has no Output Ports, so nothing it reads gets published from it.
-This is where you work with tables and schemas yourself.
+This is where you query and transform tables and schemas yourself.
 Explorations can't consume Invite only Output Ports.
 
 When the work turns into something others will use, create a Data Product for it and request the Output Ports it needs.
 
-## Identity: You Use Something That Is Already Built
+## Identity: You Read the End Result
 
 This option exists only when your organisation has turned on access for identities.
 
-Request an Output Port for yourself, for another user or for a Group when you want to use something that is already built, such as a dashboard, an app or an AI agent.
+Request an Output Port for yourself, for another user or for a Group when you want to read or use something that is already built, such as a dashboard, an app or an AI agent.
+Identity access is the end of the chain: you take the information out of it, but you don't build anything new on it or share the data further.
+If you do, consume through an Exploration or a Data Product.
 Each user or Group gives its own business justification, and the Output Port's [Access Type](./output-ports#access-management) decides whether the owner approves the request.
 A Group gets access as a Group: who belongs to it is managed in your identity provider, not in Portal.
 
 The Technical Assets in an Output Port decide whether identities can request it.
 A dashboard is usually open to identities, and a table usually only to Data Products and Explorations.
-To work with tables yourself, use an Exploration.
+To query or transform tables yourself, use an Exploration.
