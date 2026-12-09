@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 
 from app.configuration.data_product_settings.enums import DataProductSettingScope
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
 from tests.factories import DataProductSettingFactory
 
 ENDPOINT = "/api/v2/configuration/data_product_settings"

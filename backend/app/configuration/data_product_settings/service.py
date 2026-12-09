@@ -24,16 +24,13 @@ from app.configuration.data_product_settings.schema_response import (
 )
 from app.data_products.output_ports.model import ensure_output_port_exists
 from app.database.database import ensure_exists
-from app.resource_names.service import (
-    DataProductSettingResourceNameValidator,
-    ResourceNameValidityType,
-)
+from app.resource_names.enums import ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 
 
 class DataProductSettingService:
     def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = DataProductSettingResourceNameValidator()
 
     def get_data_product_settings(self) -> Sequence[DataProductSettingsGetItem]:
         return self.db.scalars(
@@ -98,9 +95,9 @@ class DataProductSettingService:
         self, setting: DataProductSettingCreate
     ) -> CreateDataProductSettingResponse:
         if (
-            validity := self.namespace_validator.validate_resource_name(
-                setting.namespace, self.db, setting.scope
-            ).validity
+            validity := NamespaceValidator.for_data_product_setting(
+                setting.scope
+            ).validate(setting.namespace, self.db)
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -122,9 +119,9 @@ class DataProductSettingService:
             setting.namespace,
             setting.scope,
         ) and (
-            validity := self.namespace_validator.validate_resource_name(
-                setting.namespace, self.db, setting.scope
-            ).validity
+            validity := NamespaceValidator.for_data_product_setting(
+                setting.scope
+            ).validate(setting.namespace, self.db)
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

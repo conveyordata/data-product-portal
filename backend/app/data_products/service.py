@@ -69,7 +69,8 @@ from app.database.visibility import member_of, output_port_visible_ignoring_cons
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.resource_names.service import ResourceNameService, ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 from app.users.model import User as UserModel
 from app.users.schema import User
 
@@ -238,9 +239,9 @@ class DataProductService(AbstractDataProductService):
         data_product: DataProductCreate,
     ) -> DataProductModel:
         if (
-            validity := ResourceNameService(model=DataProductModel)
-            .validate_resource_name(data_product.namespace, self.db)
-            .validity
+            validity := NamespaceValidator(DataProductModel).validate(
+                data_product.namespace, self.db
+            )
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -307,9 +308,9 @@ class DataProductService(AbstractDataProductService):
         if (
             current_data_product.namespace != data_product.namespace
             and (
-                validity := ResourceNameService(model=DataProductModel)
-                .validate_resource_name(data_product.namespace, self.db)
-                .validity
+                validity := NamespaceValidator(DataProductModel).validate(
+                    data_product.namespace, self.db
+                )
             )
             != ResourceNameValidityType.VALID
         ):

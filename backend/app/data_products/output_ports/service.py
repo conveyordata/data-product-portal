@@ -77,7 +77,8 @@ from app.database.visibility import (
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.resource_names.service import ResourceNameService, ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 from app.users.model import User as UserModel
 from app.users.schema import User
 
@@ -100,7 +101,7 @@ def get_dataset_load_options() -> Sequence[ExecutableOption]:
 class OutputPortService:
     def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = ResourceNameService(model=OutputPortModel)
+        self.namespace_validator = NamespaceValidator(OutputPortModel)
 
     def _ensure_access_durations_are_configured(
         self,
@@ -312,9 +313,9 @@ class OutputPortService:
             dp, create_output_port_request.access_type_id
         )
         if (
-            validity := self.namespace_validator.validate_resource_name(
+            validity := self.namespace_validator.validate(
                 create_output_port_request.namespace, self.db
-            ).validity
+            )
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -365,9 +366,9 @@ class OutputPortService:
         if (
             current_output_port.namespace != output_port_update.namespace
             and (
-                validity := self.namespace_validator.validate_resource_name(
+                validity := self.namespace_validator.validate(
                     output_port_update.namespace, self.db
-                ).validity
+                )
             )
             != ResourceNameValidityType.VALID
         ):

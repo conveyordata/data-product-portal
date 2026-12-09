@@ -43,10 +43,8 @@ from app.data_products.technical_assets.schema_response import (
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
 from app.plugins.registry import TechnicalAssetType, plugin_registry
-from app.resource_names.service import (
-    ResourceNameValidityType,
-    TechnicalAssetResourceNameValidator,
-)
+from app.resource_names.enums import ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.schema import User
 
@@ -256,11 +254,9 @@ class TechnicalAssetService:
         namespace: str,
         technical_asset_type: TechnicalAssetType,
     ) -> ResourceNameValidityType:
-        return (
-            TechnicalAssetResourceNameValidator(technical_asset_type)
-            .validate_resource_name(namespace, self.db, data_product_id)
-            .validity
-        )
+        return NamespaceValidator.for_technical_asset(
+            technical_asset_type, data_product_id
+        ).validate(namespace, self.db)
 
     def get_technical_asset_with_environment_values(
         self, data_product_id: UUID, id: UUID

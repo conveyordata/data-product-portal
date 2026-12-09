@@ -9,7 +9,8 @@ from sqlalchemy.orm import joinedload
 from app.abstract_data_product.service import AbstractDataProductService
 from app.configuration.domains.service import DomainService
 from app.database.deps import DbSession
-from app.resource_names.service import ResourceNameService, ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 from app.users.model import User
 
 from .model import Exploration as ExplorationModel
@@ -27,9 +28,9 @@ class ExplorationService(AbstractDataProductService):
         authenticated_user: User,
     ) -> ExplorationModel:
         if (
-            validity := ResourceNameService(model=ExplorationModel)
-            .validate_resource_name(exploration.namespace, self.db)
-            .validity
+            validity := NamespaceValidator(ExplorationModel).validate(
+                exploration.namespace, self.db
+            )
         ) != ResourceNameValidityType.VALID:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
