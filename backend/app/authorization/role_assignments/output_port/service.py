@@ -9,12 +9,9 @@ from sqlalchemy.orm import Session
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
-    remove_approved_role,
     submit_for_approval,
-    sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.output_port.auth import DatasetAuthAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment as DatasetRoleAssignmentModel,
 )
@@ -24,6 +21,7 @@ from app.authorization.role_assignments.output_port.schema import (
 )
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
 from app.data_products.output_ports.model import ensure_output_port_exists
 from app.data_products.status import AbstractDataProductStatus
@@ -128,8 +126,7 @@ class RoleAssignmentService:
 
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
-        self.db.flush()
-        remove_approved_role(DatasetAuthAssignment, result)
+        AuthorizationSync(self.db).invalidate(assignment)
         return result
 
     def update_assignment(
@@ -139,7 +136,6 @@ class RoleAssignmentService:
         if request.decision is not None:
             ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
-        previous_role_id = assignment.role_id
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_dataset_scope(role_id)
@@ -152,7 +148,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        sync_approved_role(DatasetAuthAssignment, assignment, previous_role_id)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def _guard_against_illegal_owner_removal(

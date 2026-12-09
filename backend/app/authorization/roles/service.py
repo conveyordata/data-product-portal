@@ -2,11 +2,12 @@ from typing import Optional, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from psycopg.errors import ForeignKeyViolation
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.eligibility import EligibilityCheck
-from app.authorization.roles.auth import AuthRole
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import (
     CreateRole,
@@ -15,6 +16,7 @@ from app.authorization.roles.schema import (
     Scope,
     UpdateRole,
 )
+from app.authorization.sync import AuthorizationSync
 from app.core.authz.actions import AuthorizationAction
 from app.users.schema import User
 
@@ -40,7 +42,7 @@ class RoleService:
         model.prototype = prototype
         granted = EligibilityCheck(self.db, actor.id).ensure_may_create_role(model)
         self._ensure_scope_allows(role.scope, role.permissions)
-        AuthRole(granted.add()).sync()
+        AuthorizationSync(self.db).invalidate(granted.add())
         return model
 
     def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
@@ -51,7 +53,7 @@ class RoleService:
         for k, v in update.items():
             setattr(granted.row, k, v)
         role = granted.save()
-        AuthRole(role).sync()
+        AuthorizationSync(self.db).invalidate(role)
         return role
 
     def delete_role(self, id_: UUID, *, actor: User) -> Role:
@@ -61,8 +63,18 @@ class RoleService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This role cannot be deleted",
             )
+        try:
+            with self.db.begin_nested():
+                deleted = granted.delete()
+        except IntegrityError as error:
+            if not isinstance(error.orig, ForeignKeyViolation):
+                raise
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This role still has assignments or requests",
+            ) from error
 
-        AuthRole(granted.delete()).remove()
+        AuthorizationSync(self.db).invalidate(deleted)
         return granted.row
 
     def find_prototype(self, scope: Scope, prototype: Prototype) -> Role:

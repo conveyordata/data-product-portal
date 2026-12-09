@@ -1,12 +1,12 @@
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-from unittest.mock import patch
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz import Action
@@ -19,6 +19,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 if TYPE_CHECKING:
@@ -92,12 +93,8 @@ class TestDatasetRoleAssignmentsRouter:
             ),
         ],
     )
-    @patch(
-        "app.authorization.role_assignments.output_port.service.DatasetAuthAssignment"
-    )
     def test_create_assignment(
         self,
-        mock_dataset_auth_assignment,
         permissions: list[Action],
         should_update_casbin: bool,
         client: TestClient,
@@ -129,19 +126,12 @@ class TestDatasetRoleAssignmentsRouter:
         assert data["user"]["id"] == str(user.id)
         assert data["role"]["id"] == str(role.id)
 
-        # Verify Casbin update behavior
-        if should_update_casbin:
-            mock_dataset_auth_assignment.assert_called_once()
-            mock_dataset_auth_assignment.return_value.add.assert_called_once()
-        else:
-            mock_dataset_auth_assignment.assert_not_called()
+        assert (
+            holds(ResourceRole(str(user.id), str(role.id), str(dataset.id)))
+            is should_update_casbin
+        )
 
-    @patch(
-        "app.authorization.role_assignments.output_port.service.DatasetAuthAssignment"
-    )
-    def test_create_assignment_generates_webhook_v2_event(
-        self, mock_auth, client, capture_events
-    ):
+    def test_create_assignment_generates_webhook_v2_event(self, client, capture_events):
         dataset: OutputPort = OutputPortFactory()
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(

@@ -3,8 +3,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from app.authorization.casbin.rules import Permission, ResourceRole
 from app.authorization.schema_response import AccessResponse
-from app.core.authz import Action, CasbinPolicies
+from app.core.authz import Action
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.factories import (
@@ -14,6 +15,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import seed_rules
 
 ENDPOINT = "/api/v2/authz"
 
@@ -28,21 +30,14 @@ class TestAuthorizationRouter:
         assert access.allowed is False
 
     @pytest.mark.seeds_casbin
-    def test_check_access_authorized(
-        self, client: TestClient, policies: CasbinPolicies
-    ):
+    def test_check_access_authorized(self, client: TestClient):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role_id = uuid.uuid4()
         resource_id = uuid.uuid4()
         action = Action.GLOBAL__DELETE_USER
 
-        policies.sync_role_permissions(
-            role_id=str(role_id),
-            actions=[action],
-        )
-        policies.assign_resource_role(
-            user_id=str(user.id), role_id=str(role_id), resource_id=str(resource_id)
-        )
+        seed_rules(Permission(str(role_id), action))
+        seed_rules(ResourceRole(str(user.id), str(role_id), str(resource_id)))
 
         response = client.get(f"{ENDPOINT}/access/{action}?resource={resource_id}")
         assert response.status_code == 200
@@ -50,9 +45,7 @@ class TestAuthorizationRouter:
         access = AccessResponse(**response.json())
         assert access.allowed is True
 
-    def test_check_access_authorized_by_data_product_role(
-        self, client: TestClient, policies: CasbinPolicies
-    ):
+    def test_check_access_authorized_by_data_product_role(self, client: TestClient):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         output_port = OutputPortFactory(data_product=data_product)

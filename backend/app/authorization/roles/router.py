@@ -48,7 +48,15 @@ def create_role(
         404: {
             "description": "Role not found",
             "content": {"application/json": {"example": {"detail": "Role not found"}}},
-        }
+        },
+        409: {
+            "description": "Role still has assignments or requests",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "This role still has assignments or requests"}
+                }
+            },
+        },
     },
     dependencies=[
         Depends(

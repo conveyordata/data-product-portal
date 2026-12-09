@@ -5,20 +5,19 @@ from app.abstract_data_product.type import AbstractDataProductType
 from app.configuration.access_durations.enums import AccessDurationType
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
-from app.data_products.output_ports.service import OutputPortService
 from app.data_products.output_ports.status import OutputPortStatus
 from tests import test_session
 
 from .access_duration import AccessDurationFactory
 from .data_product import DataProductFactory
-from .model_factory import ModelFactory
+from .model_factory import AuthorizationSyncedFactory, ModelFactory
 from .output_port_access_type import OutputPortAccessTypeFactory
 from .tags import TagFactory
 
 fake = Faker()
 
 
-class OutputPortFactory(ModelFactory[OutputPort]):
+class OutputPortFactory(AuthorizationSyncedFactory, ModelFactory[OutputPort]):
     class Meta:
         model = OutputPort
 
@@ -75,10 +74,3 @@ class OutputPortFactory(ModelFactory[OutputPort]):
                     days=None,
                 )
         test_session.flush()
-
-    @factory.post_generation
-    def sync_public_reader_grouping(self, create, extracted, **kwargs):
-        if not create:
-            return
-
-        OutputPortService._sync_public_reader_grouping([self.id], self.access_function)

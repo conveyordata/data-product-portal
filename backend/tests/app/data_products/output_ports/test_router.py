@@ -9,13 +9,13 @@ import pytest
 from app.abstract_data_product.input_ports.background_tasks import expire_input_ports
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.type import AbstractDataProductType
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import OUTPUT_PORT_READER_ROLE
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
+from app.authorization.sync import AuthorizationSync
 from app.configuration.access_durations.enums import AccessDurationType
-from app.core.authz import CasbinPolicies
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import OUTPUT_PORT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
 from app.data_products.output_ports.enums import OutputPortAccessFunction
@@ -42,6 +42,7 @@ from tests.factories import (
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/data_products/{}/output_ports"
@@ -355,9 +356,7 @@ class TestOutputPortRouter:
         output_port = session.get(OutputPort, ds.id)
         assert output_port.access_type_id == access_type.id
         assert output_port.access_function == OutputPortAccessFunction.PRIVATE
-        assert not CasbinPolicies().has_resource_role(
-            user_id="*", role_id=OUTPUT_PORT_READER_ROLE, resource_id=ds.id
-        )
+        assert not holds(ResourceRole("*", OUTPUT_PORT_READER_ROLE, ds.id))
 
     def test_update_output_port__unconfigured_access_duration_type(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -743,7 +742,7 @@ class TestOutputPortRouter:
             data_product=dp, access_function=OutputPortAccessFunction.PRIVATE
         )
         link = TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
-        CasbinSync(session).rebuild()
+        AuthorizationSync.rebuild(session)
 
         response = client.get(
             f"{ENDPOINT.format(dp.id)}/{output_port.id}/graph", params={"level": 3}

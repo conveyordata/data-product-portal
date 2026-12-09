@@ -7,9 +7,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
-from app.authorization.role_assignments.data_product.auth import (
-    DataProductAuthAssignment,
-)
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment as DataProductRoleAssignmentModel,
 )
@@ -20,13 +17,12 @@ from app.authorization.role_assignments.data_product.schema import (
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
     lock_assignment,
-    remove_approved_role,
     submit_for_approval,
-    sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.status import AbstractDataProductStatus
@@ -151,8 +147,7 @@ class RoleAssignmentService:
 
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
-        self.db.flush()
-        remove_approved_role(DataProductAuthAssignment, result)
+        AuthorizationSync(self.db).invalidate(assignment)
         return result
 
     def update_assignment(
@@ -164,7 +159,6 @@ class RoleAssignmentService:
         if request.decision is not None:
             ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
-        previous_role_id = assignment.role_id
 
         target_role_id = request.role_id or assignment.role_id
         if target_role_id is not None and (
@@ -183,7 +177,7 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
-        sync_approved_role(DataProductAuthAssignment, assignment, previous_role_id)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:

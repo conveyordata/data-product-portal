@@ -47,7 +47,7 @@ class BaseTechnicalAssetConfiguration(TechnicalAssetConfiguration):
 
     __abstract__ = True  # This is an abstract base class, not a table
 
-    id: Mapped[UUID] = Column(
+    id: Mapped[uuid.UUID] = Column(
         UUID(as_uuid=True),
         ForeignKey("data_output_configurations.id", ondelete="CASCADE"),
         primary_key=True,
@@ -62,12 +62,12 @@ class BaseTechnicalAssetEnvironmentConfiguration(Base, BaseORM):
 
     __abstract__ = True
 
-    configuration_id: Mapped[UUID] = Column(
+    configuration_id: Mapped[uuid.UUID] = Column(
         UUID(as_uuid=True),
         ForeignKey("data_output_configurations.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    environment_id: Mapped[UUID] = Column(
+    environment_id: Mapped[uuid.UUID] = Column(
         UUID(as_uuid=True),
         ForeignKey("environments.id", ondelete="CASCADE"),
         primary_key=True,

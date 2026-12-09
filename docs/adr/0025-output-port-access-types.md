@@ -50,7 +50,7 @@ labelling, while these entries only decide who can see and access an Output Port
   former enum string.
   Clients look up the Access Type id with `GET /api/v2/configuration/output_port_access_types`
   (see `demo/agents/setup/create_products.py`).
-* Remapping an Access Type cascades the new `access_function` to its Output Ports and re-runs `_sync_public_reader_grouping` for them.
+* Remapping an Access Type cascades the new `access_function` to its Output Ports and replaces their everyone-reads rule in Casbin (`AuthorizationSync.invalidate`).
   A remap that moves an Access Type in use under a Hidden Data Product out of Invite only is refused.
 * An Access Type in use cannot be deleted. The last Access Type mapped to Invite only cannot be deleted or remapped, so
   Hidden Data Products can always create Output Ports.

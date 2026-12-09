@@ -37,9 +37,9 @@ class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
     output_port_id: Mapped[uuid.UUID] = mapped_column(
         "dataset_id", ForeignKey("datasets.id")
     )
-    requested_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
-    approved_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
-    denied_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    requested_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    approved_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    denied_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
 
     technical_asset: Mapped["TechnicalAsset"] = relationship(
         back_populates="output_port_links",

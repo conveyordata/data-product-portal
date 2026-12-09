@@ -17,6 +17,6 @@ class PlatformService(Base):
     name = Column(String)
     result_string_template = Column(String)
     technical_info_template = Column(String)
-    platform_id: Mapped[UUID] = mapped_column(ForeignKey("platforms.id"))
+    platform_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("platforms.id"))
 
     platform: Mapped["Platform"] = relationship(backref="services")

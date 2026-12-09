@@ -8,11 +8,8 @@ from sqlalchemy.orm import Session
 from app.authorization.admin.eligibility import EligibilityCheck
 from app.authorization.role_assignments.decisions import (
     ensure_can_decide,
-    remove_approved_role,
-    sync_approved_role,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.model import (
     GlobalRoleAssignment as GlobalRoleAssignmentModel,
 )
@@ -23,6 +20,7 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Scope
+from app.authorization.sync import AuthorizationSync
 from app.shared.model import naive_utc_now
 from app.users.model import ensure_user_active
 from app.users.schema import User
@@ -74,7 +72,7 @@ class RoleAssignmentService:
             .ensure_may_change_assignment(id_)
             .delete()
         )
-        remove_approved_role(GlobalAuthAssignment, assignment)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def update_assignment(
@@ -84,7 +82,6 @@ class RoleAssignmentService:
             request.id
         )
         assignment = granted.row
-        previous_role_id = assignment.role_id
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_global_scope(role_id)
@@ -97,7 +94,7 @@ class RoleAssignmentService:
             assignment.decided_by_id = actor.id
 
         granted.save()
-        sync_approved_role(GlobalAuthAssignment, assignment, previous_role_id)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def ensure_is_global_scope(self, role_id: UUID) -> None:

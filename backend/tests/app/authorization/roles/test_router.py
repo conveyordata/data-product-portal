@@ -1,10 +1,19 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz.actions import AuthorizationAction
+from app.data_products.model import DataProductVisibility
 from app.settings import settings
-from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
+from tests.factories import (
+    DataProductFactory,
+    DataProductRoleAssignmentFactory,
+    GlobalRoleAssignmentFactory,
+    RoleFactory,
+    UserFactory,
+)
+from tests.session_util import holds, rules_out_of_step
 
 ENDPOINT = "/api/v2/authz/roles"
 BECOME_ADMIN = int(AuthorizationAction.GLOBAL__BECOME_ADMIN)
@@ -219,20 +228,30 @@ class TestRolesRouter:
         assert response.status_code == 403, response.text
 
     @pytest.mark.usefixtures("admin")
-    @pytest.mark.seeds_casbin
-    def test_delete_role__clears_global_assignments(self, client, policies):
-        user = UserFactory()
-        role = RoleFactory(scope=Scope.GLOBAL)
-        other_role = RoleFactory(scope=Scope.GLOBAL)
-        role_id = role.id
-        policies.assign_global_role(user_id=user.id, role_id=role_id)
-        policies.assign_global_role(user_id=user.id, role_id=other_role.id)
+    def test_delete_role__drops_its_permissions(self, client, session):
+        role = RoleFactory(
+            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
+        )
 
-        response = client.delete(f"{ENDPOINT}/{role_id}")
+        response = client.delete(f"{ENDPOINT}/{role.id}")
 
         assert response.status_code == 200, response.text
-        assert not policies.has_global_role(user_id=user.id, role_id=role_id)
-        assert policies.has_global_role(user_id=user.id, role_id=other_role.id)
+        assert not rules_out_of_step(session)
+
+    @pytest.mark.usefixtures("admin")
+    def test_delete_role__refuses_a_role_that_is_still_assigned(self, client, session):
+        role = RoleFactory(scope=Scope.DATA_PRODUCT)
+        user = UserFactory()
+        data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
+        DataProductRoleAssignmentFactory(
+            data_product_id=data_product.id, identity_id=user.id, role_id=role.id
+        )
+
+        response = client.delete(f"{ENDPOINT}/{role.id}")
+
+        assert response.status_code == 409, response.text
+        assert holds(ResourceRole(user.id, role.id, data_product.id))
+        assert not rules_out_of_step(session)
 
     @pytest.mark.usefixtures("admin")
     def test_delete_role(self, client: TestClient):

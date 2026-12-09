@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import asc, select
 from sqlalchemy.orm import Session
 
-from app.core.authz import CasbinPolicies
+from app.authorization.sync import AuthorizationSync
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
@@ -24,7 +24,6 @@ from app.machine_users.schema_response import (
 class MachineUserService:
     def __init__(self, db: Session) -> None:
         self.db = db
-        self.policies = CasbinPolicies()
 
     def get_machine_users(self) -> Sequence[MachineUserGet]:
         return self.db.scalars(
@@ -116,9 +115,8 @@ class MachineUserService:
 
     def delete_machine_user(self, machine_user_id: UUID) -> None:
         machine_user = ensure_machine_user_exists(machine_user_id, self.db)
-        self.policies.clear_assignments_for_user(user_id=machine_user.id)
         self.db.delete(machine_user)
-        self.db.flush()
+        AuthorizationSync(self.db).invalidate(machine_user)
 
     def delete_machine_users_batch(self, ids: list[UUID]) -> None:
         """Marks for deletion all machine users with the given ids"""
@@ -126,14 +124,10 @@ class MachineUserService:
             select(MachineUser).where(MachineUser.id.in_(ids))
         ).all()
 
-        self.policies.clear_assignments_for_identities(
-            identity_ids=[machine_user.id for machine_user in machine_users],
-        )
-
         for machine_user in machine_users:
             self.db.delete(machine_user)
 
-        self.db.flush()
+        AuthorizationSync(self.db).invalidate(*machine_users)
 
     def _ensure_external_id_available(self, external_id: str) -> None:
         existing_id = self.db.scalar(

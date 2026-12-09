@@ -1,12 +1,12 @@
 import pytest
 
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import OUTPUT_PORT_READER_ROLE
 from app.authorization.roles.schema import Scope
 from app.configuration.output_port_access_types.model import (
     OutputPortAccessType,
 )
-from app.core.authz import CasbinPolicies
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.rules import OUTPUT_PORT_READER_ROLE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
@@ -19,6 +19,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import holds
 
 ENDPOINT = "/api/v2/configuration/output_port_access_types"
 
@@ -163,9 +164,7 @@ class TestOutputPortAccessTypesRouter:
         assert session.get(OutputPort, output_port.id).access_function == (
             OutputPortAccessFunction.PRIVATE
         )
-        assert not CasbinPolicies().has_resource_role(
-            user_id="*", role_id=OUTPUT_PORT_READER_ROLE, resource_id=output_port.id
-        )
+        assert not holds(ResourceRole("*", OUTPUT_PORT_READER_ROLE, output_port.id))
 
     @pytest.mark.usefixtures("admin")
     def test_update_output_port_access_type__remap_blocked_for_hidden_data_product(
@@ -205,9 +204,7 @@ class TestOutputPortAccessTypesRouter:
         )
 
         assert response.status_code == 400
-        assert not CasbinPolicies().has_resource_role(
-            user_id="*", role_id=OUTPUT_PORT_READER_ROLE, resource_id=output_port.id
-        )
+        assert not holds(ResourceRole("*", OUTPUT_PORT_READER_ROLE, output_port.id))
 
     @pytest.mark.usefixtures("admin")
     def test_remove_output_port_access_type(self, client, session):

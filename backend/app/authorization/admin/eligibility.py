@@ -1,4 +1,4 @@
-from typing import Callable, Generic, Iterable, Sequence, TypeVar
+from typing import Callable, Generic, Iterable, TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -10,6 +10,7 @@ from app.authorization.admin.elevations import user_is_admin_clause
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.model import Role
+from app.authorization.sync import AuthorizationSync
 from app.core.authz.actions import AuthorizationAction
 from app.database.database import ensure_exists
 from app.groups.model import Group, GroupMembership
@@ -50,9 +51,9 @@ class GroupGrant:
         self._db = db
         self._group_ids = group_ids
 
-    def insert_members(self, group_id: UUID, member_ids: set[UUID]) -> Sequence[UUID]:
+    def insert_members(self, group_id: UUID, member_ids: set[UUID]) -> None:
         self._ensure_checked(group_id)
-        return self._db.scalars(
+        inserted = self._db.scalars(
             insert(GroupMembership)
             .values(
                 [
@@ -66,19 +67,21 @@ class GroupGrant:
                     GroupMembership.member_identity_id,
                 ]
             )
-            .returning(GroupMembership.member_identity_id)
+            .returning(GroupMembership)
         ).all()
+        AuthorizationSync(self._db).invalidate(*inserted)
 
-    def remove_members(self, group_id: UUID, member_ids: set[UUID]) -> Sequence[UUID]:
+    def remove_members(self, group_id: UUID, member_ids: set[UUID]) -> None:
         self._ensure_checked(group_id)
-        return self._db.scalars(
+        removed = self._db.scalars(
             delete(GroupMembership)
             .where(
                 GroupMembership.group_id == group_id,
                 GroupMembership.member_identity_id.in_(member_ids),
             )
-            .returning(GroupMembership.member_identity_id)
+            .returning(GroupMembership)
         ).all()
+        AuthorizationSync(self._db).invalidate(*removed)
 
     def delete(self, *groups: Group) -> None:
         for group in groups:

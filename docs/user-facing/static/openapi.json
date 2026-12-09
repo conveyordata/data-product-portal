@@ -7120,6 +7120,16 @@
               }
             }
           },
+          "409": {
+            "description": "Role still has assignments or requests",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This role still has assignments or requests"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {

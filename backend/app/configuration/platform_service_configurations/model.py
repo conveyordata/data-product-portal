@@ -16,8 +16,8 @@ class PlatformServiceConfiguration(Base, BaseORM):
     __tablename__ = "platform_service_configs"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    platform_id: Mapped[UUID] = mapped_column(ForeignKey("platforms.id"))
-    service_id: Mapped[UUID] = mapped_column(ForeignKey("platform_services.id"))
+    platform_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("platforms.id"))
+    service_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("platform_services.id"))
     config = Column(String)
 
     platform: Mapped["Platform"] = relationship()

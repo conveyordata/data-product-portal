@@ -82,7 +82,7 @@ Eligibility:
 * The Admin role stays, keeping its name and id, but becomes an ordinary custom role carrying `GLOBAL__BECOME_ADMIN`: holding it makes you eligible, not admin. Because an identity holds at most one global role, the migration gives it to a group "Platform admins" (an existing group with external id `portal-platform-admins` is reused and its global role replaced) and adds every user with `can_become_admin` or the Admin role, directly or through a group, so nobody loses their own global role. It then removes the other Admin role assignments, drops `users.can_become_admin`, and deletes `Prototype.ADMIN`, the `"admin"` role-id alias and every branch that checks for them. `PUT /users/set_can_become_admin` is removed.
 * There is no rule that at least one user stays eligible. Recovery goes through the system account or `python -m app.db_tool recover-admin <email>`. That command makes a user admin for one hour, refuses unknown emails, and writes an event; it changes no role, assignment or group, so the recovered admin repairs who may become admin through the guarded API, under their own name. It needs shell access to the backend container, which already gives database access, so it grants nothing new. It must never be reachable over the network.
 
-ADR-0022 is amended: Casbin enforces role permissions; time- or state-dependent grants (consumer access and admin elevation) are decided by the database inside `has_access`. ADR-0022 also says Casbin rebuilds all its rules from the database when it reloads. It does not: autoload re-reads the Casbin table, and `CasbinSync.rebuild` runs only at startup and after seeding.
+ADR-0022 is amended: Casbin enforces role permissions; time- or state-dependent grants (consumer access and admin elevation) are decided by the database inside `has_access`. ADR-0022 also says Casbin rebuilds all its rules from the database when it reloads. It does not: autoload re-reads the Casbin table, and `AuthorizationSync.rebuild` runs only at startup and after seeding.
 
 The breaking API changes are listed in the [release notes](../user-facing/docs/release-notes.md).
 
@@ -108,7 +108,7 @@ The breaking API changes are listed in the [release notes](../user-facing/docs/r
 * **Good, because** one predicate in `app/authorization/admin/elevations.py` answers routes, SQL visibility and the UI.
 * **Good, because** it extends the existing consumer-access precedent inside `has_access`.
 * **Bad, because** a request that Casbin denies costs one indexed query, once per transaction.
-* **Bad, because** any future code that calls `CasbinPolicies().allows` directly would not see admins.
+* **Bad, because** any future code that calls `CasbinEnforcer().allows` directly would not see admins.
 
 ### Option A: Per-user flag
 

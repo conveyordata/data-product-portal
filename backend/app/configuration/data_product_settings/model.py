@@ -25,13 +25,13 @@ class DataProductSettingValue(Base, BaseORM, EventTrackedMixin):
     value = Column(String)
 
     # Foreign keys
-    data_product_setting_id: Mapped[UUID] = mapped_column(
+    data_product_setting_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_product_settings.id")
     )
-    data_product_id: Mapped[UUID] = mapped_column(
+    data_product_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_products.id"), nullable=True
     )
-    output_port_id: Mapped[UUID] = mapped_column(
+    output_port_id: Mapped[uuid.UUID] = mapped_column(
         "dataset_id", ForeignKey("datasets.id"), nullable=True
     )
 

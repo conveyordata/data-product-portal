@@ -1,11 +1,10 @@
-from typing import Callable, Optional, Sequence, Union
+from typing import Callable, Sequence, Union
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.authorization.admin.elevations import AdminElevations
-from app.authorization.role_assignments.auth import AuthAssignment
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -39,26 +38,6 @@ def ensure_can_decide(assignment: RoleAssignment, decision: DecisionStatus) -> N
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot approve a request that does not have a role assignment",
         )
-
-
-def sync_approved_role(
-    auth: Callable[..., AuthAssignment],
-    assignment: RoleAssignment,
-    previous_role_id: Optional[UUID],
-) -> None:
-    if assignment.decision != DecisionStatus.APPROVED:
-        return
-    if assignment.role_id == previous_role_id:
-        auth(assignment).add()
-    else:
-        auth(assignment, previous_role_id=previous_role_id).swap()
-
-
-def remove_approved_role(
-    auth: Callable[..., AuthAssignment], assignment: RoleAssignment
-) -> None:
-    if assignment.decision == DecisionStatus.APPROVED:
-        auth(assignment).remove()
 
 
 def submit_for_approval(

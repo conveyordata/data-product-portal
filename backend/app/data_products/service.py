@@ -22,6 +22,7 @@ from app.authorization.role_assignments.data_product.service import (
 )
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Prototype
+from app.authorization.sync import AuthorizationSync
 from app.configuration.data_product_lifecycles.model import (
     DataProductLifecycle as DataProductLifeCycleModel,
 )
@@ -32,8 +33,6 @@ from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.configuration.tags.schema import Tag
 from app.core import context
-from app.core.authz import CasbinPolicies
-from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, EVERYONE
 from app.core.aws.get_url import _get_data_product_role_arn
 from app.core.context import discard_events
 from app.core.embed.model import get_text_embedding_model
@@ -41,7 +40,6 @@ from app.core.webhooks.events import DataProductEnvironmentAddedEvent
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import (
     DataProductEnvironment,
-    DataProductVisibility,
     ensure_data_product_exists,
 )
 from app.data_products.output_port_technical_assets_link.model import (
@@ -80,26 +78,6 @@ class DataProductService(AbstractDataProductService):
     @property
     def embedding_model(self) -> TextEmbedding:
         return get_text_embedding_model()
-
-    @staticmethod
-    def _sync_public_reader_grouping(
-        data_product_id: UUID, visibility: DataProductVisibility
-    ) -> None:
-        match visibility:
-            case DataProductVisibility.DISCOVERABLE:
-                CasbinPolicies().assign_resource_role(
-                    user_id=EVERYONE,
-                    role_id=DATA_PRODUCT_READER_ROLE,
-                    resource_id=str(data_product_id),
-                )
-            case DataProductVisibility.HIDDEN:
-                CasbinPolicies().revoke_resource_role(
-                    user_id=EVERYONE,
-                    role_id=DATA_PRODUCT_READER_ROLE,
-                    resource_id=str(data_product_id),
-                )
-            case _:
-                assert_never(visibility)
 
     def get_data_product_settings(
         self, data_product_id: UUID
@@ -279,7 +257,7 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        self._sync_public_reader_grouping(model.id, model.visibility)
+        AuthorizationSync(self.db).invalidate(model)
         self.recalculate_search(model.id)
         return model
 
@@ -292,15 +270,12 @@ class DataProductService(AbstractDataProductService):
             )
 
         result = copy.deepcopy(data_product)
-        output_port_ids = self.db.scalars(
-            select(OutputPortModel.id).where(OutputPortModel.data_product_id == id),
+        output_ports = self.db.scalars(
+            select(OutputPortModel).where(OutputPortModel.data_product_id == id),
             execution_options=UNFILTERED,
         ).all()
         self.db.delete(data_product)
-        self.db.flush()
-        policies = CasbinPolicies()
-        for resource_id in (id, *output_port_ids):
-            policies.clear_assignments_for_resource(resource_id=resource_id)
+        AuthorizationSync(self.db).invalidate(data_product, *output_ports)
         return result
 
     def update_data_product(
