@@ -56,15 +56,7 @@ class DomainService:
         ]
 
     def get_domain(self, id: UUID) -> GetDomainResponse:
-        domain = self.db.get(DomainModel, id)
-
-        if not domain:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Domain not found",
-            )
-
-        return domain
+        return ensure_domain_exists(id, self.db)
 
     def _ensure_not_deleting(self, domain: DomainModel) -> None:
         if domain.status == DomainStatus.DELETING:
