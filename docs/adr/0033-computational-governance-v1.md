@@ -8,7 +8,7 @@ The Portal should offer useful computational governance out of the box: help pro
 
 This first version covers documentation, interoperability, reliability and reuse, with an explainable score, maturity levels and history. It assesses information the Portal already manages. It does not certify the underlying data or implement a general governance framework.
 
-The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Future capabilities should build on demonstrated use of this scorecard. Some later requirements may require redesign rather than an extension point built in advance.
+The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Additional metrics are an expected extension: new checks and evidence shapes should not require redesigning storage. This does not require customer configuration or a general check framework.
 
 ### What we can assess today
 
@@ -29,9 +29,9 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 * Measure Portal documentation, relationships and reported quality statuses, not independently verified data quality or availability.
 * Keep score, four levels and history, accepting the scheduling and dependency handling they require.
 * Derive score and level from the same check results; a high score cannot compensate for a missing level requirement.
-* Store results and v1 evidence in explicit columns and related rows, accepting more tables and schema migrations in return for queryable, constrained facts.
+* Store evaluations and check results relationally, with typed JSON evidence for each check; accept application-level evidence validation and less convenient SQL reporting in return for adding evidence shapes without schema migrations.
 * Preserve the rules used by each evaluation; rule changes can alter the trend without any change to the Data Product.
-* Extend through reviewed Portal changes when needed, accepting possible redesign instead of building a general framework now.
+* Extend through reviewed Portal changes, keeping evidence storage independent of the initial check set without building a configurable framework.
 
 ## Decision Drivers
 
@@ -70,7 +70,7 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 
 ## Decision Outcome
 
-**Chosen options:** *Built-in Portal assessment*, *shared checks*, *input-driven with daily reconciliation* and *structured results and evidence*.
+**Chosen options:** *Built-in Portal assessment*, *shared checks*, *input-driven with daily reconciliation* and *structured results with JSON evidence*.
 
 Ship a Scorecard tab on every Data Product page with the checks below, a weighted score, a maturity level and history. The Portal team owns the checks, thresholds, weights and level requirements in code. All checks have weight 1 in v1. There is no administrator setup, check plugin system or custom policy.
 
@@ -138,13 +138,15 @@ Missing expected information is a failed check, not an evaluation error. Contrad
 
 ### History, visibility and compatibility
 
-An evaluation is a point-in-time assessment. Store it and its check results in separate rows with explicit columns for score, level, assessment revision, weights and level requirements. Store evidence relationally too: shared count and target columns, dedicated quality and upstream observations, and resource-reference rows for explanations and authorization. The fixed v1 checks do not require a JSON evidence field or a generic key/value model.
+An evaluation is a point-in-time assessment. Store evaluations and check results in separate rows with explicit columns for score, level, assessment revision, earned fraction, reason and input observation time. Store each check's evidence in JSONB, validated against a typed model selected by its check key and assessment revision. Counts, targets, reported quality and upstream observations belong in those check-specific models rather than dedicated tables.
+
+Every evidence model includes the same typed resource-reference list for authorization. Capture all resources needed to explain the result, not only failures. Authorization uses this common list, not check-specific JSON traversal. SQL constraints protect result columns; application validation checks evidence types, ranges and consistency with the earned fraction. Both are needed regardless of storage format because check semantics live in code.
 
 Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
 
-Each completed evaluation records one `assessment_revision` for the complete built-in assessment, alongside the actual weights, level requirements, evidence, score and level used. Increment this revision when checks are added or removed, calculation semantics, thresholds, weights or level requirements change, or a behavior-changing bug is fixed. An unrelated Portal release does not change it.
+Each completed evaluation records one `assessment_revision` for the complete built-in assessment, alongside its evidence, score and level. Code retains immutable assessment descriptions keyed by revision: check keys, display metadata, weights, level requirements and level names. This avoids copying the same definitions into every result while preserving their historical meaning. Increment the revision when checks are added or removed, evidence interpretation, calculation semantics, thresholds, weights or level requirements change, or a behavior-changing bug is fixed. An unrelated Portal release does not change it.
 
-Results are immutable; changes apply to future evaluations and revision changes are marked in history. Stored facts explain the old result, while the revision identifies changes in meaning that those facts alone cannot show. There are no separately versioned checks, selectable policy versions or activation workflow. Old results remain readable without keeping old evaluators runnable.
+Results are immutable; changes apply to future evaluations and revision changes are marked in history. Stored facts explain the old result, while the revision identifies changes in meaning that those facts alone cannot show. Retain the lightweight historical descriptions and evidence readers, not runnable old evaluators. Never interpret old results using the current assessment's definitions. There are no separately versioned checks, selectable policy versions or activation workflow.
 
 Historical recalculation and backfilling are not in v1: current information cannot substitute for historical evidence or relationships that were not captured. Results belong to the existing Data Product identity. Their evidence is not a complete product snapshot. Association with future Data Product or Output Port versions requires a separate decision; see [ADR-0017](./0017-versioning.md).
 
@@ -158,11 +160,11 @@ The feature is advisory. It does not alter visibility, access approval, publishi
 
 The longer-term goal is opinionated, out-of-the-box computational governance based on meaningful metrics. The Portal brings evidence together and explains what it means for a Data Product; it does not become a low-level data-quality execution engine.
 
-FAIR, DAFT/UNIVRS, new external integrations or evidence-ingestion endpoints, contract-target execution, schema drift, security scanning, support metrics, product lifecycle, tooling versions, product-type-specific scoring, custom checks and configurable weights or levels are outside this ADR. Access-request handling speed is deferred to v2: organizational approval processes can make a universal 24-hour target misleading, and its cohort/recovery logic would increase v1 complexity. No framework mapping or extension mechanism is promised by v1.
+FAIR, DAFT/UNIVRS, new external integrations or evidence-ingestion endpoints, contract-target execution, schema drift, security scanning, support metrics, product lifecycle, tooling versions, product-type-specific scoring, custom checks and configurable weights or levels are outside this ADR. Access-request handling speed is deferred to v2: organizational approval processes can make a universal 24-hour target misleading, and its cohort/recovery logic would increase v1 complexity. Extensible evidence storage does not introduce framework mappings or a customer extension API.
 
 ### Confirmation
 
-Implement only this check set, scorecard, levels, automatic invalidation, daily reconciliation and history. Add the introduced terms to the project glossary with the implementation. Validate the rules against representative products before release. The [implementation reference](./reference/0031-computational-governance-v1-implementation.md) describes the data model, input dependencies and validation cases.
+Implement only this check set, scorecard, levels, automatic invalidation, daily reconciliation and history. Add the introduced terms to the project glossary with the implementation. Validate the rules against representative products before release. The [implementation reference](./reference/0033-computational-governance-v1-implementation.md) describes the data model, input dependencies and validation cases.
 
 ## Pros and Cons of the Options
 
@@ -179,7 +181,7 @@ Implement only this check set, scorecard, levels, automatic invalidation, daily 
 * Bad, because documentation presence and configured resources are proxies, not proof of data quality.
 * Bad, because grant validity and upstream assessments still require scheduling and dependency handling.
 * Bad, because fixed targets will not suit every product; future evidence may justify changing them.
-* Bad, because later frameworks or integrations may need a different data model.
+* Bad, because later frameworks or integrations still need new interpretation rules and refresh behavior; flexible evidence storage does not supply those.
 
 ### External governance integration first
 
@@ -200,11 +202,11 @@ Implement only this check set, scorecard, levels, automatic invalidation, daily 
 * Bad, because time-based checks still need a schedule; writes alone cannot keep results current.
 * Scheduled-only evaluation is simpler but leaves results stale between runs. More frequent runs increase cost; an API trigger adds authorization and concurrency handling and leaves callers responsible for requesting an early refresh.
 
-### Structured results and evidence versus JSON storage
+### Structured results with JSON evidence versus fully relational evidence or JSON snapshots
 
-* Good, because scores, levels, observed counts, targets and upstream observations can be queried and constrained without check-specific JSON expressions.
-* Good, because resource references used for authorization have an explicit, shared representation.
-* Good, because the evidence shapes follow the known v1 checks rather than a hypothetical extensibility requirement.
-* Bad, because publishing an evaluation requires coordinated writes across more tables.
-* Bad, because a new evidence shape can require a schema migration and historical queries must still account for assessment revisions.
-* JSON evidence would reduce schema changes, but move validation and interpretation into application code. V1 favors explicit structure; future checks can introduce a new structure when needed.
+* Good, because scores, levels and fractions remain directly queryable and constrained, unlike a single JSON snapshot.
+* Good, because typed evidence supports additional checks without a table or migration per evidence shape, including checks that are not count-based.
+* Good, because a shared reference model keeps authorization independent of check-specific evidence.
+* Bad, because evidence queries across products require check-specific JSON expressions, and application validation remains essential.
+* Bad, because historical metadata and evidence readers must be retained as assessment revisions accumulate.
+* Fully relational evidence offers SQL constraints and simpler reporting, but does not replace application-level validation of check semantics. Historical resource IDs deliberately have no live foreign keys, and immutable history still needs old evidence shapes. For v1's evaluation-at-a-time reads, separate evidence tables add coupling without enough benefit. A relational reference index can be added if future queries need SQL-level resource filtering.
