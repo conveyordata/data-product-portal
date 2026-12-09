@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import UUID, Column, Integer, SmallInteger, String
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import mapped_column, validates
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz.actions import AuthorizationAction
@@ -28,7 +28,7 @@ class Role(Base, BaseORM):
     )
     prototype = Column(SmallInteger, default=Prototype.CUSTOM)
     description = Column(String)
-    permissions = Column(ARRAY(Integer))
+    permissions: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
 
     @validates("permissions")
     def validate_permissions(self, key: str, permissions: list[int]) -> list[int]:

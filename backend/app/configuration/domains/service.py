@@ -26,7 +26,7 @@ class DomainService:
         self.namespace_validator = NamespaceValidator(DomainModel)
 
     def get_domains(self) -> Sequence[GetDomainsItem]:
-        counts = dict(
+        counts: dict[UUID, int] = dict(
             self.db.execute(
                 select(
                     DomainModel.id,

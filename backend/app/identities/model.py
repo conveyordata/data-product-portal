@@ -1,5 +1,5 @@
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Sequence
 
 from sqlalchemy import UUID, CheckConstraint, String, UniqueConstraint
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
@@ -66,6 +66,6 @@ class Identity(Base, BaseORM):
 
 
 def ensure_identity_exists(
-    identity_id: UUID, db: Session, options: list = []
+    identity_id: uuid.UUID, db: Session, options: Sequence[Any] = ()
 ) -> Identity:
     return ensure_exists(identity_id, db, Identity, options=options)

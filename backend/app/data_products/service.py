@@ -91,7 +91,7 @@ class DataProductService(AbstractDataProductService):
 
     def get_rolled_up_tags(self, data_product_id: UUID) -> set[Tag]:
         ensure_data_product_exists(data_product_id, self.db)
-        rolled_up_tags = set()
+        rolled_up_tags: set[Tag] = set()
 
         output_port_tags = self.db.scalars(
             select(TagModel)
@@ -210,7 +210,7 @@ class DataProductService(AbstractDataProductService):
             )
         )
         for dp in dps:
-            if not dp.lifecycle:
+            if not dp.lifecycle and default_lifecycle:
                 dp.lifecycle = default_lifecycle
         return dps
 
@@ -572,13 +572,13 @@ class DataProductService(AbstractDataProductService):
         self.db.flush()
         if cached := self.db.identity_map.get(identity_key(DataProductModel, id)):
             self.db.expire(cached, ["datasets", "technical_assets"])
-        data_product = self.db.scalar(
+        data_product = self.db.execute(
             select(DataProductModel)
             .where(DataProductModel.id == id)
             .options(*self._recalculate_search_load_options()),
             # Recalculation will never be done by users, so we can safely skip the filters here
             execution_options=UNFILTERED,
-        )
+        ).scalar_one()
         self._recalculate_embeddings([data_product])
 
     def recalculate_search_for_all_data_products(self, batch_size: int = 50) -> None:

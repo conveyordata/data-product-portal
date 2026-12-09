@@ -210,7 +210,9 @@ class InputPortRequest(
     requested_duration_days: Mapped[Optional[int]] = mapped_column(
         Integer, nullable=True
     )
-    requested_on = Column(UTCDateTime(), server_default=utcnow())
+    requested_on: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), server_default=utcnow()
+    )
     decided_on: Mapped[Optional[datetime]] = mapped_column(UTCDateTime(), nullable=True)
     revoked_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime(), nullable=True)
     valid_from: Mapped[Optional[date]] = mapped_column(Date, nullable=True)

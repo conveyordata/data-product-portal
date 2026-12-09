@@ -47,7 +47,9 @@ class User(Identity):
     )
 
     has_seen_tour = Column(Boolean, default=False, nullable=False)
-    deactivated_at = Column(UTCDateTime(), nullable=True)
+    deactivated_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), nullable=True
+    )
 
     notifications: Mapped[list["Notification"]] = relationship(
         back_populates="user",
@@ -111,15 +113,17 @@ class User(Identity):
         return hash(self.id) if self.id is not None else id(self)
 
 
-def ensure_user_exists(user_id: UUID, db: Session, options: Sequence[Any] = ()) -> User:
+def ensure_user_exists(
+    user_id: uuid.UUID, db: Session, options: Sequence[Any] = ()
+) -> User:
     return ensure_exists(user_id, db, User, options=options)
 
 
-def ensure_user_active(identity_id: UUID, db: Session) -> None:
+def ensure_user_active(identity_id: uuid.UUID, db: Session) -> None:
     ensure_users_active([identity_id], db)
 
 
-def ensure_users_active(identity_ids: Iterable[UUID], db: Session) -> None:
+def ensure_users_active(identity_ids: Iterable[uuid.UUID], db: Session) -> None:
     deactivated: Iterable[datetime | None] = db.scalars(
         select(User.__table__.c.deactivated_at)
         .where(User.__table__.c.id.in_(identity_ids))

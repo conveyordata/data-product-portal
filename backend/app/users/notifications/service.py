@@ -210,7 +210,7 @@ class NotificationService:
     def _notify(self, receivers: set[UUID], event_id: UUID) -> None:
         self.db.flush()
         event = self.db.get(EventModel, event_id)
-        already_notified = set(
+        already_notified: set[UUID] = set(
             self.db.scalars(
                 select(NotificationModel.user_id).where(
                     NotificationModel.event_id == event_id
