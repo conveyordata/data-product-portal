@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -39,12 +40,14 @@ class DatasetRoleAssignment(Base, BaseORM, EventTrackedMixin):
         Enum(DecisionStatus), default=DecisionStatus.PENDING
     )
 
-    requested_on = Column(UTCDateTime(), server_default=utcnow())
+    requested_on: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), server_default=utcnow()
+    )
     requested_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     requested_by: Mapped["User"] = relationship(
         foreign_keys=[requested_by_id], lazy="joined"
     )
-    decided_on = Column(UTCDateTime())
+    decided_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
     decided_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     decided_by: Mapped["User"] = relationship(
         foreign_keys=[decided_by_id], lazy="joined"

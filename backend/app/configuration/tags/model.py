@@ -68,5 +68,5 @@ class Tag(Base, BaseORM):
     )
 
 
-def ensure_tag_exists(tag_id: UUID, db: Session) -> Tag:
+def ensure_tag_exists(tag_id: uuid.UUID, db: Session) -> Tag:
     return ensure_exists(tag_id, db, Tag)

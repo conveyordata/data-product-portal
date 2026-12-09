@@ -80,6 +80,15 @@ class TestPlatformsRouter:
         assert data["service"]["name"] == platform_service.name
         assert data["config"] == json.loads(config.config)
 
+    def test_get_single_platform_service_configuration__not_found(self, client):
+        response = client.get(f"{ENDPOINT}/configs/{self.invalid_id}")
+
+        assert response.status_code == 404
+        assert (
+            response.json()["detail"]
+            == f"Platform service configuration {self.invalid_id} not found"
+        )
+
     @pytest.mark.usefixtures("admin")
     def test_get_platform_service_config(self, client):
         service = PlatformServiceFactory()

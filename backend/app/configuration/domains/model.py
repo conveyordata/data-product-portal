@@ -47,5 +47,5 @@ class Domain(Base, BaseORM, EventTrackedMixin):
         return DomainEvent(id=self.id)
 
 
-def ensure_domain_exists(data_product_type_id: UUID, db: Session, **kwargs) -> Domain:
-    return ensure_exists(data_product_type_id, db, Domain, **kwargs)
+def ensure_domain_exists(domain_id: uuid.UUID, db: Session, **kwargs) -> Domain:
+    return ensure_exists(domain_id, db, Domain, **kwargs)

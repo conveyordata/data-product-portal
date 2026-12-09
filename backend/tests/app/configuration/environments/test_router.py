@@ -7,6 +7,7 @@ from tests.factories import (
     EnvironmentFactory,
     EnvPlatformConfigFactory,
     EnvPlatformServiceConfigFactory,
+    PlatformFactory,
     PlatformServiceFactory,
 )
 
@@ -31,6 +32,12 @@ class TestEnvironmentsRouter:
         assert response.status_code == 200
         actual_env = response.json()
         assert actual_env["name"] == env_obj.name
+
+    def test_get_environment__not_found(self, client):
+        environment_id = uuid.uuid4()
+        response = self.get_environment_by_id(client, environment_id)
+        assert response.status_code == 404
+        assert response.json()["detail"] == f"Environment {environment_id} not found"
 
     @pytest.mark.usefixtures("admin")
     def test_get_platform_service_configs(self, client):
@@ -65,6 +72,16 @@ class TestEnvironmentsRouter:
         actual_config = response.json()
         assert actual_config["config"] == json.loads(config_obj.config)
 
+    @pytest.mark.usefixtures("admin")
+    def test_get_config__not_found(self, client):
+        config_id = uuid.uuid4()
+        response = client.get(f"{ENDPOINT}/configs/{config_id}")
+        assert response.status_code == 404
+        assert (
+            response.json()["detail"]
+            == f"Environment platform service configuration {config_id} not found"
+        )
+
     def test_get_environment_platform_service_config_forbidden(self, client):
         response = client.get(
             f"{ENDPOINT}/environment_uuid/platforms/platform_uuid"
@@ -91,6 +108,20 @@ class TestEnvironmentsRouter:
         assert actual_config["config"] == json.loads(config_obj.config)
 
     @pytest.mark.usefixtures("admin")
+    def test_get_environment_platform_service_config__not_found(self, client):
+        service = PlatformServiceFactory()
+        environment = EnvironmentFactory()
+        response = client.get(
+            f"{ENDPOINT}/{environment.id}/platforms/{service.platform.id}"
+            f"/services/{service.id}/config",
+        )
+        assert response.status_code == 404
+        assert (
+            response.json()["detail"]
+            == "Environment platform service configuration not found"
+        )
+
+    @pytest.mark.usefixtures("admin")
     def test_get_environment_platform_config_forbidden(self, client):
         response = client.get(
             f"{ENDPOINT}/environment_uuid/platforms/platform_uuid/config",
@@ -109,6 +140,20 @@ class TestEnvironmentsRouter:
         assert response.status_code == 200
         actual_config = response.json()
         assert actual_config["config"] == json.loads(config_obj.config)
+
+    @pytest.mark.usefixtures("admin")
+    def test_get_environment_platform_config__not_found(self, client):
+        environment = EnvironmentFactory()
+        platform = PlatformFactory()
+
+        response = client.get(
+            f"{ENDPOINT}/{environment.id}/platforms/{platform.id}/config",
+        )
+
+        assert response.status_code == 404
+        assert (
+            response.json()["detail"] == "Environment platform configuration not found"
+        )
 
     @pytest.mark.usefixtures("admin")
     def test_get_environment_configs(self, client):

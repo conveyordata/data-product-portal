@@ -71,11 +71,15 @@ class DataProductSetting(Base, BaseORM):
     namespace = Column(String)
     name = Column(String)
     tooltip = Column(String)
-    type = Column(Enum(DataProductSettingType))
+    type: Mapped[DataProductSettingType | None] = mapped_column(
+        Enum(DataProductSettingType)
+    )
     category = Column(String)
     default = Column(String)
     order = Column(Integer)
-    scope = Column(Enum(DataProductSettingScope))
+    scope: Mapped[DataProductSettingScope | None] = mapped_column(
+        Enum(DataProductSettingScope)
+    )
 
     # Relationships
     data_product_setting_value: Mapped[list["DataProductSettingValue"]] = relationship(

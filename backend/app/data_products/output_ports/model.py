@@ -234,9 +234,9 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
 
 
 def ensure_output_port_exists(
-    output_port_id: UUID,
+    output_port_id: uuid.UUID,
     db: Session,
-    data_product_id: Optional[UUID] = None,
+    data_product_id: Optional[uuid.UUID] = None,
     **kwargs,
 ) -> OutputPort:
     output_port: OutputPort = ensure_exists(output_port_id, db, OutputPort, **kwargs)

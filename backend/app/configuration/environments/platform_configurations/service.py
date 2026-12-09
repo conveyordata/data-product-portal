@@ -25,7 +25,13 @@ class EnvironmentPlatformConfigurationService:
             EnvironmentPlatformConfigurationModel.environment_id == environment_id,
             EnvironmentPlatformConfigurationModel.platform_id == platform_id,
         )
-        return self.db.scalar(stmt)
+        config = self.db.scalar(stmt)
+        if not config:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Environment platform configuration not found",
+            )
+        return config
 
     def get_env_platform_config(self, environment: str, platform_name: str) -> str:
         stmt = (

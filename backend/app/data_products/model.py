@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
-    UUID,
     Column,
     ForeignKey,
     String,
@@ -179,6 +178,6 @@ class DataProductEnvironment(Base):
 
 
 def ensure_data_product_exists(
-    data_product_id: UUID, db: Session, **kwargs
+    data_product_id: uuid.UUID, db: Session, **kwargs
 ) -> DataProduct:
     return ensure_exists(data_product_id, db, DataProduct, **kwargs)

@@ -40,6 +40,10 @@ class PlatformServiceConfigurationService:
     def get_single_platform_service_configuration(
         self, config_id: UUID
     ) -> PlatformServiceConfiguration:
-        return self.db.scalar(
-            select(PlatformServiceConfigurationModel).filter_by(id=config_id)
-        )
+        config = self.db.get(PlatformServiceConfigurationModel, config_id)
+        if not config:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Platform service configuration {config_id} not found",
+            )
+        return config

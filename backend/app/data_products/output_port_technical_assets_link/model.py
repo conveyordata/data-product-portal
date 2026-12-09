@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import TYPE_CHECKING, Sequence
 
 from sqlalchemy import UUID, Column, Enum, ForeignKey
@@ -27,9 +28,11 @@ class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
         Enum(DecisionStatus),
         default=DecisionStatus.PENDING,
     )
-    requested_on = Column(UTCDateTime(), server_default=utcnow())
-    approved_on = Column(UTCDateTime())
-    denied_on = Column(UTCDateTime())
+    requested_on: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), server_default=utcnow()
+    )
+    approved_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    denied_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     technical_asset_id: Mapped[uuid.UUID] = mapped_column(
         "data_output_id", ForeignKey("data_outputs.id")

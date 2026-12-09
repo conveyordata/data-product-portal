@@ -1,7 +1,8 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Column, DateTime
+from sqlalchemy import DateTime
 from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import expression
 from sqlalchemy.types import TypeDecorator
 
@@ -41,5 +42,9 @@ def utc_today() -> date:
 
 
 class BaseORM:
-    created_on = Column(UTCDateTime(), server_default=utcnow())
-    updated_on = Column(UTCDateTime(), onupdate=utcnow())
+    created_on: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), server_default=utcnow()
+    )
+    updated_on: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), onupdate=utcnow()
+    )

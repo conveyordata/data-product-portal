@@ -1,6 +1,7 @@
 from typing import Sequence
 from uuid import UUID
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,7 +26,13 @@ class EnvironmentPlatformServiceConfigurationService:
             EnvPlatformServiceConfigurationModel.platform_id == platform_id,
             EnvPlatformServiceConfigurationModel.service_id == service_id,
         )
-        return self.db.scalar(stmt)
+        config = self.db.scalar(stmt)
+        if not config:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Environment platform service configuration not found",
+            )
+        return config
 
     def get_all_platform_service_configs(
         self, platform_id: UUID, service_id: UUID
@@ -47,7 +54,10 @@ class EnvironmentPlatformServiceConfigurationService:
     def get_environment_platform_service_config_by_id(
         self, config_id: UUID
     ) -> EnvironmentConfigsGetItem:
-        stmt = select(EnvPlatformServiceConfigurationModel).where(
-            EnvPlatformServiceConfigurationModel.id == config_id
-        )
-        return self.db.scalar(stmt)
+        config = self.db.get(EnvPlatformServiceConfigurationModel, config_id)
+        if not config:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Environment platform service configuration {config_id} not found",
+            )
+        return config

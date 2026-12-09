@@ -1,5 +1,6 @@
+from uuid import UUID
+
 from fastapi import HTTPException, status
-from sqlalchemy import UUID
 from sqlalchemy.orm import Session, selectinload
 
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus

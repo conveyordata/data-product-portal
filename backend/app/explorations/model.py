@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from sqlalchemy import ForeignKey
-from sqlalchemy.dialects.postgresql.base import UUID
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
 from app.abstract_data_product.model import AbstractDataProduct
