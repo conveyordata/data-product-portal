@@ -34,7 +34,6 @@ from app.identities.type import IdentityType
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
 from app.users.model import ensure_user_active
-from app.users.schema import User
 from app.users.schema_response import (
     DataProductRoleAssignmentRequest,
 )
@@ -83,7 +82,12 @@ class RoleAssignmentService:
         return self.db.scalars(query).all()
 
     def create_assignment(
-        self, data_product_id: UUID, role_id: UUID, identity_id: UUID, *, actor: User
+        self,
+        data_product_id: UUID,
+        role_id: UUID,
+        identity_id: UUID,
+        *,
+        actor: UserModel,
     ) -> DataProductRoleAssignment:
         self.ensure_is_data_product_scope(role_id)
         self._ensure_owner_is_user(role_id, identity_id)
@@ -124,8 +128,8 @@ class RoleAssignmentService:
         return role_assignment
 
     def submit(
-        self, assignment: DataProductRoleAssignment, *, actor: User
-    ) -> Sequence[User]:
+        self, assignment: DataProductRoleAssignment, *, actor: UserModel
+    ) -> Sequence[UserModel]:
         return submit_for_approval(
             self.db,
             actor,
@@ -151,7 +155,7 @@ class RoleAssignmentService:
         return result
 
     def update_assignment(
-        self, request: UpdateDataProductRoleAssignment, *, actor: User
+        self, request: UpdateDataProductRoleAssignment, *, actor: UserModel
     ) -> DataProductRoleAssignment:
         assignment = lock_assignment(
             self.db, DataProductRoleAssignmentModel, request.id
@@ -230,7 +234,7 @@ class RoleAssignmentService:
 
     def get_user_requests(
         self,
-        user: User,
+        user: UserModel,
         hide_old_inactive: bool,
     ) -> Sequence[DataProductRoleAssignmentRequest]:
         query = (
@@ -260,7 +264,7 @@ class RoleAssignmentService:
         ]
 
     def get_pending_data_product_role_assignments(
-        self, user: User
+        self, user: UserModel
     ) -> Sequence[DataProductRoleAssignmentRequest]:
         user_group_ids = GroupService(self.db).get_groups_ids_identity_is_member_of(
             user.id
@@ -303,7 +307,7 @@ class RoleAssignmentService:
 
     def users_with_authz_action(
         self, data_product_id: UUID, action: Action
-    ) -> Sequence[User]:
+    ) -> Sequence[UserModel]:
         direct_user_ids = (
             select(UserModel.id)
             .join(

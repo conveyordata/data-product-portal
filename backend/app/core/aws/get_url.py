@@ -13,10 +13,10 @@ from app.core.auth.credentials import AWSCredentials
 from app.core.aws.boto3_clients import get_client
 from app.data_products.model import DataProduct as DataProductModel
 from app.settings import settings
-from app.users.schema import User
+from app.users.model import User as UserModel
 
 
-def get_aws_temporary_credentials(role_arn: str, *, actor: User) -> AWSCredentials:
+def get_aws_temporary_credentials(role_arn: str, *, actor: UserModel) -> AWSCredentials:
     email = actor.email
     try:
         response = get_client("sts").assume_role(
@@ -43,7 +43,7 @@ def _get_data_product_role_arn(id: UUID, environment: str, db: Session) -> str:
     return role_arn
 
 
-def get_aws_url(id: UUID, db: Session, actor: User, environment: str) -> str:
+def get_aws_url(id: UUID, db: Session, actor: UserModel, environment: str) -> str:
     role = _get_data_product_role_arn(id, environment, db)
     json_credentials = get_aws_temporary_credentials(role, actor=actor)
 
@@ -84,7 +84,7 @@ def get_aws_plugin_url(
     cls: type[object],
     id: UUID,
     db: Session,
-    actor: User,
+    actor: UserModel,
     environment: Optional[str] = None,
 ) -> str:
     if environment is None:

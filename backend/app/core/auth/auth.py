@@ -18,7 +18,6 @@ from app.core.logging import logger
 from app.database.database import SystemDbSession
 from app.settings import settings
 from app.users.model import User as UserModel
-from app.users.schema import User
 
 SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
 
@@ -68,7 +67,7 @@ if settings.OIDC_ENABLED:
     def authorize_user(
         token: Annotated[JWTToken, Depends(secured_call)],
         db: SystemDbSession,
-    ) -> User:
+    ) -> UserModel:
         source = IdentitySource(settings.OIDC_IDENTITY_SOURCE)
         if source == IdentitySource.ACCESS_TOKEN:
             identity, claims = _identity_from_claims(token), token.claims
@@ -150,7 +149,7 @@ if settings.OIDC_ENABLED:
     def get_authenticated_user(
         token: Annotated[JWTToken, Depends(api_key_authenticated)],
         db: SystemDbSession,
-    ) -> User:
+    ) -> UserModel:
         result = db.scalars(
             select(UserModel).where(UserModel.external_id == token.sub)
         ).one_or_none()
@@ -186,7 +185,7 @@ else:
     def authorize_user(
         token: Annotated[JWTToken, Depends(secured_call)],
         db: SystemDbSession,
-    ) -> User:
+    ) -> UserModel:
         if "@" not in token.sub:
             raise Exception("Default username must be an email address")
         given_name, _, family_name = token.sub.split("@")[0].partition(".")
@@ -203,7 +202,7 @@ else:
     def get_authenticated_user(
         token: Annotated[JWTToken, Depends(secured_call)],
         db: SystemDbSession,
-    ) -> User:
+    ) -> UserModel:
         user: Optional[UserModel] = db.scalars(
             select(UserModel).where(UserModel.external_id == token.sub)
         ).one_or_none()
@@ -218,7 +217,7 @@ else:
         return secured_call(jwt_token)
 
 
-AuthenticatedUser = Annotated[User, Depends(get_authenticated_user)]
+AuthenticatedUser = Annotated[UserModel, Depends(get_authenticated_user)]
 
 
 def _sign_in(
@@ -227,7 +226,7 @@ def _sign_in(
     source: IdentitySource,
     claims: dict,
     db: Session,
-) -> User:
+) -> UserModel:
     try:
         db_user = SignInService(db).sign_in(token.sub, identity, source, claims)
     except SignInRefusedError as e:
@@ -238,5 +237,4 @@ def _sign_in(
         raise USER_DEACTIVATED_ERROR from None
     db.commit()
 
-    User.model_validate(db_user)
     return db_user

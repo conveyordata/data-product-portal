@@ -22,8 +22,8 @@ from app.authorization.roles.model import Role as RoleModel
 from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
 from app.shared.model import naive_utc_now
+from app.users.model import User as UserModel
 from app.users.model import ensure_user_active
-from app.users.schema import User
 
 
 class RoleAssignmentService:
@@ -49,7 +49,7 @@ class RoleAssignmentService:
         return self.db.scalars(query).all()
 
     def create_assignment(
-        self, request: RoleAssignmentRequest, *, actor: User
+        self, request: RoleAssignmentRequest, *, actor: UserModel
     ) -> GlobalRoleAssignment:
         self.ensure_is_global_scope(request.role_id)
         ensure_user_active(request.identity_id, self.db)
@@ -66,7 +66,7 @@ class RoleAssignmentService:
             .add()
         )
 
-    def delete_assignment(self, id_: UUID, *, actor: User) -> GlobalRoleAssignment:
+    def delete_assignment(self, id_: UUID, *, actor: UserModel) -> GlobalRoleAssignment:
         assignment = (
             EligibilityCheck(self.db, actor.id)
             .ensure_may_change_assignment(id_)
@@ -76,7 +76,7 @@ class RoleAssignmentService:
         return assignment
 
     def update_assignment(
-        self, request: UpdateGlobalRoleAssignment, *, actor: User
+        self, request: UpdateGlobalRoleAssignment, *, actor: UserModel
     ) -> GlobalRoleAssignment:
         granted = EligibilityCheck(self.db, actor.id).ensure_may_change_assignment(
             request.id

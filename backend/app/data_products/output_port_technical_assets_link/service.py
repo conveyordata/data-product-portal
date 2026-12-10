@@ -23,7 +23,7 @@ from app.data_products.technical_assets.model import (
 from app.data_products.technical_assets.service import ensure_technical_asset_shareable
 from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER, UNFILTERED
 from app.database.visibility import acting_as, member_of
-from app.users.schema import User
+from app.users.model import User as UserModel
 from app.users.schema_response import (
     TechnicalAssetOutputPortRequest,
 )
@@ -82,7 +82,7 @@ class TechnicalAssetOutputPortService:
         data_product_id: UUID,
         technical_asset_id: UUID,
         output_port_id: UUID,
-        actor: User,
+        actor: UserModel,
     ) -> TechnicalAssetOutputPortAssociationModel:
         current_link = self._get_pending_link(
             data_product_id=data_product_id,
@@ -104,7 +104,7 @@ class TechnicalAssetOutputPortService:
         data_product_id: UUID,
         technical_asset_id: UUID,
         output_port_id: UUID,
-        actor: User,
+        actor: UserModel,
     ) -> TechnicalAssetOutputPortAssociationModel:
         current_link = self._get_pending_link(
             data_product_id=data_product_id,
@@ -117,7 +117,7 @@ class TechnicalAssetOutputPortService:
         self.db.flush()
         return current_link
 
-    def get_user_requests(self, user: User, hide_old_inactive: bool):
+    def get_user_requests(self, user: UserModel, hide_old_inactive: bool):
         query = (
             select(TechnicalAssetOutputPortAssociationModel)
             .where(
@@ -145,7 +145,7 @@ class TechnicalAssetOutputPortService:
         ]
 
     def get_user_pending_actions(
-        self, user: User
+        self, user: UserModel
     ) -> Sequence[TechnicalAssetOutputPortRequest]:
         with acting_as(self.db, user.id):
             requested_associations = (

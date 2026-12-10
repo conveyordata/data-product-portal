@@ -21,8 +21,8 @@ from app.identities.schema_response import (
 )
 from app.identities.service import validate_batch_create_items
 from app.identities.type import IdentityType
+from app.users.model import User as UserModel
 from app.users.model import ensure_users_active
-from app.users.schema import User
 
 
 class GroupService:
@@ -47,7 +47,7 @@ class GroupService:
         group_id: UUID,
         member_identity_ids: list[UUID],
         *,
-        actor: User,
+        actor: UserModel,
     ) -> None:
         """
         Adds members in batch to a group. Already existing members are ignored.
@@ -68,7 +68,7 @@ class GroupService:
         group_id: UUID,
         member_identity_ids: list[UUID],
         *,
-        actor: User,
+        actor: UserModel,
     ) -> None:
         """
         Removes members in batch to a group. Silently ignores missing members.
@@ -87,7 +87,7 @@ class GroupService:
         group_id: UUID,
         member_identity_ids: list[UUID],
         *,
-        actor: User,
+        actor: UserModel,
     ) -> None:
         """
         Allows a full replacement of the members of a group.
@@ -111,13 +111,13 @@ class GroupService:
         if ids_to_remove:
             grant.remove_members(group_id, ids_to_remove)
 
-    def delete_group(self, group_id: UUID, *, actor: User) -> None:
+    def delete_group(self, group_id: UUID, *, actor: UserModel) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
         group = ensure_group_exists(group_id, self.db)
         grant.delete(group)
         AuthorizationSync(self.db).invalidate(group)
 
-    def delete_groups_batch(self, ids: list[UUID], *, actor: User) -> None:
+    def delete_groups_batch(self, ids: list[UUID], *, actor: UserModel) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups(ids)
         groups = self.db.scalars(
             select(Group)
