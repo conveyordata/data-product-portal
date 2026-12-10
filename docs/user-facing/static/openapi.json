@@ -13842,6 +13842,20 @@
               }
             ],
             "title": "Environment Ids"
+          },
+          "domain_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain Id",
+            "description": "DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the current Domain.",
+            "deprecated": true
           }
         },
         "type": "object",

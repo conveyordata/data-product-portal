@@ -3542,6 +3542,11 @@ type DataProductUpdate struct {
 	TagIds         []uuid.UUID     `json:"tag_ids"`
 	LifecycleID    uuid.UUID       `json:"lifecycle_id"`
 	EnvironmentIds OptNilUUIDArray `json:"environment_ids"`
+	// DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the
+	// current Domain.
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DomainID OptNilUUID `json:"domain_id"`
 }
 
 // GetName returns the value of Name.
@@ -3584,6 +3589,11 @@ func (s *DataProductUpdate) GetEnvironmentIds() OptNilUUIDArray {
 	return s.EnvironmentIds
 }
 
+// GetDomainID returns the value of DomainID.
+func (s *DataProductUpdate) GetDomainID() OptNilUUID {
+	return s.DomainID
+}
+
 // SetName sets the value of Name.
 func (s *DataProductUpdate) SetName(val string) {
 	s.Name = val
@@ -3622,6 +3632,11 @@ func (s *DataProductUpdate) SetLifecycleID(val uuid.UUID) {
 // SetEnvironmentIds sets the value of EnvironmentIds.
 func (s *DataProductUpdate) SetEnvironmentIds(val OptNilUUIDArray) {
 	s.EnvironmentIds = val
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DataProductUpdate) SetDomainID(val OptNilUUID) {
+	s.DomainID = val
 }
 
 // Ref: #/components/schemas/DataProductUsageUpdate

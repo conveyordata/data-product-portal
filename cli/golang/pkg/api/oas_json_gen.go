@@ -10575,9 +10575,15 @@ func (s *DataProductUpdate) encodeFields(e *jx.Encoder) {
 			s.EnvironmentIds.Encode(e)
 		}
 	}
+	{
+		if s.DomainID.Set {
+			e.FieldStart("domain_id")
+			s.DomainID.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfDataProductUpdate = [8]string{
+var jsonFieldsNameOfDataProductUpdate = [9]string{
 	0: "name",
 	1: "namespace",
 	2: "description",
@@ -10586,6 +10592,7 @@ var jsonFieldsNameOfDataProductUpdate = [8]string{
 	5: "tag_ids",
 	6: "lifecycle_id",
 	7: "environment_ids",
+	8: "domain_id",
 }
 
 // Decode decodes DataProductUpdate from json.
@@ -10593,7 +10600,7 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode DataProductUpdate to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
@@ -10697,6 +10704,16 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"environment_ids\"")
 			}
+		case "domain_id":
+			if err := func() error {
+				s.DomainID.Reset()
+				if err := s.DomainID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"domain_id\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -10706,8 +10723,9 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
+	for i, mask := range [2]uint8{
 		0b01001111,
+		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

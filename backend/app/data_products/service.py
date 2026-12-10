@@ -287,6 +287,11 @@ class DataProductService(AbstractDataProductService):
                 status_code=status.HTTP_404_NOT_FOUND, detail="Data Product not found"
             )
         self._ensure_not_deleting(current_data_product)
+        if data_product.domain_id not in (None, current_data_product.domain_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Change the Domain through PUT /api/v2/data_products/{id}/domain",
+            )
         update_data_product = data_product.model_dump(
             exclude_unset=True, exclude={"environment_ids"}
         )

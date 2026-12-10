@@ -107,9 +107,8 @@ class CasbinEnforcer(metaclass=Singleton):
     def _construct_enforcer(model: str, adapter: RuleAdapter) -> SyncedEnforcer:
         enforcer = SyncedEnforcer(model, adapter)
         for ptype in ("g", "g2"):
-            # Lets (member, group, *) rules give members their group's roles
+            # Used to allow g(user, group, *) rules so users inherit group permissions
             enforcer.add_named_domain_matching_func(ptype, util.key_match)
-            # The default equality role matcher scans every role per link and lookup
             enforcer.add_named_matching_func(ptype, None)
         enforcer.enable_auto_save(False)
         if settings.AUTHORIZER_AUTOLOAD_ENABLED:
