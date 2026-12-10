@@ -28,7 +28,6 @@ network:
     - node
     - go
 tools:
-  edit:
   bash: [":*"]
   github:
     toolsets: [default]
@@ -84,7 +83,7 @@ Find bugs in the Data Product Portal and open one issue per bug for the team to 
 
 Count the open issues labelled `caterpie`. Caterpie keeps five open, so open at most five minus that count in this run.
 
-Read every issue labelled `caterpie`, open and closed. Never open an issue for a bug that is already reported, or a variation of it. An issue closed as not planned is a decision of the team: never report that bug again.
+Read every issue labelled `bug`, open and closed, whoever opened it. Never open an issue for a bug, or a variation of it, that has an open issue, or a closed issue labelled `wontfix` or closed as not planned: that is a decision of the team. A bug whose issue was closed as completed but that happens again is a regression: open a new issue and link the old one.
 
 ## 2. Learn the repository
 
@@ -111,7 +110,7 @@ A bug is code that does the wrong thing for a realistic input or state. Kinds of
 
 Go through every area: each domain folder under `backend/app`, the plugins, the frontend, the SDK and the CLI. An area that looks clean is no reason to stop: move on to the next one. Collect more candidates than you will open, so the ranking has something to choose from.
 
-Report behaviour that looks wrong to a user even when it might be intended. If it is a feature, the team closes the issue as not planned.
+Report behaviour that looks wrong to a user even when it might be intended. If it is a feature, the team closes the issue as `wontfix`.
 
 Every bug needs proof: where it is, the state and input that trigger it, and what happens against what should happen. A test that fails on the current code is the strongest proof. Write such tests under `/tmp`, never in the repository.
 
@@ -134,10 +133,13 @@ Sort by urgency first and confidence second, and open the top ones, up to the nu
 
 ## 6. Open the issues
 
-Open one issue per bug with `create_issue`. The title says what goes wrong for a user. The body has these sections, in the domain language from `GLOSSARY.md`:
+Open one issue per bug with `create_issue`. The title says what goes wrong for a user. The body follows the sections of the bug report template (`.github/ISSUE_TEMPLATE/bug-report.yml`), in the domain language from `GLOSSARY.md`, and adds the proof:
 
 - Describe the bug: one or two sentences on what goes wrong for a user.
-- Proof: a short test scenario with the starting state, the action, what happens and what should happen. Say whether you ran it, and include the test output if you did. Describe the scenario; don't propose a fix.
+- Found in version: the content of the `VERSION` file.
+- Steps to reproduce: the starting state and the actions, as a short test scenario. Describe the scenario; don't propose a fix.
+- Expected behavior: what should happen.
+- Proof: what happens instead, whether you ran the scenario, and the test output if you did.
 - Where: links to the code on `main`.
 - Urgency and Confidence: the levels from step 5, each with one line on why.
 
