@@ -273,7 +273,7 @@ _PROTOTYPE_ROLES = [
         "prototype": Prototype.EVERYONE,
         "description": "This is the role that is used as fallback for users that don't have another role",
         "permissions": [
-            int(Action.GLOBAL__CREATE_DATAPRODUCT),
+            int(Action.DOMAIN__CREATE_DATA_PRODUCT),
             int(Action.GLOBAL__CREATE_OUTPUT_PORT),
             int(Action.GLOBAL__REQUEST_DATAPRODUCT_ACCESS),
             int(Action.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS),

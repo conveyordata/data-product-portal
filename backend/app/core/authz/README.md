@@ -1,6 +1,7 @@
 # Authorization checks
 
 Routes check access with `Authorization.enforce(action, resolver)`; services with `Authorization(db).has_access(...)`. How Casbin decides is described in `app/authorization/casbin/README.md`.
+A route declares one check: `Authorization.enforce(action, resolver, object_id=...)`, or a combination of checks with `Authorization.all_of(...)` or `Authorization.any_of(...)`, which take checks or other combinations, need at least two, and run in order. Each check resolves its own object. `tests/app/shared/test_router.py` fails for a route with more than one.
 
 ## Resolving the object
 

@@ -27,14 +27,16 @@ Actions represent specific operations that can be performed in the portal. Each 
 Examples of actions include:
 
 **Global Actions:**
-- `GLOBAL__CREATE_DATAPRODUCT` - Create new data products
 - `GLOBAL__UPDATE_CONFIGURATION` - Modify platform configuration
 - `GLOBAL__CREATE_USER` - Add users to the platform
 - `GLOBAL__CREATE_GROUP` - Add groups to the platform
 - `GLOBAL__CREATE_MACHINE_USER` - Add machine users to the platform
 
 **Domain Actions:**
-- `DOMAIN__CREATE_DATA_PRODUCT` - Move a Data Product into the domain. A global role holding it allows this in every domain
+- `DOMAIN__CREATE_DATA_PRODUCT` - Create a Data Product in the domain, or move one into it
+- `DOMAIN__CREATE_EXPLORATION` - Create an Exploration in the domain
+
+A global role that holds a domain action, such as Everyone, allows it in every domain.
 
 **Data Product Actions:**
 - `DATA_PRODUCT__CREATE_OUTPUT_PORT` - Add output ports to the data product

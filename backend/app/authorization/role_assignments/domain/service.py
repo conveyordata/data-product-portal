@@ -69,6 +69,7 @@ class DomainRoleAssignmentService:
     def update_assignment(self, id_: UUID, role_id: UUID) -> DomainRoleAssignment:
         assignment = lock_assignment(self.db, DomainRoleAssignment, id_)
         self._ensure_assignable(role_id, assignment.identity_id)
+        DomainService(self.db).ensure_assignable(assignment.domain_id)
         assignment.role_id = role_id
         AuthorizationSync(self.db).invalidate(assignment)
         self.db.refresh(assignment)

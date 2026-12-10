@@ -83,7 +83,11 @@ router = APIRouter(tags=["Data Products"], prefix="/v2/data_products")
     },
     dependencies=[
         Depends(
-            Authorization.enforce(Action.GLOBAL__CREATE_DATAPRODUCT, EmptyResolver)
+            Authorization.enforce(
+                Action.DOMAIN__CREATE_DATA_PRODUCT,
+                DomainResolver,
+                object_id="domain_id",
+            )
         ),
     ],
 )
@@ -290,15 +294,15 @@ def update_data_product(
     },
     dependencies=[
         Depends(
-            Authorization.enforce(
-                Action.DATA_PRODUCT__UPDATE_PROPERTIES, DataProductResolver
-            )
-        ),
-        Depends(
-            Authorization.enforce(
-                Action.DOMAIN__CREATE_DATA_PRODUCT,
-                DomainResolver,
-                object_id="domain_id",
+            Authorization.all_of(
+                Authorization.enforce(
+                    Action.DATA_PRODUCT__UPDATE_PROPERTIES, DataProductResolver
+                ),
+                Authorization.enforce(
+                    Action.DOMAIN__CREATE_DATA_PRODUCT,
+                    DomainResolver,
+                    object_id="domain_id",
+                ),
             )
         ),
     ],

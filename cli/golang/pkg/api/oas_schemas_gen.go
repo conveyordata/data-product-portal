@@ -955,13 +955,11 @@ type AuthorizationAction int
 
 const (
 	AuthorizationAction101 AuthorizationAction = 101
-	AuthorizationAction102 AuthorizationAction = 102
 	AuthorizationAction103 AuthorizationAction = 103
 	AuthorizationAction104 AuthorizationAction = 104
 	AuthorizationAction105 AuthorizationAction = 105
 	AuthorizationAction106 AuthorizationAction = 106
 	AuthorizationAction107 AuthorizationAction = 107
-	AuthorizationAction108 AuthorizationAction = 108
 	AuthorizationAction109 AuthorizationAction = 109
 	AuthorizationAction110 AuthorizationAction = 110
 	AuthorizationAction111 AuthorizationAction = 111
@@ -973,7 +971,8 @@ const (
 	AuthorizationAction201 AuthorizationAction = 201
 	AuthorizationAction202 AuthorizationAction = 202
 	AuthorizationAction203 AuthorizationAction = 203
-	AuthorizationAction204 AuthorizationAction = 204
+	AuthorizationAction102 AuthorizationAction = 102
+	AuthorizationAction108 AuthorizationAction = 108
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -1014,13 +1013,11 @@ const (
 func (AuthorizationAction) AllValues() []AuthorizationAction {
 	return []AuthorizationAction{
 		AuthorizationAction101,
-		AuthorizationAction102,
 		AuthorizationAction103,
 		AuthorizationAction104,
 		AuthorizationAction105,
 		AuthorizationAction106,
 		AuthorizationAction107,
-		AuthorizationAction108,
 		AuthorizationAction109,
 		AuthorizationAction110,
 		AuthorizationAction111,
@@ -1032,7 +1029,8 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction201,
 		AuthorizationAction202,
 		AuthorizationAction203,
-		AuthorizationAction204,
+		AuthorizationAction102,
+		AuthorizationAction108,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,

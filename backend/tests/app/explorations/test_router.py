@@ -21,6 +21,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.factories.exploration import ExplorationFactory
+from tests.factories.role_assignment_domain import grant_domain_action
 from tests.webhook_util import assert_event_in_queue
 
 ROUTE = "/api/v2/explorations"
@@ -32,7 +33,7 @@ class TestExplorationRouter:
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(
             identity_id=user.id,
@@ -50,12 +51,37 @@ class TestExplorationRouter:
         )
         assert response.status_code == 200, response.text
 
+    def test_create_exploration__domain_role_on_target(
+        self, client, everyone_role_permissions
+    ):
+        d = DomainFactory()
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        grant_domain_action(user.id, d.id, Action.DOMAIN__CREATE_EXPLORATION)
+
+        with everyone_role_permissions(permissions=[]):
+            response = client.post(ROUTE, json=_exploration_payload(d.id))
+
+        assert response.status_code == 200, response.text
+
+    def test_create_exploration__domain_role_on_other_domain(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        grant_domain_action(
+            user.id, DomainFactory().id, Action.DOMAIN__CREATE_EXPLORATION
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = client.post(ROUTE, json=_exploration_payload(DomainFactory().id))
+
+        assert response.status_code == 403
+
     def test_create_exploration__deleting_domain(self, client):
         d = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
 
@@ -78,7 +104,7 @@ class TestExplorationRouter:
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(
             identity_id=user.id,
@@ -101,7 +127,7 @@ class TestExplorationRouter:
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(
             identity_id=user.id,
@@ -332,7 +358,7 @@ class TestExplorationRouter:
         exploration = ExplorationFactory(owner=UserFactory())
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
         response = client.delete(f"{ROUTE}/{exploration.id}")
@@ -370,7 +396,7 @@ class TestExplorationRouter:
         exploration = ExplorationFactory(owner=other_user)
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
         response = client.post(
@@ -429,8 +455,17 @@ class TestExplorationRouter:
         exploration = ExplorationFactory(owner=other_user, finalizers=["my-system"])
         role = RoleFactory(
             scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
         GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
         response = client.delete(f"{ROUTE}/{exploration.id}/finalizers/my-system")
         assert response.status_code == 403, response.text
+
+
+def _exploration_payload(domain_id):
+    return {
+        "name": str(uuid.uuid4()),
+        "namespace": str(uuid.uuid4()),
+        "domain_id": str(domain_id),
+        "description": faker.Faker().text(),
+    }

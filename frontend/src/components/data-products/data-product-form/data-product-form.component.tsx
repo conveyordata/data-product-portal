@@ -54,7 +54,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
     const [form] = Form.useForm<DataProductCreate>();
     const visibility = Form.useWatch('visibility', form);
 
-    const { data: create_access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
+    const { data: create_access } = useCheckAccessQuery({ action: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT });
     const { data: update_access } = useCheckAccessQuery(
         {
             resource: dataProductId,
@@ -152,16 +152,16 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     environment_ids: values.environment_ids,
                     tag_ids: values.tag_ids,
                 };
+                const response = await updateDataProduct({
+                    dataProductUpdate: request,
+                    id: dataProductId,
+                }).unwrap();
                 if (values.domain_id !== currentDataProduct?.domain.id) {
                     await updateDataProductDomain({
                         id: dataProductId,
                         dataProductDomainUpdate: { domain_id: values.domain_id },
                     }).unwrap();
                 }
-                const response = await updateDataProduct({
-                    dataProductUpdate: request,
-                    id: dataProductId,
-                }).unwrap();
 
                 dispatchMessage({ content: t('Data Product updated successfully'), type: 'success' });
                 navigate(createDataProductIdPath(response.id));

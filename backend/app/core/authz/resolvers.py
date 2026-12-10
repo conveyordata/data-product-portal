@@ -150,8 +150,6 @@ def output_port_parent(db: Session, id_: str) -> str:
 
 
 class _ReferenceResolver(SubjectResolver):
-    """Resolves a row's id to the value of its column `refers_to`."""
-
     refers_to: ClassVar[InstrumentedAttribute]
 
     @classmethod

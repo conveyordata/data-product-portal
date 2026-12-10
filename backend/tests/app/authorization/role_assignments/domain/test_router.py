@@ -254,6 +254,24 @@ class TestDomainRoleAssignmentsRouter:
         )
         assert_event_in_queue(EVENT, capture_events)
 
+    def test_modify_assignment__domain_pending_deletion(self, client: TestClient):
+        domain = _me_with(
+            Action.DOMAIN__UPDATE_USER,
+            domain=DomainFactory(status=DomainStatus.DELETING, finalizers=["x"]),
+        )
+        assignment = DomainRoleAssignmentFactory(
+            domain_id=domain.id,
+            identity_id=UserFactory().id,
+            role_id=RoleFactory(scope=Scope.DOMAIN).id,
+        )
+
+        response = client.put(
+            f"{ENDPOINT}/{assignment.id}",
+            json={"role_id": str(RoleFactory(scope=Scope.DOMAIN).id)},
+        )
+
+        assert response.status_code == status.HTTP_409_CONFLICT, response.text
+
     def test_modify_assignment__role_of_other_scope(self, client: TestClient):
         domain = _me_with(Action.DOMAIN__UPDATE_USER)
         assignment = DomainRoleAssignmentFactory(

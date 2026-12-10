@@ -7,7 +7,7 @@ from app.core.authz.actions import AuthorizationAction as Action
 from tests import engine
 from tests.migration_util import before_migration
 
-REVISION = "7a2e4c9d1f38"  # app/database/alembic/versions/2026_12_08_1000-7a2e4c9d1f38_add_domain_role_assignments.py
+REVISION = "7a2e4c9d1f38"
 
 pytestmark = pytest.mark.commits
 
@@ -34,7 +34,7 @@ def test_upgrade__keeps_only_domain_actions_on_domain_roles():
                     "scope": "domain",
                     "prototype": 0,
                     "description": "",
-                    "permissions": [301, 201, 401],
+                    "permissions": [301, 201, 102, 401],
                 },
                 {
                     "id": product_role,
@@ -56,13 +56,18 @@ def test_upgrade__keeps_only_domain_actions_on_domain_roles():
                 roles.c.scope == "domain", roles.c.prototype == 2
             )
         ).scalars()
-        assert permissions[domain_role] == [Action.DOMAIN__CREATE_USER]
+        assert permissions[domain_role] == [
+            Action.DOMAIN__CREATE_USER,
+            Action.DOMAIN__CREATE_DATA_PRODUCT,
+        ]
         assert permissions[product_role] == [Action.DATA_PRODUCT__UPDATE_PROPERTIES]
         assert list(owners) == [
             [
                 Action.DOMAIN__CREATE_USER,
                 Action.DOMAIN__UPDATE_USER,
                 Action.DOMAIN__DELETE_USER,
+                Action.DOMAIN__CREATE_DATA_PRODUCT,
+                Action.DOMAIN__CREATE_EXPLORATION,
             ]
         ]
 

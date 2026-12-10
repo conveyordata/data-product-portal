@@ -87,11 +87,11 @@ The check passes when the user holds the action through the Everyone role, throu
 This needs no change to the Casbin matcher, only a resolver that takes the domain from the request.
 This is an exception to "a role holds only permissions of its own scope" (see Role links): a global role may hold domain actions, meaning "in every Domain".
 
-`GLOBAL__CREATE_DATAPRODUCT` and `GLOBAL__CREATE_EXPLORATION` are migrated into `DOMAIN__CREATE_DATA_PRODUCT` and `DOMAIN__CREATE_EXPLORATION` on the same roles.
+`GLOBAL__CREATE_DATAPRODUCT` and `GLOBAL__CREATE_EXPLORATION` are renamed to `DOMAIN__CREATE_DATA_PRODUCT` and `DOMAIN__CREATE_EXPLORATION`. They keep their stored values, 102 and 108, so every role that held them holds the domain action without a migration, and its meaning for those roles does not change.
 Creating an Exploration checks `DOMAIN__CREATE_EXPLORATION` in the same way, so a Domain can allow Explorations without allowing Data Products.
 
 A Domain without role assignments is neither open nor closed: creating there depends only on the global grant.
-After the migration every organisation behaves as today, because Everyone still holds the create action.
+After the rename every organisation behaves as today, because Everyone still holds the create action.
 This default is not least privilege. It is chosen so existing organisations see no change; restricting creation is an explicit admin action.
 To manage creation per Domain, an admin removes `DOMAIN__CREATE_DATA_PRODUCT` from Everyone (and from any other global role) and gives each Domain's team the domain Owner role or a custom domain role holding it.
 An organisation that restricts per Domain must also keep the global grant restricted. This is a deliberate trade-off for keeping the global model available.

@@ -58,7 +58,7 @@ export function DataProductsTab() {
     });
     const { data: { data_products: dataProducts = [] } = {} } = dataProductsQuery;
 
-    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
+    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT });
     const canCreateDataProduct = access?.allowed ?? false;
 
     const onSearch = useCallback(
