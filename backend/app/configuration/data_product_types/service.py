@@ -41,19 +41,9 @@ class DataProductTypeService:
         )
 
     def get_data_product_type(self, id: UUID) -> DataProductTypeGet:
-        data_product_type = self.db.get(
-            DataProductTypeModel,
-            id,
-            options=[selectinload(DataProductTypeModel.data_products)],
+        return ensure_data_product_type_exists(
+            id, self.db, options=[selectinload(DataProductTypeModel.data_products)]
         )
-
-        if not data_product_type:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Data product type not found",
-            )
-
-        return data_product_type
 
     def create_data_product_type(
         self, data_product_type: DataProductTypeCreate

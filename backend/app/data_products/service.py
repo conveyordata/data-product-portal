@@ -256,13 +256,7 @@ class DataProductService(AbstractDataProductService):
         return model
 
     def remove_data_product(self, id: UUID) -> DataProductModel:
-        data_product = self.db.get(DataProductModel, id)
-        if not data_product:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Data Product {id} not found",
-            )
-
+        data_product = ensure_data_product_exists(id, self.db)
         result = copy.deepcopy(data_product)
         output_ports = self.db.scalars(
             select(OutputPortModel).where(OutputPortModel.data_product_id == id),
