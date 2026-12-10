@@ -3,6 +3,8 @@ name: Caterpie
 description: Finds bugs and keeps five open caterpie issues for the team to triage
 on:
   schedule: weekly on wednesday
+  push:
+    branches: [chore/bug-list-agent]
   skip-if-match:
     query: 'is:open is:issue label:caterpie'
     max: 5
