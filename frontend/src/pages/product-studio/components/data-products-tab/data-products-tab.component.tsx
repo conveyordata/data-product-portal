@@ -1,25 +1,22 @@
-import { usePostHog } from '@posthog/react';
-import { Button, Flex, Input, Radio, type RadioChangeEvent } from 'antd';
+import { Flex, Input, Radio, type RadioChangeEvent } from 'antd';
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { hasFailed } from '@/components/empty-state/empty-state.component.tsx';
 import { RoleFilter } from '@/components/filters/role-filter.component.tsx';
 import { DataProductOutlined } from '@/components/icons';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
-import { PosthogEvents } from '@/constants/posthog.constants.ts';
+import { CreateDataProductButton } from '@/pages/product-studio/components/create-data-product-button.component.tsx';
 import { getDataProductTableColumns } from '@/pages/product-studio/components/data-products-tab/data-products-table-columns.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     AssignmentFilter,
     type GetDataProductsResponseItem,
     useGetDataProductsQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
-import { ApplicationPaths, createDataProductIdPath } from '@/types/navigation.ts';
+import { createDataProductIdPath } from '@/types/navigation.ts';
 import styles from './data-products-tab.module.scss';
 
 function filterDataProducts(dataProducts: GetDataProductsResponseItem[], searchTerm?: string) {
@@ -41,7 +38,6 @@ function filterDataProductsByRoles(dataProducts: GetDataProductsResponseItem[], 
 
 export function DataProductsTab() {
     const { t } = useTranslation();
-    const posthog = usePostHog();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
 
@@ -57,9 +53,6 @@ export function DataProductsTab() {
         skip: !currentUser,
     });
     const { data: { data_products: dataProducts = [] } = {} } = dataProductsQuery;
-
-    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT });
-    const canCreateDataProduct = access?.allowed ?? false;
 
     const onSearch = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -103,17 +96,6 @@ export function DataProductsTab() {
         setSelectedRoles([]);
     };
 
-    const createButton = (
-        <Link
-            to={ApplicationPaths.DataProductNew}
-            onClick={() => posthog.capture(PosthogEvents.CREATE_DATA_PRODUCT_STARTED)}
-        >
-            <Button type="primary" disabled={!canCreateDataProduct}>
-                {t('Create Data Product')}
-            </Button>
-        </Link>
-    );
-
     return (
         <Flex vertical gap="small">
             {/* Search and Actions */}
@@ -138,7 +120,9 @@ export function DataProductsTab() {
                         />
                     )}
                 </Flex>
-                {(filteredDataProducts.length > 0 || isFiltered || hasFailed(dataProductsQuery)) && createButton}
+                {(filteredDataProducts.length > 0 || isFiltered || hasFailed(dataProductsQuery)) && (
+                    <CreateDataProductButton />
+                )}
             </Flex>
 
             {/* Table */}
@@ -153,7 +137,7 @@ export function DataProductsTab() {
                     description: t(
                         'Create a Data Product to start publishing data your organisation can find and use.',
                     ),
-                    action: createButton,
+                    action: <CreateDataProductButton />,
                 }}
                 filter={{ hasOtherFilters, searchTerm, onClear: clearFilters }}
                 onRow={(record) => ({

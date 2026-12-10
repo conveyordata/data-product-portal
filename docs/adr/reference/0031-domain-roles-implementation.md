@@ -11,10 +11,13 @@ The endpoint that changes a Data Product's domain checks its two permissions wit
 
 ## UI gates
 
-The create form lists only the Domains where the user may create, through a filter on the domain list endpoint (`GET /domains?action=...`).
-Every UI gate that checks the create permission without a domain uses the same filter and shows its create button when the list is not empty: the create form and the Data Products and Output Ports tabs in Product Studio.
-The Exploration create flows (the new-exploration form in the cart and the Explorations tab) do the same with `DOMAIN__CREATE_EXPLORATION`.
-A check with domain `*` passes only for Everyone and global roles, so without this, users who may create only through a domain role would see no create button.
+A check with domain `*` passes only for Everyone and global roles, so users who may create only through a domain role would see no create button. The UI therefore asks which Domains the user may create in:
+
+- `GET /domains` takes an optional `action`, the numeric `AuthorizationAction` that `/authz/access` also takes. It accepts only domain actions and answers any other action with 400. With an action it returns, in the same schema, the Domains where the user holds it, leaving out Domains that are being deleted; elevated admins get every Domain. Without one it behaves as before.
+- The filtered query provides the `Access` tag, and domain role assignment mutations invalidate `Access`, so a role, group or assignment change refreshes the list.
+- The Data Product forms filter by `DOMAIN__CREATE_DATA_PRODUCT`, the Exploration forms by `DOMAIN__CREATE_EXPLORATION`: the create forms (including the cart's), and the Data Product edit form for the move; the Exploration edit form is read-only and keeps the full list. The edit form always lists the current Domain too: it calls the move endpoint only when the Domain changed, so keeping it needs no permission. When exactly one Domain is allowed, a create form preselects it and keeps the field visible. The forms drop their own filter on Domains being deleted.
+- With no allowed Domain, a form stays disabled and shows an `Alert` saying the user can't create in any Domain and should ask the Owner of a Domain for access.
+- The Create Data Product buttons of the Data Products and Output Ports tabs in Product Studio stay disabled when the filtered list is empty, with a tooltip giving the same explanation. The Explorations tab has no create button.
 
 ## Access checks from the UI
 
@@ -57,8 +60,8 @@ Every write that creates or deletes domain role assignments or links passes its 
 1. Domain role assignments: table, API, Casbin `g2` rules built in `SOURCES` and invalidated on every change, `domain_role_assignment.event`, and `g2` membership rules so group members inherit domain roles.
 2. A separate endpoint to change a Data Product's domain, checked on the product and on the target domain; `domain_id` removed from `DataProductUpdate`, the SDK and the CLI; the edit form keeps its Domain field and calls the new endpoint when it changed. Ships before or with story 3: until then `PUT /data_products/{id}` moves a product into any Domain with only `DATA_PRODUCT__UPDATE_PROPERTIES`, bypassing the per-Domain restriction.
 3. `DOMAIN__CREATE_DATA_PRODUCT` and `DOMAIN__CREATE_EXPLORATION`: the `GLOBAL__*` create actions renamed, keeping their values, so no role is migrated; the `DomainResolver`, and the create checks against the target domain.
-4. Role links: model, link rules built in `SOURCES` and invalidated on every change, `g2` domain matching, `/authz/access` resolving the domain from the resource, the seed files, the SQL visibility filter, notification recipients (`users_with_authz_action` for Data Products and Output Ports, `NotificationService._data_product_member_ids`) including holders of linked domain roles, no links to Owner roles, no deleting a link target, the new `role.event`, the migration of roles that mix scopes together with a review of the Output Port roles, and the `CONTEXT.md` update: Domain role and Role link added, Member and Invite only changed.
+4. Role links: model, link rules built in `SOURCES` and invalidated on every change, `/authz/access` resolving the domain from the resource, the seed files, the SQL visibility filter, notification recipients (`users_with_authz_action` for Data Products and Output Ports, `NotificationService._data_product_member_ids`) including holders of linked domain roles, no links to Owner roles, no deleting a link target, the new `role.event`, the migration of roles that mix scopes together with a review of the Output Port roles, and the `CONTEXT.md` update: Domain role and Role link added, Member and Invite only changed.
 5. Domain roles UI: assignments on the Domain page; on the Roles page a Domain tab with the domain actions, Output Port permissions removed from the Data Product table, and links; inherited roles with their source on products and Output Ports. Needs mockups.
-6. Create buttons and forms: Domains filtered by permission, in the Data Product create form, the Product Studio tabs and the Exploration create flows. Needs mockups.
+6. Create buttons and forms, as in [UI gates](#ui-gates): the `action` filter on `GET /domains`, the Data Product and Exploration forms, and the Create Data Product buttons in Product Studio. Tests: router tests for the filter (allowed Domains only, 400 for a non-domain action, Domains being deleted left out, admins, no action), one Vitest with `msw` for the empty list, and a screenshot comparison with `main`.
 7. Demo: the `demo/basic` Provisioner creates and removes a Postgres schema per Domain from `domain.event`.
 8. Docs: domain roles, role links, and the recipe to restrict creation per Domain.

@@ -215,6 +215,11 @@ type GetDomainParams struct {
 	ID uuid.UUID
 }
 
+// GetDomainsParams is parameters of get_domains operation.
+type GetDomainsParams struct {
+	Action OptAuthorizationAction `json:",omitempty,omitzero"`
+}
+
 // GetEnvironmentParams is parameters of get_environment operation.
 type GetEnvironmentParams struct {
 	ID uuid.UUID

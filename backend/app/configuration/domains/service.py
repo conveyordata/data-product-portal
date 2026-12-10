@@ -17,6 +17,8 @@ from app.configuration.domains.schema_response import (
     UpdateDomainResponse,
 )
 from app.configuration.domains.status import DomainStatus
+from app.core.authz import Authorization
+from app.core.authz.actions import AuthorizationAction
 from app.database.database import UNFILTERED
 from app.resource_names.validator import NamespaceValidator
 
@@ -26,7 +28,17 @@ class DomainService:
         self.db = db
         self.namespace_validator = NamespaceValidator(DomainModel)
 
-    def get_domains(self) -> Sequence[GetDomainsItem]:
+    def get_domains(
+        self,
+        *,
+        user_id: UUID | None = None,
+        action: AuthorizationAction | None = None,
+    ) -> Sequence[GetDomainsItem]:
+        if action is not None and not action.targets_domain:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{action.name} is not a domain action",
+            )
         counts: dict[UUID, int] = dict(
             self.db.execute(
                 select(
@@ -43,6 +55,16 @@ class DomainService:
         )
 
         domains = self.db.scalars(select(DomainModel).order_by(DomainModel.name)).all()
+        if action is not None:
+            authorization = Authorization(self.db)
+            domains = [
+                domain
+                for domain in domains
+                if domain.status != DomainStatus.DELETING
+                and authorization.has_access(
+                    sub=str(user_id), dom=str(domain.id), obj=str(domain.id), act=action
+                )
+            ]
         return [
             GetDomainsItem(
                 id=domain.id,

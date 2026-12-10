@@ -13,6 +13,7 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DomainFactory,
+    DomainRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
@@ -21,7 +22,6 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.factories.role_assignment_domain import grant_domain_action
 
 
 class TestHasAccess:
@@ -126,8 +126,10 @@ class TestHasAccess:
         self, session, everyone_role_permissions
     ):
         user, domain = UserFactory(), DomainFactory()
-        grant_domain_action(
-            user.id, domain.id, AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=domain.id,
+            permissions=[AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT],
         )
 
         with everyone_role_permissions(permissions=[]):

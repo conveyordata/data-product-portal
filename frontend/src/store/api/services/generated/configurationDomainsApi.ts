@@ -1,14 +1,19 @@
 import { api } from "@/store/api/services/generated/configurationOutputPortAccessTypesApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    getDomains: build.query<GetDomainsApiResponse, GetDomainsApiArg>({
-      query: () => ({ url: `/api/v2/configuration/domains` }),
-    }),
     createDomain: build.mutation<CreateDomainApiResponse, CreateDomainApiArg>({
       query: (queryArg) => ({
         url: `/api/v2/configuration/domains`,
         method: "POST",
         body: queryArg,
+      }),
+    }),
+    getDomains: build.query<GetDomainsApiResponse, GetDomainsApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/configuration/domains`,
+        params: {
+          action: queryArg,
+        },
       }),
     }),
     updateDomain: build.mutation<UpdateDomainApiResponse, UpdateDomainApiArg>({
@@ -61,12 +66,12 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as api };
-export type GetDomainsApiResponse =
-  /** status 200 Successful Response */ GetDomainsResponse;
-export type GetDomainsApiArg = void;
 export type CreateDomainApiResponse =
   /** status 200 Domain successfully created */ CreateDomainResponse;
 export type CreateDomainApiArg = DomainCreate;
+export type GetDomainsApiResponse =
+  /** status 200 Successful Response */ GetDomainsResponse;
+export type GetDomainsApiArg = AuthorizationAction | undefined;
 export type UpdateDomainApiResponse =
   /** status 200 Successful Response */ UpdateDomainResponse;
 export type UpdateDomainApiArg = {
@@ -96,17 +101,8 @@ export type MigrateDomainApiArg = {
   fromId: string;
   toId: string;
 };
-export type GetDomainsItem = {
+export type CreateDomainResponse = {
   id: string;
-  name: string;
-  namespace: string;
-  description: string;
-  status: DomainStatus;
-  finalizers: string[];
-  abstract_data_product_count: number;
-};
-export type GetDomainsResponse = {
-  domains: GetDomainsItem[];
 };
 export type ValidationError = {
   loc: (string | number)[];
@@ -118,13 +114,22 @@ export type ValidationError = {
 export type HttpValidationError = {
   detail?: ValidationError[];
 };
-export type CreateDomainResponse = {
-  id: string;
-};
 export type DomainCreate = {
   name: string;
   description: string;
   namespace: string;
+};
+export type GetDomainsItem = {
+  id: string;
+  name: string;
+  namespace: string;
+  description: string;
+  status: DomainStatus;
+  finalizers: string[];
+  abstract_data_product_count: number;
+};
+export type GetDomainsResponse = {
+  domains: GetDomainsItem[];
 };
 export type UpdateDomainResponse = {
   id: string;
@@ -148,10 +153,65 @@ export enum DomainStatus {
   Active = "active",
   Deleting = "deleting",
 }
+export enum AuthorizationAction {
+  $101 = 101,
+  $103 = 103,
+  $104 = 104,
+  $105 = 105,
+  $106 = 106,
+  $107 = 107,
+  $109 = 109,
+  $110 = 110,
+  $111 = 111,
+  $112 = 112,
+  $113 = 113,
+  $114 = 114,
+  $115 = 115,
+  $116 = 116,
+  $201 = 201,
+  $202 = 202,
+  $203 = 203,
+  $102 = 102,
+  $108 = 108,
+  $301 = 301,
+  $302 = 302,
+  $303 = 303,
+  $304 = 304,
+  $305 = 305,
+  $306 = 306,
+  $307 = 307,
+  $308 = 308,
+  $309 = 309,
+  $310 = 310,
+  $311 = 311,
+  $312 = 312,
+  $313 = 313,
+  $314 = 314,
+  $315 = 315,
+  $316 = 316,
+  $401 = 401,
+  $402 = 402,
+  $403 = 403,
+  $404 = 404,
+  $405 = 405,
+  $406 = 406,
+  $407 = 407,
+  $408 = 408,
+  $409 = 409,
+  $410 = 410,
+  $411 = 411,
+  $412 = 412,
+  $413 = 413,
+  $414 = 414,
+  $415 = 415,
+  $416 = 416,
+  $901 = 901,
+  $902 = 902,
+}
 export const {
+  useCreateDomainMutation,
   useGetDomainsQuery,
   useLazyGetDomainsQuery,
-  useCreateDomainMutation,
   useUpdateDomainMutation,
   useRemoveDomainMutation,
   useGetDomainQuery,

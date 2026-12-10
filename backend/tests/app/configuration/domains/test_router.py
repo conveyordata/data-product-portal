@@ -86,6 +86,59 @@ class TestDomainsRouter:
         assert len(domains.json()["domains"]) == 1
         assert domains.json()["domains"][0]["abstract_data_product_count"] == 2
 
+    def test_get_domains__action_lists_allowed_domains_only(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        allowed = DomainFactory()
+        DomainFactory()
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=allowed.id,
+            permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.get_domains(client, Action.DOMAIN__CREATE_DATA_PRODUCT)
+
+        assert response.status_code == 200, response.text
+        assert [d["id"] for d in response.json()["domains"]] == [str(allowed.id)]
+
+    def test_get_domains__action_leaves_out_deleting_domains(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        domain = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=domain.id,
+            permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.get_domains(client, Action.DOMAIN__CREATE_DATA_PRODUCT)
+
+        assert response.json()["domains"] == []
+
+    @pytest.mark.usefixtures("admin")
+    def test_get_domains__action_lists_every_domain_for_admin(
+        self, client, everyone_role_permissions
+    ):
+        DomainFactory()
+        DomainFactory()
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.get_domains(client, Action.DOMAIN__CREATE_EXPLORATION)
+
+        assert len(response.json()["domains"]) == 2
+
+    def test_get_domains__non_domain_action(self, client):
+        UserFactory(external_id=settings.DEFAULT_USERNAME)
+
+        response = self.get_domains(client, Action.GLOBAL__UPDATE_CONFIGURATION)
+
+        assert response.status_code == 400
+
     def test_get_domain(self, client):
         domain = DomainFactory()
         response = self.get_domain(client, domain.id)
@@ -399,8 +452,9 @@ class TestDomainsRouter:
         return client.delete(f"{ENDPOINT}/{domain_id}/finalizers/{finalizer}")
 
     @staticmethod
-    def get_domains(client):
-        return client.get(ENDPOINT)
+    def get_domains(client, action=None):
+        params = {} if action is None else {"action": int(action)}
+        return client.get(ENDPOINT, params=params)
 
     @staticmethod
     def migrate_domains(client, from_id, to_id):

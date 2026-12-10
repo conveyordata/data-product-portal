@@ -215,9 +215,6 @@ describe('Cart', () => {
             await user.click(screen.getByRole('combobox', { name: /status/i }));
             await user.click(await screen.findByText('Draft'));
 
-            await user.click(screen.getByRole('combobox', { name: /domain/i }));
-            await user.click(await screen.findByText('Finance'));
-
             await user.type(screen.getByRole('textbox', { name: /description/i }), description);
 
             const justificationTextArea = await screen.findByPlaceholderText(
@@ -402,11 +399,6 @@ describe('Cart', () => {
             const nameInput = await screen.findByRole('textbox', { name: /name/i });
             await user.type(nameInput, 'My New exploration');
 
-            const domainSelect = screen.getByRole('combobox', { name: /domain/i });
-            await user.click(domainSelect);
-            const domainOption = await screen.findByText('Finance');
-            await user.click(domainOption);
-
             const justificationTextArea = await screen.findByPlaceholderText(
                 'Explain why you need access to these Output Ports',
             );
@@ -479,8 +471,6 @@ describe('Cart', () => {
             await selectExplorations(user);
             await createNewExploration(user);
             await user.type(await screen.findByRole('textbox', { name: /name/i }), '!!!');
-            await user.click(screen.getByRole('combobox', { name: /domain/i }));
-            await user.click(await screen.findByText('Finance'));
             await user.type(
                 await screen.findByPlaceholderText('Explain why you need access to these Output Ports'),
                 'I need this data for my analysis.',

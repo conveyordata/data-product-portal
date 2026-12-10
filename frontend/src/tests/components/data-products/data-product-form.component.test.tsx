@@ -53,6 +53,19 @@ function renderForm(mode: 'create' | 'edit') {
     );
 }
 
+function renderCartForm() {
+    return renderWithProviders(
+        <PostHogProvider client={posthog}>
+            <NewDataProductForm />
+        </PostHogProvider>,
+        {
+            routerProps: { initialEntries: ['/'] },
+            currentUser: mockUsers[0],
+            preloadedState: { cart: { DatasetIds: ['op-1'] } },
+        },
+    );
+}
+
 async function getEnvironmentPicker() {
     const input = await screen.findByRole('combobox', { name: /^Environments/ });
     await waitFor(() => expect(input).toBeEnabled());
@@ -65,8 +78,6 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByText('Reporting'));
     await user.click(screen.getByRole('combobox', { name: 'Status' }));
     await user.click(await screen.findByText('Draft'));
-    await user.click(screen.getByRole('combobox', { name: /^Domain/ }));
-    await user.click(await screen.findByText('Finance'));
     await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'A product with saved environments.');
 }
 
@@ -112,16 +123,7 @@ describe('DataProductForm', () => {
     ])('$flow visibility tracking', ({ event, cart }) => {
         async function prepareForm(user: ReturnType<typeof userEvent.setup>, visibility: DataProductVisibility) {
             if (cart) {
-                renderWithProviders(
-                    <PostHogProvider client={posthog}>
-                        <NewDataProductForm />
-                    </PostHogProvider>,
-                    {
-                        routerProps: { initialEntries: ['/'] },
-                        currentUser: mockUsers[0],
-                        preloadedState: { cart: { DatasetIds: ['op-1'] } },
-                    },
-                );
+                renderCartForm();
             } else {
                 renderForm('create');
             }
@@ -192,15 +194,50 @@ describe('DataProductForm', () => {
 
     it('prefills global defaults independently of Domain changes', async () => {
         const user = userEvent.setup();
+        mockGetDomains([
+            ...mock_domains,
+            { ...mock_domains[0], id: 'id-2', name: 'Marketing', namespace: 'marketing' },
+        ]);
         renderForm('create');
         const picker = await getEnvironmentPicker();
         expect(within(picker).getByText('Development')).toBeInTheDocument();
         expect(within(picker).getByText('Production')).toBeInTheDocument();
         expect(within(picker).queryByText('Test')).not.toBeInTheDocument();
         await user.click(screen.getByRole('combobox', { name: /^Domain/ }));
-        await user.click(await screen.findByText('Finance'));
+        await user.click(await screen.findByText('Marketing'));
         expect(within(picker).getByText('Development')).toBeInTheDocument();
         expect(within(picker).queryByText('Test')).not.toBeInTheDocument();
+    });
+
+    it('disables creation and explains why when no Domain allows it', async () => {
+        mockGetDomains(mock_domains, []);
+        renderForm('create');
+        expect(
+            await screen.findByText(
+                "You can't create Data Products in any Domain. Ask the Owner of a Domain for access.",
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Name/)).toBeDisabled();
+    });
+
+    it('disables the cart Create button when no Domain allows creation', async () => {
+        mockGetDomains(mock_domains, []);
+        renderCartForm();
+        await screen.findByText("You can't create Data Products in any Domain. Ask the Owner of a Domain for access.");
+        expect(screen.getByText('Create').closest('button')).toBeDisabled();
+    });
+
+    it('replaces a restored cart Domain that no longer allows creation', async () => {
+        localStorage.setItem('cart-new-data-product-form', JSON.stringify({ domain_id: 'gone' }));
+        renderCartForm();
+        expect(await screen.findByTitle(mock_domains[0].name)).toBeInTheDocument();
+        expect(screen.queryByTitle('gone')).not.toBeInTheDocument();
+    });
+
+    it('keeps the current Domain when editing without create rights in it', async () => {
+        mockGetDomains(mock_domains, []);
+        renderForm('edit');
+        expect(await screen.findByTitle(savedProduct.domain.name)).toBeInTheDocument();
     });
 
     it('requires at least one selected environment', async () => {

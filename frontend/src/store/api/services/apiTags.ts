@@ -110,6 +110,15 @@ api.enhanceEndpoints({
                 TagTypes.Access,
             ],
         },
+        createDomainRoleAssignment: {
+            invalidatesTags: [TagTypes.Access],
+        },
+        modifyDomainRoleAssignment: {
+            invalidatesTags: [TagTypes.Access],
+        },
+        deleteDomainRoleAssignment: {
+            invalidatesTags: [TagTypes.Access],
+        },
         listDataProductRoleAssignments: {
             providesTags: (response) => {
                 const items =
@@ -302,7 +311,10 @@ api.enhanceEndpoints({
         },
 
         getDomains: {
-            providesTags: [{ type: TagTypes.Domain, id: STATIC_TAG_ID.LIST }],
+            providesTags: (_, __, action) => [
+                { type: TagTypes.Domain, id: STATIC_TAG_ID.LIST },
+                ...(action === undefined ? [] : [TagTypes.Access]),
+            ],
         },
         getDomain: {
             providesTags: (result) => [{ type: TagTypes.Domain, id: result?.id }],

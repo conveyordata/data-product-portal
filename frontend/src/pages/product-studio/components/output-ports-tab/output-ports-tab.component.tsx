@@ -1,24 +1,21 @@
-import { usePostHog } from '@posthog/react';
-import { Button, Flex, Input, Radio, type RadioChangeEvent } from 'antd';
+import { Flex, Input, Radio, type RadioChangeEvent } from 'antd';
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { RoleFilter } from '@/components/filters/role-filter.component.tsx';
 import { OutputPortOutlined } from '@/components/icons';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
-import { PosthogEvents } from '@/constants/posthog.constants';
+import { CreateDataProductButton } from '@/pages/product-studio/components/create-data-product-button.component.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useListOutputPortRoleAssignmentsQuery } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import { AssignmentFilter } from '@/store/api/services/generated/dataProductsApi.ts';
 import {
     type GetOutputPortsResponseItem,
     useGetOutputPortsQuery,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
-import { AuthorizationAction } from '@/types/authorization/rbac-actions';
-import { ApplicationPaths, createOutputPortPath } from '@/types/navigation.ts';
+import { createOutputPortPath } from '@/types/navigation.ts';
 import styles from './output-ports-tab.module.scss';
 import { getOutputPortTableColumns } from './output-ports-table-columns';
 
@@ -44,7 +41,6 @@ function filterOutputPortsByRoles(outputPorts: GetOutputPortsResponseItem[], sel
 }
 
 export function OutputPortsTab() {
-    const posthog = usePostHog();
     const { t } = useTranslation();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
@@ -106,8 +102,6 @@ export function OutputPortsTab() {
         () => getOutputPortTableColumns({ t, outputPorts: filteredOutputPorts }),
         [t, filteredOutputPorts],
     );
-    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT });
-    const canCreateDataProduct = access?.allowed ?? false;
     const navigateToOutputPort = (dataProductId: string, outputPortId: string) => {
         navigate(createOutputPortPath(dataProductId, outputPortId));
     };
@@ -129,17 +123,6 @@ export function OutputPortsTab() {
         setSelectedPortIds([]);
         setSelectedRoles([]);
     };
-
-    const createDataProductButton = (
-        <Link
-            to={ApplicationPaths.DataProductNew}
-            onClick={() => posthog.capture(PosthogEvents.CREATE_DATA_PRODUCT_STARTED)}
-        >
-            <Button type="primary" disabled={!canCreateDataProduct}>
-                {t('Create Data Product')}
-            </Button>
-        </Link>
-    );
 
     return (
         <Flex vertical gap="small">
@@ -178,7 +161,7 @@ export function OutputPortsTab() {
                     description: t(
                         'An Output Port is how others get access to part of your Data Product. Add one from a Data Product you own, or create a Data Product to get started.',
                     ),
-                    action: createDataProductButton,
+                    action: <CreateDataProductButton />,
                 }}
                 filter={{
                     hasOtherFilters: selectedPortIds.length > 0,
