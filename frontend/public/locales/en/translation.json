@@ -306,6 +306,7 @@
     "Data Product role has been updated": "$t(Data Product) role has been updated",
     "Data Product role request has been approved": "$t(Data Product) role request has been approved",
     "Data Product role request has been rejected": "$t(Data Product) role request has been rejected",
+    "Data Product saved, but it could not be moved to the selected Domain": "Data Product saved, but it could not be moved to the selected Domain",
     "Data Product setting created successfully": "$t(Data Product) setting created successfully",
     "Data Product setting updated successfully": "$t(Data Product) setting updated successfully",
     "Data Product Types": "$t(Data Product) Types",

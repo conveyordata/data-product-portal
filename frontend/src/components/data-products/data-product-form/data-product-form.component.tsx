@@ -157,10 +157,18 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     id: dataProductId,
                 }).unwrap();
                 if (values.domain_id !== currentDataProduct?.domain.id) {
-                    await updateDataProductDomain({
-                        id: dataProductId,
-                        dataProductDomainUpdate: { domain_id: values.domain_id },
-                    }).unwrap();
+                    try {
+                        await updateDataProductDomain({
+                            id: dataProductId,
+                            dataProductDomainUpdate: { domain_id: values.domain_id },
+                        }).unwrap();
+                    } catch {
+                        dispatchMessage({
+                            content: t('Data Product saved, but it could not be moved to the selected Domain'),
+                            type: 'error',
+                        });
+                        return;
+                    }
                 }
 
                 dispatchMessage({ content: t('Data Product updated successfully'), type: 'success' });

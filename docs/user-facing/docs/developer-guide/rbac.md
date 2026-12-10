@@ -16,10 +16,10 @@ The RBAC system is built on four key concepts: **Scopes**, **Actions**, **Roles*
 
 Scopes define the context or level at which permissions are applied. The portal supports four scopes:
 
-- **Global**: Platform-wide permissions that apply across the entire portal (e.g., creating data products, managing users)
+- **Global**: Platform-wide permissions that apply across the entire portal (e.g., managing users, groups and platform configuration)
 - **Data Product**: Permissions specific to a single data product (e.g., updating properties, managing team members)
 - **Output Port**: Permissions for individual output ports (e.g., approving access requests, managing links)
-- **Domain**: Permissions at the domain level for organizational grouping. (*this scope is not yet in use, but the ground works have been provided for future improvements*)
+- **Domain**: Permissions on a single domain (e.g., creating data products in it, managing its role assignments). Domain roles and their assignments are managed through the API until the portal offers them.
 
 ### Actions
 Actions represent specific operations that can be performed in the portal. Each action is tied to both API endpoints and UI features. Your ability to perform an action depends on the roles assigned to you in the relevant scope.
@@ -67,7 +67,7 @@ Roles are collections of actions grouped together for a specific purpose. The po
 - **Custom**: Roles created specifically for your organization's needs
 
 Roles can be created and customized for each scope. When creating a custom role:
-1. Choose the scope (Global, Data Product or Output Port)
+1. Choose the scope (Global, Data Product or Output Port; Domain roles are created through the API for now)
 2. Assign a descriptive name
 3. Select the actions this role should be allowed to perform
 
