@@ -3,8 +3,6 @@ name: Caterpie
 description: Finds bugs and keeps five open caterpie issues for the team to triage
 on:
   schedule: weekly on wednesday
-  push:
-    branches: [chore/bug-list-agent]
   skip-if-match:
     query: 'is:open is:issue label:caterpie'
     max: 5
@@ -110,7 +108,7 @@ A bug is code that does the wrong thing for a realistic input or state. Kinds of
 9. Errors caught and logged where the caller needs the failure.
 10. A recent dependency bump or change whose effect wasn't followed through everywhere it reaches.
 
-Go through every area: each domain folder under `backend/app`, the plugins, the frontend, the SDK and the CLI. An area that looks clean is no reason to stop: move on to the next one. Collect more candidates than you will open, so the ranking has something to choose from.
+Go through every area: each domain folder under `backend/app`, the plugins, the frontend, the SDK and the CLI. An area that looks clean is no reason to stop: move on to the next one. Collect more candidates than you will open, so the ranking has something to choose from. Don't start opening issues until you have been through every area, or have more candidates with proof than the number from step 1.
 
 Report behaviour that looks wrong to a user even when it might be intended. If it is a feature, the team closes the issue as `wontfix`.
 
