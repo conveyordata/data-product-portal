@@ -68,7 +68,9 @@ class DomainRoleAssignmentService:
 
     def update_assignment(self, id_: UUID, role_id: UUID) -> DomainRoleAssignment:
         assignment = lock_assignment(self.db, DomainRoleAssignment, id_)
-        self._ensure_assignable(role_id, assignment.identity_id)
+        role = self._ensure_assignable(role_id, assignment.identity_id)
+        if role.prototype != Prototype.OWNER:
+            self._ensure_not_last_owner(assignment)
         DomainService(self.db).ensure_assignable(assignment.domain_id)
         assignment.role_id = role_id
         AuthorizationSync(self.db).invalidate(assignment)
@@ -77,12 +79,13 @@ class DomainRoleAssignmentService:
 
     def delete_assignment(self, id_: UUID) -> DomainRoleAssignment:
         assignment = lock_assignment(self.db, DomainRoleAssignment, id_)
+        self._ensure_not_last_owner(assignment)
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         AuthorizationSync(self.db).invalidate(assignment)
         return result
 
-    def _ensure_assignable(self, role_id: UUID, identity_id: UUID) -> None:
+    def _ensure_assignable(self, role_id: UUID, identity_id: UUID) -> Role:
         role = self.db.get(Role, role_id)
         if role is None or role.scope != Scope.DOMAIN:
             raise HTTPException(
@@ -96,3 +99,22 @@ class DomainRoleAssignmentService:
                 detail="Only users can be Domain owners",
             )
         ensure_user_active(identity_id, self.db)
+        return role
+
+    def _ensure_not_last_owner(self, assignment: DomainRoleAssignment) -> None:
+        if assignment.role.prototype != Prototype.OWNER:
+            return
+        owners: Sequence[UUID] = self.db.scalars(
+            select(DomainRoleAssignment.id)
+            .join(Role)
+            .where(
+                DomainRoleAssignment.domain_id == assignment.domain_id,
+                Role.prototype == Prototype.OWNER,
+            )
+            .with_for_update(of=DomainRoleAssignment)
+        ).all()
+        if len(owners) <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A Domain must keep at least one Owner",
+            )

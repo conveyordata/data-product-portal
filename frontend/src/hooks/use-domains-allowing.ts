@@ -27,20 +27,25 @@ const CREATE_ACTIONS: Record<CreateAction, { apiAction: DomainsApiAction; blocke
 export function useDomainsAllowing(action: CreateAction) {
     const { t } = useTranslation();
     const { apiAction, blockedReason } = CREATE_ACTIONS[action];
-    const { currentData, isFetching } = useGetDomainsQuery(apiAction);
+    const { currentData, isFetching, isError } = useGetDomainsQuery(apiAction);
     const domains = currentData?.domains;
     const noneAllowed = domains?.length === 0;
-    const { currentData: allDomains } = useGetDomainsQuery(undefined, { skip: !noneAllowed });
+    const { currentData: allDomains, isError: isAllDomainsError } = useGetDomainsQuery(undefined, {
+        skip: !noneAllowed,
+    });
 
     return {
         domains,
         isFetching,
         canCreate: (domains?.length ?? 0) > 0,
-        blockedReason: !noneAllowed
-            ? undefined
-            : allDomains?.domains.length === 0
-              ? t('There are no Domains yet. An admin can create one in Settings.')
-              : blockedReason(t),
+        blockedReason:
+            isError || isAllDomainsError
+                ? t('The Domains could not be loaded. Reload the page to try again.')
+                : !noneAllowed || !allDomains
+                  ? undefined
+                  : allDomains.domains.length === 0
+                    ? t('There are no Domains yet. An admin can create one in Settings.')
+                    : blockedReason(t),
     };
 }
 

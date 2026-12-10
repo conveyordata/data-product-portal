@@ -985,6 +985,7 @@
     "The default access mode of a Technical Asset type is preselected when creating a Technical Asset of that type.": "The default access mode of a Technical Asset type is preselected when creating a Technical Asset of that type.",
     "The domain to which this Data Product belongs": "The domain to which this $t(Data Product) belongs",
     "The domain to which this Exploration belongs": "The domain to which this Exploration belongs",
+    "The Domains could not be loaded. Reload the page to try again.": "The Domains could not be loaded. Reload the page to try again.",
     "The function determines access-control behavior for Output Ports. Changing the function of an existing Access Type will trigger a confirmation step.": "The function determines access-control behavior for Output Ports. Changing the function of an existing Access Type will trigger a confirmation step.",
     "The incompatible access mode details could not be loaded.": "The incompatible access mode details could not be loaded.",
     "The name of the Data Product Portal": "The name of the $t(Data Product Portal)",

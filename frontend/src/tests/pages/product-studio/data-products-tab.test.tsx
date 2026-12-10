@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { DataProductsTab } from '@/pages/product-studio/components/data-products-tab/data-products-tab.component.tsx';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
@@ -159,6 +159,34 @@ describe('DataProductsTab', () => {
             expect(
                 await screen.findByText('There are no Domains yet. An admin can create one in Settings.'),
             ).toBeInTheDocument();
+        });
+
+        it('explains that the Domains could not be loaded', async () => {
+            const user = userEvent.setup();
+            setupMocks(mockDataProducts);
+            server.use(
+                http.get('*/api/v2/configuration/domains', () =>
+                    HttpResponse.json({ detail: 'Internal Server Error' }, { status: 500 }),
+                ),
+            );
+            renderWithProviders(<DataProductsTab />, {
+                routerProps: { initialEntries: ['/studio'] },
+                currentUser,
+            });
+
+            await waitFor(() => {
+                expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
+            });
+
+            const reason = 'The Domains could not be loaded. Reload the page to try again.';
+            await waitFor(() => {
+                expect(screen.getByText('Create Data Product').closest('[aria-description]')).toHaveAttribute(
+                    'aria-description',
+                    reason,
+                );
+            });
+            await user.hover(screen.getByText('Create Data Product'));
+            expect(await screen.findByText(reason)).toBeInTheDocument();
         });
     });
 });
