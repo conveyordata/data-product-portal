@@ -1,14 +1,15 @@
+from datetime import datetime, timezone
 from itertools import chain
 from typing import Any, Final, Sequence
 from uuid import UUID
 
-from sqlalchemy import asc, or_, select
-from sqlalchemy.orm import Session, selectinload
+from fastapi import HTTPException, status
+from sqlalchemy import String, asc, column, func, or_, select, values
+from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
-from app.core.authz import CasbinPolicies
 from app.data_products.output_port_technical_assets_link.service import (
     TechnicalAssetOutputPortService,
 )
@@ -20,9 +21,9 @@ from app.identities.schema_response import (
     IdentityBatchCreateResponse,
 )
 from app.identities.service import validate_batch_create_items
-from app.users.model import User, ensure_user_exists
+from app.users.model import User, ensure_user_exists, lock_user_email
 from app.users.model import User as UserModel
-from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
+from app.users.schema_request import UserCreate
 from app.users.schema_response import (
     MyRequestsResponse,
     PendingActionResponse,
@@ -37,54 +38,44 @@ SYSTEM_ACCOUNT: Final[str] = "systemaccount@noreply.com"
 class UserService:
     def __init__(self, db: Session):
         self.db = db
-        self.policies = CasbinPolicies()
 
-    def get_users(self) -> Sequence[UsersGet]:
-        users = self.db.scalars(
+    def get_users(self, include_deactivated: bool = False) -> Sequence[UsersGet]:
+        query = (
             select(UserModel)
             .outerjoin(UserModel.global_role)
             .where(UserModel.email != SYSTEM_ACCOUNT)
             .order_by(asc(UserModel.last_name), asc(UserModel.first_name))
-        ).all()
-        return users
-
-    def remove_user(self, id: UUID) -> None:
-        user = ensure_user_exists(
-            id, self.db, options=[selectinload(User.data_product_roles)]
         )
-        self.policies.clear_assignments_for_user(user_id=user.id)
-        self._remove_user(user)
-        self.db.flush()
+        if not include_deactivated:
+            query = query.where(UserModel.deactivated_at.is_(None))
+        return self.db.scalars(query).all()
 
-    def remove_users_batch(self, ids: list[UUID]) -> None:
-        """
-        Marks for deletion all users with the given ids,
-        Preloads data_product_roles and dataset_roles to avoid N+1 queries.
-        """
+    def remove_user(self, id: UUID, actor: User) -> None:
+        ensure_user_exists(id, self.db)
+        self.remove_users_batch([id], actor)
+
+    def remove_users_batch(self, ids: list[UUID], actor: User) -> None:
         users = self.db.scalars(
             select(UserModel)
             .where(UserModel.id.in_(ids))
-            .options(
-                selectinload(UserModel.data_product_roles),
-                selectinload(UserModel.dataset_roles),
-            )
+            .order_by(UserModel.id)
+            .with_for_update(of=UserModel.__table__)
+            .execution_options(populate_existing=True)
         ).all()
+        self._deactivate(users, actor)
 
-        self.policies.clear_assignments_for_identities(
-            identity_ids=[user.id for user in users],
-        )
-
-        for user in users:
-            self._remove_user(user)
-
+    def reactivate_user(self, id: UUID) -> None:
+        ensure_user_exists(id, self.db).deactivated_at = None
         self.db.flush()
 
-    def _remove_user(self, user: UserModel) -> None:
-        user.data_products = []
-        user.datasets = []
-        self.db.delete(user)
-
     def create_user(self, user: UserCreate) -> UserCreateResponse:
+        lock_user_email(self.db, user.email)
+        if self.db.scalar(
+            select(UserModel.id).where(
+                func.lower(UserModel.email) == func.lower(user.email)
+            )
+        ):
+            raise ValueError("A user with this email already exists.")
         user = UserModel(**user.parse_pydantic_schema())
         self.db.add(user)
         self.db.flush()
@@ -105,11 +96,14 @@ class UserService:
             emails.add(user.email)
             external_ids.add(user.external_id)
 
+        email_keys = self._email_keys(emails)
+        for key in sorted(set(email_keys.values())):
+            lock_user_email(self.db, key)
         existing_users = (
             self.db.execute(
-                select(UserModel.email, UserModel.external_id).where(
+                select(func.lower(UserModel.email), UserModel.external_id).where(
                     or_(
-                        UserModel.email.in_(emails),
+                        func.lower(UserModel.email).in_(email_keys.values()),
                         UserModel.external_id.in_(external_ids),
                     )
                 )
@@ -128,7 +122,7 @@ class UserService:
         for user in validated_users:
             item_errors: list[str] = []
 
-            if user.email in unavailable_emails:
+            if email_keys[user.email] in unavailable_emails:
                 item_errors.append("A user with this email already exists.")
 
             if user.external_id in unavailable_external_ids:
@@ -144,7 +138,7 @@ class UserService:
                 continue
 
             # Reserve the ID's so later duplicates in this request are rejected.
-            unavailable_emails.add(user.email)
+            unavailable_emails.add(email_keys[user.email])
             unavailable_external_ids.add(user.external_id)
             users.append(UserModel(**user.parse_pydantic_schema()))
 
@@ -156,23 +150,19 @@ class UserService:
             errors=errors,
         )
 
+    def _email_keys(self, emails: set[str]) -> dict[str, str]:
+        if not emails:
+            return {}
+        rows = values(column("email", String), name="emails").data(
+            [(email,) for email in emails]
+        )
+        return dict(
+            self.db.execute(select(rows.c.email, func.lower(rows.c.email))).all()
+        )
+
     def mark_tour_as_seen(self, user_id: UUID) -> None:
         user = ensure_user_exists(user_id, self.db)
         user.has_seen_tour = True
-        self.db.flush()
-
-    def set_can_become_admin(self, request: CanBecomeAdminUpdate) -> None:
-        if not request.can_become_admin and (
-            len(
-                self.db.scalars(
-                    select(UserModel).where(UserModel.can_become_admin)
-                ).all()
-            )
-            <= 1
-        ):
-            raise ValueError("At least one user must be able to become admin.")
-        user = ensure_user_exists(request.user_id, self.db)
-        user.can_become_admin = request.can_become_admin
         self.db.flush()
 
     def get_user_pending_actions(self, user: User) -> PendingActionResponse:
@@ -230,3 +220,18 @@ class UserService:
             .where(GroupMembership.member_identity_id == user_id)
             .order_by(asc(Group.display_name), asc(Group.external_id))
         ).all()
+
+    def _deactivate(self, users: Sequence[UserModel], actor: User) -> None:
+        if any(user.id == actor.id for user in users):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "You cannot deactivate yourself"
+            )
+        if any(user.email == SYSTEM_ACCOUNT for user in users):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "The system account cannot be deactivated"
+            )
+        now = datetime.now(tz=timezone.utc)
+        for user in users:
+            if user.deactivated_at is None:
+                user.deactivated_at = now
+        self.db.flush()

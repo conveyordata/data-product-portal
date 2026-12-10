@@ -27,10 +27,14 @@ class Event(Base, BaseORM):
     name = Column(String)
     deleted_subject_identifier: Mapped[str] = mapped_column(nullable=True)
     subject_id = Column(UUID(as_uuid=True))
-    deleted_target_identifier: Mapped[str] = mapped_column(nullable=True)
+    deleted_target_identifier: Mapped[str | None] = mapped_column(nullable=True)
     target_id = Column(UUID(as_uuid=True))
-    subject_type = Column(Enum(EventEntityType, native_enum=False))
-    target_type = Column(Enum(EventEntityType, native_enum=False))
+    subject_type: Mapped[EventEntityType | None] = mapped_column(
+        Enum(EventEntityType, native_enum=False)
+    )
+    target_type: Mapped[EventEntityType | None] = mapped_column(
+        Enum(EventEntityType, native_enum=False)
+    )
     deleted_actor_identifier: Mapped[str | None] = mapped_column(String)
     actor_id = Column(UUID(as_uuid=True))
     actor: Mapped["User | None"] = relationship(

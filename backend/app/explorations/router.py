@@ -193,9 +193,6 @@ def remove_input_port_for_exploration(
             },
         },
     },
-    dependencies=[
-        Depends(Authorization.enforce(Action.GLOBAL__CREATE_EXPLORATION, EmptyResolver))
-    ],
 )
 def remove_exploration(
     id: UUID,

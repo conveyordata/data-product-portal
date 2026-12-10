@@ -2,7 +2,6 @@ import uuid
 from typing import TYPE_CHECKING, Optional
 
 from fastapi import HTTPException, status
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     UUID,
     Column,
@@ -13,7 +12,6 @@ from sqlalchemy import (
     func,
     select,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import (
     Mapped,
     Session,
@@ -108,14 +106,12 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
         Enum(OutputPortStatus), default=OutputPortStatus.ACTIVE
     )
     usage = Column(String, nullable=True)
-    search_vector = Column(TSVECTOR)
-    embeddings = deferred(Column(Vector(384)))
 
-    lifecycle_id: Mapped[UUID] = mapped_column(
+    lifecycle_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_product_lifecycles.id", ondelete="SET NULL")
     )
     data_product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_products.id"))
-    access_type_id: Mapped[UUID] = mapped_column(
+    access_type_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), nullable=False, index=True
     )
 
@@ -172,7 +168,7 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
     )
 
     @property
-    def quality_status(self) -> Optional[str]:
+    def data_quality_status(self) -> Optional[str]:
         return self.quality_summary.overall_status if self.quality_summary else None
 
     @property
@@ -238,9 +234,9 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
 
 
 def ensure_output_port_exists(
-    output_port_id: UUID,
+    output_port_id: uuid.UUID,
     db: Session,
-    data_product_id: Optional[UUID] = None,
+    data_product_id: Optional[uuid.UUID] = None,
     **kwargs,
 ) -> OutputPort:
     output_port: OutputPort = ensure_exists(output_port_id, db, OutputPort, **kwargs)

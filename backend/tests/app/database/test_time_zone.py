@@ -5,7 +5,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 import app
-from tests.factories import UserFactory
+from tests.factories import AdminElevationFactory, UserFactory
 
 LOCAL_TIME = re.compile(r"datetime\.now\(\)|datetime\.utcnow\(\)|date\.today\(\)")
 NAIVE_COLUMN = re.compile(r"\bDateTime\((timezone=False)?\)")
@@ -17,11 +17,13 @@ def test_utc_date_time__stores_aware_values_as_utc_whatever_the_session_time_zon
     user = UserFactory()
     session.execute(select(func.set_config("TimeZone", "Europe/Brussels", True)))
 
-    user.admin_expiry = datetime(2099, 1, 1, 2, 0, tzinfo=timezone(timedelta(hours=2)))
-    session.flush()
-    session.refresh(user)
+    elevation = AdminElevationFactory(
+        user_id=user.id,
+        expiry=datetime(2099, 1, 1, 2, 0, tzinfo=timezone(timedelta(hours=2))),
+    )
+    session.refresh(elevation)
 
-    assert user.admin_expiry == datetime(2099, 1, 1, 0, 0)
+    assert elevation.expiry == datetime(2099, 1, 1, 0, 0)
 
 
 def test_app__current_time_is_always_utc():

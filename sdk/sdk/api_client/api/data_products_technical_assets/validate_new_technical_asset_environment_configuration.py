@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 from uuid import UUID
 
@@ -7,6 +7,10 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.http_validation_error import HTTPValidationError
+from ...models.invalid_environment_configuration_response import (
+    InvalidEnvironmentConfigurationResponse,
+)
 from ...models.new_technical_asset_environment_configuration_validation import (
     NewTechnicalAssetEnvironmentConfigurationValidation,
 )
@@ -37,15 +41,26 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | None:
+) -> Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | None:
     if response.status_code == 200:
-        return None
+        response_200 = response.json()
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = InvalidEnvironmentConfigurationResponse.from_dict(
+            response.json()
+        )
+
+        return response_400
 
     if response.status_code == 404:
-        return None
+        response_404 = cast(Any, None)
+        return response_404
 
     if response.status_code == 422:
-        return None
+        response_422 = HTTPValidationError.from_dict(response.json())
+
+        return response_422
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -55,7 +70,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any]:
+) -> Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -69,7 +84,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: NewTechnicalAssetEnvironmentConfigurationValidation,
-) -> Response[Any]:
+) -> Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]:
     """Validate New Technical Asset Environment Configuration
 
     Args:
@@ -81,7 +96,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any]
+        Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]
     """
 
     kwargs = _get_kwargs(
@@ -96,12 +111,12 @@ def sync_detailed(
     return _build_response(client=client, response=response)
 
 
-async def asyncio_detailed(
+def sync(
     data_product_id: UUID,
     *,
     client: AuthenticatedClient | Client,
     body: NewTechnicalAssetEnvironmentConfigurationValidation,
-) -> Response[Any]:
+) -> Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | None:
     """Validate New Technical Asset Environment Configuration
 
     Args:
@@ -113,7 +128,34 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any]
+        Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse
+    """
+
+    return sync_detailed(
+        data_product_id=data_product_id,
+        client=client,
+        body=body,
+    ).parsed
+
+
+async def asyncio_detailed(
+    data_product_id: UUID,
+    *,
+    client: AuthenticatedClient | Client,
+    body: NewTechnicalAssetEnvironmentConfigurationValidation,
+) -> Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]:
+    """Validate New Technical Asset Environment Configuration
+
+    Args:
+        data_product_id (UUID):
+        body (NewTechnicalAssetEnvironmentConfigurationValidation):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]
     """
 
     kwargs = _get_kwargs(
@@ -124,3 +166,32 @@ async def asyncio_detailed(
     response = await client.get_async_httpx_client().request(**kwargs)
 
     return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    data_product_id: UUID,
+    *,
+    client: AuthenticatedClient | Client,
+    body: NewTechnicalAssetEnvironmentConfigurationValidation,
+) -> Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | None:
+    """Validate New Technical Asset Environment Configuration
+
+    Args:
+        data_product_id (UUID):
+        body (NewTechnicalAssetEnvironmentConfigurationValidation):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse
+    """
+
+    return (
+        await asyncio_detailed(
+            data_product_id=data_product_id,
+            client=client,
+            body=body,
+        )
+    ).parsed

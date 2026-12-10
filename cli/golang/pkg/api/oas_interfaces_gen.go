@@ -77,6 +77,10 @@ type CreateExplorationRes interface {
 	createExplorationRes()
 }
 
+type CreateGlobalRoleAssignmentRes interface {
+	createGlobalRoleAssignmentRes()
+}
+
 type CreateGroupRes interface {
 	createGroupRes()
 }
@@ -191,6 +195,10 @@ type GetAWSCredentialsRes interface {
 
 type GetAccessModesRes interface {
 	getAccessModesRes()
+}
+
+type GetAdminElevationRes interface {
+	getAdminElevationRes()
 }
 
 type GetAllAccessDurationsRes interface {
@@ -361,6 +369,10 @@ type GetOutputPortsEventHistoryRes interface {
 	getOutputPortsEventHistoryRes()
 }
 
+type GetOutputPortsRes interface {
+	getOutputPortsRes()
+}
+
 type GetPlatformServiceConfigRes interface {
 	getPlatformServiceConfigRes()
 }
@@ -433,10 +445,6 @@ type IngestOutputPortContractYamlRes interface {
 	ingestOutputPortContractYamlRes()
 }
 
-type IsAdminRes interface {
-	isAdminRes()
-}
-
 type LinkOutputPortToTechnicalAssetRes interface {
 	linkOutputPortToTechnicalAssetRes()
 }
@@ -469,12 +477,20 @@ type ModifyDataProductRoleAssignmentRes interface {
 	modifyDataProductRoleAssignmentRes()
 }
 
+type ModifyGlobalRoleAssignmentRes interface {
+	modifyGlobalRoleAssignmentRes()
+}
+
 type ModifyOutputPortRoleAssignmentRes interface {
 	modifyOutputPortRoleAssignmentRes()
 }
 
 type OverwriteOutputPortDataQualitySummaryRes interface {
 	overwriteOutputPortDataQualitySummaryRes()
+}
+
+type ReactivateUserRes interface {
+	reactivateUserRes()
 }
 
 type RemoveAllUserNotificationsRes interface {
@@ -631,14 +647,6 @@ type SanitizeResourceNameRes interface {
 
 type SearchDataProductsRes interface {
 	searchDataProductsRes()
-}
-
-type SearchOutputPortsRes interface {
-	searchOutputPortsRes()
-}
-
-type SetCanBecomeAdminRes interface {
-	setCanBecomeAdminRes()
 }
 
 type SetValueForDataProductRes interface {

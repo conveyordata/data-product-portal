@@ -318,21 +318,18 @@ class TestExplorationRouter:
         )
         assert response.status_code == 403, response.text
 
-    def test_delete_exploration(self, client):
+    def test_delete_exploration(self, client, everyone_role_permissions):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         exploration = ExplorationFactory(owner=user)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
-        )
-        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
-        response = client.delete(f"{ROUTE}/{exploration.id}")
+        with everyone_role_permissions(permissions=[]):
+            response = client.delete(f"{ROUTE}/{exploration.id}")
         assert response.status_code == 200, response.text
 
-    def test_delete_exploration_not_owner_returns_403(self, client):
+    def test_delete_exploration_not_owner_with_create_permission_returns_403(
+        self, client
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        other_user = UserFactory()
-        exploration = ExplorationFactory(owner=other_user)
+        exploration = ExplorationFactory(owner=UserFactory())
         role = RoleFactory(
             scope=Scope.GLOBAL,
             permissions=[Action.GLOBAL__CREATE_EXPLORATION],
@@ -341,15 +338,13 @@ class TestExplorationRouter:
         response = client.delete(f"{ROUTE}/{exploration.id}")
         assert response.status_code == 403, response.text
 
-    def test_delete_exploration_with_finalizers_returns_202(self, client):
+    def test_delete_exploration_with_finalizers_returns_202(
+        self, client, everyone_role_permissions
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         exploration = ExplorationFactory(owner=user, finalizers=["some-system"])
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[Action.GLOBAL__CREATE_EXPLORATION],
-        )
-        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
-        response = client.delete(f"{ROUTE}/{exploration.id}")
+        with everyone_role_permissions(permissions=[]):
+            response = client.delete(f"{ROUTE}/{exploration.id}")
         assert response.status_code == 202, response.text
 
     def test_add_finalizer_to_exploration(self, client):

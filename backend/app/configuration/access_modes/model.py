@@ -2,7 +2,7 @@ import uuid
 
 from sqlalchemy import UUID, Column, ForeignKey, String
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import Mapped, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.database import Base
 from app.shared.model import BaseORM
@@ -25,7 +25,7 @@ class AccessMode(Base, BaseORM):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String)
     description = Column(String)
-    technical_asset_types = Column(
+    technical_asset_types: Mapped[list[str]] = mapped_column(
         ARRAY(String), nullable=False, default=list, server_default="{}"
     )
     defaults: Mapped[list[DefaultAccessMode]] = relationship(

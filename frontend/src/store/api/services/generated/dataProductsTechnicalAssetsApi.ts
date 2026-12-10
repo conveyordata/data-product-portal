@@ -366,6 +366,14 @@ export type GetTechnicalAssetsResponse = {
 export type CreateTechnicalAssetResponse = {
   id: string;
 };
+export type EnvironmentFieldError = {
+  environment_id: string;
+  field?: string | null;
+  message: string;
+};
+export type InvalidEnvironmentConfigurationResponse = {
+  detail: string | EnvironmentFieldError[];
+};
 export type CreateTechnicalAssetRequest = {
   name: string;
   description: string;
@@ -433,8 +441,7 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
+  deactivated_at?: string | null;
 };
 export type TechnicalAsset = {
   id: string;
@@ -486,8 +493,7 @@ export type UserIdentity = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
+  deactivated_at?: string | null;
   type: "user";
 };
 export type IdentityGet =

@@ -680,6 +680,34 @@ type AddOutputPortDataQualityRunNotFoundApplicationJSON jx.Raw
 
 func (*AddOutputPortDataQualityRunNotFoundApplicationJSON) addOutputPortDataQualityRunRes() {}
 
+// Ref: #/components/schemas/AdminElevationResponse
+type AdminElevationResponse struct {
+	Elevation ElevationStatus `json:"elevation"`
+	Expiry    OptNilDateTime  `json:"expiry"`
+}
+
+// GetElevation returns the value of Elevation.
+func (s *AdminElevationResponse) GetElevation() ElevationStatus {
+	return s.Elevation
+}
+
+// GetExpiry returns the value of Expiry.
+func (s *AdminElevationResponse) GetExpiry() OptNilDateTime {
+	return s.Expiry
+}
+
+// SetElevation sets the value of Elevation.
+func (s *AdminElevationResponse) SetElevation(val ElevationStatus) {
+	s.Elevation = val
+}
+
+// SetExpiry sets the value of Expiry.
+func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
+	s.Expiry = val
+}
+
+func (*AdminElevationResponse) getAdminElevationRes() {}
+
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
 	ID           uuid.UUID        `json:"id"`
@@ -941,6 +969,7 @@ const (
 	AuthorizationAction113 AuthorizationAction = 113
 	AuthorizationAction114 AuthorizationAction = 114
 	AuthorizationAction115 AuthorizationAction = 115
+	AuthorizationAction116 AuthorizationAction = 116
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -995,6 +1024,7 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction113,
 		AuthorizationAction114,
 		AuthorizationAction115,
+		AuthorizationAction116,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -1066,32 +1096,6 @@ func (s *BitolContractRequest) GetSchema() []SchemaObjectRequest {
 // SetSchema sets the value of Schema.
 func (s *BitolContractRequest) SetSchema(val []SchemaObjectRequest) {
 	s.Schema = val
-}
-
-// Ref: #/components/schemas/CanBecomeAdminUpdate
-type CanBecomeAdminUpdate struct {
-	UserID         string `json:"user_id"`
-	CanBecomeAdmin bool   `json:"can_become_admin"`
-}
-
-// GetUserID returns the value of UserID.
-func (s *CanBecomeAdminUpdate) GetUserID() string {
-	return s.UserID
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// SetUserID sets the value of UserID.
-func (s *CanBecomeAdminUpdate) SetUserID(val string) {
-	s.UserID = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
 }
 
 type CancelInputPortForDataProductBadRequestApplicationJSON jx.Raw
@@ -1465,6 +1469,32 @@ func (s *CreateExplorationResponse) SetFinalizers(val []string) {
 }
 
 func (*CreateExplorationResponse) createExplorationRes() {}
+
+// Ref: #/components/schemas/CreateGlobalRoleAssignment
+type CreateGlobalRoleAssignment struct {
+	IdentityID uuid.UUID `json:"identity_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+}
+
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *CreateGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *CreateGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
 
 type CreateGroupBadRequestApplicationJSON jx.Raw
 
@@ -4285,6 +4315,55 @@ func (s *DomainUpdate) SetDescription(val string) {
 	s.Description = val
 }
 
+// Ref: #/components/schemas/ElevationStatus
+type ElevationStatus string
+
+const (
+	ElevationStatusNone      ElevationStatus = "none"
+	ElevationStatusTemporary ElevationStatus = "temporary"
+	ElevationStatusPermanent ElevationStatus = "permanent"
+)
+
+// AllValues returns all ElevationStatus values.
+func (ElevationStatus) AllValues() []ElevationStatus {
+	return []ElevationStatus{
+		ElevationStatusNone,
+		ElevationStatusTemporary,
+		ElevationStatusPermanent,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ElevationStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case ElevationStatusNone:
+		return []byte(s), nil
+	case ElevationStatusTemporary:
+		return []byte(s), nil
+	case ElevationStatusPermanent:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ElevationStatus) UnmarshalText(data []byte) error {
+	switch ElevationStatus(data) {
+	case ElevationStatusNone:
+		*s = ElevationStatusNone
+		return nil
+	case ElevationStatusTemporary:
+		*s = ElevationStatusTemporary
+		return nil
+	case ElevationStatusPermanent:
+		*s = ElevationStatusPermanent
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/Environment
 type Environment struct {
 	ID        uuid.UUID `json:"id"`
@@ -4368,6 +4447,43 @@ func (s *Environment) SetPosition(val OptNilInt) {
 
 func (*Environment) getEnvironmentRes()    {}
 func (*Environment) updateEnvironmentRes() {}
+
+// Ref: #/components/schemas/EnvironmentFieldError
+type EnvironmentFieldError struct {
+	EnvironmentID uuid.UUID    `json:"environment_id"`
+	Field         OptNilString `json:"field"`
+	Message       string       `json:"message"`
+}
+
+// GetEnvironmentID returns the value of EnvironmentID.
+func (s *EnvironmentFieldError) GetEnvironmentID() uuid.UUID {
+	return s.EnvironmentID
+}
+
+// GetField returns the value of Field.
+func (s *EnvironmentFieldError) GetField() OptNilString {
+	return s.Field
+}
+
+// GetMessage returns the value of Message.
+func (s *EnvironmentFieldError) GetMessage() string {
+	return s.Message
+}
+
+// SetEnvironmentID sets the value of EnvironmentID.
+func (s *EnvironmentFieldError) SetEnvironmentID(val uuid.UUID) {
+	s.EnvironmentID = val
+}
+
+// SetField sets the value of Field.
+func (s *EnvironmentFieldError) SetField(val OptNilString) {
+	s.Field = val
+}
+
+// SetMessage sets the value of Message.
+func (s *EnvironmentFieldError) SetMessage(val string) {
+	s.Message = val
+}
 
 // Ref: #/components/schemas/EnvironmentGetItem
 type EnvironmentGetItem struct {
@@ -4828,6 +4944,10 @@ func (s *GetAnnouncementsResponse) SetAnnouncements(val []Announcement) {
 }
 
 func (*GetAnnouncementsResponse) getOutputPortAnnouncementsRes() {}
+
+type GetCurrentUserForbiddenApplicationJSON jx.Raw
+
+func (*GetCurrentUserForbiddenApplicationJSON) getCurrentUserRes() {}
 
 // Ref: #/components/schemas/GetDataProductInputPortsResponse
 type GetDataProductInputPortsResponse struct {
@@ -6060,6 +6180,225 @@ type GetOutputPortSchemaNotFoundApplicationJSON jx.Raw
 
 func (*GetOutputPortSchemaNotFoundApplicationJSON) getOutputPortSchemaRes() {}
 
+// Ref: #/components/schemas/GetOutputPortsResponse
+type GetOutputPortsResponse struct {
+	OutputPorts []GetOutputPortsResponseItem `json:"output_ports"`
+}
+
+// GetOutputPorts returns the value of OutputPorts.
+func (s *GetOutputPortsResponse) GetOutputPorts() []GetOutputPortsResponseItem {
+	return s.OutputPorts
+}
+
+// SetOutputPorts sets the value of OutputPorts.
+func (s *GetOutputPortsResponse) SetOutputPorts(val []GetOutputPortsResponseItem) {
+	s.OutputPorts = val
+}
+
+func (*GetOutputPortsResponse) getOutputPortsRes() {}
+
+// Ref: #/components/schemas/GetOutputPortsResponseItem
+type GetOutputPortsResponseItem struct {
+	ID                            uuid.UUID               `json:"id"`
+	Namespace                     string                  `json:"namespace"`
+	Name                          string                  `json:"name"`
+	Description                   string                  `json:"description"`
+	Status                        OutputPortStatus        `json:"status"`
+	Usage                         NilString               `json:"usage"`
+	AccessType                    OutputPortAccessType    `json:"access_type"`
+	DataProductAccessDurationType AccessDurationType      `json:"data_product_access_duration_type"`
+	ExplorationAccessDurationType AccessDurationType      `json:"exploration_access_duration_type"`
+	DataProductID                 uuid.UUID               `json:"data_product_id"`
+	Tags                          []Tag                   `json:"tags"`
+	Domain                        Domain                  `json:"domain"`
+	Lifecycle                     NilDataProductLifeCycle `json:"lifecycle"`
+	AccessModes                   []AccessMode            `json:"access_modes"`
+	AbstractDataProductCount      int                     `json:"abstract_data_product_count"`
+	TechnicalAssetsCount          int                     `json:"technical_assets_count"`
+	DataProductName               string                  `json:"data_product_name"`
+	DataQualityStatus             OptNilDataQualityStatus `json:"data_quality_status"`
+}
+
+// GetID returns the value of ID.
+func (s *GetOutputPortsResponseItem) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetNamespace returns the value of Namespace.
+func (s *GetOutputPortsResponseItem) GetNamespace() string {
+	return s.Namespace
+}
+
+// GetName returns the value of Name.
+func (s *GetOutputPortsResponseItem) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *GetOutputPortsResponseItem) GetDescription() string {
+	return s.Description
+}
+
+// GetStatus returns the value of Status.
+func (s *GetOutputPortsResponseItem) GetStatus() OutputPortStatus {
+	return s.Status
+}
+
+// GetUsage returns the value of Usage.
+func (s *GetOutputPortsResponseItem) GetUsage() NilString {
+	return s.Usage
+}
+
+// GetAccessType returns the value of AccessType.
+func (s *GetOutputPortsResponseItem) GetAccessType() OutputPortAccessType {
+	return s.AccessType
+}
+
+// GetDataProductAccessDurationType returns the value of DataProductAccessDurationType.
+func (s *GetOutputPortsResponseItem) GetDataProductAccessDurationType() AccessDurationType {
+	return s.DataProductAccessDurationType
+}
+
+// GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
+func (s *GetOutputPortsResponseItem) GetExplorationAccessDurationType() AccessDurationType {
+	return s.ExplorationAccessDurationType
+}
+
+// GetDataProductID returns the value of DataProductID.
+func (s *GetOutputPortsResponseItem) GetDataProductID() uuid.UUID {
+	return s.DataProductID
+}
+
+// GetTags returns the value of Tags.
+func (s *GetOutputPortsResponseItem) GetTags() []Tag {
+	return s.Tags
+}
+
+// GetDomain returns the value of Domain.
+func (s *GetOutputPortsResponseItem) GetDomain() Domain {
+	return s.Domain
+}
+
+// GetLifecycle returns the value of Lifecycle.
+func (s *GetOutputPortsResponseItem) GetLifecycle() NilDataProductLifeCycle {
+	return s.Lifecycle
+}
+
+// GetAccessModes returns the value of AccessModes.
+func (s *GetOutputPortsResponseItem) GetAccessModes() []AccessMode {
+	return s.AccessModes
+}
+
+// GetAbstractDataProductCount returns the value of AbstractDataProductCount.
+func (s *GetOutputPortsResponseItem) GetAbstractDataProductCount() int {
+	return s.AbstractDataProductCount
+}
+
+// GetTechnicalAssetsCount returns the value of TechnicalAssetsCount.
+func (s *GetOutputPortsResponseItem) GetTechnicalAssetsCount() int {
+	return s.TechnicalAssetsCount
+}
+
+// GetDataProductName returns the value of DataProductName.
+func (s *GetOutputPortsResponseItem) GetDataProductName() string {
+	return s.DataProductName
+}
+
+// GetDataQualityStatus returns the value of DataQualityStatus.
+func (s *GetOutputPortsResponseItem) GetDataQualityStatus() OptNilDataQualityStatus {
+	return s.DataQualityStatus
+}
+
+// SetID sets the value of ID.
+func (s *GetOutputPortsResponseItem) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetNamespace sets the value of Namespace.
+func (s *GetOutputPortsResponseItem) SetNamespace(val string) {
+	s.Namespace = val
+}
+
+// SetName sets the value of Name.
+func (s *GetOutputPortsResponseItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *GetOutputPortsResponseItem) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetStatus sets the value of Status.
+func (s *GetOutputPortsResponseItem) SetStatus(val OutputPortStatus) {
+	s.Status = val
+}
+
+// SetUsage sets the value of Usage.
+func (s *GetOutputPortsResponseItem) SetUsage(val NilString) {
+	s.Usage = val
+}
+
+// SetAccessType sets the value of AccessType.
+func (s *GetOutputPortsResponseItem) SetAccessType(val OutputPortAccessType) {
+	s.AccessType = val
+}
+
+// SetDataProductAccessDurationType sets the value of DataProductAccessDurationType.
+func (s *GetOutputPortsResponseItem) SetDataProductAccessDurationType(val AccessDurationType) {
+	s.DataProductAccessDurationType = val
+}
+
+// SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
+func (s *GetOutputPortsResponseItem) SetExplorationAccessDurationType(val AccessDurationType) {
+	s.ExplorationAccessDurationType = val
+}
+
+// SetDataProductID sets the value of DataProductID.
+func (s *GetOutputPortsResponseItem) SetDataProductID(val uuid.UUID) {
+	s.DataProductID = val
+}
+
+// SetTags sets the value of Tags.
+func (s *GetOutputPortsResponseItem) SetTags(val []Tag) {
+	s.Tags = val
+}
+
+// SetDomain sets the value of Domain.
+func (s *GetOutputPortsResponseItem) SetDomain(val Domain) {
+	s.Domain = val
+}
+
+// SetLifecycle sets the value of Lifecycle.
+func (s *GetOutputPortsResponseItem) SetLifecycle(val NilDataProductLifeCycle) {
+	s.Lifecycle = val
+}
+
+// SetAccessModes sets the value of AccessModes.
+func (s *GetOutputPortsResponseItem) SetAccessModes(val []AccessMode) {
+	s.AccessModes = val
+}
+
+// SetAbstractDataProductCount sets the value of AbstractDataProductCount.
+func (s *GetOutputPortsResponseItem) SetAbstractDataProductCount(val int) {
+	s.AbstractDataProductCount = val
+}
+
+// SetTechnicalAssetsCount sets the value of TechnicalAssetsCount.
+func (s *GetOutputPortsResponseItem) SetTechnicalAssetsCount(val int) {
+	s.TechnicalAssetsCount = val
+}
+
+// SetDataProductName sets the value of DataProductName.
+func (s *GetOutputPortsResponseItem) SetDataProductName(val string) {
+	s.DataProductName = val
+}
+
+// SetDataQualityStatus sets the value of DataQualityStatus.
+func (s *GetOutputPortsResponseItem) SetDataQualityStatus(val OptNilDataQualityStatus) {
+	s.DataQualityStatus = val
+}
+
 type GetPlatformServiceConfigNotFoundApplicationJSON jx.Raw
 
 func (*GetPlatformServiceConfigNotFoundApplicationJSON) getPlatformServiceConfigRes() {}
@@ -6825,7 +7164,9 @@ func (s *GlobalRoleAssignmentResponse) SetDecidedBy(val NilUser) {
 	s.DecidedBy = val
 }
 
+func (*GlobalRoleAssignmentResponse) createGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) decideGlobalRoleAssignmentRes() {}
+func (*GlobalRoleAssignmentResponse) modifyGlobalRoleAssignmentRes() {}
 
 type GrantOutputPortAccessOKApplicationJSON jx.Raw
 
@@ -7236,193 +7577,198 @@ func (s *HTTPValidationError) SetDetail(val []ValidationError) {
 	s.Detail = val
 }
 
-func (*HTTPValidationError) addDataProductFinalizerRes()                  {}
-func (*HTTPValidationError) addDomainFinalizerRes()                       {}
-func (*HTTPValidationError) addExplorationFinalizerRes()                  {}
-func (*HTTPValidationError) addGroupMembersRes()                          {}
-func (*HTTPValidationError) addOutputPortDataQualityRunRes()              {}
-func (*HTTPValidationError) approveOutputPortAsInputPortRes()             {}
-func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()      {}
-func (*HTTPValidationError) becomeAdminRes()                              {}
-func (*HTTPValidationError) cancelInputPortForDataProductRes()            {}
-func (*HTTPValidationError) cancelInputPortForExplorationRes()            {}
-func (*HTTPValidationError) checkAccessRes()                              {}
-func (*HTTPValidationError) createAccessModeRes()                         {}
-func (*HTTPValidationError) createDataProductLifecycleRes()               {}
-func (*HTTPValidationError) createDataProductRes()                        {}
-func (*HTTPValidationError) createDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) createDataProductSettingRes()                 {}
-func (*HTTPValidationError) createDataProductTypeRes()                    {}
-func (*HTTPValidationError) createDomainRes()                             {}
-func (*HTTPValidationError) createExplorationRes()                        {}
-func (*HTTPValidationError) createGroupRes()                              {}
-func (*HTTPValidationError) createGroupsBatchRes()                        {}
-func (*HTTPValidationError) createMachineUserRes()                        {}
-func (*HTTPValidationError) createMachineUsersBatchRes()                  {}
-func (*HTTPValidationError) createOutputPortAccessTypeRes()               {}
-func (*HTTPValidationError) createOutputPortAnnouncementRes()             {}
-func (*HTTPValidationError) createOutputPortRes()                         {}
-func (*HTTPValidationError) createOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) createRoleRes()                               {}
-func (*HTTPValidationError) createTagRes()                                {}
-func (*HTTPValidationError) createTechnicalAssetRes()                     {}
-func (*HTTPValidationError) createUserRes()                               {}
-func (*HTTPValidationError) createUsersBatchRes()                         {}
-func (*HTTPValidationError) decideDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) decideGlobalRoleAssignmentRes()               {}
-func (*HTTPValidationError) decideOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) deleteAccessModeRes()                         {}
-func (*HTTPValidationError) deleteDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) deleteGlobalRoleAssignmentRes()               {}
-func (*HTTPValidationError) deleteGroupRes()                              {}
-func (*HTTPValidationError) deleteGroupsBatchRes()                        {}
-func (*HTTPValidationError) deleteMachineUserRes()                        {}
-func (*HTTPValidationError) deleteMachineUsersBatchRes()                  {}
-func (*HTTPValidationError) deleteOutputPortQueryStatRes()                {}
-func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) denyOutputPortAsInputPortRes()                {}
-func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()         {}
-func (*HTTPValidationError) getAWSCredentialsRes()                        {}
-func (*HTTPValidationError) getAccessModesRes()                           {}
-func (*HTTPValidationError) getAllAccessDurationsRes()                    {}
-func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
-func (*HTTPValidationError) getAllPlatformsRes()                          {}
-func (*HTTPValidationError) getCurrentUserGroupsRes()                     {}
-func (*HTTPValidationError) getCurrentUserRes()                           {}
-func (*HTTPValidationError) getDataProductEventHistoryRes()               {}
-func (*HTTPValidationError) getDataProductInputPortsRes()                 {}
-func (*HTTPValidationError) getDataProductOutputPortsRes()                {}
-func (*HTTPValidationError) getDataProductRes()                           {}
-func (*HTTPValidationError) getDataProductRolledUpTagsRes()               {}
-func (*HTTPValidationError) getDataProductSettingsRes()                   {}
-func (*HTTPValidationError) getDataProductTechnicalAssetsRes()            {}
-func (*HTTPValidationError) getDataProductTypeRes()                       {}
-func (*HTTPValidationError) getDataProductsLifecyclesRes()                {}
-func (*HTTPValidationError) getDataProductsRes()                          {}
-func (*HTTPValidationError) getDataProductsSettingsRes()                  {}
-func (*HTTPValidationError) getDataProductsTypesRes()                     {}
-func (*HTTPValidationError) getDefaultAccessDurationRes()                 {}
-func (*HTTPValidationError) getDeviceTokenRes()                           {}
-func (*HTTPValidationError) getDomainRes()                                {}
-func (*HTTPValidationError) getDomainsRes()                               {}
-func (*HTTPValidationError) getEnvironmentRes()                           {}
-func (*HTTPValidationError) getEnvironmentsRes()                          {}
-func (*HTTPValidationError) getExplorationInputPortsRes()                 {}
-func (*HTTPValidationError) getExplorationRes()                           {}
-func (*HTTPValidationError) getExplorationsRes()                          {}
-func (*HTTPValidationError) getGroupMembersRes()                          {}
-func (*HTTPValidationError) getGroupRes()                                 {}
-func (*HTTPValidationError) getGroupsRes()                                {}
-func (*HTTPValidationError) getInputPortsForOutputPortRes()               {}
-func (*HTTPValidationError) getJwtTokenRes()                              {}
-func (*HTTPValidationError) getLatestDataQualitySummaryForOutputPortRes() {}
-func (*HTTPValidationError) getMachineUserRes()                           {}
-func (*HTTPValidationError) getMachineUsersRes()                          {}
-func (*HTTPValidationError) getOutputPortAccessDurationsRes()             {}
-func (*HTTPValidationError) getOutputPortAccessTypesRes()                 {}
-func (*HTTPValidationError) getOutputPortAnnouncementsRes()               {}
-func (*HTTPValidationError) getOutputPortCuratedQueriesRes()              {}
-func (*HTTPValidationError) getOutputPortQueryStatsRes()                  {}
-func (*HTTPValidationError) getOutputPortRes()                            {}
-func (*HTTPValidationError) getOutputPortSchemaRes()                      {}
-func (*HTTPValidationError) getOutputPortsEventHistoryRes()               {}
-func (*HTTPValidationError) getPlatformServiceConfigRes()                 {}
-func (*HTTPValidationError) getPlatformServicesRes()                      {}
-func (*HTTPValidationError) getPlatformTilesRes()                         {}
-func (*HTTPValidationError) getPluginFormRes()                            {}
-func (*HTTPValidationError) getPluginURLRes()                             {}
-func (*HTTPValidationError) getPluginsRes()                               {}
-func (*HTTPValidationError) getRolesRes()                                 {}
-func (*HTTPValidationError) getSinglePlatformServiceConfigurationRes()    {}
-func (*HTTPValidationError) getTagsRes()                                  {}
-func (*HTTPValidationError) getTechnicalAssetEventHistoryRes()            {}
-func (*HTTPValidationError) getTechnicalAssetRes()                        {}
-func (*HTTPValidationError) getThemeSettingsRes()                         {}
-func (*HTTPValidationError) getUserGroupsRes()                            {}
-func (*HTTPValidationError) getUserNotificationsRes()                     {}
-func (*HTTPValidationError) getUsersRes()                                 {}
-func (*HTTPValidationError) grantOutputPortAccessRes()                    {}
-func (*HTTPValidationError) ingestOutputPortContractRes()                 {}
-func (*HTTPValidationError) ingestOutputPortContractYamlRes()             {}
-func (*HTTPValidationError) isAdminRes()                                  {}
-func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()           {}
-func (*HTTPValidationError) listDataProductRoleAssignmentsRes()           {}
-func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                {}
-func (*HTTPValidationError) listOutputPortRoleAssignmentsRes()            {}
-func (*HTTPValidationError) markTourAsSeenRes()                           {}
-func (*HTTPValidationError) migrateDataProductTypeRes()                   {}
-func (*HTTPValidationError) migrateDomainRes()                            {}
-func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
-func (*HTTPValidationError) removeAllUserNotificationsRes()               {}
-func (*HTTPValidationError) removeDataProductFinalizerRes()               {}
-func (*HTTPValidationError) removeDataProductLifecycleRes()               {}
-func (*HTTPValidationError) removeDataProductRes()                        {}
-func (*HTTPValidationError) removeDataProductSettingRes()                 {}
-func (*HTTPValidationError) removeDataProductTypeRes()                    {}
-func (*HTTPValidationError) removeDomainFinalizerRes()                    {}
-func (*HTTPValidationError) removeDomainRes()                             {}
-func (*HTTPValidationError) removeExplorationFinalizerRes()               {}
-func (*HTTPValidationError) removeExplorationRes()                        {}
-func (*HTTPValidationError) removeGroupMembersRes()                       {}
-func (*HTTPValidationError) removeInputPortForDataProductRes()            {}
-func (*HTTPValidationError) removeInputPortForExplorationRes()            {}
-func (*HTTPValidationError) removeOutputPortAccessTypeRes()               {}
-func (*HTTPValidationError) removeOutputPortAnnouncementRes()             {}
-func (*HTTPValidationError) removeOutputPortAsInputPortRes()              {}
-func (*HTTPValidationError) removeOutputPortRes()                         {}
-func (*HTTPValidationError) removeRoleRes()                               {}
-func (*HTTPValidationError) removeTagRes()                                {}
-func (*HTTPValidationError) removeTechnicalAssetRes()                     {}
-func (*HTTPValidationError) removeUserNotificationRes()                   {}
-func (*HTTPValidationError) removeUserRes()                               {}
-func (*HTTPValidationError) removeUsersBatchRes()                         {}
-func (*HTTPValidationError) renderTechnicalAssetAccessPathRes()           {}
-func (*HTTPValidationError) renewInputPortForDataProductRes()             {}
-func (*HTTPValidationError) renewInputPortForExplorationRes()             {}
-func (*HTTPValidationError) renewOutputPortAsInputPortRes()               {}
-func (*HTTPValidationError) replaceGroupMembersRes()                      {}
-func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()          {}
-func (*HTTPValidationError) requestDataProductRoleAssignmentRes()         {}
-func (*HTTPValidationError) requestInputPortsForDataProductRes()          {}
-func (*HTTPValidationError) requestInputPortsForExplorationRes()          {}
-func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()          {}
-func (*HTTPValidationError) revokeAdminRes()                              {}
-func (*HTTPValidationError) revokeInputPortForDataProductRes()            {}
-func (*HTTPValidationError) revokeInputPortForExplorationRes()            {}
-func (*HTTPValidationError) revokeOutputPortAsInputPortRes()              {}
-func (*HTTPValidationError) sanitizeResourceNameRes()                     {}
-func (*HTTPValidationError) searchDataProductsRes()                       {}
-func (*HTTPValidationError) searchOutputPortsRes()                        {}
-func (*HTTPValidationError) setCanBecomeAdminRes()                        {}
-func (*HTTPValidationError) setValueForDataProductRes()                   {}
-func (*HTTPValidationError) setValueForOutputPortRes()                    {}
-func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()       {}
-func (*HTTPValidationError) updateAccessDurationRes()                     {}
-func (*HTTPValidationError) updateAccessModeRes()                         {}
-func (*HTTPValidationError) updateDataProductAboutRes()                   {}
-func (*HTTPValidationError) updateDataProductLifecycleRes()               {}
-func (*HTTPValidationError) updateDataProductRes()                        {}
-func (*HTTPValidationError) updateDataProductSettingRes()                 {}
-func (*HTTPValidationError) updateDataProductStatusRes()                  {}
-func (*HTTPValidationError) updateDataProductTypeRes()                    {}
-func (*HTTPValidationError) updateDataProductUsageRes()                   {}
-func (*HTTPValidationError) updateDomainRes()                             {}
-func (*HTTPValidationError) updateEnvironmentRes()                        {}
-func (*HTTPValidationError) updateGroupRes()                              {}
-func (*HTTPValidationError) updateMachineUserRes()                        {}
-func (*HTTPValidationError) updateOutputPortAboutRes()                    {}
-func (*HTTPValidationError) updateOutputPortAccessTypeRes()               {}
-func (*HTTPValidationError) updateOutputPortQueryStatsRes()               {}
-func (*HTTPValidationError) updateOutputPortRes()                         {}
-func (*HTTPValidationError) updateOutputPortStatusRes()                   {}
-func (*HTTPValidationError) updateRoleRes()                               {}
-func (*HTTPValidationError) updateTagRes()                                {}
-func (*HTTPValidationError) updateTechnicalAssetRes()                     {}
-func (*HTTPValidationError) updateTechnicalAssetStatusRes()               {}
-func (*HTTPValidationError) updateThemeSettingsRes()                      {}
-func (*HTTPValidationError) validateResourceNameRes()                     {}
+func (*HTTPValidationError) addDataProductFinalizerRes()                           {}
+func (*HTTPValidationError) addDomainFinalizerRes()                                {}
+func (*HTTPValidationError) addExplorationFinalizerRes()                           {}
+func (*HTTPValidationError) addGroupMembersRes()                                   {}
+func (*HTTPValidationError) addOutputPortDataQualityRunRes()                       {}
+func (*HTTPValidationError) approveOutputPortAsInputPortRes()                      {}
+func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()               {}
+func (*HTTPValidationError) becomeAdminRes()                                       {}
+func (*HTTPValidationError) cancelInputPortForDataProductRes()                     {}
+func (*HTTPValidationError) cancelInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) checkAccessRes()                                       {}
+func (*HTTPValidationError) createAccessModeRes()                                  {}
+func (*HTTPValidationError) createDataProductLifecycleRes()                        {}
+func (*HTTPValidationError) createDataProductRes()                                 {}
+func (*HTTPValidationError) createDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) createDataProductSettingRes()                          {}
+func (*HTTPValidationError) createDataProductTypeRes()                             {}
+func (*HTTPValidationError) createDomainRes()                                      {}
+func (*HTTPValidationError) createExplorationRes()                                 {}
+func (*HTTPValidationError) createGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) createGroupRes()                                       {}
+func (*HTTPValidationError) createGroupsBatchRes()                                 {}
+func (*HTTPValidationError) createMachineUserRes()                                 {}
+func (*HTTPValidationError) createMachineUsersBatchRes()                           {}
+func (*HTTPValidationError) createOutputPortAccessTypeRes()                        {}
+func (*HTTPValidationError) createOutputPortAnnouncementRes()                      {}
+func (*HTTPValidationError) createOutputPortRes()                                  {}
+func (*HTTPValidationError) createOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) createRoleRes()                                        {}
+func (*HTTPValidationError) createTagRes()                                         {}
+func (*HTTPValidationError) createTechnicalAssetRes()                              {}
+func (*HTTPValidationError) createUserRes()                                        {}
+func (*HTTPValidationError) createUsersBatchRes()                                  {}
+func (*HTTPValidationError) decideDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) decideGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) decideOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) deleteAccessModeRes()                                  {}
+func (*HTTPValidationError) deleteDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) deleteGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) deleteGroupRes()                                       {}
+func (*HTTPValidationError) deleteGroupsBatchRes()                                 {}
+func (*HTTPValidationError) deleteMachineUserRes()                                 {}
+func (*HTTPValidationError) deleteMachineUsersBatchRes()                           {}
+func (*HTTPValidationError) deleteOutputPortQueryStatRes()                         {}
+func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) denyOutputPortAsInputPortRes()                         {}
+func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()                  {}
+func (*HTTPValidationError) getAWSCredentialsRes()                                 {}
+func (*HTTPValidationError) getAccessModesRes()                                    {}
+func (*HTTPValidationError) getAdminElevationRes()                                 {}
+func (*HTTPValidationError) getAllAccessDurationsRes()                             {}
+func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()               {}
+func (*HTTPValidationError) getAllPlatformsRes()                                   {}
+func (*HTTPValidationError) getCurrentUserGroupsRes()                              {}
+func (*HTTPValidationError) getCurrentUserRes()                                    {}
+func (*HTTPValidationError) getDataProductEventHistoryRes()                        {}
+func (*HTTPValidationError) getDataProductInputPortsRes()                          {}
+func (*HTTPValidationError) getDataProductOutputPortsRes()                         {}
+func (*HTTPValidationError) getDataProductRes()                                    {}
+func (*HTTPValidationError) getDataProductRolledUpTagsRes()                        {}
+func (*HTTPValidationError) getDataProductSettingsRes()                            {}
+func (*HTTPValidationError) getDataProductTechnicalAssetsRes()                     {}
+func (*HTTPValidationError) getDataProductTypeRes()                                {}
+func (*HTTPValidationError) getDataProductsLifecyclesRes()                         {}
+func (*HTTPValidationError) getDataProductsRes()                                   {}
+func (*HTTPValidationError) getDataProductsSettingsRes()                           {}
+func (*HTTPValidationError) getDataProductsTypesRes()                              {}
+func (*HTTPValidationError) getDefaultAccessDurationRes()                          {}
+func (*HTTPValidationError) getDeviceTokenRes()                                    {}
+func (*HTTPValidationError) getDomainRes()                                         {}
+func (*HTTPValidationError) getDomainsRes()                                        {}
+func (*HTTPValidationError) getEnvironmentRes()                                    {}
+func (*HTTPValidationError) getEnvironmentsRes()                                   {}
+func (*HTTPValidationError) getExplorationInputPortsRes()                          {}
+func (*HTTPValidationError) getExplorationRes()                                    {}
+func (*HTTPValidationError) getExplorationsRes()                                   {}
+func (*HTTPValidationError) getGroupMembersRes()                                   {}
+func (*HTTPValidationError) getGroupRes()                                          {}
+func (*HTTPValidationError) getGroupsRes()                                         {}
+func (*HTTPValidationError) getInputPortsForOutputPortRes()                        {}
+func (*HTTPValidationError) getJwtTokenRes()                                       {}
+func (*HTTPValidationError) getLatestDataQualitySummaryForOutputPortRes()          {}
+func (*HTTPValidationError) getMachineUserRes()                                    {}
+func (*HTTPValidationError) getMachineUsersRes()                                   {}
+func (*HTTPValidationError) getOutputPortAccessDurationsRes()                      {}
+func (*HTTPValidationError) getOutputPortAccessTypesRes()                          {}
+func (*HTTPValidationError) getOutputPortAnnouncementsRes()                        {}
+func (*HTTPValidationError) getOutputPortCuratedQueriesRes()                       {}
+func (*HTTPValidationError) getOutputPortQueryStatsRes()                           {}
+func (*HTTPValidationError) getOutputPortRes()                                     {}
+func (*HTTPValidationError) getOutputPortSchemaRes()                               {}
+func (*HTTPValidationError) getOutputPortsEventHistoryRes()                        {}
+func (*HTTPValidationError) getOutputPortsRes()                                    {}
+func (*HTTPValidationError) getPlatformServiceConfigRes()                          {}
+func (*HTTPValidationError) getPlatformServicesRes()                               {}
+func (*HTTPValidationError) getPlatformTilesRes()                                  {}
+func (*HTTPValidationError) getPluginFormRes()                                     {}
+func (*HTTPValidationError) getPluginURLRes()                                      {}
+func (*HTTPValidationError) getPluginsRes()                                        {}
+func (*HTTPValidationError) getRolesRes()                                          {}
+func (*HTTPValidationError) getSinglePlatformServiceConfigurationRes()             {}
+func (*HTTPValidationError) getTagsRes()                                           {}
+func (*HTTPValidationError) getTechnicalAssetEventHistoryRes()                     {}
+func (*HTTPValidationError) getTechnicalAssetRes()                                 {}
+func (*HTTPValidationError) getThemeSettingsRes()                                  {}
+func (*HTTPValidationError) getUserGroupsRes()                                     {}
+func (*HTTPValidationError) getUserNotificationsRes()                              {}
+func (*HTTPValidationError) getUsersRes()                                          {}
+func (*HTTPValidationError) grantOutputPortAccessRes()                             {}
+func (*HTTPValidationError) ingestOutputPortContractRes()                          {}
+func (*HTTPValidationError) ingestOutputPortContractYamlRes()                      {}
+func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()                    {}
+func (*HTTPValidationError) listDataProductRoleAssignmentsRes()                    {}
+func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                         {}
+func (*HTTPValidationError) listOutputPortRoleAssignmentsRes()                     {}
+func (*HTTPValidationError) markTourAsSeenRes()                                    {}
+func (*HTTPValidationError) migrateDataProductTypeRes()                            {}
+func (*HTTPValidationError) migrateDomainRes()                                     {}
+func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) modifyGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()             {}
+func (*HTTPValidationError) reactivateUserRes()                                    {}
+func (*HTTPValidationError) removeAllUserNotificationsRes()                        {}
+func (*HTTPValidationError) removeDataProductFinalizerRes()                        {}
+func (*HTTPValidationError) removeDataProductLifecycleRes()                        {}
+func (*HTTPValidationError) removeDataProductRes()                                 {}
+func (*HTTPValidationError) removeDataProductSettingRes()                          {}
+func (*HTTPValidationError) removeDataProductTypeRes()                             {}
+func (*HTTPValidationError) removeDomainFinalizerRes()                             {}
+func (*HTTPValidationError) removeDomainRes()                                      {}
+func (*HTTPValidationError) removeExplorationFinalizerRes()                        {}
+func (*HTTPValidationError) removeExplorationRes()                                 {}
+func (*HTTPValidationError) removeGroupMembersRes()                                {}
+func (*HTTPValidationError) removeInputPortForDataProductRes()                     {}
+func (*HTTPValidationError) removeInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) removeOutputPortAccessTypeRes()                        {}
+func (*HTTPValidationError) removeOutputPortAnnouncementRes()                      {}
+func (*HTTPValidationError) removeOutputPortAsInputPortRes()                       {}
+func (*HTTPValidationError) removeOutputPortRes()                                  {}
+func (*HTTPValidationError) removeRoleRes()                                        {}
+func (*HTTPValidationError) removeTagRes()                                         {}
+func (*HTTPValidationError) removeTechnicalAssetRes()                              {}
+func (*HTTPValidationError) removeUserNotificationRes()                            {}
+func (*HTTPValidationError) removeUserRes()                                        {}
+func (*HTTPValidationError) removeUsersBatchRes()                                  {}
+func (*HTTPValidationError) renderTechnicalAssetAccessPathRes()                    {}
+func (*HTTPValidationError) renewInputPortForDataProductRes()                      {}
+func (*HTTPValidationError) renewInputPortForExplorationRes()                      {}
+func (*HTTPValidationError) renewOutputPortAsInputPortRes()                        {}
+func (*HTTPValidationError) replaceGroupMembersRes()                               {}
+func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()                   {}
+func (*HTTPValidationError) requestDataProductRoleAssignmentRes()                  {}
+func (*HTTPValidationError) requestInputPortsForDataProductRes()                   {}
+func (*HTTPValidationError) requestInputPortsForExplorationRes()                   {}
+func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()                   {}
+func (*HTTPValidationError) revokeAdminRes()                                       {}
+func (*HTTPValidationError) revokeInputPortForDataProductRes()                     {}
+func (*HTTPValidationError) revokeInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) revokeOutputPortAsInputPortRes()                       {}
+func (*HTTPValidationError) sanitizeResourceNameRes()                              {}
+func (*HTTPValidationError) searchDataProductsRes()                                {}
+func (*HTTPValidationError) setValueForDataProductRes()                            {}
+func (*HTTPValidationError) setValueForOutputPortRes()                             {}
+func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()                {}
+func (*HTTPValidationError) updateAccessDurationRes()                              {}
+func (*HTTPValidationError) updateAccessModeRes()                                  {}
+func (*HTTPValidationError) updateDataProductAboutRes()                            {}
+func (*HTTPValidationError) updateDataProductLifecycleRes()                        {}
+func (*HTTPValidationError) updateDataProductRes()                                 {}
+func (*HTTPValidationError) updateDataProductSettingRes()                          {}
+func (*HTTPValidationError) updateDataProductStatusRes()                           {}
+func (*HTTPValidationError) updateDataProductTypeRes()                             {}
+func (*HTTPValidationError) updateDataProductUsageRes()                            {}
+func (*HTTPValidationError) updateDomainRes()                                      {}
+func (*HTTPValidationError) updateEnvironmentRes()                                 {}
+func (*HTTPValidationError) updateGroupRes()                                       {}
+func (*HTTPValidationError) updateMachineUserRes()                                 {}
+func (*HTTPValidationError) updateOutputPortAboutRes()                             {}
+func (*HTTPValidationError) updateOutputPortAccessTypeRes()                        {}
+func (*HTTPValidationError) updateOutputPortQueryStatsRes()                        {}
+func (*HTTPValidationError) updateOutputPortRes()                                  {}
+func (*HTTPValidationError) updateOutputPortStatusRes()                            {}
+func (*HTTPValidationError) updateRoleRes()                                        {}
+func (*HTTPValidationError) updateTagRes()                                         {}
+func (*HTTPValidationError) updateTechnicalAssetEnvironmentConfigurationRes()      {}
+func (*HTTPValidationError) updateTechnicalAssetRes()                              {}
+func (*HTTPValidationError) updateTechnicalAssetStatusRes()                        {}
+func (*HTTPValidationError) updateThemeSettingsRes()                               {}
+func (*HTTPValidationError) validateNewTechnicalAssetEnvironmentConfigurationRes() {}
+func (*HTTPValidationError) validateResourceNameRes()                              {}
+func (*HTTPValidationError) validateTechnicalAssetEnvironmentConfigurationRes()    {}
 
 // Ref: #/components/schemas/IdentityBatchCreateError
 type IdentityBatchCreateError struct {
@@ -8095,33 +8441,96 @@ func (s *InputPortStatus) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/components/schemas/IsAdminResponse
-type IsAdminResponse struct {
-	IsAdmin bool         `json:"is_admin"`
-	Time    OptNilString `json:"time"`
+// Ref: #/components/schemas/InvalidEnvironmentConfigurationResponse
+type InvalidEnvironmentConfigurationResponse struct {
+	Detail InvalidEnvironmentConfigurationResponseDetail `json:"detail"`
 }
 
-// GetIsAdmin returns the value of IsAdmin.
-func (s *IsAdminResponse) GetIsAdmin() bool {
-	return s.IsAdmin
+// GetDetail returns the value of Detail.
+func (s *InvalidEnvironmentConfigurationResponse) GetDetail() InvalidEnvironmentConfigurationResponseDetail {
+	return s.Detail
 }
 
-// GetTime returns the value of Time.
-func (s *IsAdminResponse) GetTime() OptNilString {
-	return s.Time
+// SetDetail sets the value of Detail.
+func (s *InvalidEnvironmentConfigurationResponse) SetDetail(val InvalidEnvironmentConfigurationResponseDetail) {
+	s.Detail = val
 }
 
-// SetIsAdmin sets the value of IsAdmin.
-func (s *IsAdminResponse) SetIsAdmin(val bool) {
-	s.IsAdmin = val
+func (*InvalidEnvironmentConfigurationResponse) createTechnicalAssetRes()                         {}
+func (*InvalidEnvironmentConfigurationResponse) updateDataProductRes()                            {}
+func (*InvalidEnvironmentConfigurationResponse) updateTechnicalAssetEnvironmentConfigurationRes() {}
+func (*InvalidEnvironmentConfigurationResponse) validateNewTechnicalAssetEnvironmentConfigurationRes() {
+}
+func (*InvalidEnvironmentConfigurationResponse) validateTechnicalAssetEnvironmentConfigurationRes() {}
+
+// InvalidEnvironmentConfigurationResponseDetail represents sum type.
+type InvalidEnvironmentConfigurationResponseDetail struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                       InvalidEnvironmentConfigurationResponseDetailType
+	String                     string
+	EnvironmentFieldErrorArray []EnvironmentFieldError
 }
 
-// SetTime sets the value of Time.
-func (s *IsAdminResponse) SetTime(val OptNilString) {
-	s.Time = val
+// InvalidEnvironmentConfigurationResponseDetailType is oneOf type of InvalidEnvironmentConfigurationResponseDetail.
+type InvalidEnvironmentConfigurationResponseDetailType string
+
+// Possible values for InvalidEnvironmentConfigurationResponseDetailType.
+const (
+	StringInvalidEnvironmentConfigurationResponseDetail                     InvalidEnvironmentConfigurationResponseDetailType = "string"
+	EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail InvalidEnvironmentConfigurationResponseDetailType = "[]EnvironmentFieldError"
+)
+
+// IsString reports whether InvalidEnvironmentConfigurationResponseDetail is string.
+func (s InvalidEnvironmentConfigurationResponseDetail) IsString() bool {
+	return s.Type == StringInvalidEnvironmentConfigurationResponseDetail
 }
 
-func (*IsAdminResponse) isAdminRes() {}
+// IsEnvironmentFieldErrorArray reports whether InvalidEnvironmentConfigurationResponseDetail is []EnvironmentFieldError.
+func (s InvalidEnvironmentConfigurationResponseDetail) IsEnvironmentFieldErrorArray() bool {
+	return s.Type == EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail
+}
+
+// SetString sets InvalidEnvironmentConfigurationResponseDetail to string.
+func (s *InvalidEnvironmentConfigurationResponseDetail) SetString(v string) {
+	s.Type = StringInvalidEnvironmentConfigurationResponseDetail
+	s.String = v
+}
+
+// GetString returns string and true boolean if InvalidEnvironmentConfigurationResponseDetail is string.
+func (s InvalidEnvironmentConfigurationResponseDetail) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringInvalidEnvironmentConfigurationResponseDetail returns new InvalidEnvironmentConfigurationResponseDetail from string.
+func NewStringInvalidEnvironmentConfigurationResponseDetail(v string) InvalidEnvironmentConfigurationResponseDetail {
+	var s InvalidEnvironmentConfigurationResponseDetail
+	s.SetString(v)
+	return s
+}
+
+// SetEnvironmentFieldErrorArray sets InvalidEnvironmentConfigurationResponseDetail to []EnvironmentFieldError.
+func (s *InvalidEnvironmentConfigurationResponseDetail) SetEnvironmentFieldErrorArray(v []EnvironmentFieldError) {
+	s.Type = EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail
+	s.EnvironmentFieldErrorArray = v
+}
+
+// GetEnvironmentFieldErrorArray returns []EnvironmentFieldError and true boolean if InvalidEnvironmentConfigurationResponseDetail is []EnvironmentFieldError.
+func (s InvalidEnvironmentConfigurationResponseDetail) GetEnvironmentFieldErrorArray() (v []EnvironmentFieldError, ok bool) {
+	if !s.IsEnvironmentFieldErrorArray() {
+		return v, false
+	}
+	return s.EnvironmentFieldErrorArray, true
+}
+
+// NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail returns new InvalidEnvironmentConfigurationResponseDetail from []EnvironmentFieldError.
+func NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail(v []EnvironmentFieldError) InvalidEnvironmentConfigurationResponseDetail {
+	var s InvalidEnvironmentConfigurationResponseDetail
+	s.SetEnvironmentFieldErrorArray(v)
+	return s
+}
 
 type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
 
@@ -8417,6 +8826,21 @@ func (s *ModifyDataProductRoleAssignment) GetRoleID() uuid.UUID {
 
 // SetRoleID sets the value of RoleID.
 func (s *ModifyDataProductRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+// Ref: #/components/schemas/ModifyGlobalRoleAssignment
+type ModifyGlobalRoleAssignment struct {
+	RoleID uuid.UUID `json:"role_id"`
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
 }
 
@@ -13342,7 +13766,6 @@ const (
 	Prototype0 Prototype = 0
 	Prototype1 Prototype = 1
 	Prototype2 Prototype = 2
-	Prototype3 Prototype = 3
 )
 
 // AllValues returns all Prototype values.
@@ -13351,7 +13774,6 @@ func (Prototype) AllValues() []Prototype {
 		Prototype0,
 		Prototype1,
 		Prototype2,
-		Prototype3,
 	}
 }
 
@@ -13403,6 +13825,14 @@ func (s *QueryStatsGranularity) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+type ReactivateUserNotFoundApplicationJSON jx.Raw
+
+func (*ReactivateUserNotFoundApplicationJSON) reactivateUserRes() {}
+
+type ReactivateUserOKApplicationJSON jx.Raw
+
+func (*ReactivateUserOKApplicationJSON) reactivateUserRes() {}
 
 type RemoveAllUserNotificationsOKApplicationJSON jx.Raw
 
@@ -13526,6 +13956,10 @@ func (*RemoveOutputPortNotFoundApplicationJSON) removeOutputPortRes() {}
 type RemoveOutputPortOKApplicationJSON jx.Raw
 
 func (*RemoveOutputPortOKApplicationJSON) removeOutputPortRes() {}
+
+type RemoveRoleConflictApplicationJSON jx.Raw
+
+func (*RemoveRoleConflictApplicationJSON) removeRoleRes() {}
 
 type RemoveRoleNotFoundApplicationJSON jx.Raw
 
@@ -15028,225 +15462,6 @@ func (s *SearchDataProductsResponseItem) SetConsumerCount(val int) {
 	s.ConsumerCount = val
 }
 
-// Ref: #/components/schemas/SearchOutputPortsResponse
-type SearchOutputPortsResponse struct {
-	OutputPorts []SearchOutputPortsResponseItem `json:"output_ports"`
-}
-
-// GetOutputPorts returns the value of OutputPorts.
-func (s *SearchOutputPortsResponse) GetOutputPorts() []SearchOutputPortsResponseItem {
-	return s.OutputPorts
-}
-
-// SetOutputPorts sets the value of OutputPorts.
-func (s *SearchOutputPortsResponse) SetOutputPorts(val []SearchOutputPortsResponseItem) {
-	s.OutputPorts = val
-}
-
-func (*SearchOutputPortsResponse) searchOutputPortsRes() {}
-
-// Ref: #/components/schemas/SearchOutputPortsResponseItem
-type SearchOutputPortsResponseItem struct {
-	ID                            uuid.UUID               `json:"id"`
-	Namespace                     string                  `json:"namespace"`
-	Name                          string                  `json:"name"`
-	Description                   string                  `json:"description"`
-	Status                        OutputPortStatus        `json:"status"`
-	Usage                         NilString               `json:"usage"`
-	AccessType                    OutputPortAccessType    `json:"access_type"`
-	DataProductAccessDurationType AccessDurationType      `json:"data_product_access_duration_type"`
-	ExplorationAccessDurationType AccessDurationType      `json:"exploration_access_duration_type"`
-	DataProductID                 uuid.UUID               `json:"data_product_id"`
-	Tags                          []Tag                   `json:"tags"`
-	Domain                        Domain                  `json:"domain"`
-	Lifecycle                     NilDataProductLifeCycle `json:"lifecycle"`
-	AccessModes                   []AccessMode            `json:"access_modes"`
-	AbstractDataProductCount      int                     `json:"abstract_data_product_count"`
-	TechnicalAssetsCount          int                     `json:"technical_assets_count"`
-	DataProductName               string                  `json:"data_product_name"`
-	QualityStatus                 OptNilDataQualityStatus `json:"quality_status"`
-}
-
-// GetID returns the value of ID.
-func (s *SearchOutputPortsResponseItem) GetID() uuid.UUID {
-	return s.ID
-}
-
-// GetNamespace returns the value of Namespace.
-func (s *SearchOutputPortsResponseItem) GetNamespace() string {
-	return s.Namespace
-}
-
-// GetName returns the value of Name.
-func (s *SearchOutputPortsResponseItem) GetName() string {
-	return s.Name
-}
-
-// GetDescription returns the value of Description.
-func (s *SearchOutputPortsResponseItem) GetDescription() string {
-	return s.Description
-}
-
-// GetStatus returns the value of Status.
-func (s *SearchOutputPortsResponseItem) GetStatus() OutputPortStatus {
-	return s.Status
-}
-
-// GetUsage returns the value of Usage.
-func (s *SearchOutputPortsResponseItem) GetUsage() NilString {
-	return s.Usage
-}
-
-// GetAccessType returns the value of AccessType.
-func (s *SearchOutputPortsResponseItem) GetAccessType() OutputPortAccessType {
-	return s.AccessType
-}
-
-// GetDataProductAccessDurationType returns the value of DataProductAccessDurationType.
-func (s *SearchOutputPortsResponseItem) GetDataProductAccessDurationType() AccessDurationType {
-	return s.DataProductAccessDurationType
-}
-
-// GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
-func (s *SearchOutputPortsResponseItem) GetExplorationAccessDurationType() AccessDurationType {
-	return s.ExplorationAccessDurationType
-}
-
-// GetDataProductID returns the value of DataProductID.
-func (s *SearchOutputPortsResponseItem) GetDataProductID() uuid.UUID {
-	return s.DataProductID
-}
-
-// GetTags returns the value of Tags.
-func (s *SearchOutputPortsResponseItem) GetTags() []Tag {
-	return s.Tags
-}
-
-// GetDomain returns the value of Domain.
-func (s *SearchOutputPortsResponseItem) GetDomain() Domain {
-	return s.Domain
-}
-
-// GetLifecycle returns the value of Lifecycle.
-func (s *SearchOutputPortsResponseItem) GetLifecycle() NilDataProductLifeCycle {
-	return s.Lifecycle
-}
-
-// GetAccessModes returns the value of AccessModes.
-func (s *SearchOutputPortsResponseItem) GetAccessModes() []AccessMode {
-	return s.AccessModes
-}
-
-// GetAbstractDataProductCount returns the value of AbstractDataProductCount.
-func (s *SearchOutputPortsResponseItem) GetAbstractDataProductCount() int {
-	return s.AbstractDataProductCount
-}
-
-// GetTechnicalAssetsCount returns the value of TechnicalAssetsCount.
-func (s *SearchOutputPortsResponseItem) GetTechnicalAssetsCount() int {
-	return s.TechnicalAssetsCount
-}
-
-// GetDataProductName returns the value of DataProductName.
-func (s *SearchOutputPortsResponseItem) GetDataProductName() string {
-	return s.DataProductName
-}
-
-// GetQualityStatus returns the value of QualityStatus.
-func (s *SearchOutputPortsResponseItem) GetQualityStatus() OptNilDataQualityStatus {
-	return s.QualityStatus
-}
-
-// SetID sets the value of ID.
-func (s *SearchOutputPortsResponseItem) SetID(val uuid.UUID) {
-	s.ID = val
-}
-
-// SetNamespace sets the value of Namespace.
-func (s *SearchOutputPortsResponseItem) SetNamespace(val string) {
-	s.Namespace = val
-}
-
-// SetName sets the value of Name.
-func (s *SearchOutputPortsResponseItem) SetName(val string) {
-	s.Name = val
-}
-
-// SetDescription sets the value of Description.
-func (s *SearchOutputPortsResponseItem) SetDescription(val string) {
-	s.Description = val
-}
-
-// SetStatus sets the value of Status.
-func (s *SearchOutputPortsResponseItem) SetStatus(val OutputPortStatus) {
-	s.Status = val
-}
-
-// SetUsage sets the value of Usage.
-func (s *SearchOutputPortsResponseItem) SetUsage(val NilString) {
-	s.Usage = val
-}
-
-// SetAccessType sets the value of AccessType.
-func (s *SearchOutputPortsResponseItem) SetAccessType(val OutputPortAccessType) {
-	s.AccessType = val
-}
-
-// SetDataProductAccessDurationType sets the value of DataProductAccessDurationType.
-func (s *SearchOutputPortsResponseItem) SetDataProductAccessDurationType(val AccessDurationType) {
-	s.DataProductAccessDurationType = val
-}
-
-// SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
-func (s *SearchOutputPortsResponseItem) SetExplorationAccessDurationType(val AccessDurationType) {
-	s.ExplorationAccessDurationType = val
-}
-
-// SetDataProductID sets the value of DataProductID.
-func (s *SearchOutputPortsResponseItem) SetDataProductID(val uuid.UUID) {
-	s.DataProductID = val
-}
-
-// SetTags sets the value of Tags.
-func (s *SearchOutputPortsResponseItem) SetTags(val []Tag) {
-	s.Tags = val
-}
-
-// SetDomain sets the value of Domain.
-func (s *SearchOutputPortsResponseItem) SetDomain(val Domain) {
-	s.Domain = val
-}
-
-// SetLifecycle sets the value of Lifecycle.
-func (s *SearchOutputPortsResponseItem) SetLifecycle(val NilDataProductLifeCycle) {
-	s.Lifecycle = val
-}
-
-// SetAccessModes sets the value of AccessModes.
-func (s *SearchOutputPortsResponseItem) SetAccessModes(val []AccessMode) {
-	s.AccessModes = val
-}
-
-// SetAbstractDataProductCount sets the value of AbstractDataProductCount.
-func (s *SearchOutputPortsResponseItem) SetAbstractDataProductCount(val int) {
-	s.AbstractDataProductCount = val
-}
-
-// SetTechnicalAssetsCount sets the value of TechnicalAssetsCount.
-func (s *SearchOutputPortsResponseItem) SetTechnicalAssetsCount(val int) {
-	s.TechnicalAssetsCount = val
-}
-
-// SetDataProductName sets the value of DataProductName.
-func (s *SearchOutputPortsResponseItem) SetDataProductName(val string) {
-	s.DataProductName = val
-}
-
-// SetQualityStatus sets the value of QualityStatus.
-func (s *SearchOutputPortsResponseItem) SetQualityStatus(val OptNilDataQualityStatus) {
-	s.QualityStatus = val
-}
-
 // Option for select UI elements.
 // Ref: #/components/schemas/SelectOption
 type SelectOption struct {
@@ -15375,10 +15590,6 @@ func NewIntSelectOptionValue(v int) SelectOptionValue {
 	s.SetInt(v)
 	return s
 }
-
-type SetCanBecomeAdminOKApplicationJSON jx.Raw
-
-func (*SetCanBecomeAdminOKApplicationJSON) setCanBecomeAdminRes() {}
 
 type SetValueForDataProductOKApplicationJSON jx.Raw
 
@@ -16777,11 +16988,6 @@ type UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON jx.Raw
 func (*UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) updateTechnicalAssetEnvironmentConfigurationRes() {
 }
 
-type UpdateTechnicalAssetEnvironmentConfigurationUnprocessableEntityApplicationJSON jx.Raw
-
-func (*UpdateTechnicalAssetEnvironmentConfigurationUnprocessableEntityApplicationJSON) updateTechnicalAssetEnvironmentConfigurationRes() {
-}
-
 type UpdateTechnicalAssetNotFoundApplicationJSON jx.Raw
 
 func (*UpdateTechnicalAssetNotFoundApplicationJSON) updateTechnicalAssetRes() {}
@@ -16818,14 +17024,13 @@ func (*UpdateThemeSettingsOKApplicationJSON) updateThemeSettingsRes() {}
 
 // Ref: #/components/schemas/User
 type User struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
 }
 
 // GetID returns the value of ID.
@@ -16858,14 +17063,9 @@ func (s *User) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *User) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *User) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *User) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // SetID sets the value of ID.
@@ -16898,14 +17098,9 @@ func (s *User) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *User) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *User) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *User) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 func (*User) getCurrentUserRes() {}
@@ -16977,15 +17172,14 @@ func (*UserCreateResponse) createUserRes() {}
 
 // Ref: #/components/schemas/UserIdentity
 type UserIdentity struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
-	Type           string         `json:"type"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
+	Type          string         `json:"type"`
 }
 
 // GetID returns the value of ID.
@@ -17018,14 +17212,9 @@ func (s *UserIdentity) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UserIdentity) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UserIdentity) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UserIdentity) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetType returns the value of Type.
@@ -17063,14 +17252,9 @@ func (s *UserIdentity) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UserIdentity) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UserIdentity) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UserIdentity) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 // SetType sets the value of Type.
@@ -17080,15 +17264,14 @@ func (s *UserIdentity) SetType(val string) {
 
 // Ref: #/components/schemas/UsersGet
 type UsersGet struct {
-	ID             uuid.UUID                       `json:"id"`
-	Email          string                          `json:"email"`
-	ExternalID     string                          `json:"external_id"`
-	FirstName      string                          `json:"first_name"`
-	LastName       string                          `json:"last_name"`
-	HasSeenTour    bool                            `json:"has_seen_tour"`
-	CanBecomeAdmin bool                            `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime                  `json:"admin_expiry"`
-	GlobalRole     NilGlobalRoleAssignmentResponse `json:"global_role"`
+	ID            uuid.UUID                       `json:"id"`
+	Email         string                          `json:"email"`
+	ExternalID    string                          `json:"external_id"`
+	FirstName     string                          `json:"first_name"`
+	LastName      string                          `json:"last_name"`
+	HasSeenTour   bool                            `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime                  `json:"deactivated_at"`
+	GlobalRole    NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
 // GetID returns the value of ID.
@@ -17121,14 +17304,9 @@ func (s *UsersGet) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UsersGet) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UsersGet) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UsersGet) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetGlobalRole returns the value of GlobalRole.
@@ -17166,14 +17344,9 @@ func (s *UsersGet) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UsersGet) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UsersGet) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UsersGet) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 // SetGlobalRole sets the value of GlobalRole.
@@ -17191,11 +17364,6 @@ type ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON jx.Raw
 func (*ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) validateNewTechnicalAssetEnvironmentConfigurationRes() {
 }
 
-type ValidateNewTechnicalAssetEnvironmentConfigurationUnprocessableEntityApplicationJSON jx.Raw
-
-func (*ValidateNewTechnicalAssetEnvironmentConfigurationUnprocessableEntityApplicationJSON) validateNewTechnicalAssetEnvironmentConfigurationRes() {
-}
-
 type ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON jx.Raw
 
 func (*ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) validateTechnicalAssetEnvironmentConfigurationRes() {
@@ -17204,11 +17372,6 @@ func (*ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) va
 type ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON jx.Raw
 
 func (*ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) validateTechnicalAssetEnvironmentConfigurationRes() {
-}
-
-type ValidateTechnicalAssetEnvironmentConfigurationUnprocessableEntityApplicationJSON jx.Raw
-
-func (*ValidateTechnicalAssetEnvironmentConfigurationUnprocessableEntityApplicationJSON) validateTechnicalAssetEnvironmentConfigurationRes() {
 }
 
 // Ref: #/components/schemas/ValidationError

@@ -1,7 +1,6 @@
 # ruff: noqa: S311, S105
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
 from typing import Any, Generator
 from unittest.mock import MagicMock, patch
 
@@ -11,12 +10,12 @@ from sqlalchemy import select, text  # noqa: TID251
 from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
-from app.authorization.casbin_sync import CasbinSync
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.auth.device_flows.service import verify_auth_header
 from app.core.authz import Action
-from app.core.authz.authorization import CasbinPolicies
 from app.core.context import _pending_events
 from app.core.logging import logger
 from app.core.webhooks.events import V2Event
@@ -25,9 +24,9 @@ from app.database.database import Base, get_system_db_session
 from app.main import app
 from app.settings import settings
 from tests.factories import reset_unique_fakers
-from tests.factories.role import RoleFactory
-from tests.factories.role_assignment_global import GlobalRoleAssignmentFactory
+from tests.factories.admin_elevation import AdminElevationFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
+from tests.session_util import commit, rules_out_of_step
 
 from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
 from .factories.data_product_type import DataProductTypeFactory
@@ -44,8 +43,8 @@ def setup_and_teardown_database():
     init(force=True, seed_path=None)
     # The Casbin adapter opens its own sessions; make them join the test's
     # transaction too, so policy changes are rolled back with everything else.
-    adapter = CasbinPolicies()._adapter
-    adapter.session_local = rollback_sessionmaker(bind=adapter._engine)
+    adapter = CasbinEnforcer().adapter
+    adapter.session_local = rollback_sessionmaker(bind=engine)
     db = TestingSessionLocal()
     # Lets lock tests see their own row locks without a second connection.
     db.execute(text("create extension if not exists pgrowlocks"))
@@ -127,7 +126,8 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        CasbinPolicies().sync_everyone_role_permissions(actions=permissions)
+        AuthorizationSync(session).invalidate(role)
+        commit(session)
 
         try:
             yield
@@ -135,9 +135,8 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            CasbinPolicies().sync_everyone_role_permissions(
-                actions=original_permissions
-            )
+            AuthorizationSync(session).invalidate(role)
+            commit(session)
 
     return _change_permissions
 
@@ -179,40 +178,25 @@ def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
         _use_wall_clock_defaults(TestingSessionLocal())
         _clear_database(TestingSessionLocal())
     else:
-        stale = []
+        drift: dict[str, list[tuple[str, ...]]] = {}
         with engine.connect() as connection:
             transaction = connection.begin()
             RollbackSession.rollback_connection = connection
             try:
                 yield
                 if not request.node.get_closest_marker("seeds_casbin"):
-                    stale = _rules_rebuild_would_remove()
+                    drift = rules_out_of_step(TestingSessionLocal())
             finally:
                 RollbackSession.rollback_connection = None
                 TestingSessionLocal.close()
                 transaction.rollback()
-        policies = CasbinPolicies()
-        policies._enforcer.load_policy()
-        policies._cache.clear()
-        assert not stale, (
-            f"Casbin holds rules that CasbinSync.rebuild() would remove: {stale}."
-            " Build them in app/authorization/casbin_sync.py, or clean them up."
+        CasbinEnforcer().reload()
+        assert not drift, (
+            f"Casbin differs from the rules the database stands for: {drift}."
+            " Report the write with AuthorizationSync(db).invalidate(...), or build the rule"
+            " in app/authorization/casbin/sources.py."
         )
     reset_unique_fakers()
-
-
-def _rules_rebuild_would_remove() -> list[tuple[str, ...]]:
-    model = CasbinPolicies()._enforcer.get_model()
-    stored = {
-        (ptype, *rule)
-        for section in ("p", "g")
-        for ptype in model[section]
-        for rule in model[section][ptype].policy
-    }
-    session = TestingSessionLocal()
-    session.flush()
-    built = {(rule.ptype, *map(str, rule)) for rule in CasbinSync(session).rules()}
-    return sorted(stored - built)
 
 
 def _use_wall_clock_defaults(session: Session) -> None:
@@ -254,7 +238,7 @@ def _clear_database(session: Session) -> None:
     roles_table = Base.metadata.tables.get("roles")
     if roles_table is not None:
         session.execute(roles_table.delete().where(roles_table.c.prototype == 0))
-    CasbinSync(session).rebuild()
+    AuthorizationSync.rebuild(session)
     session.commit()  # allow-commit
 
 
@@ -266,18 +250,14 @@ def default_output_port_access_types(clear_db: None) -> None:
 
 @pytest.fixture
 def admin() -> UserFactory:
-    role = RoleFactory.admin()
-    user = UserFactory(
-        external_id=settings.DEFAULT_USERNAME,
-        admin_expiry=datetime.now() + timedelta(days=1),
-    )
-    GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    AdminElevationFactory(user_id=user.id)
     return user
 
 
 @pytest.fixture
-def policies() -> CasbinPolicies:
-    return CasbinPolicies()
+def enforcer() -> CasbinEnforcer:
+    return CasbinEnforcer()
 
 
 @contextmanager

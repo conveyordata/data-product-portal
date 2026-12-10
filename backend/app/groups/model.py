@@ -68,6 +68,6 @@ class GroupMembership(Base, BaseORM):
 
 
 def ensure_group_exists(
-    group_id: UUID, db: Session, options: Sequence[Any] = ()
+    group_id: uuid.UUID, db: Session, options: Sequence[Any] = ()
 ) -> Group:
     return ensure_exists(group_id, db, Group, options=options)

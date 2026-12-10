@@ -2,7 +2,7 @@ name: Docs build test
 on:
   pull_request:
     paths:
-      - 'docs/**'
+      - 'docs/user-facing/**'
       - '.github/workflows/docs-workflow.yml'
 
 permissions:
@@ -16,14 +16,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: 'npm'
-          cache-dependency-path: docs/package-lock.json
-          node-version-file: docs/package.json
+          cache-dependency-path: docs/user-facing/package-lock.json
+          node-version-file: docs/user-facing/package.json
       - name: Install dependencies
-        working-directory: docs
+        working-directory: docs/user-facing
         run: npm ci --ignore-scripts
       - name: Build docs
-        working-directory: docs
+        working-directory: docs/user-facing
         run: npm run build

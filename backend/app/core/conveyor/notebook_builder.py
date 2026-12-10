@@ -27,11 +27,11 @@ class NotebookBuilderConveyor:
         try:
             session = requests.Session()
             session.auth = (self.oidc.client_id, self.oidc.client_secret)
-        except AttributeError:
+        except AttributeError as err:
             raise HTTPException(
                 status_code=status.HTTP_501_NOT_IMPLEMENTED,
                 detail="Please contact us on how to integrate with Conveyor",
-            )
+            ) from err
         result = session.post(
             "https://auth.dataminded.cloud/oauth2/token",
             data={
@@ -52,14 +52,14 @@ class NotebookBuilderConveyor:
             )
         except OSError:
             failed = True
-        if failed or result.status_code != 200:
+        if failed or result.status_code != status.HTTP_200_OK:
             self.token = self.authenticate()
         result = requests.get(
             f"{self.conveyor_api}/environments",
             headers={"Authorization": f"Bearer {self.token}"},
             timeout=conveyor_timeout,
         )
-        if result.status_code != 200:
+        if result.status_code != status.HTTP_200_OK:
             raise ValueError("still unauthenticated with conveyor after reauth attempt")
 
     def get_conveyor_data_product_id(self, data_product: str) -> str:
@@ -84,11 +84,11 @@ class NotebookBuilderConveyor:
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"data product {data_product} not found in Conveyor",
                 )
-        except TypeError:
+        except TypeError as err:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"data product {data_product} not found in Conveyor",
-            )
+            ) from err
         return data_product_id
 
     def generate_ide_url(self, data_product: str) -> str:

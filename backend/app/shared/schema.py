@@ -1,11 +1,24 @@
+from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, PlainSerializer, StringConstraints
 
 type NonEmptyStr = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
 ]
+
+
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+UTC_SERIALIZER = PlainSerializer(_as_utc)
+
+# A plain alias, not `type`, so OpenAPI keeps the field inline as `date-time`.
+ApiDateTime = Annotated[datetime, UTC_SERIALIZER]
 
 
 class ORMModel(BaseModel):
@@ -47,10 +60,10 @@ class ORMModel(BaseModel):
                         parsed_schema[key] = value.Meta.orm_model(
                             **self._orm_kwargs(value)
                         )
-        except AttributeError:
+        except AttributeError as err:
             raise AttributeError(
                 "Found nested Pydantic model but Meta.orm_model was not specified."
-            )
+            ) from err
         return parsed_schema
 
 

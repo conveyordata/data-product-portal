@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.core.authz import CasbinPolicies
+from app.authorization.casbin.rules import GlobalRole, ResourceRole
 from app.groups.service import GroupService
 from app.machine_users.model import MachineUser
 from app.machine_users.schema_request import (
@@ -18,6 +18,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
+from tests.session_util import commit, holds, seed_rules
 
 
 class TestMachineUserService:
@@ -133,6 +134,7 @@ class TestMachineUserService:
         group_service = GroupService(session)
 
         group_service.add_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[machine_user.id],
         )
@@ -274,48 +276,18 @@ class TestMachineUserService:
     @pytest.mark.seeds_casbin
     def test_delete_machine_users_batch__clears_only_deleted_authorization(
         self,
-        policies: CasbinPolicies,
         session,
     ):
-        removed = MachineUserFactory()
+        removed_id = MachineUserFactory().id
         retained = MachineUserFactory()
 
-        policies.assign_resource_role(
-            user_id=removed.id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        policies.assign_domain_role(
-            user_id=removed.id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        policies.assign_global_role(
-            user_id=removed.id,
-            role_id="global-role",
-        )
-        policies.assign_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        seed_rules(ResourceRole(removed_id, "resource-role", "resource"))
+        seed_rules(GlobalRole(removed_id, "global-role"))
+        seed_rules(GlobalRole(retained.id, "retained-role"))
 
-        MachineUserService(session).delete_machine_users_batch([removed.id])
+        MachineUserService(session).delete_machine_users_batch([removed_id])
+        commit(session)
 
-        assert not policies.has_resource_role(
-            user_id=removed.id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        assert not policies.has_domain_role(
-            user_id=removed.id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        assert not policies.has_global_role(
-            user_id=removed.id,
-            role_id="global-role",
-        )
-        assert policies.has_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        assert not holds(ResourceRole(removed_id, "resource-role", "resource"))
+        assert not holds(GlobalRole(removed_id, "global-role"))
+        assert holds(GlobalRole(retained.id, "retained-role"))

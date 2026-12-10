@@ -2,7 +2,7 @@ import uuid
 from typing import TYPE_CHECKING
 
 from sqlalchemy import UUID, Column, Enum, String
-from sqlalchemy.orm import Mapped, Session, relationship
+from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
 from app.configuration.data_product_types.enums import DataProductIconKey
 from app.database.database import Base, ensure_exists
@@ -17,7 +17,9 @@ class DataProductType(Base, BaseORM):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String)
     description = Column(String)
-    icon_key = Column(Enum(DataProductIconKey), default=DataProductIconKey.DEFAULT)
+    icon_key: Mapped[DataProductIconKey | None] = mapped_column(
+        Enum(DataProductIconKey), default=DataProductIconKey.DEFAULT
+    )
 
     # Relationships
     data_products: Mapped[list["DataProduct"]] = relationship(lazy="raise")
@@ -28,6 +30,6 @@ class DataProductType(Base, BaseORM):
 
 
 def ensure_data_product_type_exists(
-    data_product_type_id: UUID, db: Session, **kwargs
+    data_product_type_id: uuid.UUID, db: Session, **kwargs
 ) -> DataProductType:
     return ensure_exists(data_product_type_id, db, DataProductType, **kwargs)

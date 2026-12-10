@@ -48,8 +48,8 @@ The question is where a dashboard or application lives in Portal, and how its re
 
 ### Option 1: Output Ports open to identities
 
-When the owner creates an Output Port, they choose who may consume it: Data Products, identities, or both.
-Identities are users and Groups; whether machine users consume as identities or always through a Data Product is an open question.
+An Output Port can be consumed by Data Products, by identities, or by both, depending on the Technical Assets it holds.
+Identities are users and Groups.
 A dashboard or app is an Output Port of the Data Product that builds it, opened to identities.
 
 * Each identity requests the Output Port itself, with its own business justification, the way a Data Product requests one today.
@@ -97,7 +97,7 @@ A reader, or a Group, requests it through an Exploration.
 | Combining Data Products | Through the dashboard's own Data Product | Input Ports on several Output Ports | Same as Option 1 |
 | Different views | One access mode per view, mapped to the tool's audiences and row-level security | One Technical Asset per view, or viewer identity | Same as Option 1 |
 | Viewer identity | Readers hold the grant on the Output Port themselves | Readers get the grants of the Input Ports their Technical Asset reads | The Provisioner grants members the data the dashboard reads |
-| Application, agent or integration | An app or API is an Output Port; an integration consumes through a Data Product, or as a machine user if allowed | A Consumption whose Technical Asset reads with a machine user | An app or API is an Output Port; an integration is an Exploration owned by a machine user |
+| Application, agent or integration | An app or API is an Output Port; an integration consumes through a Data Product | A Consumption whose Technical Asset reads with a machine user | An app or API is an Output Port; an integration is an Exploration owned by a machine user |
 | Business justification | Per request, by a reader or a Group | Per reader who joins an audience | Once per Exploration |
 | New concepts | None; an audience in the split variant | Consumption and audience | None |
 
@@ -106,18 +106,28 @@ A reader, or a Group, requests it through an Exploration.
 **Chosen option:** *Option 1: Output Ports open to identities*, with one Output Port serving both Data Products and identities.
 Datasets, dashboards and APIs stay one concept, every reader justifies their own access, and Access Types and access modes work the same for every requester.
 
-* **Admins decide what may be shared with identities, per Technical Asset type.** For example, an admin can decide that S3 assets are never shared with identities.
-* **An Output Port opens to identities only when all its Technical Assets are of a type admins allow.** Identities never receive part of an Output Port.
-* **The owner chooses per Output Port**, within what admins allow, whether Data Products, identities or both consume it.
-* **When admins disallow a type later**, new requests from identities on Output Ports with that type are blocked, and existing access is flagged to the Output Port owner. Existing access is kept until the owner revokes it.
+* **Each organisation decides whether identities consume at all.** Direct consumption by identities is a deployment setting, off by default. When it is off, Portal behaves as before: only Data Products and Explorations consume, and no identity options appear.
+* **Identities are users and Groups.** A machine user automates work and consumes through a Data Product, which has an owner and a purpose.
+* **Each Technical Asset type states who may consume it**: Data Products and Explorations, identities, or both. The plugin sets the default per type; an admin can override both in Portal. A dashboard type is typically for identities only, a table type for Data Products and Explorations only.
+* **The Technical Assets decide who may consume an Output Port.** An Output Port is open to the consumers that all its Technical Assets allow; the owner does not choose. An Output Port without Technical Assets is open to everyone. Identities never receive part of an Output Port.
+* **Explorations follow Data Products.** Wherever Data Products may consume, Explorations may too, and Explorations stay as they are.
+* **No change cuts out an existing consumer.** Linking a Technical Asset that would narrow an Output Port is refused while a consumer of the excluded kind holds access or has a pending request. The same holds when an admin stops sharing a type with Data Products and Explorations, or with identities, while Output Ports with that type have consumers of that kind. The refusal names the consumers in the way.
+* **Every identity justifies its own access.** Anyone may request for themselves, for other users and for Groups; Portal records one request per identity, with the requester. The Output Port's Access Type decides the approval as for Data Products. An Invite only Output Port is granted to identities by its owner only.
+* **A Group is granted as a Group.** Membership is managed by the identity provider; the Provisioner grants the Group on the platform or tool.
+* **Identities have their own access duration**, set by the admin next to those of Data Products and Explorations.
+* **Identities receive Announcements** of the Output Ports they consume: users directly, Groups through the members Portal knows.
 * **Access modes give one Output Port different views for identities too.** A reader requests the mode they need, for example with or without personal data, and justifies it. The Provisioner maps each mode to the platform's row filters and column masks.
-* **Explorations stay as they are.**
+* **A restriction is shown where it applies.** An Output Port, and a Technical Asset in the list to link, is labelled only when it is limited to identities, or to Data Products and Explorations.
 
 ### Consequences
 
 * A person can hold an Input Port: an Input Port is held by a Data Product or an identity, which changes the data model and the rules that build on it.
+* Provisioners learn about grants to identities through their own event, so a Provisioner that does not handle identities keeps working.
+* The plugin flag that says whether a type can be linked to an Output Port is replaced by two flags, one for Data Products and Explorations and one for identities. This is a breaking change for plugin authors; the shipped plugins are migrated.
+* Who may consume an Output Port can change when its Technical Assets change, so the owner sees the restriction on the Output Port and on each Technical Asset before linking it.
 * A team that only builds a dashboard on other teams' data creates a Data Product for it.
 * A large audience means many requests, unless Groups request or the Access Type approves automatically.
+* Users pick between three kinds of consumer; [Choosing How to Consume](../user-facing/docs/concepts/choosing-how-to-consume.md) explains when to use a Data Product, an Exploration or an identity.
 
 ## Pros and Cons of the Options
 
@@ -128,7 +138,7 @@ Datasets, dashboards and APIs stay one concept, every reader justifies their own
 * **Good, because** Access Types and access modes work the same for Data Products and identities.
 * **Good, because** with viewer identity the reader holds the grant directly, with no grants passed on through another concept.
 * **Bad, because** a person now holds an Input Port: an Input Port is held by a Data Product or an identity, which changes the data model and the rules that build on it.
-* **Bad, because** an Output Port is no longer only data that others build on, and its owner has to choose who may consume it.
+* **Bad, because** an Output Port is no longer only data that others build on, and who may consume it depends on the Technical Assets it holds.
 * **Bad, because** a team that only builds a dashboard on other teams' data needs a Data Product.
 * **Bad, because** a large audience means many requests, unless Groups request or the Access Type approves automatically.
 
@@ -147,9 +157,3 @@ Datasets, dashboards and APIs stay one concept, every reader justifies their own
 * **Bad, because** the name "Exploration" reads as a step towards a Data Product rather than a request for access with a reason, so the concept has to be renamed in the code, the UI, the API and the docs.
 * **Bad, because** an Exploration cannot consume an Invite only Output Port, so sensitive dashboards need that rule revisited.
 * **Bad, because** with viewer identity the Provisioner grants members the data behind the dashboard, which is not the Output Port they requested.
-
-## Open Questions
-
-1. **Machine users.** Does a machine user always consume through a Data Product, because it automates work, or may it consume an Output Port as an identity?
-2. **Groups as requester.** Who may request on behalf of a Group, and does its justification cover every member?
-3. **Rules that change.** Whether identities may consume an Invite only Output Port, whether they receive Announcements, and how the definition of an Output Port covers dashboards.

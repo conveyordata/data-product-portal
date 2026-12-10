@@ -1,5 +1,6 @@
 """MCP resources for data products, output ports, and marketplace."""
 
+from typing import Annotated
 from uuid import UUID
 
 from fastmcp.dependencies import Depends
@@ -22,7 +23,7 @@ def register_resources(mcp) -> None:
         description="""Get data product as a resource.""",
     )
     def get_data_product_resource(
-        data_product_id: str, db: Session = Depends(get_user_db_session)
+        data_product_id: str, db: Annotated[Session, Depends(get_user_db_session)]
     ) -> str:
         data_product = DataProductService(db).get_data_product(
             id=UUID(data_product_id),
@@ -54,8 +55,8 @@ def register_resources(mcp) -> None:
     )
     def get_output_port_resource(
         output_port_id: str,
-        db: Session = Depends(get_user_db_session),
-        user: UserModel = Depends(get_mcp_authenticated_user),
+        db: Annotated[Session, Depends(get_user_db_session)],
+        user: Annotated[UserModel, Depends(get_mcp_authenticated_user)],
     ) -> str:
         output_port = OutputPortService(db).get_output_port(
             id=UUID(output_port_id), user=user
@@ -88,17 +89,14 @@ def register_resources(mcp) -> None:
         description="""Get marketplace overview as a resource.""",
     )
     def get_marketplace_resource(
-        db: Session = Depends(get_user_db_session),
-        user: UserModel = Depends(get_mcp_authenticated_user),
+        db: Annotated[Session, Depends(get_user_db_session)],
+        user: Annotated[UserModel, Depends(get_mcp_authenticated_user)],
     ) -> str:
         all_data_products = DataProductService(db).get_data_products(
             assignment_filter=AssignmentFilter.ALL
         )
-        all_output_ports = OutputPortService(db).search_output_ports(
-            query=None,
-            limit=1000,
-            user=user,
-            assignment_filter=AssignmentFilter.ALL,
+        all_output_ports = OutputPortService(db).list_output_ports(
+            user=user, assignment_filter=AssignmentFilter.ALL
         )
         all_technical_assets = TechnicalAssetService(db).get_technical_assets()
         all_domains = DomainService(db).get_domains()

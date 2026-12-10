@@ -238,6 +238,20 @@ func encodeCreateExplorationRequest(
 	return nil
 }
 
+func encodeCreateGlobalRoleAssignmentRequest(
+	req *CreateGlobalRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateGroupRequest(
 	req *GroupCreate,
 	r *http.Request,
@@ -609,6 +623,20 @@ func encodeModifyDataProductRoleAssignmentRequest(
 	return nil
 }
 
+func encodeModifyGlobalRoleAssignmentRequest(
+	req *ModifyGlobalRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeModifyOutputPortRoleAssignmentRequest(
 	req *ModifyOutputPortRoleAssignment,
 	r *http.Request,
@@ -793,20 +821,6 @@ func encodeRequestOutputPortRoleAssignmentRequest(
 
 func encodeRevokeOutputPortAsInputPortRequest(
 	req *RevokeOutputPortAsInputPortRequest,
-	r *http.Request,
-) error {
-	const contentType = "application/json"
-	e := new(jx.Encoder)
-	{
-		req.Encode(e)
-	}
-	encoded := e.Bytes()
-	ht.SetBody(r, bytes.NewReader(encoded), contentType)
-	return nil
-}
-
-func encodeSetCanBecomeAdminRequest(
-	req *CanBecomeAdminUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

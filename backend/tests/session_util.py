@@ -1,22 +1,61 @@
 from uuid import UUID
 
-from sqlalchemy import Table, text  # noqa: TID251
+from sqlalchemy import Table, func, literal_column, select
 from sqlalchemy.orm import Session
 
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
+from app.authorization.casbin.rules import (
+    Rule,
+    RuleFilter,
+    add_rules,
+)
+from app.authorization.casbin.sources import all_rules
 from app.database.visibility import acting_as as as_user
 
-__all__ = ["as_user", "row_lock_modes"]
+__all__ = [
+    "as_user",
+    "commit",
+    "holds",
+    "row_lock_modes",
+    "rules_out_of_step",
+    "seed_rules",
+]
 
 
 def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
     """The row locks held on a row, e.g. {"For Update"}, as seen by pgrowlocks."""
+    (key,) = table.primary_key
+    locks = func.pgrowlocks(table.name).table_valued("locked_row", "modes")
+    ctid = select(literal_column("ctid")).where(key == id).scalar_subquery()
     return set(
         session.scalars(
-            text(
-                f"select unnest(locks.modes) from pgrowlocks('{table.name}') locks"  # noqa: S608
-                f" join {table.name} on {table.name}.ctid = locks.locked_row"
-                f" where {table.name}.id = :id"
-            ),
-            {"id": id},
+            select(func.unnest(locks.c.modes)).where(locks.c.locked_row == ctid)
         )
     )
+
+
+def holds(rule: Rule) -> bool:
+    return (rule.ptype, *map(str, rule)) in CasbinEnforcer().rules()
+
+
+def commit(session: Session) -> None:
+    session.commit()  # allow-commit
+
+
+def seed_rules(*rules: Rule) -> None:
+    enforcer = CasbinEnforcer()
+    add_rules(enforcer.adapter, rules)
+    enforcer.refresh(
+        RuleFilter(type(rule), type(rule)._fields[0], str(rule[0])) for rule in rules
+    )
+
+
+def rules_out_of_step(session: Session) -> dict[str, list[tuple[str, ...]]]:
+    held = CasbinEnforcer().rules()
+    session.flush()
+    built = {(rule.ptype, *map(str, rule)) for rule in all_rules(session)}
+    return {
+        name: sorted(rules)
+        for name, rules in (("stale", held - built), ("missing", built - held))
+        if rules
+    }

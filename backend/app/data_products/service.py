@@ -22,6 +22,7 @@ from app.authorization.role_assignments.data_product.service import (
 )
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Prototype
+from app.authorization.sync import AuthorizationSync
 from app.configuration.data_product_lifecycles.model import (
     DataProductLifecycle as DataProductLifeCycleModel,
 )
@@ -32,8 +33,6 @@ from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.configuration.tags.schema import Tag
 from app.core import context
-from app.core.authz import CasbinPolicies
-from app.core.authz.rules import DATA_PRODUCT_READER_ROLE, EVERYONE
 from app.core.aws.get_url import _get_data_product_role_arn
 from app.core.context import discard_events
 from app.core.embed.model import get_text_embedding_model
@@ -41,7 +40,6 @@ from app.core.webhooks.events import DataProductEnvironmentAddedEvent
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import (
     DataProductEnvironment,
-    DataProductVisibility,
     ensure_data_product_exists,
 )
 from app.data_products.output_port_technical_assets_link.model import (
@@ -71,7 +69,7 @@ from app.database.visibility import member_of, output_port_visible_ignoring_cons
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
-from app.resource_names.service import ResourceNameService, ResourceNameValidityType
+from app.resource_names.validator import NamespaceValidator
 from app.users.model import User as UserModel
 from app.users.schema import User
 
@@ -80,26 +78,6 @@ class DataProductService(AbstractDataProductService):
     @property
     def embedding_model(self) -> TextEmbedding:
         return get_text_embedding_model()
-
-    @staticmethod
-    def _sync_public_reader_grouping(
-        data_product_id: UUID, visibility: DataProductVisibility
-    ) -> None:
-        match visibility:
-            case DataProductVisibility.DISCOVERABLE:
-                CasbinPolicies().assign_resource_role(
-                    user_id=EVERYONE,
-                    role_id=DATA_PRODUCT_READER_ROLE,
-                    resource_id=str(data_product_id),
-                )
-            case DataProductVisibility.HIDDEN:
-                CasbinPolicies().revoke_resource_role(
-                    user_id=EVERYONE,
-                    role_id=DATA_PRODUCT_READER_ROLE,
-                    resource_id=str(data_product_id),
-                )
-            case _:
-                assert_never(visibility)
 
     def get_data_product_settings(
         self, data_product_id: UUID
@@ -113,7 +91,7 @@ class DataProductService(AbstractDataProductService):
 
     def get_rolled_up_tags(self, data_product_id: UUID) -> set[Tag]:
         ensure_data_product_exists(data_product_id, self.db)
-        rolled_up_tags = set()
+        rolled_up_tags: set[Tag] = set()
 
         output_port_tags = self.db.scalars(
             select(TagModel)
@@ -232,7 +210,7 @@ class DataProductService(AbstractDataProductService):
             )
         )
         for dp in dps:
-            if not dp.lifecycle:
+            if not dp.lifecycle and default_lifecycle:
                 dp.lifecycle = default_lifecycle
         return dps
 
@@ -259,15 +237,9 @@ class DataProductService(AbstractDataProductService):
         self,
         data_product: DataProductCreate,
     ) -> DataProductModel:
-        if (
-            validity := ResourceNameService(model=DataProductModel)
-            .validate_resource_name(data_product.namespace, self.db)
-            .validity
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator(DataProductModel).ensure_valid(
+            data_product.namespace, self.db
+        )
 
         RoleAssignmentService(self.db).ensure_owners_are_users(data_product.owners)
         DomainService(self.db).ensure_assignable(data_product.domain_id)
@@ -279,7 +251,7 @@ class DataProductService(AbstractDataProductService):
         model = DataProductModel(**data_product_schema, tags=tags, environments=[])
         self.db.add(model)
         self._set_environments(model, data_product.environment_ids)
-        self._sync_public_reader_grouping(model.id, model.visibility)
+        AuthorizationSync(self.db).invalidate(model)
         self.recalculate_search(model.id)
         return model
 
@@ -292,15 +264,12 @@ class DataProductService(AbstractDataProductService):
             )
 
         result = copy.deepcopy(data_product)
-        output_port_ids = self.db.scalars(
-            select(OutputPortModel.id).where(OutputPortModel.data_product_id == id),
+        output_ports = self.db.scalars(
+            select(OutputPortModel).where(OutputPortModel.data_product_id == id),
             execution_options=UNFILTERED,
         ).all()
         self.db.delete(data_product)
-        self.db.flush()
-        policies = CasbinPolicies()
-        for resource_id in (id, *output_port_ids):
-            policies.clear_assignments_for_resource(resource_id=resource_id)
+        AuthorizationSync(self.db).invalidate(data_product, *output_ports)
         return result
 
     def update_data_product(
@@ -319,7 +288,9 @@ class DataProductService(AbstractDataProductService):
             )
         )
         if current_data_product is None:
-            raise HTTPException(status_code=404, detail="Data Product not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Data Product not found"
+            )
         self._ensure_not_deleting(current_data_product)
         update_data_product = data_product.model_dump(
             exclude_unset=True, exclude={"environment_ids"}
@@ -327,18 +298,9 @@ class DataProductService(AbstractDataProductService):
         if data_product.domain_id != current_data_product.domain_id:
             DomainService(self.db).ensure_assignable(data_product.domain_id)
 
-        if (
-            current_data_product.namespace != data_product.namespace
-            and (
-                validity := ResourceNameService(model=DataProductModel)
-                .validate_resource_name(data_product.namespace, self.db)
-                .validity
-            )
-            != ResourceNameValidityType.VALID
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
+        if current_data_product.namespace != data_product.namespace:
+            NamespaceValidator(DataProductModel).ensure_valid(
+                data_product.namespace, self.db
             )
 
         for k, v in update_data_product.items():
@@ -363,7 +325,8 @@ class DataProductService(AbstractDataProductService):
             requested_ids = set(environment_ids)
             if len(environment_ids) != len(requested_ids):
                 raise HTTPException(
-                    status_code=400, detail="Duplicate environment ids provided"
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Duplicate environment ids provided",
                 )
             query = query.where(EnvironmentModel.id.in_(requested_ids))
 
@@ -371,18 +334,19 @@ class DataProductService(AbstractDataProductService):
         resolved_ids = {environment.id for environment in environments}
         if environment_ids is not None and resolved_ids != requested_ids:
             raise HTTPException(
-                status_code=400, detail="Invalid environment ids provided"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid environment ids provided",
             )
         if not environments:
             raise HTTPException(
-                status_code=400,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Select at least one environment for the Data Product",
             )
 
         existing_ids = {item.environment_id for item in data_product.environments}
         if not existing_ids.issubset(resolved_ids):
             raise HTTPException(
-                status_code=400,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Environments cannot be removed from a Data Product",
             )
         additions = [
@@ -608,13 +572,13 @@ class DataProductService(AbstractDataProductService):
         self.db.flush()
         if cached := self.db.identity_map.get(identity_key(DataProductModel, id)):
             self.db.expire(cached, ["datasets", "technical_assets"])
-        data_product = self.db.scalar(
+        data_product = self.db.execute(
             select(DataProductModel)
             .where(DataProductModel.id == id)
             .options(*self._recalculate_search_load_options()),
             # Recalculation will never be done by users, so we can safely skip the filters here
             execution_options=UNFILTERED,
-        )
+        ).scalar_one()
         self._recalculate_embeddings([data_product])
 
     def recalculate_search_for_all_data_products(self, batch_size: int = 50) -> None:
@@ -659,7 +623,7 @@ class DataProductService(AbstractDataProductService):
         )
         # Search index maintenance is not a domain change, so emit no webhook events
         with discard_events():
-            for data_product, emb in zip(data_products, embeddings):
+            for data_product, emb in zip(data_products, embeddings, strict=True):
                 data_product.embeddings = emb.tolist()
                 self.db.add(data_product)
             self.db.flush()

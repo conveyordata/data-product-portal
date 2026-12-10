@@ -19,7 +19,6 @@ export const notifiedUser: User = {
     first_name: 'Lena',
     last_name: 'Wouters',
     has_seen_tour: true,
-    can_become_admin: false,
 };
 
 function notification(event: GetEventHistoryResponseItem): GetUserNotificationsResponseItem {

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -14,11 +15,9 @@ from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
-from app.events.enums import EventEntityType
-from app.events.model import Event
-from app.events.schema_response import GetEventHistoryResponseItem
 from app.settings import settings
 from app.users.model import User
+from app.users.service import SYSTEM_ACCOUNT
 from tests.app.data_products.output_port_technical_assets_link.test_router import (
     TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT,
 )
@@ -26,13 +25,12 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
-    EventFactory,
-    GlobalRoleAssignmentFactory,
+    ExplorationFactory,
     GroupFactory,
     GroupMembershipFactory,
     InputPortFactory,
+    InputPortRequestFactory,
     MachineUserFactory,
-    NotificationFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetFactory,
@@ -52,6 +50,27 @@ class TestUsersRouter:
         data = response.json()
         assert len(data) == 1
 
+    def test_get_users__include_deactivated_returns_deactivated_users(self, client):
+        active = UserFactory()
+        deactivated = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.get(ENDPOINT, params={"include_deactivated": True})
+
+        assert response.status_code == 200
+        ids = {user["id"] for user in response.json()["users"]}
+        assert {str(active.id), str(deactivated.id)} <= ids
+
+    def test_get_users__leaves_out_deactivated_users_by_default(self, client):
+        active = UserFactory()
+        deactivated = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.get(ENDPOINT)
+
+        assert response.status_code == 200
+        ids = {user["id"] for user in response.json()["users"]}
+        assert str(active.id) in ids
+        assert str(deactivated.id) not in ids
+
     def test_remove_user_not_admin(self, client):
         user = UserFactory()
 
@@ -63,234 +82,119 @@ class TestUsersRouter:
         assert len(response.json()["users"]) == 2
 
     @pytest.mark.usefixtures("admin")
-    def test_remove_user(self, client):
+    def test_remove_user__deactivates_user(self, client, session):
         user = UserFactory()
 
-        response = client.get(f"{ENDPOINT}")
         response = client.delete(f"{ENDPOINT}/{user.id}")
-        assert response.status_code == 200
-
-        response = client.get(f"{ENDPOINT}")
-        assert response.status_code == 200
-        assert len(response.json()["users"]) == 1
-
-    @pytest.mark.usefixtures("admin")
-    def test_remove_user__preserves_event_references(self, client, session):
-        user = UserFactory()
-        other_user = UserFactory()
-        actor_event = EventFactory(actor=user)
-        subject_event = EventFactory(
-            actor=other_user,
-            subject_id=user.id,
-            subject_type=EventEntityType.USER,
-            deleted_subject_identifier=None,
-        )
-        target_event = EventFactory(
-            actor=other_user,
-            target_id=user.id,
-            target_type=EventEntityType.USER,
-        )
-        user_id, email = user.id, user.email
-        actor_event_id = actor_event.id
-        subject_event_id = subject_event.id
-        target_event_id = target_event.id
-
-        response = client.delete(f"{ENDPOINT}/{user_id}")
 
         assert response.status_code == 200, response.text
         session.expire_all()
-        assert session.get(User, user_id) is None
-        actor_event = session.get(Event, actor_event_id)
-        assert actor_event is not None
-        assert actor_event.actor_id == user_id
-        assert actor_event.actor is None
-        assert actor_event.deleted_actor_identifier == email
-        history = GetEventHistoryResponseItem.model_validate(actor_event)
-        assert history.actor is None
-        assert history.deleted_actor_identifier == email
-        subject_event = session.get(Event, subject_event_id)
-        assert subject_event.deleted_subject_identifier == email
-        assert subject_event.user is None
-        target_event = session.get(Event, target_event_id)
-        assert target_event.deleted_target_identifier == email
-        assert target_event.user is None
+        assert session.get(User, user.id).deactivated_at is not None
+        listed = {
+            u["id"]: u
+            for u in client.get(ENDPOINT, params={"include_deactivated": True}).json()[
+                "users"
+            ]
+        }
+        assert listed[str(user.id)]["deactivated_at"] is not None
 
     @pytest.mark.usefixtures("admin")
-    @pytest.mark.parametrize(
-        "entity_type",
-        [
-            EventEntityType.DATA_PRODUCT,
-            EventEntityType.OUTPUT_PORT,
-            EventEntityType.TECHNICAL_ASSET,
-        ],
-    )
-    def test_remove_user__event_endpoints_keep_deleted_actor(
-        self, client, admin, entity_type
-    ):
-        actor = UserFactory()
-        if entity_type == EventEntityType.DATA_PRODUCT:
-            resource = DataProductFactory()
-            history_path = f"/api/v2/data_products/{resource.id}/history"
-        elif entity_type == EventEntityType.OUTPUT_PORT:
-            resource = OutputPortFactory()
-            history_path = (
-                f"/api/v2/data_products/{resource.data_product_id}"
-                f"/output_ports/{resource.id}/history"
-            )
-        else:
-            resource = TechnicalAssetFactory()
-            history_path = (
-                f"/api/v2/data_products/{resource.owner_id}"
-                f"/technical_assets/{resource.id}/history"
-            )
-        event = EventFactory(
-            actor=actor, subject_id=resource.id, subject_type=entity_type
-        )
-        notification = NotificationFactory(event=event, user=admin)
-        actor_id, actor_email = actor.id, actor.email
-        event_id, notification_id = event.id, notification.id
-        notifications_path = "/api/v2/users/current/notifications"
-
-        history_before = client.get(history_path)
-        assert history_before.status_code == 200, history_before.text
-        assert history_before.json()["events"][0]["actor"]["email"] == actor_email
-        notifications_before = client.get(notifications_path)
-        assert notifications_before.status_code == 200, notifications_before.text
-        assert (
-            notifications_before.json()["notifications"][0]["event"]["actor"]["email"]
-            == actor_email
-        )
-
-        deletion = client.delete(f"{ENDPOINT}/{actor_id}")
-        assert deletion.status_code == 200, deletion.text
-
-        history_after = client.get(history_path)
-        assert history_after.status_code == 200, history_after.text
-        history_events = history_after.json()["events"]
-        assert len(history_events) == 1
-        notifications_after = client.get(notifications_path)
-        assert notifications_after.status_code == 200, notifications_after.text
-        notifications = notifications_after.json()["notifications"]
-        assert len(notifications) == 1
-        assert notifications[0]["id"] == str(notification_id)
-        for returned_event in (history_events[0], notifications[0]["event"]):
-            assert returned_event["id"] == str(event_id)
-            assert returned_event["actor_id"] == str(actor_id)
-            assert returned_event["actor"] is None
-            assert returned_event["deleted_actor_identifier"] == actor_email
-
-    @pytest.mark.usefixtures("admin")
-    @pytest.mark.seeds_casbin
-    def test_remove_user__clears_authorization(self, client, policies, session):
+    def test_remove_user__keeps_requests_decisions_and_ownership(self, client, session):
         user = UserFactory()
-        other_user = UserFactory()
-        group = GroupFactory()
-        GroupMembershipFactory(group=group, member=user)
-        user_id = user.id
-        group_id = group.id
-        policies.assign_resource_role(
-            user_id=user_id, role_id="resource-role", resource_id="resource"
-        )
-        policies.assign_domain_role(
-            user_id=user_id, role_id="domain-role", domain_id="domain"
-        )
-        policies.assign_global_role(user_id=user_id, role_id="global-role")
-        policies.assign_group_memberships(
-            memberships=[(user_id, group_id)],
-        )
-        policies.assign_global_role(user_id=other_user.id, role_id="global-role")
+        InputPortRequestFactory(requested_by=user)
+        InputPortRequestFactory(decided_by=user)
+        TechnicalAssetOutputPortAssociationFactory(requested_by=user)
+        ExplorationFactory(owner=user)
 
-        response = client.delete(f"{ENDPOINT}/{user_id}")
-
-        assert response.status_code == 200, response.text
-        assert not policies.has_resource_role(
-            user_id=user_id, role_id="resource-role", resource_id="resource"
-        )
-        assert not policies.has_domain_role(
-            user_id=user_id, role_id="domain-role", domain_id="domain"
-        )
-        assert not policies.has_global_role(user_id=user_id, role_id="global-role")
-        assert not policies.has_resource_role(
-            user_id=user_id, role_id=group_id, resource_id="*"
-        )
-        assert not policies.has_global_role(user_id=user_id, role_id=group_id)
-        assert policies.has_global_role(user_id=other_user.id, role_id="global-role")
-
-    @pytest.mark.usefixtures("admin")
-    def test_remove_user__with_data_product_role(self, client, session):
-        user = UserFactory()
-        data_product = DataProductFactory()
-        role = RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[])
-        assignment = DataProductRoleAssignmentFactory(
-            identity_id=user.id,
-            data_product_id=data_product.id,
-            role_id=role.id,
-        )
-
-        # stored for later comparison
-        user_id = user.id
-        assignment_id = assignment.id
-        response = client.delete(f"{ENDPOINT}/{user_id}")
+        response = client.delete(f"{ENDPOINT}/{user.id}")
 
         assert response.status_code == 200, response.text
         session.expire_all()
-        assert session.get(User, user_id) is None
-        assert session.get(DataProductRoleAssignment, assignment_id) is None
+        assert session.get(User, user.id) is not None
 
     @pytest.mark.usefixtures("admin")
-    def test_remove_user__with_dataset_role(self, client, session):
+    def test_remove_user__keeps_role_assignments(self, client, session):
         user = UserFactory()
-        output_port = OutputPortFactory()
-        role = RoleFactory(scope=Scope.DATASET, permissions=[])
-        assignment = DatasetRoleAssignmentFactory(
-            user_id=user.id,
-            output_port=output_port,
-            role_id=role.id,
-        )
-
-        # stored for later comparison
-        user_id = user.id
-        assignment_id = assignment.id
-        response = client.delete(f"{ENDPOINT}/{user_id}")
-
-        assert response.status_code == 200, response.text
-        session.expire_all()
-        assert session.get(User, user_id) is None
-        assert session.get(DatasetRoleAssignment, assignment_id) is None
-
-    @pytest.mark.usefixtures("admin")
-    def test_remove_user__with_data_product_and_dataset_roles(self, client, session):
-        user = UserFactory()
-
-        data_product = DataProductFactory()
-        data_product_role = RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[])
         data_product_assignment = DataProductRoleAssignmentFactory(
             identity_id=user.id,
-            data_product_id=data_product.id,
-            role_id=data_product_role.id,
+            data_product_id=DataProductFactory().id,
+            role_id=RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[]).id,
         )
-
-        output_port = OutputPortFactory()
-        dataset_role = RoleFactory(scope=Scope.DATASET, permissions=[])
         dataset_assignment = DatasetRoleAssignmentFactory(
             user_id=user.id,
-            output_port=output_port,
-            role_id=dataset_role.id,
+            output_port=OutputPortFactory(),
+            role_id=RoleFactory(scope=Scope.DATASET, permissions=[]).id,
         )
 
-        # stored for later comparison
-        user_id = user.id
-        data_product_assignment_id = data_product_assignment.id
-        dataset_assignment_id = dataset_assignment.id
-        response = client.delete(f"{ENDPOINT}/{user_id}")
+        response = client.delete(f"{ENDPOINT}/{user.id}")
 
         assert response.status_code == 200, response.text
         session.expire_all()
-        assert session.get(User, user_id) is None
-        assert (
-            session.get(DataProductRoleAssignment, data_product_assignment_id) is None
+        assert session.get(DataProductRoleAssignment, data_product_assignment.id)
+        assert session.get(DatasetRoleAssignment, dataset_assignment.id)
+
+    def test_remove_user__self_returns_bad_request(self, client, admin, session):
+        response = client.delete(f"{ENDPOINT}/{admin.id}")
+
+        assert response.status_code == 400
+        session.expire_all()
+        assert session.get(User, admin.id).deactivated_at is None
+
+    @pytest.mark.usefixtures("admin")
+    def test_remove_user__system_account_returns_bad_request(self, client, session):
+        system_account = UserFactory(email=SYSTEM_ACCOUNT)
+
+        response = client.delete(f"{ENDPOINT}/{system_account.id}")
+
+        assert response.status_code == 400
+        session.expire_all()
+        assert session.get(User, system_account.id).deactivated_at is None
+
+    def test_remove_users_batch__self_returns_bad_request(self, client, admin, session):
+        other = UserFactory()
+
+        response = client.request(
+            "DELETE",
+            f"{ENDPOINT}/batch",
+            json={"ids": [str(other.id), str(admin.id)]},
         )
-        assert session.get(DatasetRoleAssignment, dataset_assignment_id) is None
+
+        assert response.status_code == 400
+        session.expire_all()
+        assert session.get(User, admin.id).deactivated_at is None
+        assert session.get(User, other.id).deactivated_at is None
+
+    def test_remove_user__unknown_user_returns_not_found(self, client, admin):
+        response = client.delete(f"{ENDPOINT}/{uuid4()}")
+
+        assert response.status_code == 404
+
+    @pytest.mark.usefixtures("admin")
+    def test_reactivate_user__clears_deactivated_state(self, client, session):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.post(f"{ENDPOINT}/{user.id}/reactivate")
+
+        assert response.status_code == 200, response.text
+        session.expire_all()
+        assert session.get(User, user.id).deactivated_at is None
+
+    def test_reactivate_user__without_permission_returns_forbidden(
+        self, client, session
+    ):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = client.post(f"{ENDPOINT}/{user.id}/reactivate")
+
+        assert response.status_code == 403
+        session.expire_all()
+        assert session.get(User, user.id).deactivated_at is not None
+
+    @pytest.mark.usefixtures("admin")
+    def test_reactivate_user__unknown_user_returns_not_found(self, client):
+        response = client.post(f"{ENDPOINT}/{uuid4()}/reactivate")
+
+        assert response.status_code == 404
 
     def test_post_user_not_admin(self, client):
         response = client.post(f"{ENDPOINT}")
@@ -355,92 +259,6 @@ class TestUsersRouter:
         response = client.get(f"{ENDPOINT}")
         assert response.status_code == 200
         assert len(response.json()["users"]) == 2
-
-    def test_can_become_admin_not_admin(self, client):
-        user = UserFactory(
-            external_id=settings.DEFAULT_USERNAME, can_become_admin=False
-        )
-        response = client.put(
-            f"{ENDPOINT}/set_can_become_admin",
-            json={
-                "user_id": str(user.id),
-                "can_become_admin": True,
-            },
-        )
-        assert response.status_code == 403
-
-    def test_can_unbecome_admin(self, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
-        UserFactory(can_become_admin=True)
-        role = RoleFactory(
-            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        response = client.put(
-            f"{ENDPOINT}/set_can_become_admin",
-            json={
-                "user_id": str(user.id),
-                "can_become_admin": False,
-            },
-        )
-        assert response.status_code == 200
-        response = client.get(f"{ENDPOINT}")
-        data = response.json()["users"]
-        for user_data in data:
-            if user_data["id"] == str(user.id):
-                assert user_data["can_become_admin"] is False
-
-    def test_can_not_unbecome_admin_latest_admin(self, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME, can_become_admin=True)
-        role = RoleFactory(
-            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        response = client.put(
-            f"{ENDPOINT}/set_can_become_admin",
-            json={
-                "user_id": str(user.id),
-                "can_become_admin": False,
-            },
-        )
-        assert response.status_code == 400
-        response = client.get(f"{ENDPOINT}")
-        data = response.json()["users"]
-        for user_data in data:
-            if user_data["id"] == str(user.id):
-                assert user_data["can_become_admin"] is True
-
-    def test_can_become_admin(self, client):
-        user = UserFactory(
-            external_id=settings.DEFAULT_USERNAME, can_become_admin=False
-        )
-        role = RoleFactory(
-            scope=Scope.GLOBAL, permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        response = client.put(
-            f"{ENDPOINT}/set_can_become_admin",
-            json={
-                "user_id": str(user.id),
-                "can_become_admin": True,
-            },
-        )
-        assert response.status_code == 200
-
-        response = client.get(f"{ENDPOINT}")
-        data = response.json()["users"]
-        for user_data in data:
-            if user_data["id"] == str(user.id):
-                assert user_data["can_become_admin"] is True
 
     def test_get_pending_actions_no_action(self, client):
         ds = OutputPortFactory()
@@ -797,7 +615,7 @@ class TestUsersRouter:
         assert response.status_code == 422
 
     @pytest.mark.usefixtures("admin")
-    def test_remove_users_batch__removes_users(self, client, session):
+    def test_remove_users_batch__deactivates_users(self, client, session):
         first = UserFactory()
         second = UserFactory()
 
@@ -809,8 +627,9 @@ class TestUsersRouter:
 
         assert response.status_code == 204
         assert response.content == b""
-        assert session.get(User, first.id) is None
-        assert session.get(User, second.id) is None
+        session.expire_all()
+        assert session.get(User, first.id).deactivated_at is not None
+        assert session.get(User, second.id).deactivated_at is not None
 
     @pytest.mark.usefixtures("admin")
     def test_remove_users_batch__ignores_unknown_and_wrong_identity_type_ids(
@@ -826,7 +645,8 @@ class TestUsersRouter:
         )
 
         assert response.status_code == 204
-        assert session.get(User, user.id) is None
+        session.expire_all()
+        assert session.get(User, user.id).deactivated_at is not None
         assert group in session
 
     def test_remove_users_batch__without_permission_returns_forbidden(
@@ -841,7 +661,8 @@ class TestUsersRouter:
         )
 
         assert response.status_code == 403
-        assert session.get(User, user.id) is not None
+        session.expire_all()
+        assert session.get(User, user.id).deactivated_at is None
 
     @pytest.mark.usefixtures("admin")
     @pytest.mark.parametrize(

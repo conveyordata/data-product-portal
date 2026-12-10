@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import TYPE_CHECKING, Sequence
 
 from sqlalchemy import UUID, Column, Enum, ForeignKey
@@ -27,9 +28,11 @@ class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
         Enum(DecisionStatus),
         default=DecisionStatus.PENDING,
     )
-    requested_on = Column(UTCDateTime(), server_default=utcnow())
-    approved_on = Column(UTCDateTime())
-    denied_on = Column(UTCDateTime())
+    requested_on: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), server_default=utcnow()
+    )
+    approved_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    denied_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
 
     technical_asset_id: Mapped[uuid.UUID] = mapped_column(
         "data_output_id", ForeignKey("data_outputs.id")
@@ -37,9 +40,9 @@ class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
     output_port_id: Mapped[uuid.UUID] = mapped_column(
         "dataset_id", ForeignKey("datasets.id")
     )
-    requested_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
-    approved_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
-    denied_by_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    requested_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    approved_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    denied_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
 
     technical_asset: Mapped["TechnicalAsset"] = relationship(
         back_populates="output_port_links",

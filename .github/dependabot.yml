@@ -76,7 +76,7 @@ updates:
           - "elkjs"
 
   - package-ecosystem: "npm"
-    directory: "/docs"
+    directory: "/docs/user-facing"
     schedule:
       interval: "weekly"
     cooldown:
@@ -121,7 +121,6 @@ updates:
           - "asyncpg"
           - "pgvector"
           - "greenlet"
-          - "casbin_sqlalchemy_adapter"
       python-dev-tooling:
         dependency-type: "development"
       per-dependency:

@@ -4,11 +4,13 @@ from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.core.authz.authorization import CasbinPolicies
 from tests.factories import RoleFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory
 
 
-class DataProductRoleAssignmentFactory(factory.alchemy.SQLAlchemyModelFactory):
+class DataProductRoleAssignmentFactory(
+    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+):
     class Meta:
         model = DataProductRoleAssignment
 
@@ -17,13 +19,3 @@ class DataProductRoleAssignmentFactory(factory.alchemy.SQLAlchemyModelFactory):
     identity_id = factory.Faker("uuid4")
     role_id = factory.SubFactory(RoleFactory)
     decision = DecisionStatus.APPROVED
-
-    @factory.post_generation
-    def sync_role(self, create, extracted, **kwargs):
-        if self.decision == DecisionStatus.APPROVED:
-            policies = CasbinPolicies()
-            policies.assign_resource_role(
-                role_id=str(self.role_id),
-                user_id=str(self.identity_id),
-                resource_id=str(self.data_product_id),
-            )

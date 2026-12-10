@@ -28,7 +28,6 @@ const services = [
     { name: 'Data Products - Output Ports - Data Quality', file: 'dataProductsOutputPortsDataQuality' },
     { name: 'Explorations', file: 'explorations' },
     { name: 'Resource names', file: 'resourceNames' },
-    { name: 'Search Output ports', file: 'outputPortsSearch' },
     { name: 'Search Data Products', file: 'dataProductsSearch' },
     { name: 'Graph', file: 'graph' },
     { name: 'Version', file: 'version' },
@@ -69,7 +68,7 @@ services.forEach(({ file, name }, i) => {
 });
 
 const config: ConfigFile = {
-    schemaFile: '../../../../docs/static/openapi.json',
+    schemaFile: '../../../../docs/user-facing/static/openapi.json',
     apiFile: './emptyApi.ts',
     apiImport: 'emptyApi',
     outputFiles,

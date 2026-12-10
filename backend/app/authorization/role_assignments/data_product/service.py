@@ -14,9 +14,15 @@ from app.authorization.role_assignments.data_product.schema import (
     DataProductRoleAssignment,
     UpdateDataProductRoleAssignment,
 )
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    lock_assignment,
+    submit_for_approval,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.status import AbstractDataProductStatus
@@ -27,6 +33,7 @@ from app.identities.model import ensure_identity_exists
 from app.identities.type import IdentityType
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
+from app.users.model import ensure_user_active
 from app.users.schema import User
 from app.users.schema_response import (
     DataProductRoleAssignmentRequest,
@@ -80,6 +87,7 @@ class RoleAssignmentService:
     ) -> DataProductRoleAssignment:
         self.ensure_is_data_product_scope(role_id)
         self._ensure_owner_is_user(role_id, identity_id)
+        ensure_user_active(identity_id, self.db)
         dp = ensure_data_product_exists(data_product_id, self.db)
         if dp.status == AbstractDataProductStatus.DELETING:
             raise HTTPException(
@@ -115,19 +123,41 @@ class RoleAssignmentService:
         self.db.flush()
         return role_assignment
 
+    def submit(
+        self, assignment: DataProductRoleAssignment, *, actor: User
+    ) -> Sequence[User]:
+        return submit_for_approval(
+            self.db,
+            actor,
+            lambda: self.users_with_authz_action(
+                data_product_id=assignment.data_product_id,
+                action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
+            ),
+            lambda: self.update_assignment(
+                UpdateDataProductRoleAssignment(
+                    id=assignment.id, decision=DecisionStatus.APPROVED
+                ),
+                actor=actor,
+            ),
+        )
+
     def delete_assignment(self, id_: UUID) -> DataProductRoleAssignment:
-        assignment = self.get_assignment(id_)
+        assignment = lock_assignment(self.db, DataProductRoleAssignmentModel, id_)
         self._guard_against_illegal_owner_removal(assignment)
 
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
-        self.db.flush()
+        AuthorizationSync(self.db).invalidate(assignment)
         return result
 
     def update_assignment(
         self, request: UpdateDataProductRoleAssignment, *, actor: User
     ) -> DataProductRoleAssignment:
-        assignment = self.get_assignment(request.id)
+        assignment = lock_assignment(
+            self.db, DataProductRoleAssignmentModel, request.id
+        )
+        if request.decision is not None:
+            ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
 
         target_role_id = request.role_id or assignment.role_id
@@ -138,6 +168,7 @@ class RoleAssignmentService:
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_data_product_scope(role_id)
+            ensure_user_active(assignment.identity_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             assignment.decision = decision
@@ -146,20 +177,8 @@ class RoleAssignmentService:
 
         self.db.flush()
         self.db.refresh(assignment)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
-
-    def ensure_can_decide(self, id_: UUID, decision: DecisionStatus) -> None:
-        original = self.get_assignment(id_)
-        if original.decision not in (DecisionStatus.PENDING, decision):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="This assignment was already decided",
-            )
-        if decision is DecisionStatus.APPROVED and original.role_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Cannot approve a request that does not have a role assignment",
-            )
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:
         role = self.db.get(Role, role_id)
@@ -327,7 +346,10 @@ class RoleAssignmentService:
 
         return (
             self.db.scalars(
-                select(UserModel).where(UserModel.id.in_(authorized_user_ids))
+                select(UserModel).where(
+                    UserModel.id.in_(authorized_user_ids),
+                    UserModel.deactivated_at.is_(None),
+                )
             )
             .unique()
             .all()

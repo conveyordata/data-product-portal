@@ -1,17 +1,18 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app.authorization.casbin.rules import GlobalRole, ResourceRole
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService as DataProductRoleAssignmentService,
 )
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
+from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.roles.schema import Scope
-from app.core.authz import CasbinPolicies
+from app.authorization.sync import AuthorizationSync
+from app.core.authz import Authorization
 from app.core.authz.actions import AuthorizationAction
 from app.groups.model import Group
 from app.groups.schema_request import GroupCreate, GroupUpdate
@@ -27,7 +28,13 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
-from tests.session_util import row_lock_modes
+from tests.session_util import (
+    commit,
+    holds,
+    row_lock_modes,
+    rules_out_of_step,
+    seed_rules,
+)
 
 
 class TestGroupService:
@@ -38,6 +45,7 @@ class TestGroupService:
 
         with pytest.raises(HTTPException) as exc_info:
             service.add_members(
+                actor=UserFactory.build(),
                 group_id=parent_group.id,
                 member_identity_ids=[member_group.id],
             )
@@ -52,7 +60,9 @@ class TestGroupService:
         user = UserFactory()
         service = GroupService(session)
 
-        service.add_members(group_id=group.id, member_identity_ids=[user.id])
+        service.add_members(
+            actor=UserFactory.build(), group_id=group.id, member_identity_ids=[user.id]
+        )
         assert group_has_member(session, group_id=group.id, member_identity_id=user.id)
 
     def test_machine_user_can_belong_to_group(self, session):
@@ -60,7 +70,11 @@ class TestGroupService:
         machine_user = MachineUserFactory()
         service = GroupService(session)
 
-        service.add_members(group_id=group.id, member_identity_ids=[machine_user.id])
+        service.add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[machine_user.id],
+        )
         assert group_has_member(
             session, group_id=group.id, member_identity_id=machine_user.id
         )
@@ -71,10 +85,12 @@ class TestGroupService:
         service = GroupService(session)
 
         service.add_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[user.id],
         )
         service.add_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[user.id],
         )
@@ -85,6 +101,47 @@ class TestGroupService:
         assert memberships[0].group_id == group.id
         assert memberships[0].member_identity_id == user.id
 
+    def test_add_members__invalidates_only_the_members_it_added(
+        self, session, monkeypatch
+    ):
+        group, member, newcomer = GroupFactory(), UserFactory(), UserFactory()
+        GroupMembershipFactory(group=group, member=member)
+        invalidated = []
+        invalidate = AuthorizationSync.invalidate
+
+        def record(sync, *rows):
+            invalidated.extend(rows)
+            invalidate(sync, *rows)
+
+        monkeypatch.setattr(AuthorizationSync, "invalidate", record)
+
+        GroupService(session).add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[member.id, newcomer.id],
+        )
+
+        assert [row.member_identity_id for row in invalidated] == [newcomer.id]
+
+    def test_add_members__keeps_casbin_in_step_for_more_than_50_members(self, session):
+        group = GroupFactory()
+        users = [UserFactory() for _ in range(51)]
+        service = GroupService(session)
+
+        service.add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[user.id for user in users[:50]],
+        )
+        service.add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[users[50].id],
+        )
+        commit(session)
+
+        assert not rules_out_of_step(session)
+
     def test_deleting_group_deletes_its_memberships(self, session):
         group = GroupFactory()
         group_id = group.id
@@ -92,10 +149,14 @@ class TestGroupService:
         user2 = UserFactory()
         service = GroupService(session)
 
-        service.add_members(group_id=group_id, member_identity_ids=[user1.id])
-        service.add_members(group_id=group_id, member_identity_ids=[user2.id])
+        service.add_members(
+            actor=UserFactory.build(), group_id=group_id, member_identity_ids=[user1.id]
+        )
+        service.add_members(
+            actor=UserFactory.build(), group_id=group_id, member_identity_ids=[user2.id]
+        )
 
-        service.delete_group(group_id=group_id)
+        service.delete_group(actor=UserFactory.build(), group_id=group_id)
         with pytest.raises(HTTPException):
             service.get_group(group_id=group_id)
         assert not group_has_member(
@@ -135,19 +196,17 @@ class TestGroupService:
         data_product_assignment_id = data_product_assignment.id
         global_assignment_id = global_assignment.id
 
-        service.delete_group(group_id=group_id)
+        service.delete_group(actor=UserFactory.build(), group_id=group_id)
         with pytest.raises(HTTPException):
             service.get_group(group_id=group_id)
         with pytest.raises(HTTPException):
             DataProductRoleAssignmentService(session).get_assignment(
                 data_product_assignment_id
             )
-        with pytest.raises(HTTPException):
-            GlobalRoleAssignmentService(session).get_assignment(global_assignment_id)
+        assert session.get(GlobalRoleAssignment, global_assignment_id) is None
 
     def test_membership__immediately_adds_and_revokes_existing_group_access(
         self,
-        policies: CasbinPolicies,
         session,
     ):
         group = GroupFactory()
@@ -178,44 +237,41 @@ class TestGroupService:
 
         service = GroupService(session)
         service.add_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[user.id],
         )
+        commit(session)
 
-        assert policies.allows(
+        assert Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=data_product_action,
         )
-        assert policies.allows(
-            sub=str(user.id),
-            dom="*",
-            obj="*",
-            act=global_action,
+        assert Authorization(session).has_access(
+            sub=str(user.id), dom="*", obj="*", act=global_action
         )
 
         service.remove_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[user.id],
         )
+        commit(session)
 
-        assert not policies.allows(
+        assert not Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=data_product_action,
         )
-        assert not policies.allows(
-            sub=str(user.id),
-            dom="*",
-            obj="*",
-            act=global_action,
+        assert not Authorization(session).has_access(
+            sub=str(user.id), dom="*", obj="*", act=global_action
         )
 
     def test_add_members__existing_member_immediately_inherits_new_group_data_product_role(
         self,
-        policies: CasbinPolicies,
         session,
     ):
         group = GroupFactory()
@@ -225,18 +281,13 @@ class TestGroupService:
         action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
 
         service = GroupService(session)
-        service.add_members(group_id=group.id, member_identity_ids=[user.id])
-        assert policies.has_resource_role(
-            user_id=user.id,
-            role_id=group.id,
-            resource_id="*",
+        service.add_members(
+            actor=UserFactory.build(), group_id=group.id, member_identity_ids=[user.id]
         )
-        assert not policies.has_resource_role(
-            user_id=user.id,
-            role_id=group.id,
-            resource_id=data_product.id,
-        )
-        assert not policies.allows(
+        commit(session)
+        assert holds(ResourceRole(user.id, group.id, "*"))
+        assert not holds(ResourceRole(user.id, group.id, data_product.id))
+        assert not Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
@@ -244,48 +295,41 @@ class TestGroupService:
         )
 
         role = RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[action])
-        DataProductRoleAssignmentFactory(
+        assignment = DataProductRoleAssignmentFactory(
             identity_id=group.id,
             data_product_id=data_product.id,
             role_id=role.id,
         )
-        assert policies.allows(
+        assert Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=action,
         )
-        assert not policies.allows(
+        assert not Authorization(session).has_access(
             sub=str(user.id),
             dom=str(other_data_product.domain_id),
             obj=str(other_data_product.id),
             act=action,
         )
 
-        policies.revoke_resource_role(
-            user_id=group.id,
-            role_id=role.id,
-            resource_id=data_product.id,
-        )
-        assert not policies.allows(
+        session.delete(assignment)
+        AuthorizationSync(session).invalidate(assignment)
+        commit(session)
+        assert not Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=action,
         )
         # The reusable membership edge remains.
-        assert policies.has_resource_role(
-            user_id=user.id,
-            role_id=group.id,
-            resource_id="*",
-        )
+        assert holds(ResourceRole(user.id, group.id, "*"))
 
     def test_delete_group_deleting_group_revokes_inherited_access(
         self,
-        policies: CasbinPolicies,
         session,
     ):
-        group = GroupFactory()
+        group_id = GroupFactory().id
         user = UserFactory()
         data_product = DataProductFactory()
 
@@ -302,55 +346,45 @@ class TestGroupService:
         )
 
         DataProductRoleAssignmentFactory(
-            identity_id=group.id,
+            identity_id=group_id,
             data_product_id=data_product.id,
             role_id=data_product_role.id,
         )
         GlobalRoleAssignmentFactory(
-            identity_id=group.id,
+            identity_id=group_id,
             role_id=global_role.id,
         )
 
         service = GroupService(session)
         service.add_members(
-            group_id=group.id,
+            actor=UserFactory.build(),
+            group_id=group_id,
             member_identity_ids=[user.id],
         )
-        assert policies.allows(
+        commit(session)
+        assert Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=data_product_action,
         )
-        assert policies.allows(
-            sub=str(user.id),
-            dom="*",
-            obj="*",
-            act=global_action,
+        assert Authorization(session).has_access(
+            sub=str(user.id), dom="*", obj="*", act=global_action
         )
 
-        service.delete_group(group_id=group.id)
-        assert not policies.allows(
+        service.delete_group(actor=UserFactory.build(), group_id=group_id)
+        commit(session)
+        assert not Authorization(session).has_access(
             sub=str(user.id),
             dom=str(data_product.domain_id),
             obj=str(data_product.id),
             act=data_product_action,
         )
-        assert not policies.allows(
-            sub=str(user.id),
-            dom="*",
-            obj="*",
-            act=global_action,
+        assert not Authorization(session).has_access(
+            sub=str(user.id), dom="*", obj="*", act=global_action
         )
-        assert not policies.has_resource_role(
-            user_id=user.id,
-            role_id=group.id,
-            resource_id="*",
-        )
-        assert not policies.has_global_role(
-            user_id=user.id,
-            role_id=group.id,
-        )
+        assert not holds(ResourceRole(user.id, group_id, "*"))
+        assert not holds(GlobalRole(user.id, group_id))
 
     def test_get_groups__returns_groups_ordered_by_display_name(self, session):
         second = GroupFactory(display_name="Beta", external_id="beta")
@@ -435,7 +469,9 @@ class TestGroupService:
 
     def test_delete_group__unknown_group_raises_not_found(self, session):
         with pytest.raises(HTTPException) as exc_info:
-            GroupService(session).delete_group(group_id=uuid4())
+            GroupService(session).delete_group(
+                actor=UserFactory.build(), group_id=uuid4()
+            )
 
         assert exc_info.value.status_code == 404
 
@@ -503,6 +539,7 @@ class TestGroupService:
         member = UserFactory()
 
         GroupService(session).replace_members(
+            actor=UserFactory.build(),
             group_id=group.id,
             member_identity_ids=[member.id],
         )
@@ -511,71 +548,107 @@ class TestGroupService:
         session.rollback()
         assert not row_lock_modes(session, Group.__table__, group.id)
 
-    def test_add_members__assigns_membership_policies_in_batch(
-        self, policies: CasbinPolicies, session
-    ):
+    def test_add_members__deactivated_user_is_refused(self, session):
+        group = GroupFactory()
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        with pytest.raises(HTTPException) as exc_info:
+            GroupService(session).add_members(
+                actor=UserFactory.build(),
+                group_id=group.id,
+                member_identity_ids=[user.id],
+            )
+
+        assert exc_info.value.status_code == 400
+        assert not group_has_member(session, group.id, user.id)
+
+    @pytest.mark.seeds_casbin
+    def test_replace_members__keeps_existing_deactivated_member(self, session):
+        group = GroupFactory()
+        member = UserFactory()
+        GroupService(session).add_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[member.id],
+        )
+        member.deactivated_at = datetime.now(tz=timezone.utc)
+        new_member = UserFactory()
+
+        GroupService(session).replace_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[member.id, new_member.id],
+        )
+
+        assert group_has_member(session, group.id, member.id)
+        assert group_has_member(session, group.id, new_member.id)
+
+    def test_add_members__assigns_membership_policies_in_batch(self, session):
         group = GroupFactory()
         first = UserFactory()
         second = MachineUserFactory()
 
         GroupService(session).add_members(
-            group_id=group.id, member_identity_ids=[first.id, second.id]
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[first.id, second.id],
         )
+        commit(session)
 
         for member in (first, second):
-            assert policies.has_resource_role(
-                user_id=member.id, role_id=group.id, resource_id="*"
-            )
-            assert policies.has_global_role(user_id=member.id, role_id=group.id)
+            assert holds(ResourceRole(member.id, group.id, "*"))
+            assert holds(GlobalRole(member.id, group.id))
 
-    def test_remove_members__revokes_only_removed_membership_policies(
-        self, policies: CasbinPolicies, session
-    ):
+    def test_remove_members__revokes_only_removed_membership_policies(self, session):
         group = GroupFactory()
         removed = UserFactory()
         retained = UserFactory()
         service = GroupService(session)
         service.add_members(
-            group_id=group.id, member_identity_ids=[removed.id, retained.id]
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[removed.id, retained.id],
         )
+        commit(session)
 
-        service.remove_members(group_id=group.id, member_identity_ids=[removed.id])
-
-        assert not policies.has_resource_role(
-            user_id=removed.id, role_id=group.id, resource_id="*"
+        service.remove_members(
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[removed.id],
         )
-        assert not policies.has_global_role(user_id=removed.id, role_id=group.id)
-        assert policies.has_resource_role(
-            user_id=retained.id, role_id=group.id, resource_id="*"
-        )
-        assert policies.has_global_role(user_id=retained.id, role_id=group.id)
+        commit(session)
 
-    def test_replace_members__updates_membership_policies(
-        self, policies: CasbinPolicies, session
-    ):
+        assert not holds(ResourceRole(removed.id, group.id, "*"))
+        assert not holds(GlobalRole(removed.id, group.id))
+        assert holds(ResourceRole(retained.id, group.id, "*"))
+        assert holds(GlobalRole(retained.id, group.id))
+
+    def test_replace_members__updates_membership_policies(self, session):
         group = GroupFactory()
         removed = UserFactory()
         retained = UserFactory()
         added = UserFactory()
         service = GroupService(session)
         service.add_members(
-            group_id=group.id, member_identity_ids=[removed.id, retained.id]
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[removed.id, retained.id],
         )
+        commit(session)
 
         service.replace_members(
-            group_id=group.id, member_identity_ids=[retained.id, added.id]
+            actor=UserFactory.build(),
+            group_id=group.id,
+            member_identity_ids=[retained.id, added.id],
         )
+        commit(session)
 
-        assert not policies.has_resource_role(
-            user_id=removed.id, role_id=group.id, resource_id="*"
-        )
-        assert not policies.has_global_role(user_id=removed.id, role_id=group.id)
+        assert not holds(ResourceRole(removed.id, group.id, "*"))
+        assert not holds(GlobalRole(removed.id, group.id))
 
         for member in (retained, added):
-            assert policies.has_resource_role(
-                user_id=member.id, role_id=group.id, resource_id="*"
-            )
-            assert policies.has_global_role(user_id=member.id, role_id=group.id)
+            assert holds(ResourceRole(member.id, group.id, "*"))
+            assert holds(GlobalRole(member.id, group.id))
 
     def test_create_groups_batch__creates_all_valid_groups(self, session):
         result = GroupService(session).create_groups_batch(
@@ -659,7 +732,9 @@ class TestGroupService:
         second = GroupFactory()
         retained = GroupFactory()
 
-        GroupService(session).delete_groups_batch([first.id, second.id])
+        GroupService(session).delete_groups_batch(
+            [first.id, second.id], actor=UserFactory.build()
+        )
 
         assert session.get(Group, first.id) is None
         assert session.get(Group, second.id) is None
@@ -671,7 +746,9 @@ class TestGroupService:
         group = GroupFactory()
         user = UserFactory()
 
-        GroupService(session).delete_groups_batch([group.id, user.id, uuid4()])
+        GroupService(session).delete_groups_batch(
+            [group.id, user.id, uuid4()], actor=UserFactory.build()
+        )
 
         assert session.get(Group, group.id) is None
         assert user in session
@@ -685,58 +762,56 @@ class TestGroupService:
         second_member = MachineUserFactory()
         service = GroupService(session)
         service.add_members(
-            group_id=first_group.id, member_identity_ids=[first_member.id]
+            actor=UserFactory.build(),
+            group_id=first_group.id,
+            member_identity_ids=[first_member.id],
         )
         service.add_members(
-            group_id=second_group.id, member_identity_ids=[second_member.id]
+            actor=UserFactory.build(),
+            group_id=second_group.id,
+            member_identity_ids=[second_member.id],
         )
 
-        service.delete_groups_batch([first_group.id, second_group.id])
+        service.delete_groups_batch(
+            [first_group.id, second_group.id], actor=UserFactory.build()
+        )
 
         assert not group_has_member(session, first_group.id, first_member.id)
         assert not group_has_member(session, second_group.id, second_member.id)
         assert first_member in session
         assert second_member in session
 
-    def test_delete_groups_batch__clears_subject_and_membership_policies(
-        self, policies: CasbinPolicies, session
-    ):
-        first_group = GroupFactory()
-        second_group = GroupFactory()
+    def test_delete_groups_batch__clears_subject_and_membership_policies(self, session):
+        first_group_id = GroupFactory().id
+        second_group_id = GroupFactory().id
         first_member = UserFactory()
         second_member = MachineUserFactory()
         service = GroupService(session)
         service.add_members(
-            group_id=first_group.id, member_identity_ids=[first_member.id]
+            actor=UserFactory.build(),
+            group_id=first_group_id,
+            member_identity_ids=[first_member.id],
         )
+        commit(session)
         service.add_members(
-            group_id=second_group.id, member_identity_ids=[second_member.id]
+            actor=UserFactory.build(),
+            group_id=second_group_id,
+            member_identity_ids=[second_member.id],
         )
-        policies.assign_global_role(user_id=first_group.id, role_id="first-role")
-        policies.assign_resource_role(
-            user_id=second_group.id, role_id="second-role", resource_id="resource"
-        )
+        seed_rules(GlobalRole(first_group_id, "first-role"))
+        seed_rules(ResourceRole(second_group_id, "second-role", "resource"))
 
-        service.delete_groups_batch([first_group.id, second_group.id])
+        service.delete_groups_batch(
+            [first_group_id, second_group_id], actor=UserFactory.build()
+        )
+        commit(session)
 
-        assert not policies.has_global_role(
-            user_id=first_group.id, role_id="first-role"
-        )
-        assert not policies.has_resource_role(
-            user_id=second_group.id, role_id="second-role", resource_id="resource"
-        )
-        assert not policies.has_global_role(
-            user_id=first_member.id, role_id=first_group.id
-        )
-        assert not policies.has_resource_role(
-            user_id=first_member.id, role_id=first_group.id, resource_id="*"
-        )
-        assert not policies.has_global_role(
-            user_id=second_member.id, role_id=second_group.id
-        )
-        assert not policies.has_resource_role(
-            user_id=second_member.id, role_id=second_group.id, resource_id="*"
-        )
+        assert not holds(GlobalRole(first_group_id, "first-role"))
+        assert not holds(ResourceRole(second_group_id, "second-role", "resource"))
+        assert not holds(GlobalRole(first_member.id, first_group_id))
+        assert not holds(ResourceRole(first_member.id, first_group_id, "*"))
+        assert not holds(GlobalRole(second_member.id, second_group_id))
+        assert not holds(ResourceRole(second_member.id, second_group_id, "*"))
 
     def test_delete_group__works_when_group_memberships_are_unloaded(self, session):
         group = GroupFactory()
@@ -745,6 +820,6 @@ class TestGroupService:
         session.flush()
         session.expire(group, ["memberships"])
 
-        GroupService(session).delete_group(group.id)
+        GroupService(session).delete_group(group.id, actor=UserFactory.build())
 
         assert session.get(Group, group.id) is None

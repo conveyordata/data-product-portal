@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
-    UUID,
     Column,
     ForeignKey,
     String,
@@ -62,7 +61,7 @@ class DataProduct(
 ):
     __tablename__ = "data_products"
 
-    id: Mapped[UUID] = mapped_column(
+    id: Mapped[uuid.UUID] = mapped_column(
         "id", ForeignKey("abstract_data_products.id"), primary_key=True
     )
     about = Column(String)
@@ -80,8 +79,8 @@ class DataProduct(
     embeddings = deferred(Column(Vector(384)))
     consumer_count: Mapped[int] = query_expression()
 
-    type_id: Mapped[UUID] = mapped_column(ForeignKey("data_product_types.id"))
-    lifecycle_id: Mapped[UUID] = mapped_column(
+    type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_product_types.id"))
+    lifecycle_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_product_lifecycles.id", ondelete="SET NULL")
     )
 
@@ -179,6 +178,6 @@ class DataProductEnvironment(Base):
 
 
 def ensure_data_product_exists(
-    data_product_id: UUID, db: Session, **kwargs
+    data_product_id: uuid.UUID, db: Session, **kwargs
 ) -> DataProduct:
     return ensure_exists(data_product_id, db, DataProduct, **kwargs)

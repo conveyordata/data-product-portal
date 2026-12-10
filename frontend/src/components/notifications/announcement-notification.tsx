@@ -6,7 +6,7 @@ import { AnnouncementTypeIcon, AnnouncementTypeLabel } from '@/components/announ
 import { TabKeys as DatasetTabKeys } from '@/pages/output-port/components/dataset-tabs/dataset-tabkeys.ts';
 import type { GetUserNotificationsResponseItem } from '@/store/api/services/generated/usersNotificationsApi.ts';
 import { createMarketplaceOutputPortPath } from '@/types/navigation.ts';
-import { formatDateFromISOString, formatDateToNowFromUTCString } from '@/utils/date.helper';
+import { formatDateFromISOString, formatDateToNowFromISOString } from '@/utils/date.helper';
 import { linkify } from '@/utils/linkify.tsx';
 
 type Props = {
@@ -60,7 +60,7 @@ export function AnnouncementNotification({
                 </Link>
                 <Flex align="center" gap="small">
                     <Typography.Text type="secondary" ellipsis>
-                        {output_port.name} · {formatDateToNowFromUTCString(created_on)}
+                        {output_port.name} · {formatDateToNowFromISOString(created_on)}
                     </Typography.Text>
                     {detailed && (
                         <Popover content={details} title={announcement.title} trigger="click" placement="bottomLeft">

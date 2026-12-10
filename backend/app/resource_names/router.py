@@ -8,18 +8,16 @@ from app.configuration.data_product_settings.enums import DataProductSettingScop
 from app.configuration.domains.model import Domain
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.model import OutputPort
-from app.data_products.technical_assets.service import TechnicalAssetService
 from app.database.deps import DbSession
 from app.explorations.model import Exploration
 from app.plugins.registry import ensure_technical_asset_type
 from app.resource_names.enums import ResourceNameModel
-from app.resource_names.service import (
-    DataProductSettingResourceNameValidator,
+from app.resource_names.schema_response import (
     ResourceNameLengthLimits,
-    ResourceNameService,
     ResourceNameSuggestion,
     ResourceNameValidation,
 )
+from app.resource_names.validator import NamespaceValidator
 
 router = APIRouter(tags=["Resource names"], prefix="/v2/resource_names")
 
@@ -28,7 +26,7 @@ router = APIRouter(tags=["Resource names"], prefix="/v2/resource_names")
 def sanitize_resource_name(
     name: str, technical_asset_type: str | None = None
 ) -> ResourceNameSuggestion:
-    return ResourceNameService.resource_name_suggestion(name, technical_asset_type)
+    return NamespaceValidator.suggestion(name, technical_asset_type)
 
 
 @router.get("/validate")
@@ -41,9 +39,7 @@ def validate_resource_name(
 ) -> ResourceNameValidation:
     match model:
         case ResourceNameModel.DATA_PRODUCT:
-            return ResourceNameService(model=DataProduct).validate_resource_name(
-                resource_name, db
-            )
+            validity = NamespaceValidator(DataProduct).validate(resource_name, db)
         case ResourceNameModel.TECHNICAL_ASSET:
             if data_product_id is None or technical_asset_type is None:
                 raise HTTPException(
@@ -54,39 +50,33 @@ def validate_resource_name(
                 ensure_technical_asset_type(technical_asset_type)
             except ValueError as e:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
                 ) from e
-            return ResourceNameValidation(
-                validity=TechnicalAssetService(db).validate_namespace(
-                    data_product_id, resource_name, technical_asset_type
-                )
-            )
+            validity = NamespaceValidator.for_technical_asset(
+                technical_asset_type, data_product_id
+            ).validate(resource_name, db)
         case ResourceNameModel.OUTPUT_PORT:
-            return ResourceNameService(model=OutputPort).validate_resource_name(
-                resource_name, db
-            )
+            validity = NamespaceValidator(OutputPort).validate(resource_name, db)
         case ResourceNameModel.DATA_PRODUCT_SETTING:
-            return DataProductSettingResourceNameValidator().validate_resource_name(
-                resource_name, db, DataProductSettingScope.DATAPRODUCT
-            )
+            validity = NamespaceValidator.for_data_product_setting(
+                DataProductSettingScope.DATAPRODUCT
+            ).validate(resource_name, db)
         case ResourceNameModel.OUTPUT_PORT_SETTING:
-            return DataProductSettingResourceNameValidator().validate_resource_name(
-                resource_name, db, DataProductSettingScope.DATASET
-            )
+            validity = NamespaceValidator.for_data_product_setting(
+                DataProductSettingScope.DATASET
+            ).validate(resource_name, db)
         case ResourceNameModel.EXPLORATION:
-            return ResourceNameService(model=Exploration).validate_resource_name(
-                resource_name, db
-            )
+            validity = NamespaceValidator(Exploration).validate(resource_name, db)
         case ResourceNameModel.DOMAIN:
-            return ResourceNameService(model=Domain).validate_resource_name(
-                resource_name, db
+            validity = NamespaceValidator(Domain).validate(resource_name, db)
+        case _:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid model: {}".format(model),
             )
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail="Invalid model: {}".format(model),
-    )
+    return ResourceNameValidation(validity=validity)
 
 
 @router.get("/constraints")
 def resource_name_constraints() -> ResourceNameLengthLimits:
-    return ResourceNameService.resource_name_length_limits()
+    return NamespaceValidator.length_limits()

@@ -308,6 +308,11 @@ type GetOutputPortSchemaParams struct {
 	ID            uuid.UUID
 }
 
+// GetOutputPortsParams is parameters of get_output_ports operation.
+type GetOutputPortsParams struct {
+	AssignmentFilter OptAssignmentFilter `json:",omitempty,omitzero"`
+}
+
 // GetOutputPortsEventHistoryParams is parameters of get_output_ports_event_history operation.
 type GetOutputPortsEventHistoryParams struct {
 	DataProductID uuid.UUID
@@ -362,6 +367,12 @@ type GetTechnicalAssetEventHistoryParams struct {
 // GetUserGroupsParams is parameters of get_user_groups operation.
 type GetUserGroupsParams struct {
 	ID uuid.UUID
+}
+
+// GetUsersParams is parameters of get_users operation.
+type GetUsersParams struct {
+	// Also return deactivated users.
+	IncludeDeactivated OptBool `json:",omitempty,omitzero"`
 }
 
 // GrantOutputPortAccessParams is parameters of grant_output_port_access operation.
@@ -427,6 +438,11 @@ type ModifyDataProductRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
+// ModifyGlobalRoleAssignmentParams is parameters of modify_global_role_assignment operation.
+type ModifyGlobalRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
 // ModifyOutputPortRoleAssignmentParams is parameters of modify_output_port_role_assignment operation.
 type ModifyOutputPortRoleAssignmentParams struct {
 	ID uuid.UUID
@@ -437,6 +453,11 @@ type OverwriteOutputPortDataQualitySummaryParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 	SummaryID     uuid.UUID
+}
+
+// ReactivateUserParams is parameters of reactivate_user operation.
+type ReactivateUserParams struct {
+	ID uuid.UUID
 }
 
 // RemoveDataProductParams is parameters of remove_data_product operation.
@@ -621,13 +642,6 @@ type SanitizeResourceNameParams struct {
 type SearchDataProductsParams struct {
 	Query OptString `json:",omitempty,omitzero"`
 	Limit OptInt    `json:",omitempty,omitzero"`
-}
-
-// SearchOutputPortsParams is parameters of search_output_ports operation.
-type SearchOutputPortsParams struct {
-	Query            OptString           `json:",omitempty,omitzero"`
-	Limit            OptInt              `json:",omitempty,omitzero"`
-	AssignmentFilter OptAssignmentFilter `json:",omitempty,omitzero"`
 }
 
 // SetValueForDataProductParams is parameters of set_value_for_data_product operation.

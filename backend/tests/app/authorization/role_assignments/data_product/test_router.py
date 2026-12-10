@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -5,6 +6,7 @@ import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz import Action
@@ -19,6 +21,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.factories.role_assignment_global import GlobalRoleAssignmentFactory
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 if TYPE_CHECKING:
@@ -171,12 +174,8 @@ class TestDataProductRoleAssignmentsRouter:
             ],
         ],
     )
-    @patch(
-        "app.authorization.role_assignments.data_product.router.DataProductAuthAssignment"
-    )
     def test_create_assignment__identity(
         self,
-        mock_data_product_auth_assignment,
         permissions: list[Action],
         identity_factory,
         identity_type: IdentityType,
@@ -217,11 +216,9 @@ class TestDataProductRoleAssignmentsRouter:
         assert response_identity[detail_field] == str(getattr(identity, detail_field))
         assert assignment["role"]["id"] == str(role.id)
 
-        if Action.DATA_PRODUCT__APPROVE_USER_REQUEST in permissions:
-            mock_data_product_auth_assignment.assert_called_once()
-            mock_data_product_auth_assignment.return_value.add.assert_called_once()
-        else:
-            mock_data_product_auth_assignment.assert_not_called()
+        assert holds(
+            ResourceRole(str(identity.id), str(role.id), str(data_product.id))
+        ) is (Action.DATA_PRODUCT__APPROVE_USER_REQUEST in permissions)
 
     def test_create_assignment__conflicting_query_id(self, client: TestClient):
         allowed: DataProduct = DataProductFactory()
@@ -267,12 +264,7 @@ class TestDataProductRoleAssignmentsRouter:
         )
         assert response.status_code == 403
 
-    @patch(
-        "app.authorization.role_assignments.data_product.router.DataProductAuthAssignment"
-    )
-    def test_create_assignment_generates_webhook_v2_event(
-        self, mock_auth, client, capture_events
-    ):
+    def test_create_assignment_generates_webhook_v2_event(self, client, capture_events):
         data_product: DataProduct = DataProductFactory()
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(
@@ -406,6 +398,39 @@ class TestDataProductRoleAssignmentsRouter:
         approvers = mock_send_email.call_args.args[2]
         assert {approver.id for approver in approvers} == {other_approver.id}
         assert requester.id not in {approver.id for approver in approvers}
+
+    @patch(
+        "app.authorization.role_assignments.data_product.router.email.send_role_assignment_request_email"
+    )
+    def test_create_assignment__emails_the_approvers_when_left_pending(
+        self, mock_send_email, client: TestClient
+    ):
+        data_product: DataProduct = DataProductFactory()
+        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        approver = UserFactory()
+        for user, action in [
+            (me, Action.DATA_PRODUCT__CREATE_USER),
+            (approver, Action.DATA_PRODUCT__APPROVE_USER_REQUEST),
+        ]:
+            DataProductRoleAssignmentFactory(
+                identity_id=user.id,
+                role_id=RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[action]).id,
+                data_product_id=data_product.id,
+            )
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "data_product_id": str(data_product.id),
+                "identity_id": str(UserFactory().id),
+                "role_id": str(RoleFactory(scope=Scope.DATA_PRODUCT).id),
+            },
+        )
+
+        assert response.status_code == 200
+        assert response.json()["decision"] == DecisionStatus.PENDING
+        mock_send_email.assert_called_once()
+        assert [user.id for user in mock_send_email.call_args.args[2]] == [approver.id]
 
     def test_request_assignment_no_right(
         self, client: TestClient, everyone_role_permissions
@@ -593,7 +618,7 @@ class TestDataProductRoleAssignmentsRouter:
 
         response = self.approve_data_product_role_assignment(client, assignment.id)
 
-        assert response.status_code == 422
+        assert response.status_code == 409
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):
@@ -638,7 +663,7 @@ class TestDataProductRoleAssignmentsRouter:
 
         response = self.approve_data_product_role_assignment(client, assignment.id)
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert "does not have a role assignment" in response.json()["detail"]
 
     def test_modify_assigned_role(self, client: TestClient):
@@ -932,3 +957,22 @@ class TestDataProductRoleAssignmentsRouter:
     @staticmethod
     def get_data_product_history(client: TestClient, data_product_id):
         return client.get(f"/api/v2/data_products/{data_product_id}/history")
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_assignment__deactivated_user_returns_bad_request(
+        self, client: TestClient
+    ):
+        data_product = DataProductFactory()
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        role = RoleFactory(scope=Scope.DATA_PRODUCT)
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "data_product_id": str(data_product.id),
+                "identity_id": str(user.id),
+                "role_id": str(role.id),
+            },
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST

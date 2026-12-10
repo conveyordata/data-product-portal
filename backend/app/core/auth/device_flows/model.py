@@ -1,8 +1,10 @@
 import uuid
+from datetime import datetime
 from string import ascii_lowercase, digits
 
 from shortuuid import ShortUUID
 from sqlalchemy import UUID, Column, Enum, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.auth.device_flows.schema import DeviceFlowStatus
 from app.database.database import Base
@@ -27,8 +29,10 @@ class DeviceFlow(Base, BaseORM):
         Enum(DeviceFlowStatus), default=DeviceFlowStatus.AUTHORIZATION_PENDING
     )
     client_id = Column(String)
-    max_expiry = Column(UTCDateTime())
-    last_checked = Column(UTCDateTime(), server_default=utcnow())
+    max_expiry: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_checked: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), server_default=utcnow()
+    )
     oidc_redirect_uri = Column(String)
     authz_code = Column(String)
     authz_state = Column(String)

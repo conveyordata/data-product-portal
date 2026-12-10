@@ -8,8 +8,14 @@ from app.core.helpers.local import add_additional_env_vars
 
 add_additional_env_vars()
 
+from app.authorization.admin.recovery import recover_admin  # noqa: E402
 from app.core.logging import logger  # noqa: E402
-from app.database.database import engine, get_password, get_url  # noqa: E402
+from app.database.database import (  # noqa: E402
+    db_session,
+    engine,
+    get_password,
+    get_url,
+)
 from app.plugins.migrations import (  # noqa: E402
     check_latest_migration_core,
     create_core_revision,
@@ -73,6 +79,22 @@ def check_latest_migration_cmd():
     except Exception:
         logger.exception("Migration check failed")
         exit(1)
+
+
+@app.command(name="recover-admin")
+def recover_admin_cmd(
+    email: str = typer.Argument(..., help="Email of the user to make admin."),
+):
+    """
+    Make a user admin for one hour. Only for recovering admin access when no
+    eligible user is left; repair who may become admin as that admin.
+    """
+    try:
+        with db_session() as db:
+            recover_admin(db, email)
+    except LookupError as error:
+        logger.error(str(error))
+        raise typer.Exit(1) from None
 
 
 @app.command()

@@ -1,13 +1,10 @@
-from typing import Annotated, Literal, Union, cast
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic.json_schema import SkipJsonSchema
 
-from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.auth import GlobalAuthAssignment
 from app.authorization.role_assignments.global_.schema import (
-    BecomeAdmin,
     CreateGlobalRoleAssignment,
     DecideGlobalRoleAssignment,
     DeleteGlobalRoleAssignmentResponse,
@@ -18,37 +15,12 @@ from app.authorization.role_assignments.global_.schema import (
     UpdateGlobalRoleAssignment,
 )
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
-from app.authorization.roles import ADMIN_UUID
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
-from app.users.model import ensure_user_exists
 
 router = APIRouter(prefix="/v2/authz/role_assignments/global")
-
-
-@router.post(
-    "/become_admin",
-)
-def become_admin(
-    request: BecomeAdmin,
-    db: DbSession,
-    user: AuthenticatedUser,
-):
-    user = ensure_user_exists(user.id, db)
-    RoleAssignmentService(db).become_admin(user, request.expiry)
-
-
-@router.post(
-    "/revoke_admin",
-)
-def revoke_admin(
-    db: DbSession,
-    user: AuthenticatedUser,
-):
-    user = ensure_user_exists(user.id, db)
-    RoleAssignmentService(db).revoke_admin(user)
 
 
 @router.post(
@@ -64,9 +36,8 @@ def create_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
-    role_id = _resolve_role_id(request.role_id)
     return RoleAssignmentService(db).create_assignment(
-        RoleAssignmentRequest(identity_id=request.identity_id, role_id=role_id),
+        RoleAssignmentRequest(identity_id=request.identity_id, role_id=request.role_id),
         actor=user,
     )
 
@@ -82,20 +53,10 @@ def create_global_role_assignment(
 def delete_global_role_assignment(
     id: UUID,
     db: DbSession,
+    user: AuthenticatedUser,
 ) -> DeleteGlobalRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    assignment = service.delete_assignment(id)
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        GlobalAuthAssignment(assignment).remove()
-        service.sync_admin_role(assignment.identity_id)
+    assignment = RoleAssignmentService(db).delete_assignment(id, actor=user)
     return DeleteGlobalRoleAssignmentResponse(id=assignment.id)
-
-
-def _resolve_role_id(role_id: Union[UUID, Literal["admin"]]) -> UUID:
-    if role_id == "admin":
-        return ADMIN_UUID
-    return cast("UUID", role_id)
 
 
 @router.get("")
@@ -126,17 +87,9 @@ def decide_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    service.ensure_can_decide(id, request.decision)
-
-    assignment = service.update_assignment(
+    return RoleAssignmentService(db).update_assignment(
         UpdateGlobalRoleAssignment(id=id, decision=request.decision), actor=user
     )
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        GlobalAuthAssignment(assignment).add()
-
-    return assignment
 
 
 @router.put(
@@ -153,16 +106,6 @@ def modify_global_role_assignment(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> GlobalRoleAssignmentResponse:
-    service = RoleAssignmentService(db)
-    original_role = service.get_assignment(id).role_id
-
-    role_id = _resolve_role_id(request.role_id)
-    assignment = service.update_assignment(
-        UpdateGlobalRoleAssignment(id=id, role_id=role_id), actor=user
+    return RoleAssignmentService(db).update_assignment(
+        UpdateGlobalRoleAssignment(id=id, role_id=request.role_id), actor=user
     )
-
-    if assignment.decision is DecisionStatus.APPROVED:
-        GlobalAuthAssignment(assignment, previous_role_id=original_role).swap()
-        service.sync_admin_role(assignment.identity_id)
-
-    return assignment

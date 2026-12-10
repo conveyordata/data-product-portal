@@ -4,8 +4,8 @@ import pytest
 from fastapi import HTTPException
 from starlette.testclient import TestClient
 
+from app.resource_names.enums import ResourceNameValidityType
 from app.resource_names.router import validate_resource_name
-from app.resource_names.service import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
     DataProductFactory,
@@ -84,7 +84,7 @@ class TestResourceNamesRouter:
             client, "valid-namespace", str(data_product.id), "UnknownType"
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
 
     def test_validate_resource_name__technical_asset_missing_type(
         self, client: TestClient

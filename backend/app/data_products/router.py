@@ -13,9 +13,6 @@ from sqlalchemy.orm import Session
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
-from app.authorization.role_assignments.data_product.auth import (
-    DataProductAuthAssignment,
-)
 from app.authorization.role_assignments.data_product.schema import (
     UpdateDataProductRoleAssignment,
 )
@@ -29,7 +26,6 @@ from app.configuration.data_product_settings.service import DataProductSettingSe
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
 from app.core.authz.resolvers import EmptyResolver
-from app.data_products.output_ports.service import OutputPortService
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
     DataProductCreate,
@@ -53,6 +49,9 @@ from app.data_products.schema_response import (
     UpdateDataProductResponse,
 )
 from app.data_products.service import DataProductService
+from app.data_products.technical_assets.schema_response import (
+    INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+)
 from app.database.deps import DbSession
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
@@ -139,13 +138,12 @@ def _assign_owner_role_assignments(
             role_id=owner_role.id,
             actor=actor,
         )
-        assignment = assignment_service.update_assignment(
+        assignment_service.update_assignment(
             UpdateDataProductRoleAssignment(
                 id=response.id, decision=DecisionStatus.APPROVED
             ),
             actor=actor,
         )
-        DataProductAuthAssignment(assignment).add()
 
         EventService(db).create_event(
             CreateEvent(
@@ -250,7 +248,8 @@ def remove_data_product_finalizer(
             "content": {
                 "application/json": {"example": {"detail": "Data Product id not found"}}
             },
-        }
+        },
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -275,7 +274,6 @@ def update_data_product(
             actor_id=authenticated_user.id,
         )
     )
-    OutputPortService(db).recalculate_search_for_output_ports_of_product(id)
     return result
 
 
@@ -469,7 +467,7 @@ def _notify_input_port_links(
             for input_port in input_ports
         ]
     )
-    for input_port, event_id in zip(input_ports, event_ids):
+    for input_port, event_id in zip(input_ports, event_ids, strict=True):
         if input_port.pending_request is None:
             NotificationService(db).create_data_product_notifications(
                 data_product_id=input_port.consuming_abstract_data_product_id,

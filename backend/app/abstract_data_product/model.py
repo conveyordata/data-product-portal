@@ -18,14 +18,14 @@ class AbstractDataProduct(Base, BaseORM):
     __tablename__ = "abstract_data_products"
 
     id = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name = Column(String)
+    name: Mapped[str] = mapped_column(String)
     namespace = Column(String)
 
     __mapper_args__ = {
         "polymorphic_identity": AbstractDataProductType.UNKNOWN,
         "polymorphic_on": "abstract_data_product_type",
     }
-    abstract_data_product_type = Column(
+    abstract_data_product_type: Mapped[AbstractDataProductType] = mapped_column(
         SAEnum(
             AbstractDataProductType,
             values_callable=lambda enum: [e.value for e in enum],
@@ -48,7 +48,7 @@ class AbstractDataProduct(Base, BaseORM):
     )
 
     description = Column(String)
-    domain_id: Mapped[UUID] = Column(ForeignKey("domains.id"))
+    domain_id: Mapped[uuid.UUID] = Column(ForeignKey("domains.id"))
     domain: Mapped[Domain] = relationship(
         back_populates="abstract_data_products", lazy="joined"
     )
@@ -72,6 +72,6 @@ class AbstractDataProduct(Base, BaseORM):
 
 
 def ensure_abstract_data_product_exists(
-    id: UUID, db: Session, **kwargs
+    id: uuid.UUID, db: Session, **kwargs
 ) -> "AbstractDataProduct":
     return ensure_exists(id, db, AbstractDataProduct, **kwargs)

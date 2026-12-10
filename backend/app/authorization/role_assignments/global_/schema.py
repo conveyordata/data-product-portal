@@ -1,5 +1,4 @@
-from datetime import datetime
-from typing import Literal, Optional, Sequence, Union
+from typing import Optional, Sequence
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -10,17 +9,13 @@ from app.authorization.role_assignments.global_.model import (
 )
 from app.authorization.roles.schema import Role
 from app.identities.schema import IdentityGet
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
 class CreateGlobalRoleAssignment(BaseModel):
     identity_id: UUID
-    role_id: Union[UUID, Literal["admin"]]
-
-
-class BecomeAdmin(BaseModel):
-    expiry: datetime
+    role_id: UUID
 
 
 class DecideGlobalRoleAssignment(BaseModel):
@@ -28,7 +23,7 @@ class DecideGlobalRoleAssignment(BaseModel):
 
 
 class ModifyGlobalRoleAssignment(BaseModel):
-    role_id: Union[UUID, Literal["admin"]]
+    role_id: UUID
 
 
 class RoleAssignmentRequest(BaseModel):
@@ -41,9 +36,9 @@ class GlobalRoleAssignmentResponse(ORMModel):
     identity: IdentityGet
     role: Role
     decision: DecisionStatus
-    requested_on: Optional[datetime]
+    requested_on: Optional[ApiDateTime]
     requested_by: Optional[User]
-    decided_on: Optional[datetime]
+    decided_on: Optional[ApiDateTime]
     decided_by: Optional[User]
 
     class Meta:

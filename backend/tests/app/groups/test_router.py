@@ -3,12 +3,17 @@ from uuid import uuid4
 
 import pytest
 
+from app.authorization.roles.schema import Scope
+from app.core.authz.actions import AuthorizationAction
 from app.groups.service import GroupService
 from app.settings import settings
+from tests.admin_util import privileged_role
 from tests.factories import (
+    GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
     MachineUserFactory,
+    RoleFactory,
     UserFactory,
 )
 from tests.groups_util import group_has_member
@@ -756,3 +761,74 @@ class TestGroupMembershipRouter:
         response = client.request("DELETE", f"{ENDPOINT}/batch", json={"ids": ids})
 
         assert response.status_code == 422
+
+
+class TestPrivilegedGroupRouter:
+    @pytest.mark.parametrize(
+        ("method", "path", "body"),
+        [
+            ("POST", "/{id}/members", lambda _: {"member_identity_ids": [_user()]}),
+            ("PUT", "/{id}/members", lambda _: {"member_identity_ids": [_user()]}),
+            ("DELETE", "/{id}/members", lambda _: {"member_identity_ids": [_user()]}),
+            ("DELETE", "/{id}", lambda _: None),
+            ("DELETE", "/batch", lambda group: {"ids": [str(group.id)]}),
+        ],
+    )
+    def test_changing_a_privileged_group__refused_for_non_admin(
+        self, client, method, path, body
+    ):
+        _group_manager()
+        group = _privileged_group()
+
+        response = client.request(
+            method, ENDPOINT + path.format(id=group.id), json=body(group)
+        )
+
+        assert response.status_code == 403, response.text
+
+    def test_add_group_members__non_admin_can_change_ordinary_group(self, client):
+        _group_manager()
+        group = GroupFactory()
+
+        response = client.post(
+            f"{ENDPOINT}/{group.id}/members",
+            json={"member_identity_ids": [str(UserFactory().id)]},
+        )
+
+        assert response.status_code == 204, response.text
+
+    def test_add_group_members__admin_can_change_privileged_group(
+        self, client, admin, session
+    ):
+        group = _privileged_group()
+        member = UserFactory()
+
+        response = client.post(
+            f"{ENDPOINT}/{group.id}/members",
+            json={"member_identity_ids": [str(member.id)]},
+        )
+
+        assert response.status_code == 204, response.text
+        assert group_has_member(session, group.id, member.id)
+
+
+def _group_manager() -> None:
+    me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    role = RoleFactory(
+        scope=Scope.GLOBAL,
+        permissions=[
+            AuthorizationAction.GLOBAL__UPDATE_GROUP,
+            AuthorizationAction.GLOBAL__DELETE_GROUP,
+        ],
+    )
+    GlobalRoleAssignmentFactory(identity_id=me.id, role_id=role.id)
+
+
+def _privileged_group():
+    group = GroupFactory()
+    GlobalRoleAssignmentFactory(identity_id=group.id, role_id=privileged_role().id)
+    return group
+
+
+def _user() -> str:
+    return str(UserFactory().id)

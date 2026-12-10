@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     OIDC_IDENTITY_SOURCE: Literal["userinfo", "access_token"] = "userinfo"
     OIDC_USER_ID_CLAIM: str = "sub"
     OIDC_EMAIL_CLAIM: str = "email"
+    OIDC_TRUST_UNVERIFIED_EMAIL: bool = False
 
     MCP_BASE_URL: Optional[str] = None
     MCP_AUTH_REDIRECT_URIS: list[str] = []
@@ -69,6 +70,7 @@ class Settings(BaseSettings):
     FROM_MAIL_ADDRESS: str = "noreply@dataproductportal.com"
     CORPORATION: str = "Dataminded"
     EMAIL_BUTTON_COLOR: str = "#3B9672"
+    EMAIL_OUTRO: str = "Made with ❤️ by Dataminded."
 
     # Authorizer
     AUTHORIZER_CACHE_SIZE: int = 128

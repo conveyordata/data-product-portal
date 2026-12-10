@@ -3,9 +3,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.core.auth.auth import AuthenticatedUser, authorize_user
+from app.core.auth.auth import (
+    USER_DEACTIVATED_ERROR,
+    AuthenticatedUser,
+    authorize_user,
+)
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.database.deps import DbSession
 from app.groups.schema_response import GroupsGetResponse
 from app.identities.schema_request import (
@@ -14,7 +19,7 @@ from app.identities.schema_request import (
 )
 from app.identities.schema_response import IdentityBatchCreateResponse
 from app.users.schema import User
-from app.users.schema_request import CanBecomeAdminUpdate, UserCreate
+from app.users.schema_request import UserCreate
 from app.users.schema_response import (
     GetUsersResponse,
     MyRequestsResponse,
@@ -29,8 +34,11 @@ router = APIRouter(tags=["Users"], prefix="/v2/users")
 @router.get("")
 def get_users(
     db: DbSession,
+    include_deactivated: Annotated[
+        bool, Query(description="Also return deactivated users")
+    ] = False,
 ) -> GetUsersResponse:
-    return GetUsersResponse(users=UserService(db).get_users())
+    return GetUsersResponse(users=UserService(db).get_users(include_deactivated))
 
 
 @router.post(
@@ -74,24 +82,15 @@ def create_users_batch(
 def remove_users_batch(
     request: IdentityBatchDeleteRequest,
     db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
-    UserService(db).remove_users_batch(request.ids)
+    UserService(db).remove_users_batch(request.ids, authenticated_user)
 
 
-@router.put(
-    "/set_can_become_admin",
-    dependencies=[
-        Depends(Authorization.enforce(Action.GLOBAL__CREATE_USER, EmptyResolver)),
-    ],
+@router.get(
+    "/current",
+    responses=process_errors_as_route_responses([USER_DEACTIVATED_ERROR]),
 )
-def set_can_become_admin(
-    request: CanBecomeAdminUpdate,
-    db: DbSession,
-) -> None:
-    UserService(db).set_can_become_admin(request)
-
-
-@router.get("/current")
 def get_current_user(authorized_user: Annotated[User, Depends(authorize_user)]) -> User:
     return authorized_user
 
@@ -159,5 +158,21 @@ def get_user_groups(
         Depends(Authorization.enforce(Action.GLOBAL__DELETE_USER, EmptyResolver)),
     ],
 )
-def remove_user(id: UUID, db: DbSession) -> None:
-    return UserService(db).remove_user(id)
+def remove_user(id: UUID, db: DbSession, authenticated_user: AuthenticatedUser) -> None:
+    UserService(db).remove_user(id, authenticated_user)
+
+
+@router.post(
+    "/{id}/reactivate",
+    responses={
+        404: {
+            "description": "User not found",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        }
+    },
+    dependencies=[
+        Depends(Authorization.enforce(Action.GLOBAL__CREATE_USER, EmptyResolver)),
+    ],
+)
+def reactivate_user(id: UUID, db: DbSession) -> None:
+    UserService(db).reactivate_user(id)

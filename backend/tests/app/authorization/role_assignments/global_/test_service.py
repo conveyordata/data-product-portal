@@ -1,39 +1,154 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import update
+
+from app.authorization.casbin.rules import GlobalRole
+from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
+from app.authorization.role_assignments.global_.schema import (
+    UpdateGlobalRoleAssignment,
+)
 from app.authorization.role_assignments.global_.service import RoleAssignmentService
-from app.authorization.roles import ADMIN_UUID
-from app.core.authz.authorization import CasbinPolicies
-from tests.factories import GlobalRoleAssignmentFactory, UserFactory
+from app.authorization.roles.schema import Scope
+from tests.admin_util import privileged_role
+from tests.factories import GlobalRoleAssignmentFactory, RoleFactory, UserFactory
+from tests.session_util import commit, holds
 
 
 class TestRoleAssignmentService:
-    def test_become_admin__stores_expiry_in_utc(self, session):
-        user = UserFactory(can_become_admin=True)
-        expiry = datetime(2099, 1, 1, 2, 0, tzinfo=timezone(timedelta(hours=2)))
+    @pytest.mark.parametrize(
+        "change",
+        [
+            lambda service, id_, actor: service.update_assignment(
+                UpdateGlobalRoleAssignment(id=id_, decision=DecisionStatus.APPROVED),
+                actor=actor,
+            ),
+            lambda service, id_, actor: service.delete_assignment(id_, actor=actor),
+        ],
+        ids=["update", "delete"],
+    )
+    def test_change__checks_the_role_it_finds_after_the_lock(self, session, change):
+        assignment, actor = _pending_assignment_whose_role_turns_privileged(session)
 
-        RoleAssignmentService(session).become_admin(user, expiry)
-        session.refresh(user)
+        with pytest.raises(HTTPException) as error:
+            change(RoleAssignmentService(session), assignment.id, actor)
 
-        assert user.admin_expiry == datetime(2099, 1, 1, 0, 0)
+        assert error.value.status_code == 403
 
-    def test_revoke_admin__ends_temporary_admin(self, session):
-        user = UserFactory(can_become_admin=True)
-        service = RoleAssignmentService(session)
-        service.become_admin(user, datetime(2099, 1, 1))
+    def test_update_assignment__refuses_a_decision_made_before_the_lock(self, session):
+        assignment = GlobalRoleAssignmentFactory(
+            identity_id=UserFactory().id,
+            role_id=RoleFactory(scope=Scope.GLOBAL).id,
+            decision=DecisionStatus.PENDING,
+        )
+        actor = UserFactory()
+        loaded = session.get(GlobalRoleAssignment, assignment.id)
+        session.execute(
+            update(GlobalRoleAssignment)
+            .where(GlobalRoleAssignment.id == assignment.id)
+            .values(decision=DecisionStatus.DENIED)
+            .execution_options(synchronize_session=False)
+        )
 
-        service.revoke_admin(user)
+        with pytest.raises(HTTPException) as error:
+            RoleAssignmentService(session).update_assignment(
+                UpdateGlobalRoleAssignment(
+                    id=loaded.id, decision=DecisionStatus.APPROVED
+                ),
+                actor=actor,
+            )
 
-        assert user.admin_expiry is None
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is False
-        assert service.is_admin(user.id) is False
+        assert error.value.status_code == 409
 
-    def test_revoke_admin__keeps_permanent_admin_role(self, session):
-        user = UserFactory()
-        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=ADMIN_UUID)
+    @pytest.mark.parametrize(
+        ("decision", "has_rule"),
+        [(DecisionStatus.APPROVED, True), (DecisionStatus.DENIED, False)],
+    )
+    def test_update_assignment__adds_the_rule_only_when_approved(
+        self, session, decision, has_rule
+    ):
+        assignment = _assignment(DecisionStatus.PENDING)
 
-        service = RoleAssignmentService(session)
+        RoleAssignmentService(session).update_assignment(
+            UpdateGlobalRoleAssignment(id=assignment.id, decision=decision),
+            actor=UserFactory(),
+        )
+        commit(session)
 
-        service.revoke_admin(user)
+        assert _has_rule(assignment, assignment.role_id) is has_rule
 
-        assert CasbinPolicies().has_admin_role(user_id=str(user.id)) is True
-        assert service.is_admin(user.id) is True
+    def test_update_assignment__swaps_the_rule_when_the_role_changes(self, session):
+        assignment = _assignment(DecisionStatus.APPROVED)
+        old_role_id = assignment.role_id
+        new_role = RoleFactory(scope=Scope.GLOBAL)
+
+        RoleAssignmentService(session).update_assignment(
+            UpdateGlobalRoleAssignment(id=assignment.id, role_id=new_role.id),
+            actor=UserFactory(),
+        )
+        commit(session)
+
+        assert not _has_rule(assignment, old_role_id)
+        assert _has_rule(assignment, new_role.id)
+
+    def test_delete_assignment__removes_the_rule(self, session):
+        assignment = _assignment(DecisionStatus.APPROVED)
+        identity_id, role_id = assignment.identity_id, assignment.role_id
+        assert holds(GlobalRole(str(identity_id), str(role_id)))
+
+        RoleAssignmentService(session).delete_assignment(
+            assignment.id, actor=UserFactory()
+        )
+        commit(session)
+
+        assert not holds(GlobalRole(str(identity_id), str(role_id)))
+
+    def test_update_assignment__role_change_for_deactivated_user_is_refused(
+        self, session
+    ):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        assignment = GlobalRoleAssignmentFactory(
+            identity_id=user.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
+        )
+        request = UpdateGlobalRoleAssignment(
+            id=assignment.id, role_id=RoleFactory(scope=Scope.GLOBAL).id
+        )
+
+        with pytest.raises(HTTPException) as exc_info:
+            RoleAssignmentService(session).update_assignment(
+                request, actor=UserFactory()
+            )
+
+        assert exc_info.value.status_code == 400
+
+
+def _assignment(decision: DecisionStatus):
+    return GlobalRoleAssignmentFactory(
+        identity_id=UserFactory().id,
+        role_id=RoleFactory(scope=Scope.GLOBAL).id,
+        decision=decision,
+    )
+
+
+def _has_rule(assignment, role_id) -> bool:
+    return holds(GlobalRole(str(assignment.identity_id), str(role_id)))
+
+
+def _pending_assignment_whose_role_turns_privileged(session):
+    assignment = GlobalRoleAssignmentFactory(
+        identity_id=UserFactory().id,
+        role_id=RoleFactory(scope=Scope.GLOBAL).id,
+        decision=DecisionStatus.PENDING,
+    )
+    privileged = privileged_role()
+    actor = UserFactory()
+    loaded = session.get(GlobalRoleAssignment, assignment.id)
+    session.execute(
+        update(GlobalRoleAssignment)
+        .where(GlobalRoleAssignment.id == assignment.id)
+        .values(role_id=privileged.id)
+        .execution_options(synchronize_session=False)
+    )
+    return loaded, actor

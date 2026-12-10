@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from asgi_correlation_id import CorrelationIdMiddleware
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.routing import APIRoute
@@ -17,10 +17,7 @@ from app.abstract_data_product.background_tasks import check_stuck_deletions
 from app.abstract_data_product.input_ports.background_tasks import (
     expire_input_ports_task,
 )
-from app.authorization.casbin_sync import CasbinSync
-from app.authorization.role_assignments.global_.background_tasks import (
-    check_expired_admins,
-)
+from app.authorization.sync import AuthorizationSync
 from app.core.auth.device_flows.background_tasks import cleanup_device_flow_table_task
 from app.core.auth.jwt import get_oidc
 from app.core.auth.router import router as auth
@@ -94,13 +91,12 @@ async def _cancel_tasks(tasks: list[asyncio.Task[None]]) -> None:
 async def lifespan(app: FastAPI):
     if settings.AUTHORIZER_STARTUP_SYNC:
         with database.SessionLocal() as db:
-            CasbinSync(db).rebuild()
+            AuthorizationSync.rebuild(db)
 
     warm_text_embedding_model()
 
     backend_analytics(API_VERSION)
     background_tasks = [
-        _create_supervised_task(check_expired_admins(), name="check_expired_admins"),
         _create_supervised_task(
             cleanup_device_flow_table_task(),
             name="cleanup_device_flow_table_task",
@@ -163,7 +159,7 @@ app.mount("/mcp", mcp_app)
     include_in_schema=False,
 )
 async def redirect_mcp_to_slash(request: Request):
-    return RedirectResponse(url="/mcp/", status_code=307)
+    return RedirectResponse(url="/mcp/", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 
 # We need to add the MCP well known authentication routes here.

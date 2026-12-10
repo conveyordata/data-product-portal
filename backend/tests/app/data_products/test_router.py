@@ -8,15 +8,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.authorization.casbin_sync import CasbinSync
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
+from app.authorization.sync import AuthorizationSync
 from app.configuration.domains.status import DomainStatus
 from app.core.authz import Action
 from app.data_products.model import DataProductEnvironment, DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType, EventType
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
     DataProductFactory,
@@ -113,7 +113,7 @@ class TestDataProductsRouter:
         assert str(events[0].data_product_id) == product["id"]
         assert events[0].environment == environment.acronym
         assert (
-            events[0].creation_date.isoformat()
+            events[0].model_dump(mode="json")["creation_date"]
             == product["environments"][0]["creation_date"]
         )
         environment.is_global = False
@@ -1246,7 +1246,7 @@ class TestDataProductsRouter:
             data_product_id=data_product.id, role_id=role.id, identity_id=group.id
         )
 
-        CasbinSync(session).rebuild()
+        AuthorizationSync.rebuild(session)
 
         response = self.get_data_product(client, data_product.id)
         assert response.status_code == 200, response.text
@@ -1368,7 +1368,7 @@ class TestDataProductsRouter:
             consuming_abstract_data_product=other_consumer,
             status=InputPortStatus.APPROVED,
         )
-        CasbinSync(session).rebuild()
+        AuthorizationSync.rebuild(session)
         return producer, output_port, consumer, other_consumer
 
     def test_get_data_product__hidden_producer_not_visible_to_consumer(
@@ -1436,12 +1436,12 @@ class TestDataProductsRouter:
         assert str(link.technical_asset.id) in node_ids
         assert str(producer.id) not in node_ids
 
-    def test_search_output_ports__consumed_private_output_port_not_listed_for_consumer(
+    def test_get_output_ports__consumed_private_output_port_not_listed_for_consumer(
         self, client, session
     ):
         _, output_port, _, _ = self.setup_consumer_of_private_output_port(session)
 
-        response = client.get("/api/v2/search/output_ports")
+        response = client.get("/api/v2/output_ports")
 
         assert response.status_code == 200, response.text
         assert str(output_port.id) not in {

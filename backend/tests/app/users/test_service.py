@@ -1,17 +1,20 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app.core.authz import CasbinPolicies
 from app.users.model import User
+from app.users.schema_request import UserCreate
 from app.users.service import UserService
+from tests import engine
 from tests.factories import (
     GroupFactory,
     GroupMembershipFactory,
     UserFactory,
 )
+from tests.session_util import row_lock_modes
 
 
 class TestUserService:
@@ -161,16 +164,91 @@ class TestUserService:
         assert created_user is not None
         assert created_user.first_name == "First"
 
-    def test_remove_users_batch__removes_matching_users(self, session):
+    def test_create_users_batch__reports_existing_email_in_any_case(self, session):
+        UserFactory(email="Karel@Example.com")
+
+        result = UserService(session).create_users_batch(
+            [
+                {
+                    "email": "karel@example.com",
+                    "external_id": "new-user",
+                    "first_name": "Karel",
+                    "last_name": "User",
+                }
+            ]
+        )
+
+        assert result.ids == []
+        assert result.errors[0].errors == ["A user with this email already exists."]
+
+    def test_create_users_batch__rejects_later_request_duplicates_in_any_case(
+        self, session
+    ):
+        result = UserService(session).create_users_batch(
+            [
+                {
+                    "email": "Karel@Example.com",
+                    "external_id": "first-user",
+                    "first_name": "First",
+                    "last_name": "User",
+                },
+                {
+                    "email": "karel@example.com",
+                    "external_id": "second-user",
+                    "first_name": "Second",
+                    "last_name": "User",
+                },
+            ]
+        )
+
+        assert len(result.ids) == 1
+        assert result.errors[0].errors == ["A user with this email already exists."]
+
+    def test_create_users_batch__locks_each_email_in_any_case(self, session):
+        UserService(session).create_users_batch(
+            [
+                {
+                    "email": "Karel@Example.com",
+                    "external_id": "new-user",
+                    "first_name": "Karel",
+                    "last_name": "User",
+                }
+            ]
+        )
+
+        with engine.connect() as other:
+            assert not other.scalar(
+                select(
+                    func.pg_try_advisory_xact_lock(
+                        func.hashtext("user_email"), func.hashtext("karel@example.com")
+                    )
+                )
+            )
+
+    def test_create_user__rejects_email_of_existing_user_in_any_case(self, session):
+        UserFactory(email="Karel@Example.com")
+
+        with pytest.raises(ValueError, match="already exists"):
+            UserService(session).create_user(
+                UserCreate(
+                    email="karel@example.com",
+                    external_id="new-user",
+                    first_name="Karel",
+                    last_name="User",
+                )
+            )
+
+    def test_remove_users_batch__deactivates_matching_users(self, session):
         first = UserFactory()
         second = UserFactory()
         retained = UserFactory()
 
-        UserService(session).remove_users_batch([first.id, second.id])
+        UserService(session).remove_users_batch([first.id, second.id], UserFactory())
 
-        assert session.get(User, first.id) is None
-        assert session.get(User, second.id) is None
-        assert session.get(User, retained.id) is not None
+        session.expire_all()
+        assert session.get(User, first.id).deactivated_at is not None
+        assert session.get(User, second.id).deactivated_at is not None
+        assert session.get(User, retained.id).deactivated_at is None
 
     def test_remove_users_batch__ignores_unknown_and_wrong_identity_type_ids(
         self, session
@@ -178,56 +256,17 @@ class TestUserService:
         user = UserFactory()
         group = GroupFactory()
 
-        UserService(session).remove_users_batch([user.id, group.id, uuid4()])
+        UserService(session).remove_users_batch(
+            [user.id, group.id, uuid4()], UserFactory()
+        )
 
-        assert session.get(User, user.id) is None
+        session.expire_all()
+        assert session.get(User, user.id).deactivated_at is not None
         assert group in session
 
-    @pytest.mark.seeds_casbin
-    def test_remove_users_batch__clears_only_deleted_users_authorization(
-        self,
-        policies: CasbinPolicies,
-        session,
-    ):
-        removed = UserFactory()
-        retained = UserFactory()
+    def test_remove_users_batch__locks_the_user_rows(self, session):
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
 
-        policies.assign_resource_role(
-            user_id=removed.id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        policies.assign_domain_role(
-            user_id=removed.id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        policies.assign_global_role(
-            user_id=removed.id,
-            role_id="global-role",
-        )
-        policies.assign_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        UserService(session).remove_users_batch([user.id], UserFactory())
 
-        UserService(session).remove_users_batch([removed.id])
-
-        assert not policies.has_resource_role(
-            user_id=removed.id,
-            role_id="resource-role",
-            resource_id="resource",
-        )
-        assert not policies.has_domain_role(
-            user_id=removed.id,
-            role_id="domain-role",
-            domain_id="domain",
-        )
-        assert not policies.has_global_role(
-            user_id=removed.id,
-            role_id="global-role",
-        )
-        assert policies.has_global_role(
-            user_id=retained.id,
-            role_id="retained-role",
-        )
+        assert "For Update" in row_lock_modes(session, User.__table__, user.id)

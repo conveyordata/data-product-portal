@@ -1,7 +1,6 @@
 from typing import Sequence
 from uuid import UUID
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -22,17 +21,14 @@ from app.configuration.data_product_settings.schema_response import (
     DataProductSettingsGetItem,
     UpdateDataProductSettingResponse,
 )
-from app.core.namespace.validation import (
-    DataProductSettingNamespaceValidator,
-)
 from app.data_products.output_ports.model import ensure_output_port_exists
-from app.resource_names.service import ResourceNameValidityType
+from app.database.database import ensure_exists
+from app.resource_names.validator import NamespaceValidator
 
 
 class DataProductSettingService:
     def __init__(self, db: Session):
         self.db = db
-        self.namespace_validator = DataProductSettingNamespaceValidator()
 
     def get_data_product_settings(self) -> Sequence[DataProductSettingsGetItem]:
         return self.db.scalars(
@@ -47,7 +43,7 @@ class DataProductSettingService:
         product_id: UUID,
         value: str,
     ) -> None:
-        scope = self.db.get(DataProductSettingModel, setting_id).scope
+        scope = ensure_exists(setting_id, self.db, DataProductSettingModel).scope
         output_port_data_product_id = None
         if scope == DataProductSettingScope.DATAPRODUCT:
             setting = self.db.scalars(
@@ -96,15 +92,9 @@ class DataProductSettingService:
     def create_data_product_setting(
         self, setting: DataProductSettingCreate
     ) -> CreateDataProductSettingResponse:
-        if (
-            validity := self.namespace_validator.validate_namespace(
-                setting.namespace, self.db, setting.scope
-            ).validity
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator.for_data_product_setting(setting.scope).ensure_valid(
+            setting.namespace, self.db
+        )
 
         setting = DataProductSettingModel(**setting.parse_pydantic_schema())
         self.db.add(setting)
@@ -114,21 +104,15 @@ class DataProductSettingService:
     def update_data_product_setting(
         self, id: UUID, setting: DataProductSettingUpdate
     ) -> UpdateDataProductSettingResponse:
-        current_setting = self.db.get(DataProductSettingModel, id)
+        current_setting = ensure_exists(id, self.db, DataProductSettingModel)
         update_setting = setting.model_dump(exclude_unset=True)
 
-        if (
-            current_setting.namespace != setting.namespace
-            and (
-                validity := self.namespace_validator.validate_namespace(
-                    setting.namespace, self.db, current_setting.scope
-                ).validity
-            )
-            != ResourceNameValidityType.VALID
+        if (current_setting.namespace, current_setting.scope) != (
+            setting.namespace,
+            setting.scope,
         ):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
+            NamespaceValidator.for_data_product_setting(setting.scope).ensure_valid(
+                setting.namespace, self.db
             )
 
         for k, v in update_setting.items():
@@ -138,9 +122,8 @@ class DataProductSettingService:
         return UpdateDataProductSettingResponse(id=id)
 
     def delete_data_product_setting(self, setting_id: UUID) -> None:
-        data_product_setting = self.db.get(
-            DataProductSettingModel,
-            setting_id,
+        data_product_setting = ensure_exists(
+            setting_id, self.db, DataProductSettingModel
         )
         self.db.delete(data_product_setting)
         self.db.flush()

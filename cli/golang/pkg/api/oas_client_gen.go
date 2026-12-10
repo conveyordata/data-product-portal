@@ -69,7 +69,7 @@ type Invoker interface {
 	//
 	// Become Admin.
 	//
-	// POST /api/v2/authz/role_assignments/global/become_admin
+	// POST /api/v2/authz/admin
 	BecomeAdmin(ctx context.Context, request *BecomeAdmin) (BecomeAdminRes, error)
 	// CancelInputPortForDataProduct invokes cancel_input_port_for_data_product operation.
 	//
@@ -138,6 +138,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/explorations
 	CreateExploration(ctx context.Context, request *CreateExplorationRequestWithInputPorts) (CreateExplorationRes, error)
+	// CreateGlobalRoleAssignment invokes create_global_role_assignment operation.
+	//
+	// Create Global Role Assignment.
+	//
+	// POST /api/v2/authz/role_assignments/global
+	CreateGlobalRoleAssignment(ctx context.Context, request *CreateGlobalRoleAssignment) (CreateGlobalRoleAssignmentRes, error)
 	// CreateGroup invokes create_group operation.
 	//
 	// Create Group.
@@ -312,6 +318,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/configuration/access_modes
 	GetAccessModes(ctx context.Context) (GetAccessModesRes, error)
+	// GetAdminElevation invokes get_admin_elevation operation.
+	//
+	// Get Admin Elevation.
+	//
+	// GET /api/v2/authz/admin
+	GetAdminElevation(ctx context.Context) (GetAdminElevationRes, error)
 	// GetAllAccessDurations invokes get_all_access_durations operation.
 	//
 	// Get All Access Durations.
@@ -564,6 +576,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/data_products/{data_product_id}/output_ports/{id}/data_contract
 	GetOutputPortSchema(ctx context.Context, params GetOutputPortSchemaParams) (GetOutputPortSchemaRes, error)
+	// GetOutputPorts invokes get_output_ports operation.
+	//
+	// Get Output Ports.
+	//
+	// GET /api/v2/output_ports
+	GetOutputPorts(ctx context.Context, params GetOutputPortsParams) (GetOutputPortsRes, error)
 	// GetOutputPortsEventHistory invokes get_output_ports_event_history operation.
 	//
 	// Get Output Ports Event History.
@@ -659,7 +677,7 @@ type Invoker interface {
 	// Get Users.
 	//
 	// GET /api/v2/users
-	GetUsers(ctx context.Context) (GetUsersRes, error)
+	GetUsers(ctx context.Context, params GetUsersParams) (GetUsersRes, error)
 	// GetVersion invokes get_version operation.
 	//
 	// Get Version.
@@ -684,12 +702,6 @@ type Invoker interface {
 	//
 	// POST /api/v2/data_products/{data_product_id}/output_ports/{id}/data_contract/upload
 	IngestOutputPortContractYaml(ctx context.Context, request *IngestOutputPortContractYamlReq, params IngestOutputPortContractYamlParams) (IngestOutputPortContractYamlRes, error)
-	// IsAdmin invokes is_admin operation.
-	//
-	// Is Admin.
-	//
-	// GET /api/v2/authz/admin
-	IsAdmin(ctx context.Context) (IsAdminRes, error)
 	// IsTimeBoundAccessEnabled invokes is_time_bound_access_enabled operation.
 	//
 	// Is Time Bound Access Enabled.
@@ -744,6 +756,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/authz/role_assignments/data_product/{id}
 	ModifyDataProductRoleAssignment(ctx context.Context, request *ModifyDataProductRoleAssignment, params ModifyDataProductRoleAssignmentParams) (ModifyDataProductRoleAssignmentRes, error)
+	// ModifyGlobalRoleAssignment invokes modify_global_role_assignment operation.
+	//
+	// Modify Global Role Assignment.
+	//
+	// PUT /api/v2/authz/role_assignments/global/{id}/role
+	ModifyGlobalRoleAssignment(ctx context.Context, request *ModifyGlobalRoleAssignment, params ModifyGlobalRoleAssignmentParams) (ModifyGlobalRoleAssignmentRes, error)
 	// ModifyOutputPortRoleAssignment invokes modify_output_port_role_assignment operation.
 	//
 	// Modify Output Port Role Assignment.
@@ -756,6 +774,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/data_products/{data_product_id}/output_ports/{id}/data_quality_summary/{summary_id}
 	OverwriteOutputPortDataQualitySummary(ctx context.Context, request *OutputPortDataQualitySummary, params OverwriteOutputPortDataQualitySummaryParams) (OverwriteOutputPortDataQualitySummaryRes, error)
+	// ReactivateUser invokes reactivate_user operation.
+	//
+	// Reactivate User.
+	//
+	// POST /api/v2/users/{id}/reactivate
+	ReactivateUser(ctx context.Context, params ReactivateUserParams) (ReactivateUserRes, error)
 	// RemoveAllUserNotifications invokes remove_all_user_notifications operation.
 	//
 	// Remove All User Notifications.
@@ -964,7 +988,7 @@ type Invoker interface {
 	//
 	// Revoke Admin.
 	//
-	// POST /api/v2/authz/role_assignments/global/revoke_admin
+	// DELETE /api/v2/authz/admin
 	RevokeAdmin(ctx context.Context) (RevokeAdminRes, error)
 	// RevokeInputPortForDataProduct invokes revoke_input_port_for_data_product operation.
 	//
@@ -996,18 +1020,6 @@ type Invoker interface {
 	//
 	// GET /api/v2/search/data_products
 	SearchDataProducts(ctx context.Context, params SearchDataProductsParams) (SearchDataProductsRes, error)
-	// SearchOutputPorts invokes search_output_ports operation.
-	//
-	// Search Output Ports.
-	//
-	// GET /api/v2/search/output_ports
-	SearchOutputPorts(ctx context.Context, params SearchOutputPortsParams) (SearchOutputPortsRes, error)
-	// SetCanBecomeAdmin invokes set_can_become_admin operation.
-	//
-	// Set Can Become Admin.
-	//
-	// PUT /api/v2/users/set_can_become_admin
-	SetCanBecomeAdmin(ctx context.Context, request *CanBecomeAdminUpdate) (SetCanBecomeAdminRes, error)
 	// SetValueForDataProduct invokes set_value_for_data_product operation.
 	//
 	// Set Value For Data Product.
@@ -1750,7 +1762,7 @@ func (c *Client) sendApproveOutputPortTechnicalAssetLink(ctx context.Context, re
 //
 // Become Admin.
 //
-// POST /api/v2/authz/role_assignments/global/become_admin
+// POST /api/v2/authz/admin
 func (c *Client) BecomeAdmin(ctx context.Context, request *BecomeAdmin) (BecomeAdminRes, error) {
 	res, err := c.sendBecomeAdmin(ctx, request)
 	return res, err
@@ -1760,7 +1772,7 @@ func (c *Client) sendBecomeAdmin(ctx context.Context, request *BecomeAdmin) (res
 
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
-	pathParts[0] = "/api/v2/authz/role_assignments/global/become_admin"
+	pathParts[0] = "/api/v2/authz/admin"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	r, err := ht.NewRequest(ctx, "POST", u)
@@ -2414,6 +2426,52 @@ func (c *Client) sendCreateExploration(ctx context.Context, request *CreateExplo
 	}()
 
 	result, err := decodeCreateExplorationResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// CreateGlobalRoleAssignment invokes create_global_role_assignment operation.
+//
+// Create Global Role Assignment.
+//
+// POST /api/v2/authz/role_assignments/global
+func (c *Client) CreateGlobalRoleAssignment(ctx context.Context, request *CreateGlobalRoleAssignment) (CreateGlobalRoleAssignmentRes, error) {
+	res, err := c.sendCreateGlobalRoleAssignment(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendCreateGlobalRoleAssignment(ctx context.Context, request *CreateGlobalRoleAssignment) (res CreateGlobalRoleAssignmentRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/authz/role_assignments/global"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCreateGlobalRoleAssignmentRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeCreateGlobalRoleAssignmentResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -4110,6 +4168,49 @@ func (c *Client) sendGetAccessModes(ctx context.Context) (res GetAccessModesRes,
 	}()
 
 	result, err := decodeGetAccessModesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetAdminElevation invokes get_admin_elevation operation.
+//
+// Get Admin Elevation.
+//
+// GET /api/v2/authz/admin
+func (c *Client) GetAdminElevation(ctx context.Context) (GetAdminElevationRes, error) {
+	res, err := c.sendGetAdminElevation(ctx)
+	return res, err
+}
+
+func (c *Client) sendGetAdminElevation(ctx context.Context) (res GetAdminElevationRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/authz/admin"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetAdminElevationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -6771,6 +6872,69 @@ func (c *Client) sendGetOutputPortSchema(ctx context.Context, params GetOutputPo
 	return result, nil
 }
 
+// GetOutputPorts invokes get_output_ports operation.
+//
+// Get Output Ports.
+//
+// GET /api/v2/output_ports
+func (c *Client) GetOutputPorts(ctx context.Context, params GetOutputPortsParams) (GetOutputPortsRes, error) {
+	res, err := c.sendGetOutputPorts(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetOutputPorts(ctx context.Context, params GetOutputPortsParams) (res GetOutputPortsRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/output_ports"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "assignment_filter" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "assignment_filter",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.AssignmentFilter.Get(); ok {
+				return e.EncodeValue(conv.StringToString(string(val)))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetOutputPortsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // GetOutputPortsEventHistory invokes get_output_ports_event_history operation.
 //
 // Get Output Ports Event History.
@@ -7717,17 +7881,37 @@ func (c *Client) sendGetUserNotifications(ctx context.Context) (res GetUserNotif
 // Get Users.
 //
 // GET /api/v2/users
-func (c *Client) GetUsers(ctx context.Context) (GetUsersRes, error) {
-	res, err := c.sendGetUsers(ctx)
+func (c *Client) GetUsers(ctx context.Context, params GetUsersParams) (GetUsersRes, error) {
+	res, err := c.sendGetUsers(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendGetUsers(ctx context.Context) (res GetUsersRes, err error) {
+func (c *Client) sendGetUsers(ctx context.Context, params GetUsersParams) (res GetUsersRes, err error) {
 
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/api/v2/users"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "include_deactivated" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "include_deactivated",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IncludeDeactivated.Get(); ok {
+				return e.EncodeValue(conv.BoolToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
@@ -8043,49 +8227,6 @@ func (c *Client) sendIngestOutputPortContractYaml(ctx context.Context, request *
 	}()
 
 	result, err := decodeIngestOutputPortContractYamlResponse(resp)
-	if err != nil {
-		return res, errors.Wrap(err, "decode response")
-	}
-
-	return result, nil
-}
-
-// IsAdmin invokes is_admin operation.
-//
-// Is Admin.
-//
-// GET /api/v2/authz/admin
-func (c *Client) IsAdmin(ctx context.Context) (IsAdminRes, error) {
-	res, err := c.sendIsAdmin(ctx)
-	return res, err
-}
-
-func (c *Client) sendIsAdmin(ctx context.Context) (res IsAdminRes, err error) {
-
-	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [1]string
-	pathParts[0] = "/api/v2/authz/admin"
-	uri.AddPathParts(u, pathParts[:]...)
-
-	r, err := ht.NewRequest(ctx, "GET", u)
-	if err != nil {
-		return res, errors.Wrap(err, "create request")
-	}
-
-	resp, err := c.cfg.Client.Do(r)
-	if err != nil {
-		return res, errors.Wrap(err, "do request")
-	}
-	body := resp.Body
-	defer func() {
-		// Drain the body to EOF before closing, so the underlying
-		// connection can be reused by the Transport regardless of the
-		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
-		_, _ = io.Copy(io.Discard, body)
-		_ = body.Close()
-	}()
-
-	result, err := decodeIsAdminResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -8795,6 +8936,71 @@ func (c *Client) sendModifyDataProductRoleAssignment(ctx context.Context, reques
 	return result, nil
 }
 
+// ModifyGlobalRoleAssignment invokes modify_global_role_assignment operation.
+//
+// Modify Global Role Assignment.
+//
+// PUT /api/v2/authz/role_assignments/global/{id}/role
+func (c *Client) ModifyGlobalRoleAssignment(ctx context.Context, request *ModifyGlobalRoleAssignment, params ModifyGlobalRoleAssignmentParams) (ModifyGlobalRoleAssignmentRes, error) {
+	res, err := c.sendModifyGlobalRoleAssignment(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendModifyGlobalRoleAssignment(ctx context.Context, request *ModifyGlobalRoleAssignment, params ModifyGlobalRoleAssignmentParams) (res ModifyGlobalRoleAssignmentRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/authz/role_assignments/global/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/role"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeModifyGlobalRoleAssignmentRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeModifyGlobalRoleAssignmentResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // ModifyOutputPortRoleAssignment invokes modify_output_port_role_assignment operation.
 //
 // Modify Output Port Role Assignment.
@@ -8954,6 +9160,68 @@ func (c *Client) sendOverwriteOutputPortDataQualitySummary(ctx context.Context, 
 	}()
 
 	result, err := decodeOverwriteOutputPortDataQualitySummaryResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ReactivateUser invokes reactivate_user operation.
+//
+// Reactivate User.
+//
+// POST /api/v2/users/{id}/reactivate
+func (c *Client) ReactivateUser(ctx context.Context, params ReactivateUserParams) (ReactivateUserRes, error) {
+	res, err := c.sendReactivateUser(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendReactivateUser(ctx context.Context, params ReactivateUserParams) (res ReactivateUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/users/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/reactivate"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeReactivateUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -11239,7 +11507,7 @@ func (c *Client) sendResourceNameConstraints(ctx context.Context) (res *Resource
 //
 // Revoke Admin.
 //
-// POST /api/v2/authz/role_assignments/global/revoke_admin
+// DELETE /api/v2/authz/admin
 func (c *Client) RevokeAdmin(ctx context.Context) (RevokeAdminRes, error) {
 	res, err := c.sendRevokeAdmin(ctx)
 	return res, err
@@ -11249,10 +11517,10 @@ func (c *Client) sendRevokeAdmin(ctx context.Context) (res RevokeAdminRes, err e
 
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
-	pathParts[0] = "/api/v2/authz/role_assignments/global/revoke_admin"
+	pathParts[0] = "/api/v2/authz/admin"
 	uri.AddPathParts(u, pathParts[:]...)
 
-	r, err := ht.NewRequest(ctx, "POST", u)
+	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
@@ -11674,149 +11942,6 @@ func (c *Client) sendSearchDataProducts(ctx context.Context, params SearchDataPr
 	}()
 
 	result, err := decodeSearchDataProductsResponse(resp)
-	if err != nil {
-		return res, errors.Wrap(err, "decode response")
-	}
-
-	return result, nil
-}
-
-// SearchOutputPorts invokes search_output_ports operation.
-//
-// Search Output Ports.
-//
-// GET /api/v2/search/output_ports
-func (c *Client) SearchOutputPorts(ctx context.Context, params SearchOutputPortsParams) (SearchOutputPortsRes, error) {
-	res, err := c.sendSearchOutputPorts(ctx, params)
-	return res, err
-}
-
-func (c *Client) sendSearchOutputPorts(ctx context.Context, params SearchOutputPortsParams) (res SearchOutputPortsRes, err error) {
-
-	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [1]string
-	pathParts[0] = "/api/v2/search/output_ports"
-	uri.AddPathParts(u, pathParts[:]...)
-
-	q := uri.NewQueryEncoder()
-	{
-		// Encode "query" parameter.
-		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "query",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.Query.Get(); ok {
-				return e.EncodeValue(conv.StringToString(val))
-			}
-			return nil
-		}); err != nil {
-			return res, errors.Wrap(err, "encode query")
-		}
-	}
-	{
-		// Encode "limit" parameter.
-		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "limit",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.Limit.Get(); ok {
-				return e.EncodeValue(conv.IntToString(val))
-			}
-			return nil
-		}); err != nil {
-			return res, errors.Wrap(err, "encode query")
-		}
-	}
-	{
-		// Encode "assignment_filter" parameter.
-		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "assignment_filter",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.AssignmentFilter.Get(); ok {
-				return e.EncodeValue(conv.StringToString(string(val)))
-			}
-			return nil
-		}); err != nil {
-			return res, errors.Wrap(err, "encode query")
-		}
-	}
-	u.RawQuery = q.Values().Encode()
-
-	r, err := ht.NewRequest(ctx, "GET", u)
-	if err != nil {
-		return res, errors.Wrap(err, "create request")
-	}
-
-	resp, err := c.cfg.Client.Do(r)
-	if err != nil {
-		return res, errors.Wrap(err, "do request")
-	}
-	body := resp.Body
-	defer func() {
-		// Drain the body to EOF before closing, so the underlying
-		// connection can be reused by the Transport regardless of the
-		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
-		_, _ = io.Copy(io.Discard, body)
-		_ = body.Close()
-	}()
-
-	result, err := decodeSearchOutputPortsResponse(resp)
-	if err != nil {
-		return res, errors.Wrap(err, "decode response")
-	}
-
-	return result, nil
-}
-
-// SetCanBecomeAdmin invokes set_can_become_admin operation.
-//
-// Set Can Become Admin.
-//
-// PUT /api/v2/users/set_can_become_admin
-func (c *Client) SetCanBecomeAdmin(ctx context.Context, request *CanBecomeAdminUpdate) (SetCanBecomeAdminRes, error) {
-	res, err := c.sendSetCanBecomeAdmin(ctx, request)
-	return res, err
-}
-
-func (c *Client) sendSetCanBecomeAdmin(ctx context.Context, request *CanBecomeAdminUpdate) (res SetCanBecomeAdminRes, err error) {
-
-	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [1]string
-	pathParts[0] = "/api/v2/users/set_can_become_admin"
-	uri.AddPathParts(u, pathParts[:]...)
-
-	r, err := ht.NewRequest(ctx, "PUT", u)
-	if err != nil {
-		return res, errors.Wrap(err, "create request")
-	}
-	if err := encodeSetCanBecomeAdminRequest(request, r); err != nil {
-		return res, errors.Wrap(err, "encode request")
-	}
-
-	resp, err := c.cfg.Client.Do(r)
-	if err != nil {
-		return res, errors.Wrap(err, "do request")
-	}
-	body := resp.Body
-	defer func() {
-		// Drain the body to EOF before closing, so the underlying
-		// connection can be reused by the Transport regardless of the
-		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
-		_, _ = io.Copy(io.Discard, body)
-		_ = body.Close()
-	}()
-
-	result, err := decodeSetCanBecomeAdminResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

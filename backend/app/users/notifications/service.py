@@ -8,13 +8,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
+from app.authorization.admin.elevations import AdminElevations
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.global_.service import (
-    RoleAssignmentService as GlobalRoleAssignmentService,
-)
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -75,9 +73,10 @@ class NotificationService:
                 detail=f"Notification {id} not found",
             )
 
-        is_admin = GlobalRoleAssignmentService(self.db).is_admin(user.id)
-        is_owner = notification.user_id == user.id
-        if not (is_admin or is_owner):
+        if not (
+            AdminElevations(self.db).is_admin(user.id)
+            or notification.user_id == user.id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Notification does not belong to authenticated user",
@@ -211,14 +210,21 @@ class NotificationService:
     def _notify(self, receivers: set[UUID], event_id: UUID) -> None:
         self.db.flush()
         event = self.db.get(EventModel, event_id)
-        already_notified = set(
+        already_notified: set[UUID] = set(
             self.db.scalars(
                 select(NotificationModel.user_id).where(
                     NotificationModel.event_id == event_id
                 )
             )
         )
-        for receiver in receivers - already_notified - {event.actor_id}:
+        active_receivers = set(
+            self.db.scalars(
+                select(UserModel.id).where(
+                    UserModel.id.in_(receivers), UserModel.deactivated_at.is_(None)
+                )
+            )
+        )
+        for receiver in active_receivers - already_notified - {event.actor_id}:
             self.db.add(NotificationModel(user_id=receiver, event_id=event_id))
 
     def _data_product_member_ids(self, data_product_ids: Iterable[UUID]) -> set[UUID]:

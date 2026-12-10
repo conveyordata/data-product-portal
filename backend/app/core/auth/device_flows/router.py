@@ -54,12 +54,11 @@ def deny_device_flow(
 
 @router.get("/allow", include_in_schema=False, name="device_flow_allow")
 def allow_device_flow(
-    client_id: str,
     device_code: str,
     request: Request,
     db: SystemDbSession,
 ) -> RedirectResponse:
-    return DeviceFlowService().allow_device_flow(client_id, device_code, db, request)
+    return DeviceFlowService().allow_device_flow(device_code, db, request)
 
 
 @router.get("/callback", include_in_schema=False, name="device_flow_callback")

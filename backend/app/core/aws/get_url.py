@@ -23,11 +23,11 @@ def get_aws_temporary_credentials(role_arn: str, *, actor: User) -> AWSCredentia
             RoleArn=role_arn,
             RoleSessionName=email,
         )
-    except ClientError:
+    except ClientError as err:
         raise HTTPException(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
             detail="Please contact us on how to integrate with AWS",
-        )
+        ) from err
 
     return AWSCredentials(**response.get("Credentials"))
 

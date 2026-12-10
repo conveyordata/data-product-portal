@@ -12,7 +12,6 @@ from app.configuration.access_modes.model import AccessMode as AccessModeModel
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.core.context import queue_event
-from app.core.namespace.validation import TechnicalAssetNamespaceValidator
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.output_port_technical_assets_link.model import (
@@ -23,7 +22,6 @@ from app.data_products.output_port_technical_assets_link.model import (
 )
 from app.data_products.output_ports.model import OutputPort as OutputPortModel
 from app.data_products.output_ports.model import ensure_output_port_exists
-from app.data_products.output_ports.service import OutputPortService
 from app.data_products.service import DataProductService
 from app.data_products.technical_assets.enums import TechnicalMapping
 from app.data_products.technical_assets.environment_configuration_service import (
@@ -44,8 +42,8 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
-from app.plugins.registry import TechnicalAssetType, plugin_registry
-from app.resource_names.service import ResourceNameValidityType
+from app.plugins.registry import plugin_registry
+from app.resource_names.validator import NamespaceValidator
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.schema import User
 
@@ -197,17 +195,9 @@ class TechnicalAssetService:
             .where(DataProductModel.id == data_product_id)
             .with_for_update()
         )
-        if (
-            validity := self.validate_namespace(
-                data_product_id,
-                technical_asset.namespace,
-                technical_asset.configuration.name,
-            )
-        ) != ResourceNameValidityType.VALID:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid namespace: {validity.value}",
-            )
+        NamespaceValidator.for_technical_asset(
+            technical_asset.configuration.name, data_product_id
+        ).ensure_valid(technical_asset.namespace, self.db)
 
         context = self._new_asset_context(
             data_product_id,
@@ -248,18 +238,6 @@ class TechnicalAssetService:
         )
         DataProductService(self.db).recalculate_search(data_product_id)
         return model
-
-    def validate_namespace(
-        self,
-        data_product_id: UUID,
-        namespace: str,
-        technical_asset_type: TechnicalAssetType,
-    ) -> ResourceNameValidityType:
-        return (
-            TechnicalAssetNamespaceValidator(technical_asset_type)
-            .validate_namespace(namespace, self.db, data_product_id)
-            .validity
-        )
 
     def get_technical_asset_with_environment_values(
         self, data_product_id: UUID, id: UUID
@@ -328,9 +306,6 @@ class TechnicalAssetService:
         result = copy.deepcopy(technical_asset)
         self.db.delete(technical_asset)
         self.db.flush()
-
-        self.update_search_for_associated_datasets(result)
-        self.db.flush()
         DataProductService(self.db).recalculate_search(data_product_id)
         return result
 
@@ -347,11 +322,6 @@ class TechnicalAssetService:
             )
         return technical_asset
 
-    def update_search_for_associated_datasets(self, result: TechnicalAssetModel):
-        dataset_service = OutputPortService(self.db)
-        for dataset_link in result.output_port_links:
-            dataset_service.recalculate_search(dataset_link.output_port_id)
-
     def update_technical_asset_status(
         self,
         data_product_id: UUID,
@@ -364,9 +334,6 @@ class TechnicalAssetService:
             data_product_id, id
         )
         current_technical_asset.status = technical_asset_update.status
-        self.db.flush()
-
-        self.update_search_for_associated_datasets(current_technical_asset)
         self.db.flush()
 
     def link_output_port_to_technical_asset(
@@ -412,7 +379,6 @@ class TechnicalAssetService:
         )
         technical_asset.output_port_links.append(output_port_link)
         self.db.flush()
-        OutputPortService(self.db).recalculate_search(output_port_id)
         return output_port_link
 
     def unlink_output_port_from_technical_asset(
@@ -436,8 +402,6 @@ class TechnicalAssetService:
             )
 
         technical_asset.output_port_links.remove(link)
-        self.db.flush()
-        OutputPortService(self.db).recalculate_search(output_port_id)
         self.db.flush()
         DataProductService(self.db).recalculate_search(data_product_id)
         return technical_asset

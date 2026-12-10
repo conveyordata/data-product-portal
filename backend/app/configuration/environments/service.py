@@ -23,7 +23,15 @@ class EnvironmentService:
         ).all()
 
     def get_environment(self, environment_id: UUID) -> Environment:
-        return self.db.scalar(select(EnvironmentModel).filter_by(id=environment_id))
+        environment = self.db.scalar(
+            select(EnvironmentModel).filter_by(id=environment_id)
+        )
+        if not environment:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Environment {environment_id} not found",
+            )
+        return environment
 
     def update_environment(
         self, environment_id: UUID, update: EnvironmentUpdate

@@ -3,6 +3,7 @@ from tests import test_session
 from .access_duration import AccessDurationFactory
 from .access_mode import AccessModeFactory, DefaultAccessModeFactory
 from .access_mode import fake as access_mode_fake
+from .admin_elevation import AdminElevationFactory
 from .announcement import AnnouncementFactory
 from .data_product import DataProductFactory
 from .data_product import fake as data_product_fake
@@ -71,6 +72,7 @@ def reset_unique_fakers() -> None:
 
 factories = [
     AccessModeFactory,
+    AdminElevationFactory,
     DefaultAccessModeFactory,
     AnnouncementFactory,
     AccessDurationFactory,
