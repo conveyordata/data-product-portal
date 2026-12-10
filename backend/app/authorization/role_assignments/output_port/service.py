@@ -29,7 +29,6 @@ from app.database.database import ensure_exists
 from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
 from app.users.model import ensure_user_active
-from app.users.schema import User
 
 
 class RoleAssignmentService:
@@ -60,7 +59,7 @@ class RoleAssignmentService:
         return self.db.scalars(query).all()
 
     def create_assignment(
-        self, dataset_id: UUID, role_id: UUID, user_id: UUID, *, actor: User
+        self, dataset_id: UUID, role_id: UUID, user_id: UUID, *, actor: UserModel
     ) -> RoleAssignmentOld:
         self.ensure_is_dataset_scope(role_id)
         ensure_user_active(user_id, self.db)
@@ -103,8 +102,8 @@ class RoleAssignmentService:
         return role_assignment
 
     def submit(
-        self, assignment: DatasetRoleAssignmentModel, *, actor: User
-    ) -> Sequence[User]:
+        self, assignment: DatasetRoleAssignmentModel, *, actor: UserModel
+    ) -> Sequence[UserModel]:
         return submit_for_approval(
             self.db,
             actor,
@@ -130,7 +129,7 @@ class RoleAssignmentService:
         return result
 
     def update_assignment(
-        self, request: UpdateOutputPortRoleAssignment, *, actor: User
+        self, request: UpdateOutputPortRoleAssignment, *, actor: UserModel
     ) -> DatasetRoleAssignmentModel:
         assignment = lock_assignment(self.db, DatasetRoleAssignmentModel, request.id)
         if request.decision is not None:
@@ -191,7 +190,7 @@ class RoleAssignmentService:
                 detail="Role not found for this scope",
             )
 
-    def has_assignment(self, dataset_id: UUID, user: User) -> bool:
+    def has_assignment(self, dataset_id: UUID, user: UserModel) -> bool:
         assignments = self.list_assignments(
             dataset_id=dataset_id,
             user_id=user.id,
@@ -201,7 +200,7 @@ class RoleAssignmentService:
 
     def users_with_authz_action(
         self, dataset_id: UUID, action: Action
-    ) -> Sequence[User]:
+    ) -> Sequence[UserModel]:
         return (
             self.db.scalars(
                 select(UserModel)

@@ -45,7 +45,7 @@ from app.graph.graph import Graph
 from app.plugins.registry import plugin_registry
 from app.resource_names.validator import NamespaceValidator
 from app.technical_asset_configuration.base_schema import PluginContext
-from app.users.schema import User
+from app.users.model import User as UserModel
 
 TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
@@ -328,7 +328,7 @@ class TechnicalAssetService:
         id: UUID,
         technical_asset_update: TechnicalAssetStatusUpdate,
         *,
-        actor: User,
+        actor: UserModel,
     ) -> None:
         current_technical_asset = self.get_technical_asset_with_links(
             data_product_id, id
@@ -342,7 +342,7 @@ class TechnicalAssetService:
         id: UUID,
         output_port_id: UUID,
         *,
-        actor: User,
+        actor: UserModel,
     ) -> TechnicalAssetOutputPortAssociationModel:
         output_port = ensure_output_port_exists(
             output_port_id,

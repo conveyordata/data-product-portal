@@ -1,4 +1,4 @@
-from typing import Sequence
+from typing import Any, Sequence
 from uuid import UUID
 
 from fastapi import (
@@ -62,8 +62,8 @@ from app.events.schema_response import (
 from app.events.service import EventService
 from app.graph.graph import Graph
 from app.shared.schema import FinalizerRequest
+from app.users.model import User as UserModel
 from app.users.notifications.service import NotificationService
-from app.users.schema import User
 
 router = APIRouter(tags=["Data Products"], prefix="/v2/data_products")
 
@@ -126,7 +126,7 @@ def create_data_product(
 
 
 def _assign_owner_role_assignments(
-    data_product_id: UUID, owners: Sequence[UUID], db: Session, actor: User
+    data_product_id: UUID, owners: Sequence[UUID], db: Session, actor: UserModel
 ) -> None:
     owner_role = RoleService(db).find_prototype(Scope.DATA_PRODUCT, Prototype.OWNER)
 
@@ -192,7 +192,7 @@ def remove_data_product(
 def _do_delete_data_product(
     id: UUID,
     db: Session,
-    authenticated_user: User,
+    authenticated_user: UserModel,
 ) -> None:
     data_product = DataProductService(db).remove_data_product(id)
     event_id = EventService(db).create_event(
@@ -420,7 +420,7 @@ def set_value_for_data_product(
     )
 
 
-_input_ports_responses = {
+_input_ports_responses: dict[int | str, dict[str, Any]] = {
     400: {
         "description": "Output port not found",
         "content": {
@@ -448,7 +448,7 @@ def _notify_input_port_links(
     db: Session,
     input_ports: list[InputPort],
     background_tasks: BackgroundTasks,
-    authenticated_user: User,
+    authenticated_user: UserModel,
 ) -> None:
     event_ids = EventService(db).create_events(
         [

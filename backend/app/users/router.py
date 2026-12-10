@@ -18,6 +18,7 @@ from app.identities.schema_request import (
     IdentityBatchDeleteRequest,
 )
 from app.identities.schema_response import IdentityBatchCreateResponse
+from app.users.model import User as UserModel
 from app.users.schema import User
 from app.users.schema_request import UserCreate
 from app.users.schema_response import (
@@ -91,7 +92,9 @@ def remove_users_batch(
     "/current",
     responses=process_errors_as_route_responses([USER_DEACTIVATED_ERROR]),
 )
-def get_current_user(authorized_user: Annotated[User, Depends(authorize_user)]) -> User:
+def get_current_user(
+    authorized_user: Annotated[UserModel, Depends(authorize_user)],
+) -> User:
     return authorized_user
 
 

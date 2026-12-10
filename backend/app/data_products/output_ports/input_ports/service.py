@@ -45,7 +45,6 @@ from app.settings import settings
 from app.shared.model import utc_today
 from app.users.model import User as UserModel
 from app.users.notifications.service import NotificationService
-from app.users.schema import User
 from app.users.schema_response import (
     InputPortRequest,
 )
@@ -150,7 +149,7 @@ class InputPortService:
         data_product_id: UUID,
         output_port_id: UUID,
         consuming_data_product_id: UUID,
-        actor: User,
+        actor: UserModel,
         decision_note: Optional[str] = None,
     ) -> RedactedInputPort:
         current_link = self.get_link(
@@ -195,7 +194,7 @@ class InputPortService:
         data_product_id: UUID,
         output_port_id: UUID,
         consuming_data_product_id: UUID,
-        actor: User,
+        actor: UserModel,
         decision_note: str,
     ) -> RedactedInputPort:
         current_link = self.get_link(
@@ -229,7 +228,7 @@ class InputPortService:
         data_product_id: UUID,
         output_port_id: UUID,
         consuming_data_product_id: UUID,
-        actor: User,
+        actor: UserModel,
     ) -> RedactedInputPort:
         current_link = self.get_link(
             data_product_id,
@@ -355,7 +354,7 @@ class InputPortService:
             result.append(item)
         return result
 
-    def get_user_pending_actions(self, user: User) -> Sequence[InputPortRequest]:
+    def get_user_pending_actions(self, user: UserModel) -> Sequence[InputPortRequest]:
         with acting_as(self.db, user.id):
             requested_associations = (
                 self.db.scalars(
@@ -404,7 +403,7 @@ class InputPortService:
             )
 
     def get_user_requests(
-        self, user: User, hide_old_inactive: bool
+        self, user: UserModel, hide_old_inactive: bool
     ) -> Sequence[InputPortRequest]:
         with acting_as(self.db, user.id):
             query = (

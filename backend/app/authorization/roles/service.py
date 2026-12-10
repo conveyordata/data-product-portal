@@ -18,7 +18,7 @@ from app.authorization.roles.schema import (
 )
 from app.authorization.sync import AuthorizationSync
 from app.core.authz.actions import AuthorizationAction
-from app.users.schema import User
+from app.users.model import User as UserModel
 
 
 class RoleService:
@@ -35,7 +35,7 @@ class RoleService:
         self,
         role: CreateRole,
         *,
-        actor: User,
+        actor: UserModel,
         prototype: Prototype = Prototype.CUSTOM,
     ) -> Role:
         model = RoleModel(**role.parse_pydantic_schema())
@@ -45,7 +45,7 @@ class RoleService:
         AuthorizationSync(self.db).invalidate(granted.add())
         return model
 
-    def update_role(self, id: UUID, request: UpdateRole, *, actor: User) -> Role:
+    def update_role(self, id: UUID, request: UpdateRole, *, actor: UserModel) -> Role:
         update = request.model_dump(exclude_unset=True, exclude_none=True)
         permissions = request.permissions or []
         granted = EligibilityCheck(self.db, actor.id).ensure_may_change_role(id)
@@ -56,7 +56,7 @@ class RoleService:
         AuthorizationSync(self.db).invalidate(role)
         return role
 
-    def delete_role(self, id_: UUID, *, actor: User) -> Role:
+    def delete_role(self, id_: UUID, *, actor: UserModel) -> Role:
         granted = EligibilityCheck(self.db, actor.id).ensure_may_change_role(id_)
         if granted.row.prototype != Prototype.CUSTOM:
             raise HTTPException(

@@ -9,7 +9,7 @@ from app.core.auth.service import AuthService
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import DataProductNameResolver
 from app.database.deps import DbSession
-from app.users.schema import User
+from app.users.model import User as UserModel
 
 router = APIRouter(tags=["Authentication"], prefix="/v2/authn")
 router.include_router(device)
@@ -30,7 +30,7 @@ router.include_router(device)
 def get_aws_credentials(
     data_product_name: str,
     environment: str,
-    authorized_user: Annotated[User, Depends(authorize_user)],
+    authorized_user: Annotated[UserModel, Depends(authorize_user)],
     db: DbSession,
 ) -> AWSCredentials:
     return AuthService().get_aws_credentials(
