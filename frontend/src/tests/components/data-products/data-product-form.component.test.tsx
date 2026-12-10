@@ -1,5 +1,6 @@
 import { PostHogProvider } from '@posthog/react';
 import { HttpResponse, http } from 'msw';
+import type { ReactElement } from 'react';
 import { Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataProductForm } from '@/components/data-products/data-product-form/data-product-form.component.tsx';
@@ -33,36 +34,35 @@ const savedProduct: GetDataProductResponse = {
     ],
 };
 
+function render(ui: ReactElement, cart = false) {
+    return renderWithProviders(<PostHogProvider client={posthog}>{ui}</PostHogProvider>, {
+        routerProps: { initialEntries: ['/'] },
+        currentUser: mockUsers[0],
+        preloadedState: cart ? { cart: { DatasetIds: ['op-1'] } } : undefined,
+    });
+}
+
 function renderForm(mode: 'create' | 'edit') {
-    return renderWithProviders(
-        <PostHogProvider client={posthog}>
-            <Routes>
-                <Route
-                    path="/"
-                    element={
-                        <DataProductForm mode={mode} dataProductId={mode === 'edit' ? savedProduct.id : undefined} />
-                    }
-                />
-                <Route path="/studio/:dataProductId" element="Data Product page" />
-            </Routes>
-        </PostHogProvider>,
-        {
-            routerProps: { initialEntries: ['/'] },
-            currentUser: mockUsers[0],
-        },
+    return render(
+        <Routes>
+            <Route
+                path="/"
+                element={<DataProductForm mode={mode} dataProductId={mode === 'edit' ? savedProduct.id : undefined} />}
+            />
+            <Route path="/studio/:dataProductId" element="Data Product page" />
+        </Routes>,
     );
 }
 
 function renderCartForm() {
-    return renderWithProviders(
-        <PostHogProvider client={posthog}>
-            <NewDataProductForm />
-        </PostHogProvider>,
-        {
-            routerProps: { initialEntries: ['/'] },
-            currentUser: mockUsers[0],
-            preloadedState: { cart: { DatasetIds: ['op-1'] } },
-        },
+    return render(<NewDataProductForm />, true);
+}
+
+function mockOwner(identity: object) {
+    server.use(
+        http.get('*/api/v2/authz/role_assignments/data_product', () =>
+            HttpResponse.json({ role_assignments: [{ role: { prototype: Prototype.OWNER }, identity }] }),
+        ),
     );
 }
 
@@ -95,21 +95,7 @@ describe('DataProductForm', () => {
         mockResourceNamesSanitize();
         mockResourceNamesValidate();
         mockDataProductHttp(savedProduct.id, savedProduct);
-        server.use(
-            http.get('*/api/v2/authz/role_assignments/data_product', () =>
-                HttpResponse.json({
-                    role_assignments: [
-                        {
-                            role: { prototype: Prototype.OWNER },
-                            identity: {
-                                ...mockUsers[0],
-                                type: 'user',
-                            },
-                        },
-                    ],
-                }),
-            ),
-        );
+        mockOwner({ ...mockUsers[0], type: 'user' });
     });
 
     afterEach(() => {
@@ -365,18 +351,8 @@ describe('DataProductForm', () => {
 
     it.each([mockGroup, mockMachineUser])('preserves the $type owner when editing a Data Product', async (identity) => {
         const save = vi.fn();
-
+        mockOwner(identity);
         server.use(
-            http.get('*/api/v2/authz/role_assignments/data_product', () =>
-                HttpResponse.json({
-                    role_assignments: [
-                        {
-                            role: { prototype: Prototype.OWNER },
-                            identity,
-                        },
-                    ],
-                }),
-            ),
             http.put('*/api/v2/data_products/dp-1', async ({ request }) => {
                 save(await request.json());
                 return HttpResponse.json({ id: 'dp-1' });
@@ -398,7 +374,8 @@ describe('DataProductForm', () => {
     });
 
     describe('moving to another Domain', () => {
-        async function saveWithNewDomain(user: ReturnType<typeof userEvent.setup>, domainStatus: number) {
+        async function saveWithNewDomain(domainResponse: Response) {
+            const user = userEvent.setup();
             const calls: string[] = [];
             server.use(
                 http.put('*/api/v2/data_products/dp-1', () => {
@@ -407,9 +384,7 @@ describe('DataProductForm', () => {
                 }),
                 http.put('*/api/v2/data_products/dp-1/domain', async ({ request }) => {
                     calls.push(`domain:${((await request.json()) as { domain_id: string }).domain_id}`);
-                    return domainStatus === 200
-                        ? HttpResponse.json({ id: 'dp-1' })
-                        : HttpResponse.json({ detail: 'Forbidden' }, { status: domainStatus });
+                    return domainResponse;
                 }),
             );
             renderForm('edit');
@@ -421,16 +396,14 @@ describe('DataProductForm', () => {
         }
 
         it('saves the properties before moving the Data Product', async () => {
-            const user = userEvent.setup();
-            const calls = await saveWithNewDomain(user, 200);
+            const calls = await saveWithNewDomain(HttpResponse.json({ id: 'dp-1' }));
             expect(await screen.findByText('Data Product page')).toBeInTheDocument();
             expect(calls).toEqual(['properties', 'domain:id-1']);
             expect(await screen.findByText('Data Product updated successfully')).toBeInTheDocument();
         });
 
         it('reports partial success and stays on the form when the move fails', async () => {
-            const user = userEvent.setup();
-            const calls = await saveWithNewDomain(user, 403);
+            const calls = await saveWithNewDomain(HttpResponse.json({ detail: 'Forbidden' }, { status: 403 }));
             expect(
                 await screen.findByText('Data Product saved, but it could not be moved to the selected Domain'),
             ).toBeInTheDocument();
