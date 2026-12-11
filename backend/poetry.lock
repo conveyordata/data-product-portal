@@ -1485,40 +1485,40 @@ tqdm = ">=4.66,<5"
 
 [[package]]
 name = "fastmcp"
-version = "4.2.6"
+version = "4.2.7"
 description = "The fast, Pythonic way to build MCP servers and clients."
 optional = false
 python-versions = ">=3.11"
 groups = ["main", "plugins"]
 files = [
-    {file = "fastmcp-4.2.6-py3-none-any.whl", hash = "sha256:828b8b34f4b0b4656ee7e2cdfc49989e30d6a2b4b3d234fd3203fe1bb3632734"},
-    {file = "fastmcp-4.2.6.tar.gz", hash = "sha256:df629f183202124342a2cad58b069b4058d8bb53696a015694e41b128bf21651"},
+    {file = "fastmcp-4.2.7-py3-none-any.whl", hash = "sha256:551864d5ab78301a4d1c06260a1547c7d3460445af69f9ed0e881d8baad30aad"},
+    {file = "fastmcp-4.2.7.tar.gz", hash = "sha256:df6757b7612dde81fe06f0744931f3b5f5b06e6e1fe9f3ce0aabeee2ec2ca562"},
 ]
 
 [package.dependencies]
-fastmcp-slim = {version = "4.2.6", extras = ["client", "server"]}
+fastmcp-slim = {version = "4.2.7", extras = ["client", "server"]}
 
 [package.extras]
-anthropic = ["fastmcp-slim[anthropic] (==4.2.6)"]
-apps = ["fastmcp-slim[apps] (==4.2.6)"]
-azure = ["fastmcp-slim[azure] (==4.2.6)"]
-code-mode = ["fastmcp-slim[code-mode] (==4.2.6)"]
-events = ["fastmcp-events (==4.2.6)"]
-gemini = ["fastmcp-slim[gemini] (==4.2.6)"]
-jev = ["fastmcp-slim[jev] (==4.2.6)"]
-openai = ["fastmcp-slim[openai] (==4.2.6)"]
-tasks = ["fastmcp-tasks (==4.2.6)"]
+anthropic = ["fastmcp-slim[anthropic] (==4.2.7)"]
+apps = ["fastmcp-slim[apps] (==4.2.7)"]
+azure = ["fastmcp-slim[azure] (==4.2.7)"]
+code-mode = ["fastmcp-slim[code-mode] (==4.2.7)"]
+events = ["fastmcp-events (==4.2.7)"]
+gemini = ["fastmcp-slim[gemini] (==4.2.7)"]
+jev = ["fastmcp-slim[jev] (==4.2.7)"]
+openai = ["fastmcp-slim[openai] (==4.2.7)"]
+tasks = ["fastmcp-tasks (==4.2.7)"]
 
 [[package]]
 name = "fastmcp-slim"
-version = "4.2.6"
+version = "4.2.7"
 description = "The dependency-slim FastMCP package."
 optional = false
 python-versions = ">=3.11"
 groups = ["main", "plugins"]
 files = [
-    {file = "fastmcp_slim-4.2.6-py3-none-any.whl", hash = "sha256:20fa67fd970ef806aa8b387db6a4f2a8d6fc37007186169c90f050ccb3bcec04"},
-    {file = "fastmcp_slim-4.2.6.tar.gz", hash = "sha256:15467ae9bb3fc80897dec7b37eab5310b47b75066b56720e286a3c08fd469577"},
+    {file = "fastmcp_slim-4.2.7-py3-none-any.whl", hash = "sha256:0b9268d1c30834f19eca4551d01a1ab84589fe8d128232d6c052dcf33a948737"},
+    {file = "fastmcp_slim-4.2.7.tar.gz", hash = "sha256:4aedcf70593df8d8a19deadb2694d249e99fc8349c26ab0d90c9ef80518eab9c"},
 ]
 
 [package.dependencies]
@@ -6124,4 +6124,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "3236e4130002bac29b1bf08425280fed5796f01391e87f882b68f9855f796585"
+content-hash = "8f06c6291ded485f1fea6e21d90410528a2b2c26b3f34e48f1cdf9fc66168f63"
