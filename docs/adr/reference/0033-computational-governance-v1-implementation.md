@@ -23,15 +23,15 @@ Adding a check means adding its calculation, typed evidence model and assessment
 
 ## Reading inputs
 
-Load documentation, active Output Ports, approved Technical Asset links/configurations, schema properties, existing quality summaries, grants and completed upstream assessments. Reuse `InputPort.active_grants` semantics, including dates and revocation. Count distinct Consuming Data Products, excluding Explorations and self-consumption; keep self-dependencies for cycle detection.
+Load documentation, active Output Ports, approved Technical Asset links/configurations, schema properties, existing quality summaries, grants and completed upstream assessments. Reuse `InputPort.active_grants` semantics, including dates and revocation. Count distinct Consuming Data Products, excluding Explorations and self-consumption; keep self-dependencies for cycle detection. Active consumption passes when the count is at least one and otherwise fails; it has no partial credit or separate target.
 
 Check readable rich-text content, not editor markup. Include nested schema properties. Configuration presence needs no platform call, and schema metadata needs no new ingestion mechanism.
 
 ### Reported quality
 
-Reuse the existing latest-quality-summary selection (`created_at`, then ID, descending) for each active Output Port. Set `eligible_count` to the number with a summary and `observed_count` to the number whose latest `overall_status` is `success`. The fraction is `observed_count / eligible_count`; zero eligible ports makes the check inapplicable.
+Reuse the existing latest-quality-summary selection (`created_at`, then ID, descending) for each active Output Port. Set `eligible_count` to the number of active Output Ports and `observed_count` to the number whose latest `overall_status` is `success`. The fraction is `observed_count / eligible_count`; an active Output Port without a summary does not pass, and zero active Output Ports makes the check inapplicable. Evidence records each available latest summary; an active Output Port absent from that list has no report.
 
-`warning`, `failure`, `error` and `unknown` reports count as not passing, not as evaluator errors. Preserve the actual reported status and time; do not infer test counts, apply freshness thresholds or execute quality tests. Access-request handling speed and its cohort calculations are not implemented in v1.
+`warning`, `failure`, `error` and `unknown` reports count as not passing, not as evaluator errors. Reported quality is required for Trusted. Preserve the actual reported status and time; do not infer test counts, apply freshness thresholds or execute quality tests. Access-request handling speed and its cohort calculations are not implemented in v1.
 
 ## Input invalidation
 
@@ -95,57 +95,50 @@ Validate evidence with Pydantic models selected by `(assessment_revision, check_
 
 | Evidence shape | Check-specific fields |
 |---|---|
-| Presence/target | `observed_count`, `target_count`; documentation presence is 0 or 1 |
+| Presence | `observed_count`; documentation presence is 0 or 1 |
 | Coverage | `observed_count`, `eligible_count` |
-| Reported quality | Coverage counts and `reports`: each selected `output_port_id`, `summary_id`, `reported_at` (summary `created_at`) and `overall_status` |
+| Reported quality | Coverage counts and `reports`: each available latest summary's `output_port_id`, `summary_id`, `reported_at` (summary `created_at`) and `overall_status`; active Output Ports without a summary are absent |
 | Upstream stability | Coverage counts and `upstreams`: each `upstream_product_id`, nullable `source_evaluation_id`/`source_evaluated_at`, `observed_level`, `observed_level_state` and `source_was_stale` |
 
 These are models for the initial checks, not a requirement that every future check use counts. Unknown quantities stay null, not zero. Preserve quality-report and upstream observations even if their source rows are overwritten or removed. Existing quality-summary `dimensions` is already JSONB with a typed API schema; governance additionally needs result/evidence consistency validation.
 
 Every model has a common `references` list using one shared model with `kind`, `id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Check-specific IDs must be covered by the appropriate authorizable references; redaction reads only this common list.
 
-Publish each completed evaluation, its check results and refresh acknowledgement in one transaction. SQL constrains fractions to 0-1 and enforces one check key per evaluation. Typed model validation constrains counts to non-negative values, targets to positive values, and checks consistency between evidence, references, reason and fraction. Contradictions fail the assessment rather than publishing a plausible score.
+Publish each completed evaluation, its check results and refresh acknowledgement in one transaction. SQL constrains fractions to 0-1 and enforces one check key per evaluation. Typed model validation constrains counts to non-negative values and checks consistency between evidence, references, reason and fraction. Contradictions fail the assessment rather than publishing a plausible score.
 
 Allow only one completed evaluation per `(data_product_id, input_revision)` through a partial unique constraint, while permitting failed retries. Completed rows are immutable. Cascade deletion from the assessed product through its evaluations and check results, but never from referenced live resources: captured resource, summary and upstream IDs are historical observations, not live-resource FKs.
 
 ### Examples
 
-IDs below are shortened for readability, and scores/fractions are rounded for display. Five is an illustrative reuse target, to validate during implementation/user feedback, not an agreed minimum. Three is the observed count in this example; active consumption needs only one product. Product-type-specific targets are outside v1.
+IDs below are shortened for readability. Active consumption needs at least one distinct Consuming Data Product and gives no partial credit.
 
-Assume the other 11 checks pass and all 12 are applicable, including reported quality.
+Assume all 11 checks are applicable, the Trusted requirements pass, and there are no active consumers.
 
 | Table | Stored values |
 |---|---|
-| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `input_revision = 17`, `status = completed`, `assessment_revision = 1`, `score = 96.7`, `level = 3`, `level_state = known` |
-| `governance_check_results` | `evaluation_id = E1`, `check_key = reuse_target`, `earned_fraction = 0.6`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `evidence` below |
+| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `input_revision = 17`, `status = completed`, `assessment_revision = 1`, `score = 90.9`, `level = 3`, `level_state = known` |
+| `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `evidence` below |
 
-Revision 1's code description supplies weight 1 and required level 4 (Adopted). The evidence captures the target actually used and three distinct consumers through Input Ports IP2, IP3 and IP4:
+Revision 1's code description supplies weight 1 and required level 4 (Adopted). The evidence captures no active consumers:
 
 ```json
 {
-  "observed_count": 3,
-  "target_count": 5,
+  "observed_count": 0,
   "references": [
-    {"kind": "output_port", "id": "OP1", "finding": "scope"},
-    {"kind": "data_product", "id": "D2", "finding": "contributor"},
-    {"kind": "data_product", "id": "D3", "finding": "contributor"},
-    {"kind": "data_product", "id": "D4", "finding": "contributor"},
-    {"kind": "input_port", "id": "IP2", "finding": "contributor"},
-    {"kind": "input_port", "id": "IP3", "finding": "contributor"},
-    {"kind": "input_port", "id": "IP4", "finding": "contributor"}
+    {"kind": "output_port", "id": "OP1", "finding": "scope"}
   ]
 }
 ```
 
-The fraction is `min(3 / 5, 1) = 0.6`. The score is `100 * (11 + 0.6) / 12 = 96.7%`; the partial reuse target prevents Adopted. Removing a consumer tomorrow does not change these rows. The next evaluation records the new count.
+The score is `100 * 10 / 11 = 90.9%`. The product reaches Trusted because its Trusted requirements pass, but not Adopted because active consumption fails. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
 
-In a separate quality example, three active Output Ports have latest statuses `success`, `success` and `warning`; a fourth has no report. Store one `reported_quality` result with `earned_fraction = 2 / 3`. Its evidence contains `observed_count = 2`, `eligible_count = 3`, three report snapshots in `reports`, and all four scoped Output Ports in `references`. The unreported port does not reduce this fraction. With no reports, use a null fraction and reason `inapplicable`; no new integration is needed for the other checks.
+In a separate quality example, three active Output Ports have latest statuses `success`, `success` and `warning`; a fourth has no report. Store one `reported_quality` result with `earned_fraction = 2 / 4`. Its evidence contains `observed_count = 2`, `eligible_count = 4`, three report snapshots in `reports`, and all four scoped Output Ports in `references`. The unreported port does not pass. With no active Output Ports, use a null fraction and reason `inapplicable`; no new integration is needed for the other checks.
 
 ## Dependencies and publication
 
 Build the graph from active grants. Detect cycle members, including self-loops, and fail their upstream check with reason `dependency_cycle`. No active upstreams makes the check inapplicable.
 
-For acyclic products, divide upstreams at Trusted or Adopted by the total number of upstream Data Products. If any upstream has no completed assessment or has `level_state = unknown`, return unknown instead. Use the last completed assessment after an upstream error, preserving its level state and showing its age.
+For acyclic products, divide upstreams at Trusted or above by the total number of upstream Data Products. If any upstream has no completed assessment or has `level_state = unknown`, return unknown instead. Use the last completed assessment after an upstream error, preserving its level state and showing its age.
 
 | Upstream assessment | Effect on upstream stability |
 |---|---|
@@ -168,8 +161,8 @@ Use existing Data Product read authorization and reauthorize each check's common
 
 ## Validation
 
-* Check calculations and edge cases: empty rich text/schema, nested properties, active grants and distinct consumers; one consumer passing active consumption versus the separate reuse target.
-* Quality reports: none, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
+* Check calculations and edge cases: empty rich text/schema, nested properties, active grants and distinct consumers; zero versus one consumer for the binary active-consumption check.
+* Quality reports: no active Output Ports, no reports, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
 * Partial scores versus cumulative levels; known/no-level versus unknown; multi-hop unknown propagation and cycles.
 * All relevant write paths, including schema replacement, deletion and non-HTTP writes; changes during a batch; rollback; retries and worker restart/lock loss.
 * Typed evidence validation, contradictory fractions, complete shared references and current/historical/filter authorization, including deleted resources.

@@ -17,7 +17,7 @@ The decision is to ship a concrete set of Portal-owned checks, not an empty engi
 | Data Product description, About and usage instructions | Whether documentation is present | Whether the explanation is accurate or useful |
 | Output Ports, Technical Asset configurations and approved links | Whether published data has configured resources behind it | Whether a resource exists, contains data or is reachable |
 | Stored Output Port schema objects and properties | Schema presence, declared types and property descriptions | Whether the schema matches the actual data |
-| Submitted Output Port quality summaries | Whether the latest reported quality statuses are passing | Independent verification of quality tests or contract targets |
+| Submitted Output Port quality summaries | Whether every active Output Port has a latest reported quality status that is passing | Independent verification of quality tests or contract targets |
 | Input Ports and their grants | Active consumption and upstream relationships | Actual query activity (maybe through usage) or business value |
 | Governance results introduced by this feature | Whether upstream products meet the Portal's Trusted requirements | Independent proof of upstream data quality |
 
@@ -25,7 +25,7 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 
 ## Key trade-offs
 
-* Ship a fixed, useful policy without setup, accepting that its checks and targets will not suit every product.
+* Ship a fixed, useful policy without setup, accepting that its checks and criteria will not suit every product.
 * Measure Portal documentation, relationships and reported quality statuses, not independently verified data quality or availability.
 * Keep score, four levels and history, accepting the scheduling and dependency handling they require.
 * Derive score and level from the same check results; a high score cannot compensate for a missing level requirement.
@@ -66,7 +66,7 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 
 1. **JSON snapshots:** store the evaluation and all its check results together in JSON.
 2. **Structured results with JSON evidence:** use columns for evaluations and check results, with a check-specific JSON evidence payload.
-3. **Structured results and evidence:** also store counts, targets, quality statuses, upstream observations and resource references relationally.
+3. **Structured results and evidence:** also store counts, quality statuses, upstream observations and resource references relationally.
 
 ## Decision Outcome
 
@@ -76,7 +76,7 @@ Ship a Scorecard tab on every Data Product page with the checks below, a weighte
 
 ### Initial checks
 
-A check evaluates one requirement. Its earned fraction ranges from 0 to 1; evidence records the facts that explain it, such as a count, target and affected Output Ports. Areas group checks for display and have no separate weight.
+A check evaluates one requirement. Its earned fraction ranges from 0 to 1; evidence records the facts that explain it, such as a count, status and affected Output Ports. Areas group checks for display and have no separate weight.
 
 Each check has a stable key and an implementation in Portal code, without an individual version. Evaluate it once per assessment and use its result for both score and level. Pass, partial and fail derive from the fraction rather than being stored separately. Adding a check requires a Portal deployment, not a new scoring implementation or a separate policy-activation step.
 
@@ -92,18 +92,17 @@ Only active Output Ports are included. An active consumer or upstream relationsh
 | Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property | Trusted |
 | Interoperability | Property types | Fraction of stored properties with a declared logical or physical type, including nested properties | Trusted |
 | Interoperability | Property descriptions | Fraction of stored properties with a non-empty description, including nested properties | Trusted |
-| Reliability | Reported quality | Fraction of reported active Output Ports whose latest overall quality status is `success` | Score only |
+| Reliability | Reported quality | Fraction of active Output Ports whose latest overall quality status is `success`; an Output Port without a report does not pass | Trusted |
 | Reliability | Upstream stability | Fraction of distinct upstream Data Products at Trusted or above | Trusted |
 | Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 | Adopted |
-| Reuse | Reuse target | `min(distinct_active_consuming_products / reuse_target, 1)` | Adopted |
 
-These are the v1 checks, portal will ship the implementation.
+These are the v1 checks the Portal will ship.
 
-The numerical reuse target is a positive, Portal-owned constant to validate during implementation against representative products and user feedback. Five is illustrative, not an agreed threshold. Active consumption passes with one Consuming Data Product; three in the worked example is an observed count, not a minimum. V1 does not introduce different scoring policies for source-aligned and consumer-aligned products, so reuse is an indicator rather than a universal measure of product value.
+Active consumption is binary: one or more distinct active Consuming Data Products passes; zero fails. There is no reuse-count target or partial credit for consumption. V1 does not introduce different scoring policies for source-aligned and consumer-aligned products, so reuse is an indicator rather than a universal measure of product value.
 
 For products without active Output Ports, the published-Output-Port check fails; resource and schema checks are inapplicable. If active Output Ports exist but no properties are stored, property-type and property-description checks fail. No active upstreams makes upstream stability inapplicable. Zero consumers is a failure, not an exclusion.
 
-Reported quality uses only active Output Ports with a submitted summary; ports without reports are excluded from this check. If none have reports, the check is inapplicable. Only `success` earns credit; `warning`, `failure`, `error` and `unknown` do not demonstrate passing quality. The check affects the score, not maturity requirements. It reflects the latest submitted status, not report freshness, test coverage or independently verified quality.
+Reported quality evaluates every active Output Port. Only a latest `success` earns credit; a missing report or a `warning`, `failure`, `error` or `unknown` status does not pass. If there are no active Output Ports, the check is inapplicable. Trusted requires this check to pass. It reflects the latest submitted status, not report freshness, test coverage or independently verified quality.
 
 ### Score and maturity
 
@@ -115,13 +114,13 @@ Levels are cumulative:
 
 * Registered: description, published Output Port and configured resources pass.
 * Discoverable: Registered plus About, usage instructions and schema presence pass.
-* Adopted: Discoverable plus active consumption and the reuse target pass.
-* Trusted: Trusted plus property types, property descriptions and applicable upstream stability pass.
+* Trusted: Discoverable plus schema presence, property types, property descriptions, reported quality and applicable upstream stability pass.
+* Adopted: Trusted plus active consumption passes.
 
 
-Each level must have at least one applicable requirement. An empty level cannot be skipped: retain the highest verified lower level, or show no level if none is verified. Trusted describes these Portal checks; it is not a data-quality certification or a guarantee of passing quality reports.
+Each level must have at least one applicable requirement. An empty level cannot be skipped: retain the highest verified lower level, or show no level if none is verified. Trusted describes these Portal checks; it is not an independent data-quality certification or verification that reported summaries are accurate.
 
-For example, using an illustrative reuse target of five, with all 12 checks applicable, 11 passing and three Consuming Data Products, the score is `100 * 11.6 / 12 = 96.7%`. The product remains Discoverable because the partial reuse target does not pass Adopted.
+For example, with all 11 checks applicable, 10 passing and no Consuming Data Products, the score is `100 * 10 / 11 = 90.9%`. The product reaches Trusted because its Trusted requirements pass, but not Adopted because it has no active consumption.
 
 ### Updating results
 
@@ -139,7 +138,7 @@ Missing expected information is a failed check, not an evaluation error. Contrad
 
 ### History, visibility and compatibility
 
-An evaluation is a point-in-time assessment. Store evaluations and check results in separate rows with explicit columns for score, level, assessment revision, earned fraction, reason and input observation time. Store each check's evidence in JSONB, validated against a typed model selected by its check key and assessment revision. Counts, targets, reported quality and upstream observations belong in those check-specific models rather than dedicated tables.
+An evaluation is a point-in-time assessment. Store evaluations and check results in separate rows with explicit columns for score, level, assessment revision, earned fraction, reason and input observation time. Store each check's evidence in JSONB, validated against a typed model selected by its check key and assessment revision. Counts, reported quality and upstream observations belong in those check-specific models rather than dedicated tables.
 
 Every evidence model includes the same typed resource-reference list for authorization. Capture all resources needed to explain the result, not only failures. Authorization uses this common list, not check-specific JSON traversal. SQL constraints protect result columns; application validation checks evidence types, ranges and consistency with the earned fraction. Both are needed regardless of storage format because check semantics live in code.
 
@@ -181,7 +180,7 @@ Implement only this check set, scorecard, levels, automatic invalidation, daily 
 * Good, because a fixed policy can be explained, tested and improved by the Portal team.
 * Bad, because documentation presence and configured resources are proxies, not proof of data quality.
 * Bad, because grant validity and upstream assessments still require scheduling and dependency handling.
-* Bad, because fixed targets will not suit every product; future evidence may justify changing them.
+* Bad, because fixed requirements will not suit every product; future evidence may justify changing them.
 * Bad, because later frameworks or integrations still need new interpretation rules and refresh behavior; flexible evidence storage does not supply those.
 
 ### External governance integration first
