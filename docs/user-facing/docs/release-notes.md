@@ -6,6 +6,8 @@ sidebar_position: 200
 
 ## Unreleased
 
+## 0.9.0
+
 This migration can take some time, depending on the amount of Data Products present, as embeddings are calculated for every Data Product.
 
 ### breaking changes

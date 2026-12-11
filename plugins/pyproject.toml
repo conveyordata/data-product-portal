@@ -1,11 +1,11 @@
 [project]
 name = "data-product-portal-plugins"
-version = "0.8.1"
+version = "0.9.0"
 description = "First-party technical asset plugins for Data Product Portal"
 authors = [{ email = "support@conveyordata.com" }]
 requires-python = ">=3.14"
 dependencies = [
-    "data-product-portal>=0.8.1",
+    "data-product-portal>=0.9.0",
     "fastapi>=0.165.1",
     "pydantic>=2.14.4",
     "sqlalchemy>=2.1.9",
