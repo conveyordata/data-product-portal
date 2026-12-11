@@ -10,6 +10,7 @@ from sdk.api_client.models import (
     CloudEventDataProductRoleAssignmentEvent,
     CloudEventDataProductSettingValueEvent,
     CloudEventDomainEvent,
+    CloudEventDomainRoleAssignmentEvent,
     CloudEventExplorationEvent,
     CloudEventInputPortEvent,
     CloudEventOutputPortEvent,
@@ -21,6 +22,7 @@ from sdk.api_client.models import (
     DataProductRoleAssignmentEvent,
     DataProductSettingValueEvent,
     DomainEvent,
+    DomainRoleAssignmentEvent,
     ExplorationEvent,
     InputPortEvent,
     OutputPortEvent,
@@ -63,6 +65,9 @@ class AbstractEventHandler(ABC):
         elif event_type == "domain.event":
             parsed_event = CloudEventDomainEvent.from_dict(payload)
             return await self.on_domain_event(parsed_event.data)
+        elif event_type == "domain_role_assignment.event":
+            parsed_event = CloudEventDomainRoleAssignmentEvent.from_dict(payload)
+            return await self.on_domain_role_assignment_event(parsed_event.data)
         elif event_type == "exploration.event":
             parsed_event = CloudEventExplorationEvent.from_dict(payload)
             return await self.on_exploration_event(parsed_event.data)
@@ -108,6 +113,11 @@ class AbstractEventHandler(ABC):
     @abstractmethod
     async def on_domain_event(self, data: DomainEvent) -> Any:
         """Handler for the parsed payload of 'domain.event'"""
+        pass
+
+    @abstractmethod
+    async def on_domain_role_assignment_event(self, data: DomainRoleAssignmentEvent) -> Any:
+        """Handler for the parsed payload of 'domain_role_assignment.event'"""
         pass
 
     @abstractmethod
@@ -160,6 +170,9 @@ class EmptyEventHandler(AbstractEventHandler):
         pass
 
     async def on_domain_event(self, data: DomainEvent) -> Any:
+        pass
+
+    async def on_domain_role_assignment_event(self, data: DomainRoleAssignmentEvent) -> Any:
         pass
 
     async def on_exploration_event(self, data: ExplorationEvent) -> Any:

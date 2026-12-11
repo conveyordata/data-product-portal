@@ -14,6 +14,7 @@ from app.shared.model import BaseORM
 
 if TYPE_CHECKING:
     from app.abstract_data_product.model import AbstractDataProduct
+    from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 
 
 class Domain(Base, BaseORM, EventTrackedMixin):
@@ -41,6 +42,9 @@ class Domain(Base, BaseORM, EventTrackedMixin):
 
     abstract_data_products: Mapped[list["AbstractDataProduct"]] = relationship(
         "AbstractDataProduct", lazy="raise"
+    )
+    role_assignments: Mapped[list["DomainRoleAssignment"]] = relationship(
+        back_populates="domain", cascade="all, delete-orphan", lazy="raise"
     )
 
     def to_event(self) -> DomainEvent:

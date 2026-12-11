@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from app.authorization.role_assignments.data_product.model import (
         DataProductRoleAssignment,
     )
+    from app.authorization.role_assignments.domain.model import DomainRoleAssignment
     from app.authorization.role_assignments.global_.model import (
         GlobalRoleAssignment,
     )
@@ -50,6 +51,13 @@ class Identity(Base, BaseORM):
     data_products: AssociationProxy[list["DataProduct"]] = association_proxy(
         "data_product_roles",
         "data_product",
+    )
+
+    domain_roles: Mapped[list["DomainRoleAssignment"]] = relationship(
+        foreign_keys="DomainRoleAssignment.identity_id",
+        back_populates="identity",
+        cascade="all, delete-orphan",
+        lazy="raise",
     )
 
     global_role: Mapped["GlobalRoleAssignment"] = relationship(

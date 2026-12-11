@@ -20,8 +20,13 @@ class AuthorizationService:
         resource: Optional[UUID],
         domain: Optional[UUID],
     ) -> bool:
-        dom = "*" if domain is None else str(domain)
         obj = "*" if resource is None else str(resource)
+        if domain is not None:
+            dom = str(domain)
+        elif action.targets_domain:
+            dom = obj
+        else:
+            dom = "*"
         parent = output_port_parent(self.db, obj) if action.targets_output_port else "*"
         return Authorization(self.db).has_access(
             sub=str(user_id),

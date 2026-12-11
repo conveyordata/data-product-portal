@@ -18,6 +18,11 @@ export enum AuthorizationAction {
     GLOBAL__DELETE_MACHINE_USER = 115,
     GLOBAL__BECOME_ADMIN = 116,
 
+    // Domain actions
+    DOMAIN__CREATE_USER = 201,
+    DOMAIN__UPDATE_USER = 202,
+    DOMAIN__DELETE_USER = 203,
+
     // Data Product actions
     DATA_PRODUCT__UPDATE_PROPERTIES = 301,
     DATA_PRODUCT__UPDATE_SETTINGS = 302,

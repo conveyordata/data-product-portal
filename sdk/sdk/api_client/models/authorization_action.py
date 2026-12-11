@@ -18,6 +18,9 @@ class AuthorizationAction(IntEnum):
     VALUE_114 = 114
     VALUE_115 = 115
     VALUE_116 = 116
+    VALUE_201 = 201
+    VALUE_202 = 202
+    VALUE_203 = 203
     VALUE_301 = 301
     VALUE_302 = 302
     VALUE_303 = 303

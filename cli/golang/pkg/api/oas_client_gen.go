@@ -132,6 +132,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/configuration/domains
 	CreateDomain(ctx context.Context, request *DomainCreate) (CreateDomainRes, error)
+	// CreateDomainRoleAssignment invokes create_domain_role_assignment operation.
+	//
+	// Create Domain Role Assignment.
+	//
+	// POST /api/v2/authz/role_assignments/domain
+	CreateDomainRoleAssignment(ctx context.Context, request *CreateDomainRoleAssignment) (CreateDomainRoleAssignmentRes, error)
 	// CreateExploration invokes create_exploration operation.
 	//
 	// Create Exploration.
@@ -252,6 +258,12 @@ type Invoker interface {
 	//
 	// DELETE /api/v2/authz/role_assignments/data_product/{id}
 	DeleteDataProductRoleAssignment(ctx context.Context, params DeleteDataProductRoleAssignmentParams) (DeleteDataProductRoleAssignmentRes, error)
+	// DeleteDomainRoleAssignment invokes delete_domain_role_assignment operation.
+	//
+	// Delete Domain Role Assignment.
+	//
+	// DELETE /api/v2/authz/role_assignments/domain/{id}
+	DeleteDomainRoleAssignment(ctx context.Context, params DeleteDomainRoleAssignmentParams) (DeleteDomainRoleAssignmentRes, error)
 	// DeleteGlobalRoleAssignment invokes delete_global_role_assignment operation.
 	//
 	// Delete Global Role Assignment.
@@ -720,6 +732,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/authz/role_assignments/data_product
 	ListDataProductRoleAssignments(ctx context.Context, params ListDataProductRoleAssignmentsParams) (ListDataProductRoleAssignmentsRes, error)
+	// ListDomainRoleAssignments invokes list_domain_role_assignments operation.
+	//
+	// List Domain Role Assignments.
+	//
+	// GET /api/v2/authz/role_assignments/domain
+	ListDomainRoleAssignments(ctx context.Context, params ListDomainRoleAssignmentsParams) (ListDomainRoleAssignmentsRes, error)
 	// ListGlobalRoleAssignments invokes list_global_role_assignments operation.
 	//
 	// List Global Role Assignments.
@@ -756,6 +774,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/authz/role_assignments/data_product/{id}
 	ModifyDataProductRoleAssignment(ctx context.Context, request *ModifyDataProductRoleAssignment, params ModifyDataProductRoleAssignmentParams) (ModifyDataProductRoleAssignmentRes, error)
+	// ModifyDomainRoleAssignment invokes modify_domain_role_assignment operation.
+	//
+	// Modify Domain Role Assignment.
+	//
+	// PUT /api/v2/authz/role_assignments/domain/{id}
+	ModifyDomainRoleAssignment(ctx context.Context, request *ModifyDomainRoleAssignment, params ModifyDomainRoleAssignmentParams) (ModifyDomainRoleAssignmentRes, error)
 	// ModifyGlobalRoleAssignment invokes modify_global_role_assignment operation.
 	//
 	// Modify Global Role Assignment.
@@ -2387,6 +2411,52 @@ func (c *Client) sendCreateDomain(ctx context.Context, request *DomainCreate) (r
 	return result, nil
 }
 
+// CreateDomainRoleAssignment invokes create_domain_role_assignment operation.
+//
+// Create Domain Role Assignment.
+//
+// POST /api/v2/authz/role_assignments/domain
+func (c *Client) CreateDomainRoleAssignment(ctx context.Context, request *CreateDomainRoleAssignment) (CreateDomainRoleAssignmentRes, error) {
+	res, err := c.sendCreateDomainRoleAssignment(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendCreateDomainRoleAssignment(ctx context.Context, request *CreateDomainRoleAssignment) (res CreateDomainRoleAssignmentRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/authz/role_assignments/domain"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCreateDomainRoleAssignmentRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeCreateDomainRoleAssignmentResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // CreateExploration invokes create_exploration operation.
 //
 // Create Exploration.
@@ -3463,6 +3533,67 @@ func (c *Client) sendDeleteDataProductRoleAssignment(ctx context.Context, params
 	}()
 
 	result, err := decodeDeleteDataProductRoleAssignmentResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteDomainRoleAssignment invokes delete_domain_role_assignment operation.
+//
+// Delete Domain Role Assignment.
+//
+// DELETE /api/v2/authz/role_assignments/domain/{id}
+func (c *Client) DeleteDomainRoleAssignment(ctx context.Context, params DeleteDomainRoleAssignmentParams) (DeleteDomainRoleAssignmentRes, error) {
+	res, err := c.sendDeleteDomainRoleAssignment(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteDomainRoleAssignment(ctx context.Context, params DeleteDomainRoleAssignmentParams) (res DeleteDomainRoleAssignmentRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/authz/role_assignments/domain/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeDeleteDomainRoleAssignmentResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -8475,6 +8606,103 @@ func (c *Client) sendListDataProductRoleAssignments(ctx context.Context, params 
 	return result, nil
 }
 
+// ListDomainRoleAssignments invokes list_domain_role_assignments operation.
+//
+// List Domain Role Assignments.
+//
+// GET /api/v2/authz/role_assignments/domain
+func (c *Client) ListDomainRoleAssignments(ctx context.Context, params ListDomainRoleAssignmentsParams) (ListDomainRoleAssignmentsRes, error) {
+	res, err := c.sendListDomainRoleAssignments(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendListDomainRoleAssignments(ctx context.Context, params ListDomainRoleAssignmentsParams) (res ListDomainRoleAssignmentsRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/authz/role_assignments/domain"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "domain_id" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "domain_id",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.DomainID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "identity_id" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "identity_id",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IdentityID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "role_id" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "role_id",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.RoleID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeListDomainRoleAssignmentsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // ListGlobalRoleAssignments invokes list_global_role_assignments operation.
 //
 // List Global Role Assignments.
@@ -8929,6 +9157,70 @@ func (c *Client) sendModifyDataProductRoleAssignment(ctx context.Context, reques
 	}()
 
 	result, err := decodeModifyDataProductRoleAssignmentResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ModifyDomainRoleAssignment invokes modify_domain_role_assignment operation.
+//
+// Modify Domain Role Assignment.
+//
+// PUT /api/v2/authz/role_assignments/domain/{id}
+func (c *Client) ModifyDomainRoleAssignment(ctx context.Context, request *ModifyDomainRoleAssignment, params ModifyDomainRoleAssignmentParams) (ModifyDomainRoleAssignmentRes, error) {
+	res, err := c.sendModifyDomainRoleAssignment(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendModifyDomainRoleAssignment(ctx context.Context, request *ModifyDomainRoleAssignment, params ModifyDomainRoleAssignmentParams) (res ModifyDomainRoleAssignmentRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/authz/role_assignments/domain/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeModifyDomainRoleAssignmentRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeModifyDomainRoleAssignmentResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

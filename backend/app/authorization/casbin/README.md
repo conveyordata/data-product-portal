@@ -11,7 +11,7 @@ The design supports four levels of access:
    A role on a Data Product also covers its Output Ports (see Parent access).
 3) Domain: A user receives a role within the scope of a domain.
    Access will be granted to all resources under this domain if the role specifies the requested action.
-   Nothing assigns domain roles yet; they are planned, so the model keeps them.
+   A domain role holds only domain actions (see [ADR-0031](../../../../docs/adr/0031-domain-roles.md)).
 4) Global: A user receives a role everywhere.
    Access will be granted to any resource if the role specifies the requested action.
 
@@ -79,7 +79,7 @@ john, domain1, product2, *, update -- false
 The wildcard allows access to all resources the group has a role assigned to, while
 specific group-resource role assignments can be specified.
 The backend matches the `*` with `key_match` on `g`; without it, as in the editor, the first request is false.
-A member also gets `g3, john, group1`, so the group's global roles apply too.
+A member also gets `g3, john, group1` and `g2, john, group1, *`, so the group's global and domain roles apply too; the backend matches the `*` of `g2` with `key_match` as well.
 
 ## Hidden Data Product access
 
@@ -101,8 +101,8 @@ alice, domain2, port1, product1, update -- true, role1 on product1 covers its Ou
 
 The database is the source of truth; Casbin's rules are derived from it.
 
-* `rules.py`: the kinds of rule (`Permission`, `ResourceRole`, `GlobalRole`) with the ptypes `rbac_model.conf` declares, the `*` its matchers give meaning (`EVERYONE`, `ANY_RESOURCE`), the `RuleFilter` that selects rules, and `add_rules`, which writes rules to a Casbin model or the adapter.
-* `sources.py`: one query per kind of data that stands for rules (roles, role assignments, group memberships, Data Products and Output Ports visible to everyone), and `INVALIDATES`: for each kind of row, the entity whose rules it stands for, like the Data Product of a Data Product role assignment. A group membership names its member, unless more than 50 memberships of one group change in one transaction; then it names the group, so the rewrite stays about two rules per member of the group instead of every rule of every changed member. `NAMED_IN` says which rule fields each entity's id fills. A role names only its permissions, plus those of the everyone role, which its rules name `*` (`NAMED_WITHOUT_ID`): a role that is still assigned can't be deleted (the foreign keys refuse it, and `RoleService.delete_role` answers 409), so its assignments never change with it. Importing `sources.py` fails when a table a rule query reads is missing from `INVALIDATES`.
+* `rules.py`: the kinds of rule (`Permission`, `ResourceRole`, `DomainRole`, `GlobalRole`) with the ptypes `rbac_model.conf` declares, the `*` its matchers give meaning (`EVERYONE`, `ANY_RESOURCE`, `ANY_DOMAIN`), the `RuleFilter` that selects rules, and `add_rules`, which writes rules to a Casbin model or the adapter.
+* `sources.py`: one query per kind of data that stands for rules (roles, role assignments, group memberships, Data Products and Output Ports visible to everyone), and `INVALIDATES`: for each kind of row, the entity whose rules it stands for, like the Data Product of a Data Product role assignment. A group membership names its member, unless more than 50 memberships of one group change in one transaction; then it names the group, so the rewrite stays about three rules per member of the group instead of every rule of every changed member. `NAMED_IN` says which rule fields each entity's id fills. A role names only its permissions, plus those of the everyone role, which its rules name `*` (`NAMED_WITHOUT_ID`): a role that is still assigned can't be deleted (the foreign keys refuse it, and `RoleService.delete_role` answers 409), so its assignments never change with it. Importing `sources.py` fails when a table a rule query reads is missing from `INVALIDATES`.
 * `sync.py`: `CasbinSync(db).invalidate(*rows)` flushes and marks the rules those rows stand for as stale; at commit they are recomputed from `sources.py`. They are replaced through Casbin's `sqlalchemy_adapter`, joined to the request's transaction, under one advisory lock; after the commit this replica's memory follows, and a rollback leaves the rules alone. A failure writing the rules fails the commit; a failure updating memory after it is only logged.
 * `adapter.py`: `RuleAdapter`, Casbin's `sqlalchemy_adapter` taking `RuleFilter`s: `remove_rules` and `load_rules` send one query for each rule field the filters name, with all their values, and `add_policies` adds all rules in one session, so SQLAlchemy batches the inserts. A write naming thousands of rows therefore costs a few queries, not a few per row. It uses private helpers of `sqlalchemy_adapter` (`_session_scope`, `_save_policy_line`, `_db_class`, `_filtered`), so `pyproject.toml` pins it to 1.9.x and `tests/app/authorization/casbin/test_adapter.py` checks them.
   Why this way: writing the rules in the request's transaction makes them commit or roll back with the rows they stand for, so the table never grants what a rolled-back write added or misses what a committed one did. The lock makes concurrent writes on any replica recompute in commit order, so a write that commits later never overwrites newer rules with ones read before the other committed. Memory follows only after the commit, so no request on this replica sees a grant that may still roll back. Casbin's own write API (`add_policy` and the like with auto-save) can't do this: by default it writes through the adapter's own session, outside the request's transaction, and updates memory at once. See also [ADR-0022](../../../../docs/adr/0022-data-product-visibility.md).

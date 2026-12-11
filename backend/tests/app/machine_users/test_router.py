@@ -3,9 +3,20 @@ from uuid import uuid4
 
 import pytest
 
+from app.authorization.casbin.rules import DomainRole
+from app.authorization.roles.schema import Scope
 from app.machine_users.model import MachineUser
 from app.settings import settings
-from tests.factories import GroupFactory, MachineUserFactory, UserFactory
+from tests.factories import (
+    DomainFactory,
+    DomainRoleAssignmentFactory,
+    GroupFactory,
+    MachineUserFactory,
+    RoleFactory,
+    UserFactory,
+)
+from tests.session_util import holds
+from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/machine-users"
 
@@ -279,6 +290,26 @@ class TestMachineUsersRouter:
             f"{ENDPOINT}/{machine_user.id}",
         )
         assert get_response.status_code == 404
+
+    @pytest.mark.usefixtures("admin")
+    def test_delete_machine_user__removes_its_domain_role_assignments(
+        self, client, capture_events
+    ):
+        machine_user = MachineUserFactory()
+        role = RoleFactory(scope=Scope.DOMAIN)
+        domain = DomainFactory()
+        DomainRoleAssignmentFactory(
+            domain_id=domain.id, identity_id=machine_user.id, role_id=role.id
+        )
+
+        response = client.delete(f"{ENDPOINT}/{machine_user.id}")
+
+        assert response.status_code == 204, response.text
+        assert not holds(DomainRole(str(machine_user.id), str(role.id), str(domain.id)))
+        assert client.get(
+            "/api/v2/authz/role_assignments/domain", params={"role_id": str(role.id)}
+        ).json() == {"role_assignments": []}
+        assert_event_in_queue("domain_role_assignment.event", capture_events)
 
     def test_delete_machine_user__without_permission_returns_forbidden(
         self,

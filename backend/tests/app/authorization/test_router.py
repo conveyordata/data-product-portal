@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.authorization.casbin.rules import Permission, ResourceRole
+from app.authorization.roles.schema import Scope
 from app.authorization.schema_response import AccessResponse
 from app.core.authz import Action
 from app.data_products.output_ports.enums import OutputPortAccessFunction
@@ -11,6 +12,8 @@ from app.settings import settings
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
+    DomainFactory,
+    DomainRoleAssignmentFactory,
     OutputPortFactory,
     RoleFactory,
     UserFactory,
@@ -56,6 +59,21 @@ class TestAuthorizationRouter:
         )
 
         response = client.get(f"{ENDPOINT}/access/{action}?resource={output_port.id}")
+
+        assert response.status_code == 200
+        assert AccessResponse(**response.json()).allowed is True
+
+    def test_check_access_authorized_by_domain_role(self, client: TestClient):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        domain = DomainFactory()
+        action = Action.DOMAIN__CREATE_USER
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=domain.id,
+            role_id=RoleFactory(scope=Scope.DOMAIN, permissions=[action]).id,
+        )
+
+        response = client.get(f"{ENDPOINT}/access/{action}?resource={domain.id}")
 
         assert response.status_code == 200
         assert AccessResponse(**response.json()).allowed is True

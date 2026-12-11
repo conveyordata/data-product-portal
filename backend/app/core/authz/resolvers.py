@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import Type, TypeAlias, Union
+from uuid import UUID
 
 from fastapi import Request
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from app.abstract_data_product.input_ports.model import (
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
+from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
@@ -82,12 +84,19 @@ class SubjectResolver:
         key: str,
         db: Session,
     ) -> AuthorizationContext:
-        object_id = str(await cls._resolve(request, key, db))
+        object_id = _canonical(str(await cls._resolve(request, key, db)))
         return AuthorizationContext(
             object_id=object_id,
             parent_id=await cls._resolve_parent(db, object_id),
             domain_id=await cls._resolve_domain(db, object_id),
         )
+
+
+def _canonical(id_: str) -> str:
+    try:
+        return str(UUID(id_))
+    except ValueError:
+        return id_
 
 
 class EmptyResolver(SubjectResolver):
@@ -165,6 +174,26 @@ class DataProductRoleAssignmentResolver(SubjectResolver):
             if assignment:
                 return assignment.data_product_id
         return cls.DEFAULT
+
+
+class DomainResolver(SubjectResolver):
+    @classmethod
+    async def _resolve_domain(cls, db: Session, id_: str) -> str:
+        return id_
+
+
+class DomainRoleAssignmentResolver(DomainResolver):
+    @classmethod
+    async def _resolve(cls, request: Request, key: str, db: Session):
+        obj = await super()._resolve(request, key, db)
+        try:
+            id_ = UUID(obj)
+        except ValueError:
+            return cls.DEFAULT
+        domain_id = db.scalar(
+            select(DomainRoleAssignment.domain_id).where(DomainRoleAssignment.id == id_)
+        )
+        return domain_id or cls.DEFAULT
 
 
 class OutputPortResolver(SubjectResolver):

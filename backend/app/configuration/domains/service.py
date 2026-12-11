@@ -6,6 +6,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.abstract_data_product.model import AbstractDataProduct
+from app.authorization.sync import AuthorizationSync
 from app.configuration.domains.model import Domain as DomainModel
 from app.configuration.domains.model import ensure_domain_exists
 from app.configuration.domains.schema_request import DomainCreate, DomainUpdate
@@ -145,8 +146,9 @@ class DomainService:
             )
 
     def remove_domain(self, id: UUID) -> None:
-        self.db.delete(ensure_domain_exists(id, self.db))
-        self.db.flush()
+        domain = ensure_domain_exists(id, self.db)
+        self.db.delete(domain)
+        AuthorizationSync(self.db).invalidate(domain)
 
     def migrate_domain(self, from_id: UUID, to_id: UUID) -> None:
         domain = ensure_domain_exists(

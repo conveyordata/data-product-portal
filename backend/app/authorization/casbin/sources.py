@@ -22,8 +22,10 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.util import find_tables
 
 from app.authorization.casbin.rules import (
+    ANY_DOMAIN,
     ANY_RESOURCE,
     EVERYONE,
+    DomainRole,
     GlobalRole,
     Permission,
     ResourceRole,
@@ -35,6 +37,7 @@ from app.authorization.casbin.rules import (
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
+from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
 from app.authorization.role_assignments.output_port.model import (
@@ -42,6 +45,7 @@ from app.authorization.role_assignments.output_port.model import (
 )
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype
+from app.configuration.domains.model import Domain
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.model import OutputPort
@@ -56,7 +60,9 @@ from app.identities.model import Identity
 DATA_PRODUCT_READER_ROLE = "/role/data-product-reader"
 OUTPUT_PORT_READER_ROLE = "/role/output-port-reader"
 
-type NamedModel = type[Identity] | type[Role] | type[DataProduct] | type[OutputPort]
+type NamedModel = (
+    type[Identity] | type[Role] | type[Domain] | type[DataProduct] | type[OutputPort]
+)
 
 SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
     Permission: (
@@ -118,6 +124,18 @@ SOURCES: Mapping[type[Rule], tuple[Select, ...]] = {
             literal(ANY_RESOURCE).label("resource"),
         ),
     ),
+    DomainRole: (
+        select(
+            DomainRoleAssignment.identity_id.label("identity"),
+            DomainRoleAssignment.role_id.label("role"),
+            DomainRoleAssignment.domain_id.label("domain"),
+        ),
+        select(
+            GroupMembership.member_identity_id.label("identity"),
+            GroupMembership.group_id.label("role"),
+            literal(ANY_DOMAIN).label("domain"),
+        ),
+    ),
     GlobalRole: (
         select(
             GlobalRoleAssignment.identity_id.label("identity"),
@@ -134,11 +152,18 @@ NAMED_IN: Mapping[NamedModel, tuple[RuleField, ...]] = {
     Group: (
         RuleField(ResourceRole, "identity"),
         RuleField(ResourceRole, "role"),
+        RuleField(DomainRole, "identity"),
+        RuleField(DomainRole, "role"),
         RuleField(GlobalRole, "identity"),
         RuleField(GlobalRole, "role"),
     ),
-    Identity: (RuleField(ResourceRole, "identity"), RuleField(GlobalRole, "identity")),
+    Identity: (
+        RuleField(ResourceRole, "identity"),
+        RuleField(DomainRole, "identity"),
+        RuleField(GlobalRole, "identity"),
+    ),
     Role: (RuleField(Permission, "role"),),
+    Domain: (RuleField(DomainRole, "domain"),),
     DataProduct: (RuleField(ResourceRole, "resource"),),
     OutputPort: (RuleField(ResourceRole, "resource"),),
 }
@@ -169,6 +194,7 @@ INVALIDATES: Mapping[type[Base], Invalidates] = {
     DatasetRoleAssignment: Invalidates(
         Scope(OutputPort, DatasetRoleAssignment.output_port_id)
     ),
+    DomainRoleAssignment: Invalidates(Scope(Domain, DomainRoleAssignment.domain_id)),
     GlobalRoleAssignment: Invalidates(
         Scope(Identity, GlobalRoleAssignment.identity_id)
     ),
@@ -179,6 +205,7 @@ INVALIDATES: Mapping[type[Base], Invalidates] = {
     Group: Invalidates(Scope(Group, Group.id)),
     Identity: Invalidates(Scope(Identity, Identity.id)),
     Role: Invalidates(Scope(Role, Role.id)),
+    Domain: Invalidates(Scope(Domain, Domain.id)),
     DataProduct: Invalidates(Scope(DataProduct, DataProduct.id)),
     OutputPort: Invalidates(Scope(OutputPort, OutputPort.id)),
 }

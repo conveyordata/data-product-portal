@@ -73,6 +73,10 @@ type CreateDomainRes interface {
 	createDomainRes()
 }
 
+type CreateDomainRoleAssignmentRes interface {
+	createDomainRoleAssignmentRes()
+}
+
 type CreateExplorationRes interface {
 	createExplorationRes()
 }
@@ -151,6 +155,10 @@ type DeleteAccessModeRes interface {
 
 type DeleteDataProductRoleAssignmentRes interface {
 	deleteDataProductRoleAssignmentRes()
+}
+
+type DeleteDomainRoleAssignmentRes interface {
+	deleteDomainRoleAssignmentRes()
 }
 
 type DeleteGlobalRoleAssignmentRes interface {
@@ -453,6 +461,10 @@ type ListDataProductRoleAssignmentsRes interface {
 	listDataProductRoleAssignmentsRes()
 }
 
+type ListDomainRoleAssignmentsRes interface {
+	listDomainRoleAssignmentsRes()
+}
+
 type ListGlobalRoleAssignmentsRes interface {
 	listGlobalRoleAssignmentsRes()
 }
@@ -475,6 +487,10 @@ type MigrateDomainRes interface {
 
 type ModifyDataProductRoleAssignmentRes interface {
 	modifyDataProductRoleAssignmentRes()
+}
+
+type ModifyDomainRoleAssignmentRes interface {
+	modifyDomainRoleAssignmentRes()
 }
 
 type ModifyGlobalRoleAssignmentRes interface {

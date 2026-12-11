@@ -51,6 +51,9 @@ from .cloud_event_data_product_setting_value_event import (
     CloudEventDataProductSettingValueEvent,
 )
 from .cloud_event_domain_event import CloudEventDomainEvent
+from .cloud_event_domain_role_assignment_event import (
+    CloudEventDomainRoleAssignmentEvent,
+)
 from .cloud_event_exploration_event import CloudEventExplorationEvent
 from .cloud_event_input_port_event import CloudEventInputPortEvent
 from .cloud_event_output_port_event import CloudEventOutputPortEvent
@@ -69,6 +72,7 @@ from .create_data_product_role_assignment import CreateDataProductRoleAssignment
 from .create_data_product_setting_response import CreateDataProductSettingResponse
 from .create_data_product_type_response import CreateDataProductTypeResponse
 from .create_domain_response import CreateDomainResponse
+from .create_domain_role_assignment import CreateDomainRoleAssignment
 from .create_exploration_request_with_input_ports import (
     CreateExplorationRequestWithInputPorts,
 )
@@ -141,6 +145,7 @@ from .decision_status import DecisionStatus
 from .delete_data_product_role_assignment_response import (
     DeleteDataProductRoleAssignmentResponse,
 )
+from .delete_domain_role_assignment_response import DeleteDomainRoleAssignmentResponse
 from .delete_global_role_assignment_response import DeleteGlobalRoleAssignmentResponse
 from .delete_output_port_role_assignment_response import (
     DeleteOutputPortRoleAssignmentResponse,
@@ -154,6 +159,8 @@ from .device_flow_status import DeviceFlowStatus
 from .domain import Domain
 from .domain_create import DomainCreate
 from .domain_event import DomainEvent
+from .domain_role_assignment_event import DomainRoleAssignmentEvent
+from .domain_role_assignment_response import DomainRoleAssignmentResponse
 from .domain_status import DomainStatus
 from .domain_update import DomainUpdate
 from .edge import Edge
@@ -279,6 +286,7 @@ from .link_technical_assets_to_output_port_response import (
 from .list_data_product_role_assignments_response import (
     ListDataProductRoleAssignmentsResponse,
 )
+from .list_domain_role_assignments_response import ListDomainRoleAssignmentsResponse
 from .list_global_role_assignments_response import ListGlobalRoleAssignmentsResponse
 from .list_output_port_role_assignments_response import (
     ListOutputPortRoleAssignmentsResponse,
@@ -291,6 +299,7 @@ from .machine_user_update import MachineUserUpdate
 from .machine_user_update_response import MachineUserUpdateResponse
 from .machine_users_get_response import MachineUsersGetResponse
 from .modify_data_product_role_assignment import ModifyDataProductRoleAssignment
+from .modify_domain_role_assignment import ModifyDomainRoleAssignment
 from .modify_global_role_assignment import ModifyGlobalRoleAssignment
 from .modify_output_port_role_assignment import ModifyOutputPortRoleAssignment
 from .my_requests_response import MyRequestsResponse
@@ -512,6 +521,7 @@ __all__ = (
     "CloudEventDataProductRoleAssignmentEvent",
     "CloudEventDataProductSettingValueEvent",
     "CloudEventDomainEvent",
+    "CloudEventDomainRoleAssignmentEvent",
     "CloudEventExplorationEvent",
     "CloudEventInputPortEvent",
     "CloudEventOutputPortEvent",
@@ -526,6 +536,7 @@ __all__ = (
     "CreateDataProductSettingResponse",
     "CreateDataProductTypeResponse",
     "CreateDomainResponse",
+    "CreateDomainRoleAssignment",
     "CreateExplorationRequestWithInputPorts",
     "CreateExplorationResponse",
     "CreateGlobalRoleAssignment",
@@ -584,6 +595,7 @@ __all__ = (
     "DecideOutputPortRoleAssignment",
     "DecisionStatus",
     "DeleteDataProductRoleAssignmentResponse",
+    "DeleteDomainRoleAssignmentResponse",
     "DeleteGlobalRoleAssignmentResponse",
     "DeleteOutputPortRoleAssignmentResponse",
     "DenyLinkBetweenTechnicalAssetAndOutputPortRequest",
@@ -593,6 +605,8 @@ __all__ = (
     "Domain",
     "DomainCreate",
     "DomainEvent",
+    "DomainRoleAssignmentEvent",
+    "DomainRoleAssignmentResponse",
     "DomainStatus",
     "DomainUpdate",
     "Edge",
@@ -686,6 +700,7 @@ __all__ = (
     "LinkTechnicalAssetsToOutputPortResponse",
     "LinkTechnicalAssetToOutputPortRequest",
     "ListDataProductRoleAssignmentsResponse",
+    "ListDomainRoleAssignmentsResponse",
     "ListGlobalRoleAssignmentsResponse",
     "ListOutputPortRoleAssignmentsResponse",
     "MachineUserCreate",
@@ -696,6 +711,7 @@ __all__ = (
     "MachineUserUpdate",
     "MachineUserUpdateResponse",
     "ModifyDataProductRoleAssignment",
+    "ModifyDomainRoleAssignment",
     "ModifyGlobalRoleAssignment",
     "ModifyOutputPortRoleAssignment",
     "MyRequestsResponse",
