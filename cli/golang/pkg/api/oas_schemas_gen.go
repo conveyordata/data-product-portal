@@ -955,13 +955,11 @@ type AuthorizationAction int
 
 const (
 	AuthorizationAction101 AuthorizationAction = 101
-	AuthorizationAction102 AuthorizationAction = 102
 	AuthorizationAction103 AuthorizationAction = 103
 	AuthorizationAction104 AuthorizationAction = 104
 	AuthorizationAction105 AuthorizationAction = 105
 	AuthorizationAction106 AuthorizationAction = 106
 	AuthorizationAction107 AuthorizationAction = 107
-	AuthorizationAction108 AuthorizationAction = 108
 	AuthorizationAction109 AuthorizationAction = 109
 	AuthorizationAction110 AuthorizationAction = 110
 	AuthorizationAction111 AuthorizationAction = 111
@@ -973,7 +971,8 @@ const (
 	AuthorizationAction201 AuthorizationAction = 201
 	AuthorizationAction202 AuthorizationAction = 202
 	AuthorizationAction203 AuthorizationAction = 203
-	AuthorizationAction204 AuthorizationAction = 204
+	AuthorizationAction102 AuthorizationAction = 102
+	AuthorizationAction108 AuthorizationAction = 108
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -1014,13 +1013,11 @@ const (
 func (AuthorizationAction) AllValues() []AuthorizationAction {
 	return []AuthorizationAction{
 		AuthorizationAction101,
-		AuthorizationAction102,
 		AuthorizationAction103,
 		AuthorizationAction104,
 		AuthorizationAction105,
 		AuthorizationAction106,
 		AuthorizationAction107,
-		AuthorizationAction108,
 		AuthorizationAction109,
 		AuthorizationAction110,
 		AuthorizationAction111,
@@ -1032,7 +1029,8 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction201,
 		AuthorizationAction202,
 		AuthorizationAction203,
-		AuthorizationAction204,
+		AuthorizationAction102,
+		AuthorizationAction108,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -3544,6 +3542,11 @@ type DataProductUpdate struct {
 	TagIds         []uuid.UUID     `json:"tag_ids"`
 	LifecycleID    uuid.UUID       `json:"lifecycle_id"`
 	EnvironmentIds OptNilUUIDArray `json:"environment_ids"`
+	// DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the
+	// current Domain.
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DomainID OptNilUUID `json:"domain_id"`
 }
 
 // GetName returns the value of Name.
@@ -3586,6 +3589,11 @@ func (s *DataProductUpdate) GetEnvironmentIds() OptNilUUIDArray {
 	return s.EnvironmentIds
 }
 
+// GetDomainID returns the value of DomainID.
+func (s *DataProductUpdate) GetDomainID() OptNilUUID {
+	return s.DomainID
+}
+
 // SetName sets the value of Name.
 func (s *DataProductUpdate) SetName(val string) {
 	s.Name = val
@@ -3624,6 +3632,11 @@ func (s *DataProductUpdate) SetLifecycleID(val uuid.UUID) {
 // SetEnvironmentIds sets the value of EnvironmentIds.
 func (s *DataProductUpdate) SetEnvironmentIds(val OptNilUUIDArray) {
 	s.EnvironmentIds = val
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DataProductUpdate) SetDomainID(val OptNilUUID) {
+	s.DomainID = val
 }
 
 // Ref: #/components/schemas/DataProductUsageUpdate

@@ -251,13 +251,13 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 },
                 {
                     type: 'Instance',
-                    id: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT,
+                    id: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT,
                     name: t('Create Data Product'),
                     description: t('Allows the creation of a Data Product'),
                 },
                 {
                     type: 'Instance',
-                    id: AuthorizationAction.GLOBAL__CREATE_EXPLORATION,
+                    id: AuthorizationAction.DOMAIN__CREATE_EXPLORATION,
                     name: t('Create Exploration'),
                     description: t('Allows the creation of an Exploration'),
                 },

@@ -3,13 +3,11 @@ from enum import IntEnum
 
 class AuthorizationAction(IntEnum):
     VALUE_101 = 101
-    VALUE_102 = 102
     VALUE_103 = 103
     VALUE_104 = 104
     VALUE_105 = 105
     VALUE_106 = 106
     VALUE_107 = 107
-    VALUE_108 = 108
     VALUE_109 = 109
     VALUE_110 = 110
     VALUE_111 = 111
@@ -21,7 +19,8 @@ class AuthorizationAction(IntEnum):
     VALUE_201 = 201
     VALUE_202 = 202
     VALUE_203 = 203
-    VALUE_204 = 204
+    VALUE_102 = 102
+    VALUE_108 = 108
     VALUE_301 = 301
     VALUE_302 = 302
     VALUE_303 = 303

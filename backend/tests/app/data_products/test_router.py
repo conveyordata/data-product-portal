@@ -25,7 +25,6 @@ from tests.factories import (
     DataProductSettingFactory,
     DataProductTypeFactory,
     DomainFactory,
-    DomainRoleAssignmentFactory,
     EnvironmentFactory,
     EnvPlatformConfigFactory,
     ExplorationFactory,
@@ -45,6 +44,7 @@ from tests.factories import (
 )
 from tests.factories.data_product_setting_value import DataProductSettingValueFactory
 from tests.factories.platform_service import PlatformServiceFactory
+from tests.factories.role_assignment_domain import grant_domain_action
 from tests.webhook_util import assert_event_in_queue, assert_event_not_in_queue
 
 ENDPOINT = "/api/v2/data_products"
@@ -55,7 +55,7 @@ def user_with_create_data_product_rights():
     user = UserFactory(external_id=settings.DEFAULT_USERNAME)
     role = RoleFactory(
         scope=Scope.GLOBAL,
-        permissions=[Action.GLOBAL__CREATE_DATAPRODUCT],
+        permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
     )
     GlobalRoleAssignmentFactory(
         identity_id=user.id,
@@ -238,6 +238,32 @@ class TestDataProductsRouter:
         created_data_product = self.create_data_product(client, payload)
         assert created_data_product.status_code == 200
         assert "id" in created_data_product.json()
+
+    def test_create_data_product__domain_role_on_target(
+        self, payload, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        grant_domain_action(
+            user.id, payload["domain_id"], Action.DOMAIN__CREATE_DATA_PRODUCT
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.create_data_product(client, payload)
+
+        assert response.status_code == 200, response.text
+
+    def test_create_data_product__domain_role_on_other_domain(
+        self, payload, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        grant_domain_action(
+            user.id, DomainFactory().id, Action.DOMAIN__CREATE_DATA_PRODUCT
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.create_data_product(client, payload)
+
+        assert response.status_code == 403
 
     def test_create_data_product__duplicate_name(
         self, payload, client, user_with_create_data_product_rights
@@ -478,7 +504,8 @@ class TestDataProductsRouter:
         response = self.create_data_product(client, payload)
         assert response.status_code == 409
 
-    def test_update_data_product__ignores_domain(self, payload, client):
+    @pytest.mark.parametrize("same_domain", [True, False])
+    def test_update_data_product__domain_id(self, payload, client, same_domain):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         role = RoleFactory(
@@ -490,8 +517,10 @@ class TestDataProductsRouter:
             role_id=role.id,
             data_product_id=data_product.id,
         )
-        response = self.update_data_product(client, payload, data_product.id)
-        assert response.status_code == 200
+        if same_domain:
+            payload["domain_id"] = str(data_product.domain_id)
+        response = client.put(f"{ENDPOINT}/{data_product.id}", json=payload)
+        assert response.status_code == (200 if same_domain else 400)
         response = self.get_data_product(client, data_product.id)
         assert response.json()["domain"]["id"] == str(data_product.domain_id)
 
@@ -500,7 +529,7 @@ class TestDataProductsRouter:
         data_product = DataProductFactory()
         domain = DomainFactory()
         self._grant_update_properties(user, data_product)
-        self._grant_create_in(user, domain)
+        grant_domain_action(user.id, domain.id, Action.DOMAIN__CREATE_DATA_PRODUCT)
 
         response = self.update_data_product_domain(
             client, data_product.id, domain_id=domain.id
@@ -516,7 +545,7 @@ class TestDataProductsRouter:
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         domain = DomainFactory()
-        self._grant_create_in(user, domain)
+        grant_domain_action(user.id, domain.id, Action.DOMAIN__CREATE_DATA_PRODUCT)
 
         response = self.update_data_product_domain(
             client, data_product.id, domain_id=domain.id
@@ -531,7 +560,9 @@ class TestDataProductsRouter:
         data_product = DataProductFactory()
         domain = DomainFactory()
         self._grant_update_properties(user, data_product)
-        self._grant_create_in(user, DomainFactory())
+        grant_domain_action(
+            user.id, DomainFactory().id, Action.DOMAIN__CREATE_DATA_PRODUCT
+        )
 
         with everyone_role_permissions(permissions=[]):
             response = self.update_data_product_domain(
@@ -587,7 +618,7 @@ class TestDataProductsRouter:
         )
         domain = DomainFactory()
         self._grant_update_properties(user, data_product)
-        self._grant_create_in(user, domain)
+        grant_domain_action(user.id, domain.id, Action.DOMAIN__CREATE_DATA_PRODUCT)
 
         response = self.update_data_product_domain(
             client, data_product.id, domain_id=domain.id
@@ -599,7 +630,9 @@ class TestDataProductsRouter:
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         self._grant_update_properties(user, data_product)
-        self._grant_create_in(user, data_product.domain)
+        grant_domain_action(
+            user.id, data_product.domain.id, Action.DOMAIN__CREATE_DATA_PRODUCT
+        )
 
         response = self.update_data_product_domain(
             client, data_product.id, domain_id=data_product.domain_id
@@ -614,7 +647,7 @@ class TestDataProductsRouter:
         data_product = DataProductFactory()
         domain = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
         self._grant_update_properties(user, data_product)
-        self._grant_create_in(user, domain)
+        grant_domain_action(user.id, domain.id, Action.DOMAIN__CREATE_DATA_PRODUCT)
 
         response = self.update_data_product_domain(
             client, data_product.id, domain_id=domain.id
@@ -1458,23 +1491,15 @@ class TestDataProductsRouter:
         )
 
     @staticmethod
-    def _grant_create_in(user, domain):
-        DomainRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=RoleFactory(
-                scope=Scope.DOMAIN,
-                permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
-            ).id,
-            domain_id=domain.id,
-        )
-
-    @staticmethod
     def create_data_product(client: TestClient, default_data_product_payload):
         return client.post(ENDPOINT, json=default_data_product_payload)
 
     @staticmethod
     def update_data_product(client: TestClient, payload, data_product_id):
-        return client.put(f"{ENDPOINT}/{data_product_id}", json=payload)
+        return client.put(
+            f"{ENDPOINT}/{data_product_id}",
+            json={k: v for k, v in payload.items() if k != "domain_id"},
+        )
 
     @staticmethod
     def update_data_product_domain(client: TestClient, data_product_id, *, domain_id):

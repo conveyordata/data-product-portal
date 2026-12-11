@@ -106,7 +106,7 @@ export function OutputPortsTab() {
         () => getOutputPortTableColumns({ t, outputPorts: filteredOutputPorts }),
         [t, filteredOutputPorts],
     );
-    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
+    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT });
     const canCreateDataProduct = access?.allowed ?? false;
     const navigateToOutputPort = (dataProductId: string, outputPortId: string) => {
         navigate(createOutputPortPath(dataProductId, outputPortId));

@@ -16,10 +16,10 @@ The RBAC system is built on four key concepts: **Scopes**, **Actions**, **Roles*
 
 Scopes define the context or level at which permissions are applied. The portal supports four scopes:
 
-- **Global**: Platform-wide permissions that apply across the entire portal (e.g., creating data products, managing users)
+- **Global**: Platform-wide permissions that apply across the entire portal (e.g., managing users, groups and platform configuration)
 - **Data Product**: Permissions specific to a single data product (e.g., updating properties, managing team members)
 - **Output Port**: Permissions for individual output ports (e.g., approving access requests, managing links)
-- **Domain**: Permissions at the domain level for organizational grouping. (*this scope is not yet in use, but the ground works have been provided for future improvements*)
+- **Domain**: Permissions on a single domain (e.g., creating data products in it, managing its role assignments). Domain roles and their assignments are managed through the API until the portal offers them.
 
 ### Actions
 Actions represent specific operations that can be performed in the portal. Each action is tied to both API endpoints and UI features. Your ability to perform an action depends on the roles assigned to you in the relevant scope.
@@ -27,14 +27,16 @@ Actions represent specific operations that can be performed in the portal. Each 
 Examples of actions include:
 
 **Global Actions:**
-- `GLOBAL__CREATE_DATAPRODUCT` - Create new data products
 - `GLOBAL__UPDATE_CONFIGURATION` - Modify platform configuration
 - `GLOBAL__CREATE_USER` - Add users to the platform
 - `GLOBAL__CREATE_GROUP` - Add groups to the platform
 - `GLOBAL__CREATE_MACHINE_USER` - Add machine users to the platform
 
 **Domain Actions:**
-- `DOMAIN__CREATE_DATA_PRODUCT` - Move a Data Product into the domain. A global role holding it allows this in every domain
+- `DOMAIN__CREATE_DATA_PRODUCT` - Create a Data Product in the domain, or move one into it
+- `DOMAIN__CREATE_EXPLORATION` - Create an Exploration in the domain
+
+A global role that holds a domain action, such as Everyone, allows it in every domain.
 
 **Data Product Actions:**
 - `DATA_PRODUCT__CREATE_OUTPUT_PORT` - Add output ports to the data product
@@ -65,7 +67,7 @@ Roles are collections of actions grouped together for a specific purpose. The po
 - **Custom**: Roles created specifically for your organization's needs
 
 Roles can be created and customized for each scope. When creating a custom role:
-1. Choose the scope (Global, Data Product or Output Port)
+1. Choose the scope (Global, Data Product or Output Port; Domain roles are created through the API for now)
 2. Assign a descriptive name
 3. Select the actions this role should be allowed to perform
 

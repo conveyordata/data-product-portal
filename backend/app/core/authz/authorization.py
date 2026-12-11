@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -25,8 +26,16 @@ class Authorization:
         resolver: type[SubjectResolver],
         *,
         object_id: str = "id",
-    ) -> "Enforcement":
-        return Enforcement(action, resolver, object_id)
+    ) -> "Check":
+        return Check(action, resolver, object_id)
+
+    @classmethod
+    def all_of(cls, *rules: "Enforcement") -> "Enforcement":
+        return _AllOf(rules)
+
+    @classmethod
+    def any_of(cls, *rules: "Enforcement") -> "Enforcement":
+        return _AnyOf(rules)
 
     def has_access(
         self,
@@ -56,28 +65,71 @@ class Authorization:
         return is_member_of_consuming_data_product(self.db, output_port_id, user_id)
 
 
-@dataclass(frozen=True)
-class Enforcement:
-    action: AuthorizationAction
-    resolver: type[SubjectResolver]
-    object_id: str
-
+class Enforcement(ABC):
     async def __call__(
         self,
         request: Request,
         user: AuthenticatedUser,
         db: DbSession,
     ) -> None:
-        context = await self.resolver.resolve_context(request, self.object_id, db)
-
-        if not Authorization(db).has_access(
-            sub=str(user.id),
-            dom=context.domain_id,
-            obj=context.object_id,
-            parent=context.parent_id,
-            act=self.action,
-        ):
+        if not await self.allows(request, str(user.id), db):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You don't have permission to perform this action",
             )
+
+    @abstractmethod
+    async def allows(self, request: Request, sub: str, db: Session) -> bool: ...
+
+    @abstractmethod
+    def checks(self) -> tuple["Check", ...]: ...
+
+
+@dataclass(frozen=True)
+class Check(Enforcement):
+    action: AuthorizationAction
+    resolver: type[SubjectResolver]
+    object_id: str
+
+    async def allows(self, request: Request, sub: str, db: Session) -> bool:
+        context = await self.resolver.resolve_context(request, self.object_id, db)
+        return Authorization(db).has_access(
+            sub=sub,
+            dom=context.domain_id,
+            obj=context.object_id,
+            parent=context.parent_id,
+            act=self.action,
+        )
+
+    def checks(self) -> tuple["Check", ...]:
+        return (self,)
+
+
+@dataclass(frozen=True)
+class _Combination(Enforcement, ABC):
+    rules: tuple[Enforcement, ...]
+
+    def __post_init__(self) -> None:
+        if len(self.rules) < 2:
+            raise ValueError(f"{type(self).__name__} needs at least two rules")
+
+    def checks(self) -> tuple[Check, ...]:
+        return tuple(check for rule in self.rules for check in rule.checks())
+
+
+@dataclass(frozen=True)
+class _AllOf(_Combination):
+    async def allows(self, request: Request, sub: str, db: Session) -> bool:
+        for rule in self.rules:
+            if not await rule.allows(request, sub, db):
+                return False
+        return True
+
+
+@dataclass(frozen=True)
+class _AnyOf(_Combination):
+    async def allows(self, request: Request, sub: str, db: Session) -> bool:
+        for rule in self.rules:
+            if await rule.allows(request, sub, db):
+                return True
+        return False

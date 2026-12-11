@@ -1,5 +1,6 @@
 import { PostHogProvider } from '@posthog/react';
 import { HttpResponse, http } from 'msw';
+import { Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataProductForm } from '@/components/data-products/data-product-form/data-product-form.component.tsx';
 import posthog from '@/config/posthog-config.ts';
@@ -35,7 +36,15 @@ const savedProduct: GetDataProductResponse = {
 function renderForm(mode: 'create' | 'edit') {
     return renderWithProviders(
         <PostHogProvider client={posthog}>
-            <DataProductForm mode={mode} dataProductId={mode === 'edit' ? savedProduct.id : undefined} />
+            <Routes>
+                <Route
+                    path="/"
+                    element={
+                        <DataProductForm mode={mode} dataProductId={mode === 'edit' ? savedProduct.id : undefined} />
+                    }
+                />
+                <Route path="/studio/:dataProductId" element="Data Product page" />
+            </Routes>
         </PostHogProvider>,
         {
             routerProps: { initialEntries: ['/'] },
@@ -349,6 +358,51 @@ describe('DataProductForm', () => {
 
         await waitFor(() => expect(save).toHaveBeenCalled());
         expect(save.mock.calls[0][0]).not.toHaveProperty('owners');
+    });
+
+    describe('moving to another Domain', () => {
+        async function saveWithNewDomain(user: ReturnType<typeof userEvent.setup>, domainStatus: number) {
+            const calls: string[] = [];
+            server.use(
+                http.put('*/api/v2/data_products/dp-1', () => {
+                    calls.push('properties');
+                    return HttpResponse.json({ id: 'dp-1' });
+                }),
+                http.put('*/api/v2/data_products/dp-1/domain', async ({ request }) => {
+                    calls.push(`domain:${((await request.json()) as { domain_id: string }).domain_id}`);
+                    return domainStatus === 200
+                        ? HttpResponse.json({ id: 'dp-1' })
+                        : HttpResponse.json({ detail: 'Forbidden' }, { status: domainStatus });
+                }),
+            );
+            renderForm('edit');
+            await getEnvironmentPicker();
+            await user.click(screen.getByRole('combobox', { name: /^Domain/ }));
+            await user.click(await screen.findByText('Finance'));
+            await user.click(screen.getByRole('button', { name: 'Save' }));
+            return calls;
+        }
+
+        it('saves the properties before moving the Data Product', async () => {
+            const user = userEvent.setup();
+            const calls = await saveWithNewDomain(user, 200);
+            expect(await screen.findByText('Data Product page')).toBeInTheDocument();
+            expect(calls).toEqual(['properties', 'domain:id-1']);
+            expect(await screen.findByText('Data Product updated successfully')).toBeInTheDocument();
+        });
+
+        it('reports partial success and stays on the form when the move fails', async () => {
+            const user = userEvent.setup();
+            const calls = await saveWithNewDomain(user, 403);
+            expect(
+                await screen.findByText('Data Product saved, but it could not be moved to the selected Domain'),
+            ).toBeInTheDocument();
+            expect(await screen.findByText('Forbidden')).toBeInTheDocument();
+            expect(calls).toEqual(['properties', 'domain:id-1']);
+            expect(screen.queryByText('Data Product page')).not.toBeInTheDocument();
+            expect(screen.queryByText('Data Product updated successfully')).not.toBeInTheDocument();
+            expect(screen.queryByText('Failed to update Data Product')).not.toBeInTheDocument();
+        });
     });
 
     it('offers only users as owners when creating a Data Product', async () => {

@@ -16,7 +16,7 @@ from app.open_api_export import custom_openapi
 from tests.route_util import iter_app_routes
 
 
-def test_endpoints_return_object_or_none():
+def test_routes__return_object_or_none():
     """
     Scans all FastAPI application routes via the OpenAPI spec to ensure no endpoint
     returns a primitive or array type at the top level.
@@ -47,7 +47,7 @@ def test_endpoints_return_object_or_none():
     assert not invalid_endpoints, error_msg
 
 
-def test_no_old_names_in_request_or_response_schemas():
+def test_schemas__use_no_old_names():
     """
     Scans all FastAPI application routes via the OpenAPI spec to ensure that no
     key in the request or response body contains 'dataset' or 'data_output'.
@@ -120,7 +120,7 @@ def test_no_old_names_in_request_or_response_schemas():
     assert not invalid_keys, error_msg
 
 
-def test_no_old_names_in_url():
+def test_routes__use_no_old_names_in_url():
     """
     Scans all FastAPI application routes to ensure that no key in the request
     or response body contains the key 'dataset' or `data_output`
@@ -144,7 +144,7 @@ def test_no_old_names_in_url():
     assert not invalid_routes, error_msg
 
 
-def test_no_token_in_route_params():
+def test_routes__take_no_token_param():
     def get_all_query_param_names(dependant: Dependant) -> set:
         param_names = {param.name for param in dependant.query_params}
         for sub_dependant in dependant.dependencies:
@@ -163,7 +163,7 @@ def test_no_token_in_route_params():
     )
 
 
-def test_openapi_no_duplicate_operation_ids():
+def test_openapi__operation_ids_are_unique():
     openapi_schema = app.openapi()
     operation_ids = set()
     duplicates = set()
@@ -178,7 +178,7 @@ def test_openapi_no_duplicate_operation_ids():
     assert not duplicates, f"Duplicate operationIds found in OpenAPI spec: {duplicates}"
 
 
-def test_openapi_file_upload_uses_binary_schema():
+def test_openapi__file_upload_uses_binary_schema():
     path = (
         "/api/v2/data_products/{data_product_id}/output_ports/{id}/data_contract/upload"
     )
@@ -193,8 +193,25 @@ def test_openapi_file_upload_uses_binary_schema():
     }
 
 
+def _enforcements(route) -> list[Enforcement]:
+    return [
+        d.call for d in route.dependant.dependencies if isinstance(d.call, Enforcement)
+    ]
+
+
 def _route_has_authorization_enforce(route) -> bool:
-    return any(isinstance(d.call, Enforcement) for d in route.dependant.dependencies)
+    return bool(_enforcements(route))
+
+
+def test_routes__declare_at_most_one_enforcement():
+    offenders = [
+        f"{route.path} [{route.name}]"
+        for route in iter_app_routes()
+        if len(_enforcements(route)) > 1
+    ]
+    assert not offenders, "Combine checks with Authorization.all_of:\n" + "\n".join(
+        offenders
+    )
 
 
 def _iter_dependants(dependant: Dependant):
@@ -203,7 +220,7 @@ def _iter_dependants(dependant: Dependant):
         yield from _iter_dependants(dependency)
 
 
-def test_every_protected_v2_route_has_authorization_enforce_dependency():
+def test_routes__protected_v2_route_enforces_authorization():
     excluded_paths = {
         # Everyone is allowed to read the list of data products, so no authorization is needed.
         # We filter out hidden data products in the service layer
@@ -229,7 +246,7 @@ def test_every_protected_v2_route_has_authorization_enforce_dependency():
     )
 
 
-def test_db_session_dependencies_use_function_scope():
+def test_routes__db_session_dependencies_use_function_scope():
     invalid = []
 
     for route in iter_app_routes():
@@ -248,7 +265,7 @@ def test_db_session_dependencies_use_function_scope():
     )
 
 
-def test_routes_only_use_get_db_session():
+def test_routes__only_use_get_db_session():
     exceptions = [
         # Device flow routs don't need an authenticated session, since the user is unauthenticated at this point.
         "/api/v2/authn/device/device_token",
@@ -280,7 +297,7 @@ def test_routes_only_use_get_db_session():
     )
 
 
-def test_routes_not_v2_are_deprecated():
+def test_routes__not_v2_are_deprecated():
     """
     Ensures that all routes not starting with /api/v2/ are marked as deprecated.
     """
@@ -382,17 +399,14 @@ def test_is_supported_key__rejects_unsupported_shape(endpoint):
 
 def _enforced_routes():
     for route in iter_app_routes():
-        for dependency in route.dependant.dependencies:
-            enforcement = dependency.call
-            if (
-                isinstance(enforcement, Enforcement)
-                and enforcement.resolver is not EmptyResolver
-            ):
-                yield pytest.param(
-                    getattr(route, "original_route", route).dependant,
-                    enforcement.object_id,
-                    id=f"{','.join(sorted(route.methods))} {route.path}",
-                )
+        for enforcement in _enforcements(route):
+            for check in enforcement.checks():
+                if check.resolver is not EmptyResolver:
+                    yield pytest.param(
+                        getattr(route, "original_route", route).dependant,
+                        check.object_id,
+                        id=f"{','.join(sorted(route.methods))} {route.path} {check.action.name}",
+                    )
 
 
 def test_enforce__routes_discovered():

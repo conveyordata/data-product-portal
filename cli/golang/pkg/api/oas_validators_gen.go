@@ -434,8 +434,6 @@ func (s AuthorizationAction) Validate() error {
 	switch s {
 	case 101:
 		return nil
-	case 102:
-		return nil
 	case 103:
 		return nil
 	case 104:
@@ -445,8 +443,6 @@ func (s AuthorizationAction) Validate() error {
 	case 106:
 		return nil
 	case 107:
-		return nil
-	case 108:
 		return nil
 	case 109:
 		return nil
@@ -470,7 +466,9 @@ func (s AuthorizationAction) Validate() error {
 		return nil
 	case 203:
 		return nil
-	case 204:
+	case 102:
+		return nil
+	case 108:
 		return nil
 	case 301:
 		return nil

@@ -33,11 +33,11 @@ def upgrade() -> None:
             "domain_id", "identity_id", name="unique_domain_assignment"
         ),
     )
-    # Domain roles had no effect until now; from here on they hold domain actions only.
     op.execute(
         """
         UPDATE roles SET permissions = ARRAY(
-            SELECT p FROM unnest(permissions) AS p WHERE p BETWEEN 200 AND 299
+            SELECT p FROM unnest(permissions) AS p
+            WHERE p BETWEEN 200 AND 299 OR p IN (102, 108)
         )
         WHERE scope = 'domain'
         """
@@ -53,7 +53,7 @@ def upgrade() -> None:
         INSERT INTO roles (id, name, scope, prototype, description, permissions)
         VALUES (
             gen_random_uuid(), 'Owner', 'domain', 2, 'The owner of a Domain',
-            ARRAY[201, 202, 203]
+            ARRAY[201, 202, 203, 102, 108]
         )
         """
     )

@@ -59,13 +59,11 @@ export type HttpValidationError = {
 };
 export type AuthorizationAction =
   | 101
-  | 102
   | 103
   | 104
   | 105
   | 106
   | 107
-  | 108
   | 109
   | 110
   | 111
@@ -77,7 +75,8 @@ export type AuthorizationAction =
   | 201
   | 202
   | 203
-  | 204
+  | 102
+  | 108
   | 301
   | 302
   | 303

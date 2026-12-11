@@ -24,6 +24,8 @@ class DataProductUpdate:
         about (None | str | Unset):
         tag_ids (list[UUID] | Unset):
         environment_ids (list[UUID] | None | Unset):
+        domain_id (None | Unset | UUID): DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when
+            it differs from the current Domain.
     """
 
     name: str
@@ -34,6 +36,7 @@ class DataProductUpdate:
     about: None | str | Unset = UNSET
     tag_ids: list[UUID] | Unset = UNSET
     environment_ids: list[UUID] | None | Unset = UNSET
+    domain_id: None | Unset | UUID = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -72,6 +75,14 @@ class DataProductUpdate:
         else:
             environment_ids = self.environment_ids
 
+        domain_id: None | str | Unset
+        if isinstance(self.domain_id, Unset):
+            domain_id = UNSET
+        elif isinstance(self.domain_id, UUID):
+            domain_id = str(self.domain_id)
+        else:
+            domain_id = self.domain_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -89,6 +100,8 @@ class DataProductUpdate:
             field_dict["tag_ids"] = tag_ids
         if environment_ids is not UNSET:
             field_dict["environment_ids"] = environment_ids
+        if domain_id is not UNSET:
+            field_dict["domain_id"] = domain_id
 
         return field_dict
 
@@ -145,6 +158,23 @@ class DataProductUpdate:
 
         environment_ids = _parse_environment_ids(d.pop("environment_ids", UNSET))
 
+        def _parse_domain_id(data: object) -> None | Unset | UUID:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                domain_id_type_0 = UUID(data)
+
+                return domain_id_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | UUID, data)
+
+        domain_id = _parse_domain_id(d.pop("domain_id", UNSET))
+
         data_product_update = cls(
             name=name,
             namespace=namespace,
@@ -154,6 +184,7 @@ class DataProductUpdate:
             about=about,
             tag_ids=tag_ids,
             environment_ids=environment_ids,
+            domain_id=domain_id,
         )
 
         data_product_update.additional_properties = d

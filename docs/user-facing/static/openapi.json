@@ -11495,13 +11495,11 @@
         "type": "integer",
         "enum": [
           101,
-          102,
           103,
           104,
           105,
           106,
           107,
-          108,
           109,
           110,
           111,
@@ -11513,7 +11511,8 @@
           201,
           202,
           203,
-          204,
+          102,
+          108,
           301,
           302,
           303,
@@ -13843,6 +13842,20 @@
               }
             ],
             "title": "Environment Ids"
+          },
+          "domain_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain Id",
+            "description": "DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the current Domain.",
+            "deprecated": true
           }
         },
         "type": "object",

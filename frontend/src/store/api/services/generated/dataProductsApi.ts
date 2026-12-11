@@ -433,6 +433,8 @@ export type DataProductUpdate = {
   tag_ids?: string[];
   lifecycle_id: string;
   environment_ids?: string[] | null;
+  /** DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the current Domain. */
+  domain_id?: string | null;
 };
 export type GetDataProductResponse = {
   id: string;

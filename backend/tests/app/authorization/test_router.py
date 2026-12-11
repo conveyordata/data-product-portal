@@ -63,7 +63,7 @@ class TestAuthorizationRouter:
         assert response.status_code == 200
         assert AccessResponse(**response.json()).allowed is True
 
-    def test_check_access_authorized_by_domain_role(self, client: TestClient):
+    def test_check_access__authorized_by_domain_role(self, client: TestClient):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         domain = DomainFactory()
         action = Action.DOMAIN__CREATE_USER
