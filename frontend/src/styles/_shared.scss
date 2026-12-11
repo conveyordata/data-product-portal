@@ -69,65 +69,6 @@
         width: variables.$icon-size-extra-large;
         height: variables.$icon-size-extra-large;
     }
-
-    &.icon-border {
-        padding: variables.$spacing-s;
-        border: 2px solid colors.$primary-color;
-        border-radius: 50%;
-
-        &.primary {
-            border-color: colors.$primary-color;
-        }
-
-        &.success {
-            border-color: colors.$success-color;
-        }
-
-        &.warning {
-            border-color: colors.$warning-color;
-        }
-
-        &.danger {
-            border-color: colors.$error-color;
-        }
-
-        &.info {
-            border-color: colors.$info-color;
-        }
-
-        &.light {
-            border-color: colors.$primary-color-border;
-        }
-
-        &.dark {
-            border-color: colors.$color-text;
-        }
-    }
-
-    &.inverted {
-        color: colors.$color-white;
-
-        svg {
-            fill: colors.$color-white;
-
-            rect {
-                fill: colors.$primary-color;
-            }
-
-            path {
-                fill: colors.$color-white;
-            }
-        }
-    }
-
-    &.inverted:not(.square-border) {
-        color: colors.$color-white;
-        background: colors.$primary-color;
-
-        svg {
-            fill: colors.$color-white;
-        }
-    }
 }
 
 .search-container {

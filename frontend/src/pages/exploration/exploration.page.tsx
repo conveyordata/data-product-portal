@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
-import explorationBorderIcon from '@/assets/icons/border-icons/exploration-border-icon.svg?react';
+import explorationOutlineIcon from '@/assets/icons/outline-icons/exploration-outline-icon.svg?react';
 import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
 import { OutputPortOutlined } from '@/components/icons';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
@@ -57,7 +57,7 @@ export function ExplorationPage() {
 
     return (
         <DetailPageLayout
-            icon={<CustomSvgIconLoader iconComponent={explorationBorderIcon} size="large" />}
+            icon={<CustomSvgIconLoader iconComponent={explorationOutlineIcon} size="large" />}
             title={exploration?.name ?? ''}
             edit={
                 canEdit

@@ -14,7 +14,7 @@ import { type ReactNode, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Explorer } from '@/components/explorer/explorer.tsx';
 import { HistoryTab } from '@/components/history/history-tab.tsx';
-import { ConsumersIcon, TechnicalAssetOutlined } from '@/components/icons';
+import { InputPortOutlined, TechnicalAssetOutlined } from '@/components/icons';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner';
 import { PosthogEvents } from '@/constants/posthog.constants.ts';
 import { useTabParam } from '@/hooks/use-tab-param.tsx';
@@ -95,7 +95,7 @@ export function DatasetTabs({ datasetId, dataProductId, isLoading }: Props) {
             {
                 label: t('Consumers'),
                 key: TabKeys.Consumers,
-                icon: <ConsumersIcon />,
+                icon: <InputPortOutlined />,
                 children: <ConsumersTab outputPortId={datasetId} dataProductId={dataProductId} />,
             },
             {

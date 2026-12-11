@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
 
-import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
+import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { IdentityAccessOverview } from '@/components/data-access/identity-access-overview/identity-access-overview.component';
 import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
@@ -91,7 +91,7 @@ export function OutputPort() {
 
     return (
         <DetailPageLayout
-            icon={<CustomSvgIconLoader iconComponent={outputPortBorderIcon} size="large" />}
+            icon={<CustomSvgIconLoader iconComponent={outputPortOutlineIcon} size="large" />}
             title={outputPort.name}
             titleExtra={<OutputPortAccessIcon accessType={outputPort.access_type} />}
             edit={

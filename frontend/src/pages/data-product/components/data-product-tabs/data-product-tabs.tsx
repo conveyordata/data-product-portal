@@ -7,7 +7,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Explorer } from '@/components/explorer/explorer.tsx';
 import { HistoryTab } from '@/components/history/history-tab';
-import { OutputPortOutlined, TechnicalAssetOutlined } from '@/components/icons';
+import { InputPortOutlined, OutputPortOutlined } from '@/components/icons';
 import { PosthogEvents } from '@/constants/posthog.constants';
 import { useTabParam } from '@/hooks/use-tab-param.tsx';
 import { AboutTab } from '@/pages/data-product/components/data-product-tabs/about-tab/about-tab.tsx';
@@ -85,13 +85,13 @@ export function DataProductTabs({ dataProductId }: Props) {
             {
                 label: <Typography.Text ref={inputPortRef}>{t('Input Ports')}</Typography.Text>,
                 key: TabKeys.InputPorts,
-                icon: <OutputPortOutlined />,
+                icon: <InputPortOutlined />,
                 children: <DataProductInputPorts dataProductId={dataProductId} />,
             },
             {
                 label: <Typography.Text ref={outputPortRef}>{t('Output Ports')}</Typography.Text>,
                 key: TabKeys.OutputPorts,
-                icon: <TechnicalAssetOutlined />,
+                icon: <OutputPortOutlined />,
                 children: <TechnicalAssetTab dataProductId={dataProductId} />,
             },
             {

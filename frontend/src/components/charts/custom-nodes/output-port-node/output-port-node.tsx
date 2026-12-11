@@ -1,7 +1,7 @@
 import type { Node, NodeProps, Position } from '@xyflow/react';
 import type { ReactNode } from 'react';
 
-import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
+import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { BaseNode } from '@/components/charts/custom-nodes/base-node/base-node.tsx';
 
 type DatasetNodeProps = Node<{
@@ -38,8 +38,7 @@ export function OutputPortNode({
                 isMainNode,
                 name,
                 id,
-                icon: outputPortBorderIcon,
-                borderType: 'square',
+                icon: outputPortOutlineIcon,
                 nodeToolbarActions,
                 targetHandlePosition,
                 sourceHandlePosition,

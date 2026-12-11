@@ -76,7 +76,7 @@ export function DataProduct() {
 
     return (
         <DetailPageLayout
-            icon={<CustomSvgIconLoader iconComponent={dataProductTypeIcon} hasRoundBorder />}
+            icon={<CustomSvgIconLoader iconComponent={dataProductTypeIcon} />}
             title={dataProduct.name}
             titleExtra={<DataProductVisibilityIcon visibility={dataProduct.visibility} />}
             edit={

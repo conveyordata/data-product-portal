@@ -44,7 +44,6 @@ export function TechnicalAssetNode({
                 name,
                 id,
                 icon: getTechnicalAssetIcon(icon_key, plugins),
-                borderType: 'square',
                 nodeToolbarActions,
                 targetHandlePosition,
                 sourceHandlePosition,
