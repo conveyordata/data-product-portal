@@ -98,6 +98,7 @@ from .create_technical_asset_response import CreateTechnicalAssetResponse
 from .data_product import DataProduct
 from .data_product_about_update import DataProductAboutUpdate
 from .data_product_create import DataProductCreate
+from .data_product_domain_update import DataProductDomainUpdate
 from .data_product_environment import DataProductEnvironment
 from .data_product_environment_added_event import DataProductEnvironmentAddedEvent
 from .data_product_event import DataProductEvent
@@ -557,6 +558,7 @@ __all__ = (
     "DataProduct",
     "DataProductAboutUpdate",
     "DataProductCreate",
+    "DataProductDomainUpdate",
     "DataProductEnvironment",
     "DataProductEnvironmentAddedEvent",
     "DataProductEvent",

@@ -21,6 +21,7 @@ class AuthorizationAction(IntEnum):
     VALUE_201 = 201
     VALUE_202 = 202
     VALUE_203 = 203
+    VALUE_204 = 204
     VALUE_301 = 301
     VALUE_302 = 302
     VALUE_303 = 303

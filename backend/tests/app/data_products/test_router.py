@@ -15,6 +15,7 @@ from app.configuration.domains.status import DomainStatus
 from app.core.authz import Action
 from app.data_products.model import DataProductEnvironment, DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.data_products.status import AbstractDataProductStatus
 from app.events.enums import EventEntityType, EventType
 from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
@@ -24,6 +25,7 @@ from tests.factories import (
     DataProductSettingFactory,
     DataProductTypeFactory,
     DomainFactory,
+    DomainRoleAssignmentFactory,
     EnvironmentFactory,
     EnvPlatformConfigFactory,
     ExplorationFactory,
@@ -476,7 +478,7 @@ class TestDataProductsRouter:
         response = self.create_data_product(client, payload)
         assert response.status_code == 409
 
-    def test_update_data_product__deleting_domain(self, payload, client):
+    def test_update_data_product__ignores_domain(self, payload, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         role = RoleFactory(
@@ -488,10 +490,136 @@ class TestDataProductsRouter:
             role_id=role.id,
             data_product_id=data_product.id,
         )
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 200
+        response = self.get_data_product(client, data_product.id)
+        assert response.json()["domain"]["id"] == str(data_product.domain_id)
+
+    def test_update_data_product_domain(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        domain = DomainFactory()
+        self._grant_update_properties(user, data_product)
+        self._grant_create_in(user, domain)
+
+        response = self.update_data_product_domain(
+            client, data_product.id, domain_id=domain.id
+        )
+
+        assert response.status_code == 200, response.text
+        response = self.get_data_product(client, data_product.id)
+        assert response.json()["domain"]["id"] == str(domain.id)
+        history = self.get_data_product_history(client, data_product.id).json()
+        assert history["events"][0]["name"] == EventType.DATA_PRODUCT_UPDATED
+
+    def test_update_data_product_domain__requires_product_permission(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        domain = DomainFactory()
+        self._grant_create_in(user, domain)
+
+        response = self.update_data_product_domain(
+            client, data_product.id, domain_id=domain.id
+        )
+
+        assert response.status_code == 403
+
+    def test_update_data_product_domain__requires_create_in_target(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        domain = DomainFactory()
+        self._grant_update_properties(user, data_product)
+        self._grant_create_in(user, DomainFactory())
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.update_data_product_domain(
+                client, data_product.id, domain_id=domain.id
+            )
+
+        assert response.status_code == 403
+
+    def test_update_data_product_domain__global_grant(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        domain = DomainFactory()
+        self._grant_update_properties(user, data_product)
+        GlobalRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=RoleFactory(
+                scope=Scope.GLOBAL,
+                permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
+            ).id,
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.update_data_product_domain(
+                client, data_product.id, domain_id=domain.id
+            )
+
+        assert response.status_code == 200, response.text
+
+    @pytest.mark.usefixtures("admin")
+    def test_update_data_product_domain__missing_data_product(self, client):
+        response = self.update_data_product_domain(
+            client, self.invalid_id, domain_id=DomainFactory().id
+        )
+
+        assert response.status_code == 404
+
+    @pytest.mark.usefixtures("admin")
+    def test_update_data_product_domain__missing_domain(self, client):
+        data_product = DataProductFactory()
+
+        response = self.update_data_product_domain(
+            client, data_product.id, domain_id=self.invalid_id
+        )
+
+        assert response.status_code == 404
+
+    def test_update_data_product_domain__deleting_data_product(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory(
+            status=AbstractDataProductStatus.DELETING.value, finalizers=["x"]
+        )
+        domain = DomainFactory()
+        self._grant_update_properties(user, data_product)
+        self._grant_create_in(user, domain)
+
+        response = self.update_data_product_domain(
+            client, data_product.id, domain_id=domain.id
+        )
+
+        assert response.status_code == 409
+
+    def test_update_data_product_domain__same_domain_emits_no_event(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        self._grant_update_properties(user, data_product)
+        self._grant_create_in(user, data_product.domain)
+
+        response = self.update_data_product_domain(
+            client, data_product.id, domain_id=data_product.domain_id
+        )
+
+        assert response.status_code == 200, response.text
+        history = self.get_data_product_history(client, data_product.id).json()
+        assert history["events"] == []
+
+    def test_update_data_product_domain__deleting_domain(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
         domain = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
-        update_payload = deepcopy(payload)
-        update_payload["domain_id"] = str(domain.id)
-        response = self.update_data_product(client, update_payload, data_product.id)
+        self._grant_update_properties(user, data_product)
+        self._grant_create_in(user, domain)
+
+        response = self.update_data_product_domain(
+            client, data_product.id, domain_id=domain.id
+        )
+
         assert response.status_code == 409
 
     def test_update_data_product__ignores_visibility(self, payload, client, session):
@@ -1319,12 +1447,40 @@ class TestDataProductsRouter:
         assert event["identity"]["type"] == identity.type
 
     @staticmethod
+    def _grant_update_properties(user, data_product):
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=RoleFactory(
+                scope=Scope.DATA_PRODUCT,
+                permissions=[Action.DATA_PRODUCT__UPDATE_PROPERTIES],
+            ).id,
+            data_product_id=data_product.id,
+        )
+
+    @staticmethod
+    def _grant_create_in(user, domain):
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=RoleFactory(
+                scope=Scope.DOMAIN,
+                permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
+            ).id,
+            domain_id=domain.id,
+        )
+
+    @staticmethod
     def create_data_product(client: TestClient, default_data_product_payload):
         return client.post(ENDPOINT, json=default_data_product_payload)
 
     @staticmethod
     def update_data_product(client: TestClient, payload, data_product_id):
         return client.put(f"{ENDPOINT}/{data_product_id}", json=payload)
+
+    @staticmethod
+    def update_data_product_domain(client: TestClient, data_product_id, *, domain_id):
+        return client.put(
+            f"{ENDPOINT}/{data_product_id}/domain", json={"domain_id": str(domain_id)}
+        )
 
     @staticmethod
     def update_data_product_about(client: TestClient, data_product_id):

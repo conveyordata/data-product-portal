@@ -66,6 +66,16 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    updateDataProductDomain: build.mutation<
+      UpdateDataProductDomainApiResponse,
+      UpdateDataProductDomainApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/domain`,
+        method: "PUT",
+        body: queryArg.dataProductDomainUpdate,
+      }),
+    }),
     updateDataProductAbout: build.mutation<
       UpdateDataProductAboutApiResponse,
       UpdateDataProductAboutApiArg
@@ -231,6 +241,12 @@ export type RemoveDataProductFinalizerApiArg = {
   id: string;
   finalizer: string;
 };
+export type UpdateDataProductDomainApiResponse =
+  /** status 200 Successful Response */ any;
+export type UpdateDataProductDomainApiArg = {
+  id: string;
+  dataProductDomainUpdate: DataProductDomainUpdate;
+};
 export type UpdateDataProductAboutApiResponse =
   /** status 200 Successful Response */ any;
 export type UpdateDataProductAboutApiArg = {
@@ -331,10 +347,10 @@ export type DataProductCreate = {
   description: string;
   type_id: string;
   about?: string | null;
-  domain_id: string;
   tag_ids?: string[];
   lifecycle_id: string;
   environment_ids?: string[] | null;
+  domain_id: string;
   visibility?: DataProductVisibility;
   owners: string[];
   input_ports?: RequestInputPortsForDataProductRequest | null;
@@ -414,7 +430,6 @@ export type DataProductUpdate = {
   description: string;
   type_id: string;
   about?: string | null;
-  domain_id: string;
   tag_ids?: string[];
   lifecycle_id: string;
   environment_ids?: string[] | null;
@@ -437,6 +452,9 @@ export type GetDataProductResponse = {
 };
 export type FinalizerRequest = {
   finalizer: string;
+};
+export type DataProductDomainUpdate = {
+  domain_id: string;
 };
 export type DataProductAboutUpdate = {
   about: string;
@@ -769,6 +787,7 @@ export const {
   useLazyGetDataProductQuery,
   useAddDataProductFinalizerMutation,
   useRemoveDataProductFinalizerMutation,
+  useUpdateDataProductDomainMutation,
   useUpdateDataProductAboutMutation,
   useUpdateDataProductStatusMutation,
   useUpdateDataProductUsageMutation,

@@ -19,7 +19,6 @@ class DataProductUpdate(ORMModel):
     description: str
     type_id: UUID
     about: Optional[str] = None
-    domain_id: UUID
     tag_ids: list[UUID] = []
     lifecycle_id: UUID
     environment_ids: Annotated[list[UUID], MinLen(1)] | None = None
@@ -38,10 +37,15 @@ class RequestInputPortsForDataProductRequest(ORMModel):
 
 
 class DataProductCreate(DataProductUpdate):
+    domain_id: UUID
     visibility: DataProductVisibility = DataProductVisibility.DISCOVERABLE
     owners: Annotated[list[UUID], MinLen(1)]
 
     input_ports: Optional[RequestInputPortsForDataProductRequest] = None
+
+
+class DataProductDomainUpdate(ORMModel):
+    domain_id: UUID
 
 
 class DataProductAboutUpdate(ORMModel):

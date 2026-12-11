@@ -1086,6 +1086,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/data_products/{id}/about
 	UpdateDataProductAbout(ctx context.Context, request *DataProductAboutUpdate, params UpdateDataProductAboutParams) (UpdateDataProductAboutRes, error)
+	// UpdateDataProductDomain invokes update_data_product_domain operation.
+	//
+	// Update Data Product Domain.
+	//
+	// PUT /api/v2/data_products/{id}/domain
+	UpdateDataProductDomain(ctx context.Context, request *DataProductDomainUpdate, params UpdateDataProductDomainParams) (UpdateDataProductDomainRes, error)
 	// UpdateDataProductLifecycle invokes update_data_product_lifecycle operation.
 	//
 	// Update Data Product Lifecycle.
@@ -12788,6 +12794,71 @@ func (c *Client) sendUpdateDataProductAbout(ctx context.Context, request *DataPr
 	}()
 
 	result, err := decodeUpdateDataProductAboutResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UpdateDataProductDomain invokes update_data_product_domain operation.
+//
+// Update Data Product Domain.
+//
+// PUT /api/v2/data_products/{id}/domain
+func (c *Client) UpdateDataProductDomain(ctx context.Context, request *DataProductDomainUpdate, params UpdateDataProductDomainParams) (UpdateDataProductDomainRes, error) {
+	res, err := c.sendUpdateDataProductDomain(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendUpdateDataProductDomain(ctx context.Context, request *DataProductDomainUpdate, params UpdateDataProductDomainParams) (res UpdateDataProductDomainRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/data_products/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/domain"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeUpdateDataProductDomainRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeUpdateDataProductDomainResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -689,6 +689,10 @@ type UpdateDataProductAboutRes interface {
 	updateDataProductAboutRes()
 }
 
+type UpdateDataProductDomainRes interface {
+	updateDataProductDomainRes()
+}
+
 type UpdateDataProductLifecycleRes interface {
 	updateDataProductLifecycleRes()
 }

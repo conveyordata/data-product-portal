@@ -20,6 +20,7 @@ import {
     useCreateDataProductMutation,
     useGetDataProductQuery,
     useRemoveDataProductMutation,
+    useUpdateDataProductDomainMutation,
     useUpdateDataProductMutation,
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
@@ -48,6 +49,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
     const [areFormItemsLoading, setAreFormItemsLoading] = useState(true);
     const [createDataProduct, { isLoading: isCreating }] = useCreateDataProductMutation();
     const [updateDataProduct, { isLoading: isUpdating }] = useUpdateDataProductMutation();
+    const [updateDataProductDomain, { isLoading: isUpdatingDomain }] = useUpdateDataProductDomainMutation();
 
     const [form] = Form.useForm<DataProductCreate>();
     const visibility = Form.useWatch('visibility', form);
@@ -73,8 +75,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
     const canDelete = mode === 'edit' && (delete_access?.allowed ?? false);
     const canSubmit = canCreate || canEdit;
 
-    const isLoading =
-        isCreating || isUpdating || isCreating || isUpdating || isFetchingInitialValues || areFormItemsLoading;
+    const isLoading = isCreating || isUpdating || isUpdatingDomain || isFetchingInitialValues || areFormItemsLoading;
 
     const { setBreadcrumbs } = useBreadcrumbs();
     useEffect(() => {
@@ -148,10 +149,15 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     description: values.description,
                     type_id: values.type_id,
                     lifecycle_id: values.lifecycle_id,
-                    domain_id: values.domain_id,
                     environment_ids: values.environment_ids,
                     tag_ids: values.tag_ids,
                 };
+                if (values.domain_id !== currentDataProduct?.domain.id) {
+                    await updateDataProductDomain({
+                        id: dataProductId,
+                        dataProductDomainUpdate: { domain_id: values.domain_id },
+                    }).unwrap();
+                }
                 const response = await updateDataProduct({
                     dataProductUpdate: request,
                     id: dataProductId,

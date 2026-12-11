@@ -1,14 +1,11 @@
 from dataclasses import dataclass
-from typing import Type, TypeAlias, Union
+from typing import ClassVar, Type, TypeAlias, Union
 from uuid import UUID
 
 from fastapi import Request
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.abstract_data_product.input_ports.model import (
-    InputPort,
-)
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -17,9 +14,6 @@ from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
 from app.data_products.model import DataProduct
-from app.data_products.output_port_technical_assets_link.model import (
-    TechnicalAssetOutputPortAssociation,
-)
 from app.data_products.output_ports.model import OutputPort
 from app.data_products.technical_assets.model import TechnicalAsset
 from app.explorations.model import Exploration
@@ -118,82 +112,10 @@ class ExplorationResolver(SubjectResolver):
     model: Model = Exploration
 
 
-class OutputPortRoleAssignmentResolver(SubjectResolver):
-    model: Model = OutputPort
-
-    @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
-        obj = await super()._resolve(request, key, db)
-        if obj != cls.DEFAULT:
-            assignment = (
-                db.scalars(
-                    select(DatasetRoleAssignment).where(DatasetRoleAssignment.id == obj)
-                )
-                .unique()
-                .one_or_none()
-            )
-            if assignment:
-                return assignment.output_port_id
-        return cls.DEFAULT
-
-    @classmethod
-    async def _resolve_domain(cls, db: Session, id_: str) -> str:
-        return await OutputPortResolver._resolve_domain(db, id_)
-
-    @classmethod
-    async def _resolve_parent(cls, db: Session, id_: str) -> str:
-        return await OutputPortResolver._resolve_parent(db, id_)
-
-
-class DataProductRoleAssignmentResolver(SubjectResolver):
-    model: Model = DataProduct
-
-    @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
-        obj = await super()._resolve(request, key, db)
-        if obj != cls.DEFAULT:
-            assignment = (
-                db.scalars(
-                    select(DataProductRoleAssignment).where(
-                        DataProductRoleAssignment.id == obj
-                    )
-                )
-                .unique()
-                .one_or_none()
-            )
-            if assignment:
-                return assignment.data_product_id
-        return cls.DEFAULT
-
-
 class DomainResolver(SubjectResolver):
     @classmethod
     async def _resolve_domain(cls, db: Session, id_: str) -> str:
         return id_
-
-
-class DomainRoleAssignmentResolver(DomainResolver):
-    @classmethod
-    async def _resolve(cls, request: Request, key: str, db: Session):
-        obj = await super()._resolve(request, key, db)
-        try:
-            id_ = UUID(obj)
-        except ValueError:
-            return cls.DEFAULT
-        domain_id = db.scalar(
-            select(DomainRoleAssignment.domain_id).where(DomainRoleAssignment.id == id_)
-        )
-        return domain_id or cls.DEFAULT
 
 
 class OutputPortResolver(SubjectResolver):
@@ -227,6 +149,35 @@ def output_port_parent(db: Session, id_: str) -> str:
     return SubjectResolver.DEFAULT if data_product_id is None else str(data_product_id)
 
 
+class _ReferenceResolver(SubjectResolver):
+    """Resolves a row's id to the value of its column `refers_to`."""
+
+    refers_to: ClassVar[InstrumentedAttribute]
+
+    @classmethod
+    async def _resolve(cls, request: Request, key: str, db: Session):
+        obj = await super()._resolve(request, key, db)
+        try:
+            id_ = UUID(obj)
+        except ValueError:
+            return cls.DEFAULT
+        model = cls.refers_to.class_
+        resolved = db.scalar(select(cls.refers_to).where(model.id == id_))
+        return cls.DEFAULT if resolved is None else resolved
+
+
+class DataProductRoleAssignmentResolver(_ReferenceResolver, DataProductResolver):
+    refers_to = DataProductRoleAssignment.data_product_id
+
+
+class OutputPortRoleAssignmentResolver(_ReferenceResolver, OutputPortResolver):
+    refers_to = DatasetRoleAssignment.output_port_id
+
+
+class DomainRoleAssignmentResolver(_ReferenceResolver, DomainResolver):
+    refers_to = DomainRoleAssignment.domain_id
+
+
 class DataProductNameResolver(SubjectResolver):
     model: Model = DataProduct
 
@@ -246,44 +197,4 @@ class DataProductNameResolver(SubjectResolver):
             )
             if data_product:
                 return data_product.id
-        return cls.DEFAULT
-
-
-class TechnicalAssetOutputPortAssociationResolver(OutputPortResolver):
-    @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
-        obj = await SubjectResolver._resolve(request, key, db)
-        if obj != cls.DEFAULT:
-            technical_asset_output_port = db.scalar(
-                select(TechnicalAssetOutputPortAssociation).where(
-                    TechnicalAssetOutputPortAssociation.id == obj
-                )
-            )
-            if technical_asset_output_port:
-                return technical_asset_output_port.output_port_id
-        return cls.DEFAULT
-
-
-class DataProductOutputPortAssociationResolver(OutputPortResolver):
-    @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
-        obj = await DataProductResolver._resolve(request, key, db)
-        if obj != cls.DEFAULT:
-            data_product_dataset = (
-                db.scalars(select(InputPort).where(InputPort.id == obj))
-                .unique()
-                .one_or_none()
-            )
-            if data_product_dataset:
-                return data_product_dataset.output_port_id
         return cls.DEFAULT

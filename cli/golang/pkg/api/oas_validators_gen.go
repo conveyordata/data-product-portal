@@ -470,6 +470,8 @@ func (s AuthorizationAction) Validate() error {
 		return nil
 	case 203:
 		return nil
+	case 204:
+		return nil
 	case 301:
 		return nil
 	case 302:
