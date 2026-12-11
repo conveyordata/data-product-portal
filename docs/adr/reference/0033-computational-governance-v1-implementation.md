@@ -1,6 +1,6 @@
 # Built-in computational governance v1: implementation reference
 
-This reference implements [Computational Governance](../0033-computational-governance-v1.md). The ADR defines the checks, scoring, levels and visibility policy; this document covers the backend flow and storage.
+This reference implements [Computational Governance](../0033-computational-governance-v1.md). The ADR defines the checks, scoring and visibility policy; this document covers the backend flow and storage.
 
 ## Implementation shape
 
@@ -11,19 +11,19 @@ Portal write -> mark affected products dirty in the same transaction
 worker      -> load dependency graph and dirty products
             -> for each dirty product, upstream first:
                  load inputs once
-                 calculate all checks, score and level
+                 calculate all checks and score
                  save results and acknowledge the refresh
 ```
 
-Keep check keys, display metadata, weights and level requirements together in code. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
+Keep check keys, display metadata and weights together in code. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
 
-One integer constant identifies the current `assessment_revision`; only the current evaluator runs. Retain immutable descriptions for older revisions, including display metadata, weights, level requirements and level names, and the typed evidence readers needed to explain their results. Select these by the stored revision and check key, never by today's definitions. The revision is not a scheduling counter or selectable policy.
+One integer constant identifies the current `assessment_revision`; only the current evaluator runs. Retain immutable descriptions for older revisions, including display metadata, weights and the typed evidence readers needed to explain their results. Select these by the stored revision and check key, never by today's definitions. The revision is not a scheduling counter or selectable policy.
 
 Adding a check means adding its calculation, typed evidence model and assessment description, incrementing the revision, and marking all products dirty after deployment. No evidence-table migration or policy-activation step is needed.
 
 ## Reading inputs
 
-Load documentation, active Output Ports, approved Technical Asset links/configurations, schema properties, existing quality summaries, grants and completed upstream assessments. Reuse `InputPort.active_grants` semantics, including dates and revocation. Count distinct Consuming Data Products, excluding Explorations and self-consumption; keep self-dependencies for cycle detection. Active consumption passes when the count is at least one and otherwise fails; it has no partial credit or separate target.
+Load documentation, active Output Ports, approved Technical Asset links/configurations, schema properties, existing quality summaries, grants and completed upstream assessments. Reuse `InputPort.active_grants` semantics, including dates and revocation. Count distinct Consuming Data Products, excluding Explorations and self-consumption. Active consumption passes when the count is at least one and otherwise fails; it has no partial credit or separate target.
 
 Check readable rich-text content, not editor markup. Include nested schema properties. Configuration presence needs no platform call, and schema metadata needs no new ingestion mechanism.
 
@@ -31,7 +31,7 @@ Check readable rich-text content, not editor markup. Include nested schema prope
 
 Reuse the existing latest-quality-summary selection (`created_at`, then ID, descending) for each active Output Port. Set `eligible_count` to the number of active Output Ports and `observed_count` to the number whose latest `overall_status` is `success`. The fraction is `observed_count / eligible_count`; an active Output Port without a summary does not pass, and zero active Output Ports makes the check inapplicable. Evidence records each available latest summary; an active Output Port absent from that list has no report.
 
-`warning`, `failure`, `error` and `unknown` reports count as not passing, not as evaluator errors. Reported quality is required for Trusted. Preserve the actual reported status and time; do not infer test counts, apply freshness thresholds or execute quality tests. Access-request handling speed and its cohort calculations are not implemented in v1.
+`warning`, `failure`, `error` and `unknown` reports count as not passing, not as evaluator errors. Preserve the actual reported status and time; do not infer test counts, apply freshness thresholds or execute quality tests. Access-request handling speed and its cohort calculations are not implemented in v1.
 
 ## Input invalidation
 
@@ -46,10 +46,10 @@ Record invalidation in the existing write transaction, not through outbound webh
 | Schema ingestion or replacement | Product owning the Output Port |
 | Quality-summary submission, overwrite or deletion | Product owning the Output Port |
 | Grant approval, revocation, validity or Input Port removal | Producing product for consumption; consuming product for upstream stability |
-| Upstream level or availability changes | Direct downstream products; propagate through affected descendants |
+| Upstream score or availability changes | Direct downstream products; propagate through affected descendants |
 | Assessment changes, initial deployment or daily reconciliation | All Data Products |
 
-Include schema ingestion and non-HTTP write paths. Capture affected IDs before deletion/reassignment. Port changes invalidate consuming products even if the producer's level is unchanged. For active dependency-graph changes, mark all products dirty rather than track incremental cycle membership.
+Include schema ingestion and non-HTTP write paths. Capture affected IDs before deletion/reassignment. Port changes invalidate consuming products even if the producer's score is unchanged. For active dependency-graph changes, mark all products dirty rather than track incremental cycle membership.
 
 Run one active worker across replicas, using a global database advisory lock held on its connection across per-product transactions. Process products sequentially, keep synchronous database work off the event loop, and stop if the lock connection is lost. No per-product worker pool or external job system is needed.
 
@@ -68,7 +68,7 @@ governance_refresh_state
 governance_evaluations
   id PK, data_product_id FK, input_revision
   evaluated_at, status, error
-  score, level, level_state
+  score
   assessment_revision
 
 governance_check_results
@@ -86,7 +86,7 @@ Use UUID identities, integer work counters, timezone-aware timestamps and numeri
 ### Results and evidence
 
 * `status` distinguishes completed and failed attempts. Failed attempts publish no score, checks or evidence.
-* `level_state` is `known` or `unknown` on completed assessments; unknown requires a null level. Known with a null level means no level was earned. Failed attempts have no level state.
+* `score` is null when no applicable positive-weight checks exist or a positively weighted check is unknown. A score of zero is a known completed result, not an unavailable assessment.
 * `earned_fraction` stores the result, not a duplicate pass/fail flag. A null fraction requires a `reason` distinguishing inapplicable from unknown; missing expected information instead earns zero. Reasons also identify dependency cycles.
 * `observed_at` records when the evaluator read the inputs. V1 freshness uses pending work counters, not a per-check expiry rule. A quality report's own timestamp remains in its evidence; rereading an old report does not make the report newer. External freshness policies are outside v1.
 * Evidence snapshots the facts actually used, not today's related objects or a copy of every schema property's text.
@@ -98,9 +98,9 @@ Validate evidence with Pydantic models selected by `(assessment_revision, check_
 | Presence | `observed_count`; documentation presence is 0 or 1 |
 | Coverage | `observed_count`, `eligible_count` |
 | Reported quality | Coverage counts and `reports`: each available latest summary's `output_port_id`, `summary_id`, `reported_at` (summary `created_at`) and `overall_status`; active Output Ports without a summary are absent |
-| Upstream stability | Coverage counts and `upstreams`: each `upstream_product_id`, nullable `source_evaluation_id`/`source_evaluated_at`, `observed_level`, `observed_level_state` and `source_was_stale` |
+| Upstream stability | Coverage counts and `upstreams`: each `upstream_product_id`, nullable `source_evaluation_id`/`source_evaluated_at`, nullable `observed_score` and `source_was_stale` |
 
-These are models for the initial checks, not a requirement that every future check use counts. Unknown quantities stay null, not zero. Preserve quality-report and upstream observations even if their source rows are overwritten or removed. Existing quality-summary `dimensions` is already JSONB with a typed API schema; governance additionally needs result/evidence consistency validation.
+These are models for the initial checks, not a requirement that every future check use counts. Unknown quantities stay null, not zero. Preserve quality-report and upstream score observations even if their source rows are overwritten or removed. Existing quality-summary `dimensions` is already JSONB with a typed API schema; governance additionally needs result/evidence consistency validation.
 
 Every model has a common `references` list using one shared model with `kind`, `id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Check-specific IDs must be covered by the appropriate authorizable references; redaction reads only this common list.
 
@@ -112,14 +112,14 @@ Allow only one completed evaluation per `(data_product_id, input_revision)` thro
 
 IDs below are shortened for readability. Active consumption needs at least one distinct Consuming Data Product and gives no partial credit.
 
-Assume all 11 checks are applicable, the Trusted requirements pass, and there are no active consumers.
+Assume all 11 checks are applicable, the other ten pass, and there are no active consumers.
 
 | Table | Stored values |
 |---|---|
-| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `input_revision = 17`, `status = completed`, `assessment_revision = 1`, `score = 90.9`, `level = 3`, `level_state = known` |
+| `governance_evaluations` | `id = E1`, `data_product_id = D1`, `input_revision = 17`, `status = completed`, `assessment_revision = 1`, `score = 90.9` |
 | `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `evidence` below |
 
-Revision 1's code description supplies weight 1 and required level 4 (Adopted). The evidence captures no active consumers:
+Revision 1's code description supplies weight 1. The evidence captures no active consumers:
 
 ```json
 {
@@ -130,25 +130,24 @@ Revision 1's code description supplies weight 1 and required level 4 (Adopted). 
 }
 ```
 
-The score is `100 * 10 / 11 = 90.9%`. The product reaches Trusted because its Trusted requirements pass, but not Adopted because active consumption fails. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
+The score is `100 * 10 / 11 = 90.9%`. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
 
 In a separate quality example, three active Output Ports have latest statuses `success`, `success` and `warning`; a fourth has no report. Store one `reported_quality` result with `earned_fraction = 2 / 4`. Its evidence contains `observed_count = 2`, `eligible_count = 4`, three report snapshots in `reports`, and all four scoped Output Ports in `references`. The unreported port does not pass. With no active Output Ports, use a null fraction and reason `inapplicable`; no new integration is needed for the other checks.
 
 ## Dependencies and publication
 
-Build the graph from active grants. Detect cycle members, including self-loops, and fail their upstream check with reason `dependency_cycle`. No active upstreams makes the check inapplicable.
+Build the graph from active grants. Detect cycle members, including self-loops, and fail their upstream check with reason `dependency_cycle`. No active upstreams makes the check inapplicable; this does not block creating Input Ports.
 
-For acyclic products, divide upstreams at Trusted or above by the total number of upstream Data Products. If any upstream has no completed assessment or has `level_state = unknown`, return unknown instead. Use the last completed assessment after an upstream error, preserving its level state and showing its age.
+For acyclic products, divide upstreams whose latest available score is greater than 75% by the total number of upstream Data Products. A score of exactly 75% does not pass. If any upstream has no completed assessment or has an unavailable score, return unknown instead. Use the last completed assessment after an upstream error, preserving its score availability and showing its age.
 
 | Upstream assessment | Effect on upstream stability |
 |---|---|
 | No completed assessment | Unknown |
-| Completed, `level_state = unknown`, `level = null` | Unknown, including through further downstream products |
-| Completed, `level_state = known`, `level = null` | Known failure to meet Trusted |
-| Completed, `level_state = known`, level Registered or Discoverable | Known failure to meet Trusted |
-| Completed, `level_state = known`, level Trusted or Adopted | Meets Trusted |
+| Completed with unavailable score | Unknown, including through further downstream products |
+| Completed with available score at or below 75% | Known failure |
+| Completed with available score greater than 75% | Pass |
 
-Invalidate direct downstream products in the publication transaction when `(level_state, level)` changes. Stop propagation when that pair stops changing. Never recursively call score calculations.
+Invalidate direct downstream products in the publication transaction when the upstream score or its availability changes. Stop propagation when the downstream score stops changing. Never recursively call score calculations.
 
 ## Read API and UI
 
@@ -161,9 +160,9 @@ Use existing Data Product read authorization and reauthorize each check's common
 
 ## Validation
 
-* Check calculations and edge cases: empty rich text/schema, nested properties, active grants and distinct consumers; zero versus one consumer for the binary active-consumption check.
+* Check calculations and edge cases: empty rich text/schema, nested properties, active grants and distinct consumers; zero versus one consumer for the binary active-consumption check; upstream scores at, below and above 75%.
 * Quality reports: no active Output Ports, no reports, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
-* Partial scores versus cumulative levels; known/no-level versus unknown; multi-hop unknown propagation and cycles.
+* Partial scores versus unavailable scores caused by unknown inputs; multi-hop unknown propagation and cycles.
 * All relevant write paths, including schema replacement, deletion and non-HTTP writes; changes during a batch; rollback; retries and worker restart/lock loss.
 * Typed evidence validation, contradictory fractions, complete shared references and current/historical/filter authorization, including deleted resources.
 * Immutable history, report replacement and old revision metadata/evidence readers after checks change or are removed.
