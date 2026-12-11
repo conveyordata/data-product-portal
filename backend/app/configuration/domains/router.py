@@ -129,7 +129,13 @@ def migrate_domain(
 def get_domains(
     db: DbSession,
     user: AuthenticatedUser,
-    action: Annotated[Action | SkipJsonSchema[None], Query()] = None,
+    action: Annotated[
+        Action | SkipJsonSchema[None],
+        Query(
+            description="Only return the Domains where the current user may perform "
+            "this Domain action now, which excludes Domains pending deletion"
+        ),
+    ] = None,
 ) -> GetDomainsResponse:
     return GetDomainsResponse(
         domains=DomainService(db).get_domains(user_id=user.id, action=action),

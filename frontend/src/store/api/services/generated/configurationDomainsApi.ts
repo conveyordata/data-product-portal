@@ -71,7 +71,9 @@ export type CreateDomainApiResponse =
 export type CreateDomainApiArg = DomainCreate;
 export type GetDomainsApiResponse =
   /** status 200 Successful Response */ GetDomainsResponse;
-export type GetDomainsApiArg = AuthorizationAction | undefined;
+export type GetDomainsApiArg =
+  | /** Only return the Domains where the current user may perform this Domain action now, which excludes Domains pending deletion */ AuthorizationAction
+  | undefined;
 export type UpdateDomainApiResponse =
   /** status 200 Successful Response */ UpdateDomainResponse;
 export type UpdateDomainApiArg = {

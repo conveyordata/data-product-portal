@@ -98,6 +98,9 @@ class DomainService:
             populate_existing=True,
         )
 
+    def lock(self, id: UUID) -> None:
+        self._get_locked(id)
+
     def ensure_assignable(self, id: UUID) -> None:
         self._ensure_not_deleting(self._get_locked(id, read=True))
 

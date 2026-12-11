@@ -5547,8 +5547,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/AuthorizationAction"
-            }
+              "$ref": "#/components/schemas/AuthorizationAction",
+              "description": "Only return the Domains where the current user may perform this Domain action now, which excludes Domains pending deletion"
+            },
+            "description": "Only return the Domains where the current user may perform this Domain action now, which excludes Domains pending deletion"
           }
         ],
         "responses": {

@@ -217,6 +217,8 @@ type GetDomainParams struct {
 
 // GetDomainsParams is parameters of get_domains operation.
 type GetDomainsParams struct {
+	// Only return the Domains where the current user may perform this Domain action now, which excludes
+	// Domains pending deletion.
 	Action OptAuthorizationAction `json:",omitempty,omitzero"`
 }
 
