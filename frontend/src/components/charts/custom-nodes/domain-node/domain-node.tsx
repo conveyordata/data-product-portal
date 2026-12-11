@@ -9,6 +9,7 @@ import styles from '@/components/charts/custom-nodes/domain-node/domain-node.mod
 export type DomainNodeProps = Node<{
     id: string;
     name: string;
+    borderType?: 'square' | 'round';
     nodeToolbarActions?: ReactNode;
     targetHandlePosition?: Position;
     sourceHandlePosition?: Position;

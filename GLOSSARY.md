@@ -129,4 +129,4 @@ One icon per concept. The entity icons are the portal's own, drawn on a 24 grid 
 | Pending access | `HourglassOutlined` |
 | Lifecycle | `SyncOutlined` |
 | My Requests | `CarryOutOutlined` |
-| Pending Requests | `InboxOutlined` |
+| Pending Requests | `AuditOutlined` |

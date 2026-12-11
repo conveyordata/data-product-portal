@@ -12,13 +12,19 @@ type Props = {
         | undefined;
     //'font-small' matches the size of small fonts, used for inline icons, also matches the size of the default antd icon size
     size?: 'font-small' | 'x-small' | 'small' | 'default' | 'large' | 'x-large';
+    hasRoundBorder?: boolean;
+    hasSquareBorder?: boolean;
     color?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'light' | 'dark';
+    inverted?: boolean;
     className?: string;
 };
 export const CustomSvgIconLoader = ({
     iconComponent,
+    hasRoundBorder = false,
+    hasSquareBorder = false,
     size = 'default',
     color = 'primary',
+    inverted = false,
     className,
     ...otherProps
 }: Props) => {
@@ -28,7 +34,10 @@ export const CustomSvgIconLoader = ({
             className={clsx(
                 [styles.defaultIcon, styles[size]],
                 {
+                    [styles.iconBorder]: hasRoundBorder,
                     [styles[color]]: color,
+                    [styles.inverted]: inverted,
+                    [styles.squareBorder]: hasSquareBorder,
                 },
                 className,
             )}

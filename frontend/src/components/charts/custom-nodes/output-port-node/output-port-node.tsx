@@ -39,6 +39,7 @@ export function OutputPortNode({
                 name,
                 id,
                 icon: outputPortOutlineIcon,
+                borderType: 'square',
                 nodeToolbarActions,
                 targetHandlePosition,
                 sourceHandlePosition,

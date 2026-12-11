@@ -16,6 +16,7 @@ export type BaseNodeProps = Node<{
         | ComponentType<CustomIconComponentProps | SVGProps<SVGSVGElement>>
         | ForwardRefExoticComponent<CustomIconComponentProps>
         | undefined;
+    borderType?: 'square' | 'round';
     isMainNode?: boolean;
     nodeToolbarActions?: ReactNode;
     targetHandlePosition?: Position;
@@ -29,7 +30,16 @@ export type BaseNodeProps = Node<{
 }>;
 
 export function BaseNode<T extends BaseNodeProps>({
-    data: { name, isMainNode, centeredHandles, icon, nodeToolbarActions, isActive = true, onClick },
+    data: {
+        name,
+        isMainNode,
+        centeredHandles,
+        icon,
+        borderType = 'round',
+        nodeToolbarActions,
+        isActive = true,
+        onClick,
+    },
 }: NodeProps<T>) {
     return (
         <>
@@ -47,7 +57,14 @@ export function BaseNode<T extends BaseNodeProps>({
                     isConnectable={false}
                 />
                 <Flex className={styles.nodeWrapper}>
-                    <CustomSvgIconLoader iconComponent={icon} size="large" color={isActive ? 'primary' : 'light'} />
+                    <CustomSvgIconLoader
+                        iconComponent={icon}
+                        hasRoundBorder={borderType === 'round'}
+                        hasSquareBorder={borderType === 'square'}
+                        size="large"
+                        inverted={isMainNode}
+                        color={isActive ? 'primary' : 'light'}
+                    />
                 </Flex>
                 <DefaultHandle
                     id="right_t"
@@ -63,12 +80,7 @@ export function BaseNode<T extends BaseNodeProps>({
                 />
                 {nodeToolbarActions && <NodeToolbar position={Position.Bottom}>{nodeToolbarActions}</NodeToolbar>}
             </Flex>
-            <Typography.Paragraph
-                onClick={onClick}
-                ellipsis={{ tooltip: name, rows: 2 }}
-                className={styles.nodeLabel}
-                strong={isMainNode}
-            >
+            <Typography.Paragraph onClick={onClick} ellipsis={{ tooltip: name, rows: 2 }} className={styles.nodeLabel}>
                 {name}
             </Typography.Paragraph>
         </>

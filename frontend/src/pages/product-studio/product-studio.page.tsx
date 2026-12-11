@@ -1,4 +1,4 @@
-import { CarryOutOutlined, InboxOutlined, ProductOutlined } from '@ant-design/icons';
+import { AuditOutlined, CarryOutOutlined, ProductOutlined } from '@ant-design/icons';
 import { Badge, Space, Tabs, Typography, theme } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -69,7 +69,7 @@ export function ProductStudio() {
                     <Badge count={pendingCount} color={token.colorPrimary} />
                 </Space>
             ),
-            icon: <InboxOutlined />,
+            icon: <AuditOutlined />,
             children: <PendingAccessRequestsTab />,
         },
     ];

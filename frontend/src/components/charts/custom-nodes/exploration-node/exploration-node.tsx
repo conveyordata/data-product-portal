@@ -40,6 +40,7 @@ export function ExplorationNode({
                 id,
                 isMainNode,
                 icon: explorationOutlineIcon,
+                borderType: 'square',
                 nodeToolbarActions,
                 sourceHandlePosition,
                 targetHandlePosition,
