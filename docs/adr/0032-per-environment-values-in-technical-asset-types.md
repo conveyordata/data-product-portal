@@ -1,4 +1,4 @@
-# Technical Asset Types declare their per-environment values in code
+# Technical Asset Types keep their per-environment values in tables they declare
 
 ## Context and Problem Statement
 
@@ -24,125 +24,132 @@ erDiagram
 * `env_platform_configs` holds, per Environment and group, a JSON document such as an AWS account or a Databricks workspace URL. Only the Databricks and Snowflake console links read it, and each of those groups has one Technical Asset Type.
 * Technical Assets (`data_outputs`) point to a group and a Technical Asset Type with `platform_id` and `service_id`, although their configuration already stores the Technical Asset Type.
 
-On top of that, `environments.context` holds the AWS role ARN template for the AWS console link.
+On top of that, `environments.context` holds the AWS role ARN template for the AWS console sign-in.
 
-So one S3 bucket is described in four places: its name in the options list, its ARN and KMS key in a JSON list per Environment, an AWS document per Environment that nothing reads, and the plugin that uses them. The tables have no admin screen and no write endpoint; seed SQL fills them. Provisioners match Technical Assets on the Technical Asset Type and keep their own copy of the infrastructure values, so they do not read these tables either. Meanwhile plugins already declare per-environment defaults for Environment Settings in Python, keyed by environment acronym.
+So one S3 bucket is described in two portal tables and the plugin that uses them, as untyped JSON. The tables have no admin screen and no write endpoint; seed SQL fills them. Installations run the bundled plugins unchanged and only fill these tables, so whatever replaces them must let an installation enter its own infrastructure without writing a plugin.
 
-Where should a Technical Asset Type keep the values that differ per Environment but are shared by all its Technical Assets?
+This decision is a first step towards the plugin vision, in which plugins support a customer through three phases: registering the infrastructure they already have, automating access, and moving to a standard platform. Registering existing buckets and databases is exactly what these values do.
+
+Which information belongs in plugin code, which in tables the portal team maintains, and which in tables a plugin declares?
+
+## Scope
+
+In scope:
+
+* The rule that decides where information lives, applied to the five tables, the two id columns and `environments.context`.
+* An upgrade that moves each installation's existing values without manual work, and demos that keep working.
+
+Out of scope, for later steps of the vision:
+
+* Choosing per Technical Asset between an existing resource (a path in a shared bucket, a database in a shared instance) and a new one (a bucket or instance per Data Product), and provisioning it.
+* Importing existing resources automatically, and automating access.
+* Which fields the create and edit forms ask, and which can change after creation.
+* The Terraform exporter in `integrations/`, which already calls removed routes.
 
 ## Decision Drivers
 
-* One source of truth for a Technical Asset Type: the plugin.
+* An installation configures the bundled plugins without writing code.
+* Each value has exactly one owner, so a restart or an upgrade never overwrites a value an admin changed.
 * No untyped JSON in the database.
-* A simpler data model with fewer concepts to explain.
-* An installation with its own infrastructure must be able to declare its own values without changing the portal.
-* Upgrading must not silently lose values an installation relies on.
+* The portal team maintains only what is the same for every Technical Asset Type.
+* Upgrading must not lose values an installation relies on.
 
 ## Considered Options
 
 * **Option 1: Keep the current tables** Leave the five tables, the two id columns and `environments.context` as they are.
-* **Option 2: One table defined by the portal** The portal replaces the five tables with one table of its own, with a row per Environment, Technical Asset Type and identifier. The portal owns its columns, so it cannot know the fields of every Technical Asset Type: a bucket has an ARN and a KMS key, a database server a host and a port. Those fields go into a JSON column. This differs from the Environment Settings tables, which each plugin declares itself and which hold the settings of one Technical Asset.
-* **Option 3: A deployment configuration file** The portal reads the values from a file mounted next to it, with a section per Technical Asset Type and Environment.
-* **Option 4: Values in the plugin's Python code** The plugin class lists, per environment acronym, the identifiers its Technical Assets can choose from and the typed values behind each identifier. The portal reads them from the plugin, the way it reads the defaults of Environment Settings, and stores none of them. The five tables, the two id columns and `environments.context` are removed.
+* **Option 2: One table defined by the portal** One portal table with a row per Environment, Technical Asset Type and identifier. The portal cannot know the fields of every Technical Asset Type, so they go into a JSON column.
+* **Option 3: Values outside the database** Each installation supplies its values in code (a subclass of the bundled plugin) or in deployment configuration, read at startup.
+* **Option 4: Tables declared by the plugin** Each plugin declares a typed table for its per-environment values on a portal base class, the way plugins already declare their Environment Settings tables. The installation owns the rows and edits them in the portal.
 
 ## Decision Outcome
 
-**Chosen option:** *Option 4: Values in the plugin's Python code*. The plugin is already where a Technical Asset Type is defined, and it already declares per-environment defaults the same way. The values change when infrastructure changes, which is a deployment, not something users edit in the portal. The cost is that every installation ships its own plugin package, also one that only runs the bundled plugins today.
+**Chosen option:** *Option 4: Tables declared by the plugin*. It lets an installation enter its own infrastructure without code, keeps the values typed, and gives each value one owner.
+
+### The rule
+
+| Information | Same for every installation? | Fields depend on the Technical Asset Type? | Lives in |
+| --- | --- | --- | --- |
+| Shape of the values, templates, form fields, sensible defaults | yes | yes | plugin code |
+| Environments, Data Products, Technical Assets, the Environments of a Data Product | no | no | portal tables, maintained by the portal team |
+| This installation's resources per Environment: buckets with ARN and KMS key, database servers, workspace URLs | no | yes | a table the plugin declares on a portal base class |
+
+Applied to today's model:
+
+* `platforms` and `platform_services` are the same for every installation and already in plugin metadata: removed. The `parent_platform` label stays plugin metadata for grouping tiles.
+* `platform_service_configs` and `env_platform_service_configs` become one typed table per plugin, with a row per Environment and identifier.
+* `env_platform_configs` values for Databricks and Snowflake move into their plugin's table.
+* `platform_id` and `service_id` repeat the Technical Asset Type: removed.
 
 ### Example
 
-Today an S3 Technical Asset `orders` with bucket `datalake` and path `sales/orders` gets its technical info from:
+An installation runs the stock S3 plugin in two Environments, each with a `datalake`, `ingress` and `egress` bucket. Names and class names below are illustrative.
 
-| Where | What it holds |
-| --- | --- |
-| `platform_service_configs`, row for S3 | `["datalake", "ingress", "egress"]` |
-| `env_platform_service_configs`, one row per Environment | `[{"identifier": "datalake", "bucket_arn": "arn:aws:s3:::acme-datalake-dev", "kms_key_arn": "…"}, …]` |
-| `env_platform_configs`, AWS row per Environment | account and region, read by nothing |
-| `environments.context` | the AWS role ARN template |
-| `data_outputs` | `platform_id` of AWS, `service_id` of S3 |
-
-After this decision three parties each write one part. Attribute and class names are illustrative.
-
-The portal defines the base class that every value inherits from. The form lists the `identifier`s. This class exists today as `BaseEnvironmentPlatformServiceConfigurationDetail`.
+The S3 plugin declares the shape and the table, on a portal base class that holds the Environment and the identifier:
 
 ```python
-class EnvironmentValue(ORMModel):
-    identifier: str
-```
-
-The bundled S3 plugin defines which fields one bucket has, and declares that it expects a list of them per Environment. These are the fields of today's `AWSS3Config`, moved into the plugin. Its own values are the demo buckets that the seed SQL fills today, so the demo keeps working; an installation replaces them.
-
-```python
-class S3Bucket(EnvironmentValue):
+class S3Bucket(TechnicalAssetTypeEnvironmentValue):
     bucket_name: str
     bucket_arn: str
     kms_key_arn: str
-    is_default: bool
-
-
-class S3TechnicalAssetConfiguration(TechnicalAssetPlugin):
-    environment_values: ClassVar[dict[str, list[S3Bucket]]] = DEMO_BUCKETS
+    is_default: bool = False
 ```
 
-The installation writes a subclass with its own values, keeps the plugin name and registers it as a plugin in its own package:
+The installation's values are six rows in that table, two Environments times three buckets:
 
-```python
-class AcmeS3(S3TechnicalAssetConfiguration):
-    environment_values = {
-        "dev": [
-            S3Bucket(identifier="datalake", bucket_name="acme-datalake-dev",
-                     bucket_arn="arn:aws:s3:::acme-datalake-dev", kms_key_arn="…", is_default=True),
-        ],
-        "prd": [
-            S3Bucket(identifier="datalake", bucket_name="acme-datalake-prd",
-                     bucket_arn="arn:aws:s3:::acme-datalake-prd", kms_key_arn="…", is_default=True),
-        ],
-    }
-```
+| environment | identifier | bucket_name | kms_key_arn | is_default |
+| --- | --- | --- | --- | --- |
+| experimentation | datalake | acme-datalake-exp | arn:aws:kms:…:key/fbc0… | true |
+| experimentation | ingress | acme-ingress-exp | arn:aws:kms:…:key/aad7… | false |
+| … | … | … | … | … |
+| publishing | egress | acme-egress-pub | arn:aws:kms:…:key/f34e… | false |
 
-The form offers `datalake` as a bucket, and the technical info template `{bucket_arn}/{suffix}/{path}/*` renders `arn:aws:s3:::acme-datalake-dev/sales/orders/*` in development.
+An S3 Technical Asset stores only the identifier `datalake` and its path. Its technical info `{bucket_arn}/{path}/*` is rendered from the row of each Environment, so when an admin rotates a KMS key, every Technical Asset on that bucket shows the new key and nothing else changes.
+
+The same table shape serves a database plugin: its rows are the database servers per Environment that Technical Assets create a database in. A database instance per Data Product needs no row; its size and other settings are Environment Settings of the Technical Asset.
 
 ### Rules
 
-* Values are keyed by environment acronym, like the defaults of Environment Settings.
-* When two installed plugins share a plugin name and one subclasses the other, the portal uses the subclass; any other duplicate plugin name fails at startup. Existing Technical Assets keep their Technical Asset Type, so no asset data migrates.
-* The upgrade compares every row of the removed tables with the values the installed plugins declare. If a value is missing, the migration fails and lists it. Otherwise it drops the tables. The release notes explain how to move the values into a plugin.
-* The create and edit forms only offer identifiers that are declared for every Environment selected for the Data Product. A Technical Asset shows "not configured" for an Environment without a value. A missing value does not stop the portal from starting.
-* The `parent_platform` label stays plugin metadata. It groups the tiles in the form and shares a console link, and needs no table.
-* This breaks API clients, such as the SDK, the CLI and provisioners, in one release. They can no longer read platforms or the platform configurations per Environment through the API, because those routes go: everything under `/v2/configuration/platforms`, and the `configs` and `platforms` routes under `/v2/configuration/environments`. They also stop sending and receiving `platform_id` and `service_id` when they create, read or preview a Technical Asset, because the Technical Asset Type alone identifies what it is.
+* A default in plugin code prefills a new row once. Startup reads rows and never writes them, so a restart keeps every admin change.
+* A change to the columns ships as a plugin migration (ADR-0024) that fills the new column's default once for existing rows.
+* Values are keyed by Environment, like Environment Settings.
+* The create and edit forms only offer identifiers that have a row for every Environment selected for the Data Product. A Technical Asset shows "not configured" for an Environment without a row.
+* The upgrade migration moves every entry of the removed JSON tables into the plugin tables and fails, listing the entries, when an entry does not fit the plugin's columns. The seed files of the demos fill the new tables.
+* This breaks API clients, such as the SDK, the CLI and provisioners, in one release. Everything under `/v2/configuration/platforms` and the `configs` and `platforms` routes under `/v2/configuration/environments` go, replaced by routes that list and edit the rows of a Technical Asset Type. Technical Assets stop sending and receiving `platform_id` and `service_id` when they are created, read or previewed.
 
 ### Confirmation
 
-The implementation moves the values of the bundled plugins into their classes, removes the five tables, the two id columns and `environments.context` behind the upgrade check, filters the form options, and regenerates the SDK and CLI. The demo provisioners and seed files change in the same pull request. The Terraform exporter in `integrations/` already calls removed routes and is out of scope.
+The implementation adds the portal base class and the routes for these tables, gives the bundled plugins their tables and migrations, moves the existing values in the upgrade migration, removes the five tables and the two id columns, filters the form options, and regenerates the SDK and CLI. The demo provisioners and seed files change in the same pull request.
+
+## Open Questions
+
+* The AWS console sign-in template (`environments.context`) is shared by every AWS Technical Asset Type, so it does not belong to one plugin's table. Options: a table shared by the plugins with the same `parent_platform`, a copy per AWS plugin, or leaving the column until a later step.
+* Is the generic admin screen for these rows part of this step, or does it follow once the routes exist?
+* Can a row that Technical Assets use be deleted? The proposal is to refuse it.
 
 ## Pros and Cons of the Options
 
 ### Option 1: Keep the current tables
 
 * **Good, because** nothing changes for existing installations.
-* **Bad, because** it keeps a complex data model of five tables, of which the portal hardly uses the group level.
-* **Bad, because** every Technical Asset Type stays described twice, once in its plugin and once in the database.
+* **Bad, because** it keeps a complex model of five tables, of which the portal hardly uses the group level.
 * **Bad, because** the values stay untyped JSON without an admin screen, so seed SQL is the only way to change them.
 
 ### Option 2: One table defined by the portal
 
-* **Good, because** one table replaces five.
-* **Good, because** values can change without a new plugin release, and an installation can keep running the bundled plugins unchanged.
+* **Good, because** one table replaces five, and installations keep the bundled plugins.
 * **Bad, because** the portal cannot type fields that each Technical Asset Type defines, so the JSON stays.
-* **Bad, because** it keeps a second place, next to the plugin, that defines a Technical Asset Type.
+* **Bad, because** the portal team maintains a table whose content depends on every plugin.
 
-### Option 3: A deployment configuration file
+### Option 3: Values outside the database
 
-* **Good, because** values change without a new plugin release.
-* **Good, because** an installation can keep running the bundled plugins unchanged.
-* **Bad, because** it adds a file format, a loader and its validation next to the plugin code that already declares per-environment defaults.
-* **Bad, because** a mistake in the file shows up at runtime, not when the plugin loads.
+* **Good, because** nothing about an installation's infrastructure is stored in the portal.
+* **Bad, because** every installation writes and deploys its own plugin package or configuration to change a bucket.
+* **Bad, because** values cannot be edited in the portal; allowing it would give a value two owners, and a restart would overwrite the edit.
 
-### Option 4: Values in the plugin's Python code
+### Option 4: Tables declared by the plugin
 
-* **Good, because** the plugin is the single place that defines a Technical Asset Type, including its values per Environment.
-* **Good, because** the values are typed and checked when the plugin loads.
-* **Good, because** five tables, two id columns and an environment column disappear.
-* **Bad, because** every installation must write and maintain its own plugin package, with a subclass of each bundled plugin it uses. An installation that runs the bundled plugins unchanged today, and only fills the platform tables through seed SQL, now has to build, version and deploy that package.
-* **Bad, because** changing a value means releasing and deploying that plugin.
+* **Good, because** an installation enters its own buckets and servers in the portal and keeps the bundled plugins.
+* **Good, because** the values are typed per Technical Asset Type and each has one owner.
+* **Good, because** it reuses the pattern of Environment Settings: a plugin table on a portal base class, migrated by the plugin.
+* **Bad, because** every plugin with per-environment values maintains a table and its migrations.
 * **Bad, because** it is a breaking change for API clients that read the platform routes or send `platform_id` and `service_id`.
