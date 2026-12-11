@@ -55,7 +55,7 @@
         "date-fns": "^4.4.0",
         "elkjs": "^0.12.2",
         "esbuild-runner": "^2.2.2",
-        "framer-motion": "^14.14.0",
+        "framer-motion": "^15.0.1",
         "i18next": "^27.2.10",
         "i18next-http-backend": "^4.1.2",
         "nuqs": "^2.10.2",
