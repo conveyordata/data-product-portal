@@ -215,6 +215,13 @@ type GetDomainParams struct {
 	ID uuid.UUID
 }
 
+// GetDomainsParams is parameters of get_domains operation.
+type GetDomainsParams struct {
+	// Only return the Domains where the current user may perform this Domain action now, which excludes
+	// Domains pending deletion.
+	Action OptAuthorizationAction `json:",omitempty,omitzero"`
+}
+
 // GetEnvironmentParams is parameters of get_environment operation.
 type GetEnvironmentParams struct {
 	ID uuid.UUID

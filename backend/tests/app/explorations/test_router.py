@@ -14,6 +14,7 @@ from app.settings import settings
 from tests.factories import (
     AccessDurationFactory,
     DomainFactory,
+    DomainRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
     InputPortFactory,
     OutputPortFactory,
@@ -21,7 +22,6 @@ from tests.factories import (
     UserFactory,
 )
 from tests.factories.exploration import ExplorationFactory
-from tests.factories.role_assignment_domain import grant_domain_action
 from tests.webhook_util import assert_event_in_queue
 
 ROUTE = "/api/v2/explorations"
@@ -56,7 +56,11 @@ class TestExplorationRouter:
     ):
         d = DomainFactory()
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        grant_domain_action(user.id, d.id, Action.DOMAIN__CREATE_EXPLORATION)
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=d.id,
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
+        )
 
         with everyone_role_permissions(permissions=[]):
             response = client.post(ROUTE, json=_exploration_payload(d.id))
@@ -67,8 +71,10 @@ class TestExplorationRouter:
         self, client, everyone_role_permissions
     ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        grant_domain_action(
-            user.id, DomainFactory().id, Action.DOMAIN__CREATE_EXPLORATION
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=DomainFactory().id,
+            permissions=[Action.DOMAIN__CREATE_EXPLORATION],
         )
 
         with everyone_role_permissions(permissions=[]):

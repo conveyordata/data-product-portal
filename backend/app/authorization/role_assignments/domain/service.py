@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 from psycopg.errors import UniqueViolation
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -14,6 +14,7 @@ from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
 from app.configuration.domains.service import DomainService
+from app.database.database import ensure_exists
 from app.groups.model import Group
 from app.identities.model import ensure_identity_exists
 from app.identities.type import IdentityType
@@ -67,8 +68,10 @@ class DomainRoleAssignmentService:
         return assignment
 
     def update_assignment(self, id_: UUID, role_id: UUID) -> DomainRoleAssignment:
-        assignment = lock_assignment(self.db, DomainRoleAssignment, id_)
-        self._ensure_assignable(role_id, assignment.identity_id)
+        assignment = self._lock_with_domain(id_)
+        role = self._ensure_assignable(role_id, assignment.identity_id)
+        if role.prototype != Prototype.OWNER:
+            self._ensure_not_last_owner(assignment)
         DomainService(self.db).ensure_assignable(assignment.domain_id)
         assignment.role_id = role_id
         AuthorizationSync(self.db).invalidate(assignment)
@@ -76,13 +79,20 @@ class DomainRoleAssignmentService:
         return assignment
 
     def delete_assignment(self, id_: UUID) -> DomainRoleAssignment:
-        assignment = lock_assignment(self.db, DomainRoleAssignment, id_)
+        assignment = self._lock_with_domain(id_)
+        self._ensure_not_last_owner(assignment)
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
         AuthorizationSync(self.db).invalidate(assignment)
         return result
 
-    def _ensure_assignable(self, role_id: UUID, identity_id: UUID) -> None:
+    def _lock_with_domain(self, id_: UUID) -> DomainRoleAssignment:
+        # The Domain lock comes first so concurrent Owner removals queue instead of deadlocking on each other's rows
+        domain_id = ensure_exists(id_, self.db, DomainRoleAssignment).domain_id
+        DomainService(self.db).lock(domain_id)
+        return lock_assignment(self.db, DomainRoleAssignment, id_)
+
+    def _ensure_assignable(self, role_id: UUID, identity_id: UUID) -> Role:
         role = self.db.get(Role, role_id)
         if role is None or role.scope != Scope.DOMAIN:
             raise HTTPException(
@@ -96,3 +106,22 @@ class DomainRoleAssignmentService:
                 detail="Only users can be Domain owners",
             )
         ensure_user_active(identity_id, self.db)
+        return role
+
+    def _ensure_not_last_owner(self, assignment: DomainRoleAssignment) -> None:
+        if assignment.role.prototype != Prototype.OWNER:
+            return
+        owners = self.db.scalar(
+            select(func.count())
+            .select_from(DomainRoleAssignment)
+            .join(Role)
+            .where(
+                DomainRoleAssignment.domain_id == assignment.domain_id,
+                Role.prototype == Prototype.OWNER,
+            )
+        )
+        if owners is None or owners <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A Domain must keep at least one Owner",
+            )

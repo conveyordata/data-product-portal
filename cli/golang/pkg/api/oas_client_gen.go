@@ -461,7 +461,7 @@ type Invoker interface {
 	// Get Domains.
 	//
 	// GET /api/v2/configuration/domains
-	GetDomains(ctx context.Context) (GetDomainsRes, error)
+	GetDomains(ctx context.Context, params GetDomainsParams) (GetDomainsRes, error)
 	// GetEnvironment invokes get_environment operation.
 	//
 	// Get Environment.
@@ -5497,17 +5497,37 @@ func (c *Client) sendGetDomain(ctx context.Context, params GetDomainParams) (res
 // Get Domains.
 //
 // GET /api/v2/configuration/domains
-func (c *Client) GetDomains(ctx context.Context) (GetDomainsRes, error) {
-	res, err := c.sendGetDomains(ctx)
+func (c *Client) GetDomains(ctx context.Context, params GetDomainsParams) (GetDomainsRes, error) {
+	res, err := c.sendGetDomains(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendGetDomains(ctx context.Context) (res GetDomainsRes, err error) {
+func (c *Client) sendGetDomains(ctx context.Context, params GetDomainsParams) (res GetDomainsRes, err error) {
 
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/api/v2/configuration/domains"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "action" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "action",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Action.Get(); ok {
+				return e.EncodeValue(conv.IntToString(int(val)))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {

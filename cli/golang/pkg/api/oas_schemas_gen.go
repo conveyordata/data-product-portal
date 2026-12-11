@@ -9615,6 +9615,52 @@ func (o OptAssignmentFilter) Or(d AssignmentFilter) AssignmentFilter {
 	return d
 }
 
+// NewOptAuthorizationAction returns new OptAuthorizationAction with value set to v.
+func NewOptAuthorizationAction(v AuthorizationAction) OptAuthorizationAction {
+	return OptAuthorizationAction{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAuthorizationAction is optional AuthorizationAction.
+type OptAuthorizationAction struct {
+	Value AuthorizationAction
+	Set   bool
+}
+
+// IsSet returns true if OptAuthorizationAction was set.
+func (o OptAuthorizationAction) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAuthorizationAction) Reset() {
+	var v AuthorizationAction
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAuthorizationAction) SetTo(v AuthorizationAction) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAuthorizationAction) Get() (v AuthorizationAction, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAuthorizationAction) Or(d AuthorizationAction) AuthorizationAction {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
 	return OptBool{

@@ -11,6 +11,7 @@ import { HiddenWarningText } from '@/components/data-products/data-product-form/
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { FORM_GRID_WRAPPER_COLS } from '@/constants/form.constants.ts';
 import { PosthogEvents } from '@/constants/posthog.constants';
+import { useDomainsAllowing } from '@/hooks/use-domains-allowing.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
@@ -54,7 +55,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
     const [form] = Form.useForm<DataProductCreate>();
     const visibility = Form.useWatch('visibility', form);
 
-    const { data: create_access } = useCheckAccessQuery({ action: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT });
+    const { canCreate: mayCreateInADomain } = useDomainsAllowing(AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT);
     const { data: update_access } = useCheckAccessQuery(
         {
             resource: dataProductId,
@@ -70,7 +71,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
         { skip: !dataProductId },
     );
 
-    const canCreate = mode === 'create' && (create_access?.allowed ?? false);
+    const canCreate = mode === 'create' && mayCreateInADomain;
     const canEdit = mode === 'edit' && (update_access?.allowed ?? false);
     const canDelete = mode === 'edit' && (delete_access?.allowed ?? false);
     const canSubmit = canCreate || canEdit;

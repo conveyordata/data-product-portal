@@ -5493,19 +5493,32 @@
       }
     },
     "/api/v2/configuration/domains": {
-      "get": {
+      "post": {
         "tags": [
           "Configuration - Domains"
         ],
-        "summary": "Get Domains",
-        "operationId": "get_domains",
+        "summary": "Create Domain",
+        "operationId": "create_domain",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainCreate"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Domain successfully created",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetDomainsResponse"
+                  "$ref": "#/components/schemas/CreateDomainResponse"
+                },
+                "example": {
+                  "id": "random id of the new domain"
                 }
               }
             }
@@ -5522,32 +5535,31 @@
           }
         }
       },
-      "post": {
+      "get": {
         "tags": [
           "Configuration - Domains"
         ],
-        "summary": "Create Domain",
-        "operationId": "create_domain",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DomainCreate"
-              }
-            }
-          },
-          "required": true
-        },
+        "summary": "Get Domains",
+        "operationId": "get_domains",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuthorizationAction",
+              "description": "Only return the Domains where the current user may perform this Domain action now, which excludes Domains pending deletion"
+            },
+            "description": "Only return the Domains where the current user may perform this Domain action now, which excludes Domains pending deletion"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Domain successfully created",
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateDomainResponse"
-                },
-                "example": {
-                  "id": "random id of the new domain"
+                  "$ref": "#/components/schemas/GetDomainsResponse"
                 }
               }
             }

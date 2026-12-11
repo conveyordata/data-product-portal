@@ -338,6 +338,50 @@ class TestDomainRoleAssignmentsRouter:
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
+    @pytest.mark.parametrize("method", ["put", "delete"])
+    def test_modify_or_delete_assignment__last_owner(self, client: TestClient, method):
+        domain = _me_with(Action.DOMAIN__UPDATE_USER, Action.DOMAIN__DELETE_USER)
+        owner = DomainRoleAssignmentFactory(
+            domain_id=domain.id,
+            identity_id=UserFactory().id,
+            role_id=RoleFactory.domain_owner().id,
+        )
+
+        response = client.request(
+            method,
+            f"{ENDPOINT}/{owner.id}",
+            json={"role_id": str(RoleFactory(scope=Scope.DOMAIN).id)}
+            if method == "put"
+            else None,
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        assert response.json()["detail"] == "A Domain must keep at least one Owner"
+
+    @pytest.mark.parametrize("method", ["put", "delete"])
+    def test_modify_or_delete_assignment__other_owner_remains(
+        self, client: TestClient, method
+    ):
+        domain = _me_with(Action.DOMAIN__UPDATE_USER, Action.DOMAIN__DELETE_USER)
+        owner, _ = (
+            DomainRoleAssignmentFactory(
+                domain_id=domain.id,
+                identity_id=UserFactory().id,
+                role_id=RoleFactory.domain_owner().id,
+            )
+            for _ in range(2)
+        )
+
+        response = client.request(
+            method,
+            f"{ENDPOINT}/{owner.id}",
+            json={"role_id": str(RoleFactory(scope=Scope.DOMAIN).id)}
+            if method == "put"
+            else None,
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+
     @pytest.mark.usefixtures("admin")
     @pytest.mark.parametrize("method", ["put", "delete"])
     def test_modify_or_delete_assignment__unknown_id_returns_not_found(
