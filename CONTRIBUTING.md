@@ -129,9 +129,9 @@ Congratulations! 🎉 Your contribution is now part of the project. We truly app
 ### Rules for every PR
 
 * **Keep it small.** A few hundred changed lines at most. Split a refactor from the behaviour change it enables, or stack PRs. A workflow labels PRs above 400 changed lines, generated files excluded, with `size:large` as a warning.
-* **You own the code, also what an AI wrote.** Read and understand every line before you ask for a review. The description says why and what is risky.
-* **Draft means not ready.** Marking a PR ready for review asks for a review now, and starts the clock below.
-* **Machines go first.** CI and an AI review (Copilot, the `code-review` skill) run before a human looks. They never replace the approval.
+* **You own all the code, including what an AI wrote.** Read and understand every line before you ask for a review. The description says why and what is risky.
+* **Draft means not ready.** Marking a PR ready for review asks for a review now and starts the review timelines below.
+* **Automated reviews come first.** CI and an AI review (Copilot, the `code-review` skill) run before a human looks. They never replace the approval.
 
 ### Review depth
 
@@ -142,29 +142,29 @@ Every PR needs an approval. Its label sets how deep the review goes:
 | `review:light` | Skims: CI is green, the scope matches the title, nothing surprising. The author fixes small remarks before merging. | Docs, dependency bumps, configuration, routine fixes in known code |
 | `review:full` | Reviews in full before approving. | Authorization and RBAC, Alembic migrations, the plugin and SDK interfaces, breaking API changes, new dependencies, CI workflows |
 
-The author sets the label. External and agent PRs get `review:full` and Dependabot PRs `review:light` automatically. The reviewer can always turn a light review into a full one. ADRs are reviewed by all committers.
+The author sets the label. External and agent PRs get `review:full` and Dependabot PRs `review:light` automatically. The reviewer can always turn a light review into a full one. All committers review ADRs.
 
 ### Review timelines
 
-In working hours, counted from when the PR is marked ready for review:
+In working hours, counted from when the author marks the PR ready for review:
 
 | Situation | Expectation |
 |-----------|-------------|
 | The reviewer starts | Within half a day |
-| A `review:light` PR is reviewed | Within half a day |
-| A `review:full` PR is reviewed | Within one working day |
+| The reviewer finishes a `review:light` PR | Within half a day |
+| The reviewer finishes a `review:full` PR | Within one working day |
 | The author answers review comments | Within half a day |
 
-GitHub assigns one committer as reviewer. If they haven't started within half a day, or are out, ping them or ask another committer. A reviewer who wants a second opinion adds a second reviewer. The author merges right after the approval; external PRs are merged by the reviewer.
+GitHub assigns one committer as reviewer. If they haven't started within half a day, or are out, ping them or ask another committer. A reviewer who wants a second opinion adds a second reviewer. The author merges right after the approval. The reviewer merges external PRs.
 
-Prefix review comments with `nit:` for an optional remark and `blocking:` for one that must be fixed before merge.
+Prefix review comments with `nit:` for an optional remark and `blocking:` for one the author must fix before merging.
 
 ### External contributions
 
 * **Issue first.** Open an issue for any non-trivial change and agree on the approach before you write code.
-* **Always a full review**, whatever the size: the PR gets `review:full` when you open it. A committer responds within one working day, even if the answer is "not now".
+* **Always a full review**, whatever the size. The PR gets `review:full` when you open it. A committer responds within one working day, even if the answer is "not now".
 * **AI-written code** is welcome if you understand it and can explain every change. We may close large PRs nobody asked for.
-* **CI on forks:** the tests run only after a maintainer approves them, and never see repository secrets.
+* **CI on forks.** The tests run only after a maintainer approves them, and never see repository secrets.
 
 ***
 
