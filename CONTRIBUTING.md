@@ -64,6 +64,7 @@ Every issue gets a category, `bug` or `enhancement`. Incoming issues also move t
 | `ready-for-agent` | Go. Clear enough that an agent can build it without more questions. | At triage. |
 | `ready-for-human` | Go. Needs a person: an open design question, a sensitive area like auth or migrations, or a judgement call. | At triage. |
 | `wontfix` | No-go. Closed with a one-line reason. | At triage. |
+| `caterpie` | Found by Caterpie, the weekly bug-finding agent. It keeps five of these open. | By Caterpie. |
 
 For UI changes, the design is linked in the issue and signed off before it gets a `ready-for-*` label. If you open an issue for work you start right away, add only the category: deciding to do it is the go. The label history tells us how long issues wait for triage, without anyone tracking it by hand.
 
