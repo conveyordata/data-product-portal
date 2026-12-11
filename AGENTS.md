@@ -11,7 +11,7 @@ It consists of a 3-tier web architecture.
 
 *   `backend/`:See [backend/AGENTS.md](backend/AGENTS.md).
 *   `frontend/`: See [frontend/AGENTS.md](frontend/AGENTS.md).
-*   `cli/go`: Cli in Go
+*   `cli/golang`: CLI in Go
 *   `plugins/`: The technical asset plugins the portal ships, published as `data-product-portal-plugins` and found through entry points. No plugin code lives in `backend/`.
 *   `demo/`: Demo setups.
 *   `docs/`: `user-facing/` is the published Docusaurus site (do not edit versioned docs), `adr/` holds the Architecture Decision Records, `agents/` the configuration agent skills read.
@@ -44,7 +44,7 @@ Follow [Our Development Process](CONTRIBUTING.md#our-development-process). At th
 | Issue leaves open questions about what or how | Suggest a grilling session on the issue, or `/wayfinder` for big unclear work |
 | Bug with unknown cause | `diagnosing-bugs` |
 | Approach clear, no PR | Implement (`/implement`), for a bug with a regression test, and open a draft PR with `Closes #<n>` |
-| Draft PR, self-reviewed, Copilot has nothing useful left or ran 3 rounds | Mark the PR ready, write the body with `pr-description` |
+| Draft PR, self-reviewed, Copilot has nothing useful left or ran 3 rounds | Mark the PR ready, write the body with `pr-description`, set the [review depth](CONTRIBUTING.md#review-depth) label |
 | Draft PR | `code-review` against `main` and the issue, then the Copilot loop |
 
 These are suggestions, not requirements: propose one step at a time, wait for the user's yes, and go along when they skip a step. A grilling session uses the `grilling` skill, which is what `/grill-me` runs. Skills written as `/name` only start when the user types them; suggest the command. When something hard to reverse gets decided, propose an ADR; write it with the `adr` skill only if the user wants one.
