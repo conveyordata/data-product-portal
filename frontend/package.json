@@ -35,7 +35,6 @@
         "@ant-design/fast-color": "^3.0.1",
         "@ant-design/icons": "^6.3.4",
         "@dagrejs/dagre": "^2.0.4",
-        "@fontsource/inter": "^5.3.0",
         "@posthog/react": "^1.11.3",
         "@reduxjs/toolkit": "^2.16.0",
         "@tiptap/extension-heading": "^3.35.1",
@@ -104,11 +103,8 @@
         "npm": ">= 11.11.0"
     },
     "overrides": {
-        "i18next-parser": {
-            "rimraf": "^4.0.0"
-        },
-        "zustand": {
-            "use-sync-external-store": "^1.4.0"
+        "i18next-cli": {
+            "minimatch": "^11.0.10"
         }
     }
 }
