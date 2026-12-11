@@ -1,0 +1,69 @@
+name: PR labels
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number }}
+
+# No checkout in any job: pull_request_target must never run code from the PR.
+jobs:
+  external:
+    name: Full review for external contributions
+    if: >-
+      github.event.action == 'opened'
+      && github.event.pull_request.user.type != 'Bot'
+      && !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Add review:full
+        run: gh pr edit "$PR" --add-label "review:full"
+
+  bots:
+    name: Review depth for bot PRs
+    if: >-
+      github.event.action == 'opened'
+      && contains(fromJSON('["dependabot[bot]", "portal-background-agents[bot]"]'), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Add review:light for Dependabot, review:full for agents
+        run: gh pr edit "$PR" --add-label "${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'review:light' || 'review:full' }}"
+
+  size:
+    name: Label large PRs
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-size-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      issues: write
+      pull-requests: write
+    env:
+      SIZE_LABEL: "size:large"
+      LIMIT: 400
+    steps:
+      - name: Label when above the limit
+        shell: bash
+        run: |
+          generated='^(frontend/src/store/api/services/generated/|sdk/sdk/api_client/|sdk/sdk/plugins/(?!base\.py$)|sdk/sdk/provisioner/event_handler\.py$|cli/golang/pkg/api/|docs/user-facing/static/openapi\.json$|\.github/workflows/.*\.lock\.yml$)|(poetry\.lock|package-lock\.json|go\.sum)$'
+          lines=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            | jq --arg re "$generated" '[.[] | select(.filename | test($re) | not) | .changes] | add // 0' \
+            | awk '{ s += $1 } END { print s + 0 }')
+          echo "Changed lines outside generated files: $lines"
+          if [ "$lines" -gt "$LIMIT" ]; then
+            gh label create "$SIZE_LABEL" --color d93f0b --description "More than $LIMIT changed lines, generated files excluded" --force
+            gh pr edit "$PR" --add-label "$SIZE_LABEL"
+          else
+            gh pr edit "$PR" --remove-label "$SIZE_LABEL" 2>/dev/null || true
+          fi

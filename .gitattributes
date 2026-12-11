@@ -1,5 +1,9 @@
 frontend/src/store/api/services/generated/** linguist-generated=true
 sdk/sdk/api_client/** linguist-generated=true
+sdk/sdk/plugins/** linguist-generated=true
+sdk/sdk/plugins/base.py -linguist-generated
+sdk/sdk/provisioner/event_handler.py linguist-generated=true
+cli/golang/pkg/api/** linguist-generated=true
 docs/user-facing/static/openapi.json linguist-generated=true
 
 .github/workflows/*.lock.yml linguist-generated=true
