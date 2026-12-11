@@ -72,7 +72,7 @@
     },
     "devDependencies": {
         "@ant-design/cssinjs": "^2.2.0",
-        "@biomejs/biome": "2.6.9",
+        "@biomejs/biome": "2.6.10",
         "@rtk-query/codegen-openapi": "^2.0.0",
         "@testing-library/jest-dom": "^8.0.0",
         "@testing-library/react": "^16.3.3",
@@ -85,7 +85,7 @@
         "esbuild": "^0.28.2",
         "i18next-cli": "^1.96.1",
         "jsdom": "^31.0.1",
-        "knip": "^6.50.0",
+        "knip": "^6.53.0",
         "msw": "^3.0.8",
         "patch-package": "^8.0.1",
         "rollup-plugin-visualizer": "^7.3.0",
