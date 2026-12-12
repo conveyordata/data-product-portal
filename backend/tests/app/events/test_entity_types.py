@@ -16,7 +16,6 @@ from app.identities.service import get_identity_display_name
 from app.users.notifications.model import Notification
 from app.users.notifications.service import NotificationService
 from app.users.schema import User
-from tests import engine
 from tests.factories import (
     EventFactory,
     GroupFactory,
@@ -24,6 +23,7 @@ from tests.factories import (
     NotificationFactory,
     UserFactory,
 )
+from tests.session_util import recorded_selects
 
 
 @pytest.mark.parametrize("reader", ["history", "notifications"])
@@ -70,14 +70,7 @@ def test_event_reads__eager_load_identity_subtypes(session, reader, reference):
     session.delete(deleted)
     session.flush()
     session.expunge_all()
-    queries = []
-
-    def record(conn, cursor, statement, parameters, context, executemany):
-        if statement.lstrip().upper().startswith("SELECT"):
-            queries.append(statement)
-
-    sa.event.listen(engine, "before_cursor_execute", record)
-    try:
+    with recorded_selects() as queries:
         if reader == "history":
             events = EventService(session).get_history(
                 resource_id, EventEntityType.DATA_PRODUCT
@@ -99,8 +92,6 @@ def test_event_reads__eager_load_identity_subtypes(session, reader, reference):
         }
         assert actual == expected
         assert queries == []
-    finally:
-        sa.event.remove(engine, "before_cursor_execute", record)
 
 
 @pytest.mark.parametrize("entity_type", list(EventEntityType))

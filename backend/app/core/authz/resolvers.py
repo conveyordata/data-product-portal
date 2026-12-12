@@ -1,11 +1,14 @@
 from dataclasses import dataclass
-from typing import ClassVar, Type, TypeAlias, Union
+from typing import ClassVar, Optional
 from uuid import UUID
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from app.abstract_data_product.model import AbstractDataProduct
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
@@ -13,14 +16,9 @@ from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment,
 )
+from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.model import OutputPort
-from app.data_products.technical_assets.model import TechnicalAsset
-from app.explorations.model import Exploration
-
-Model: TypeAlias = Union[
-    Type[DataProduct], Type[OutputPort], Type[TechnicalAsset], Type[Exploration], None
-]
 
 
 @dataclass(frozen=True)
@@ -32,136 +30,120 @@ class AuthorizationContext:
 
 class SubjectResolver:
     DEFAULT: str = "*"
-    model: Model = None
+    _UUID: ClassVar[TypeAdapter[UUID]] = TypeAdapter(UUID)
 
     @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
+    def context(cls, db: Session, id_: UUID | None) -> AuthorizationContext:
+        """The object `id_`, its parent and its Domain, each the wildcard when it has none."""
+        parent_id, domain_id = (
+            (None, None) if id_ is None else cls._parent_and_domain(db, id_)
+        )
+        return AuthorizationContext(
+            object_id=cls._or_wildcard(id_),
+            parent_id=cls._or_wildcard(parent_id),
+            domain_id=cls._or_wildcard(domain_id),
+        )
+
+    @classmethod
+    async def resolve_id(cls, request: Request, key: str, db: Session) -> UUID | None:
+        value, location = await cls._read(request, key)
+        if value is None:
+            return None
+        try:
+            return cls._UUID.validate_python(value)
+        except ValidationError as error:
+            raise RequestValidationError(
+                [
+                    {**e, "loc": (location, key, *e["loc"])}
+                    for e in error.errors(include_url=False)
+                ]
+            ) from None
+
+    @staticmethod
+    async def _read(request: Request, key: str) -> tuple[object, Optional[str]]:
+        """The value the endpoint declares under `key`, and where: path, query or body."""
         dependant = request.scope["route"].dependant
-        value = None
         if any(p.name == key for p in dependant.path_params):
-            value = request.path_params.get(key)
-        elif any(p.name == key for p in dependant.query_params):
-            value = request.query_params.get(key)
-        elif dependant.body_params:
+            return request.path_params.get(key), "path"
+        if any(p.name == key for p in dependant.query_params):
+            return request.query_params.get(key), "query"
+        if dependant.body_params:
             try:
                 json_body = await request.json()
             except ValueError:
-                json_body = None
-            if isinstance(json_body, dict):
-                value = json_body.get(key)
-        return value if isinstance(value, str) else cls.DEFAULT
+                return None, "body"
+            return (json_body.get(key) if isinstance(json_body, dict) else None), "body"
+        return None, None
 
     @classmethod
-    async def _resolve_domain(
-        cls,
-        db: Session,
-        id_: str,
-    ) -> str:
-        if id_ == cls.DEFAULT or cls.model is None:
-            return cls.DEFAULT
-        domain = db.scalar(select(cls.model.domain_id).where(cls.model.id == id_))
-        return cls.DEFAULT if domain is None else str(domain)
+    def _parent_and_domain(
+        cls, db: Session, id_: UUID
+    ) -> tuple[UUID | None, UUID | None]:
+        return None, None
 
     @classmethod
-    async def _resolve_parent(cls, db: Session, id_: str) -> str:
-        return cls.DEFAULT
-
-    @classmethod
-    async def resolve_context(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ) -> AuthorizationContext:
-        object_id = _canonical(str(await cls._resolve(request, key, db)))
-        return AuthorizationContext(
-            object_id=object_id,
-            parent_id=await cls._resolve_parent(db, object_id),
-            domain_id=await cls._resolve_domain(db, object_id),
-        )
-
-
-def _canonical(id_: str) -> str:
-    try:
-        return str(UUID(id_))
-    except ValueError:
-        return id_
+    def _or_wildcard(cls, id_: UUID | None) -> str:
+        return cls.DEFAULT if id_ is None else str(id_)
 
 
 class EmptyResolver(SubjectResolver):
     @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
-        return cls.DEFAULT
+    async def resolve_id(cls, request: Request, key: str, db: Session) -> UUID | None:
+        return None
 
 
 class DataProductResolver(SubjectResolver):
-    model: Model = DataProduct
-
-
-class ExplorationResolver(SubjectResolver):
-    model: Model = Exploration
+    @classmethod
+    def _parent_and_domain(
+        cls, db: Session, id_: UUID
+    ) -> tuple[UUID | None, UUID | None]:
+        return None, db.scalar(
+            select(AbstractDataProduct.domain_id).where(AbstractDataProduct.id == id_)
+        )
 
 
 class DomainResolver(SubjectResolver):
     @classmethod
-    async def _resolve_domain(cls, db: Session, id_: str) -> str:
-        return id_
+    def _parent_and_domain(
+        cls, db: Session, id_: UUID
+    ) -> tuple[UUID | None, UUID | None]:
+        return None, id_
 
 
 class OutputPortResolver(SubjectResolver):
-    model: Model = OutputPort
-
     @classmethod
-    async def _resolve_domain(
-        cls,
-        db: Session,
-        id_: str,
-    ) -> str:
-        if id_ == cls.DEFAULT or cls.model is None:
-            return cls.DEFAULT
-        domain = db.scalar(
-            select(DataProduct.domain_id).join(cls.model).where(cls.model.id == id_)
-        )
-        return cls.DEFAULT if domain is None else str(domain)
-
-    @classmethod
-    async def _resolve_parent(cls, db: Session, id_: str) -> str:
-        return output_port_parent(db, id_)
+    def _parent_and_domain(
+        cls, db: Session, id_: UUID
+    ) -> tuple[UUID | None, UUID | None]:
+        row = db.execute(
+            select(OutputPort.data_product_id, DataProduct.domain_id)
+            .join(DataProduct, OutputPort.data_product_id == DataProduct.id)
+            .where(OutputPort.id == id_)
+        ).one_or_none()
+        return (None, None) if row is None else (row.data_product_id, row.domain_id)
 
 
-def output_port_parent(db: Session, id_: str) -> str:
-    """The Data Product owning Output Port `id_`, or the wildcard when `id_` is no Output Port."""
-    if id_ == SubjectResolver.DEFAULT:
-        return SubjectResolver.DEFAULT
-    data_product_id = db.scalar(
-        select(OutputPort.data_product_id).where(OutputPort.id == id_)
-    )
-    return SubjectResolver.DEFAULT if data_product_id is None else str(data_product_id)
+def resolver_for(action: AuthorizationAction) -> type[SubjectResolver]:
+    """The resolver of the kind of resource that `action` acts on."""
+    if action.targets_domain:
+        return DomainResolver
+    if action.targets_output_port:
+        return OutputPortResolver
+    if action.targets_data_product:
+        return DataProductResolver
+    return EmptyResolver
 
 
 class _ReferenceResolver(SubjectResolver):
     refers_to: ClassVar[InstrumentedAttribute]
 
     @classmethod
-    async def _resolve(cls, request: Request, key: str, db: Session):
-        obj = await super()._resolve(request, key, db)
-        try:
-            id_ = UUID(obj)
-        except ValueError:
-            return cls.DEFAULT
+    async def resolve_id(cls, request: Request, key: str, db: Session) -> UUID | None:
+        id_ = await super().resolve_id(request, key, db)
+        if id_ is None:
+            return None
         model = cls.refers_to.class_
-        resolved = db.scalar(select(cls.refers_to).where(model.id == id_))
-        return cls.DEFAULT if resolved is None else resolved
+        return db.scalar(select(cls.refers_to).where(model.id == id_))
 
 
 class DataProductRoleAssignmentResolver(_ReferenceResolver, DataProductResolver):
@@ -176,23 +158,12 @@ class DomainRoleAssignmentResolver(_ReferenceResolver, DomainResolver):
     refers_to = DomainRoleAssignment.domain_id
 
 
-class DataProductNameResolver(SubjectResolver):
-    model: Model = DataProduct
-
+class DataProductNameResolver(DataProductResolver):
     @classmethod
-    async def _resolve(
-        cls,
-        request: Request,
-        key: str,
-        db: Session,
-    ):
-        obj = await DataProductResolver._resolve(request, key, db)
-        if obj != cls.DEFAULT:
-            data_product = (
-                db.scalars(select(DataProduct).where(DataProduct.namespace == obj))
-                .unique()
-                .one_or_none()
-            )
-            if data_product:
-                return data_product.id
-        return cls.DEFAULT
+    async def resolve_id(cls, request: Request, key: str, db: Session) -> UUID | None:
+        namespace, _ = await cls._read(request, key)
+        if not isinstance(namespace, str):
+            return None
+        return db.execute(
+            select(DataProduct.id).where(DataProduct.namespace == namespace)
+        ).scalar_one_or_none()

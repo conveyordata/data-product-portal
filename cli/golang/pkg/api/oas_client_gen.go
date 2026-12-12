@@ -2050,23 +2050,6 @@ func (c *Client) sendCheckAccess(ctx context.Context, params CheckAccessParams) 
 			return res, errors.Wrap(err, "encode query")
 		}
 	}
-	{
-		// Encode "domain" parameter.
-		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "domain",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.Domain.Get(); ok {
-				return e.EncodeValue(conv.UUIDToString(val))
-			}
-			return nil
-		}); err != nil {
-			return res, errors.Wrap(err, "encode query")
-		}
-	}
 	u.RawQuery = q.Values().Encode()
 
 	r, err := ht.NewRequest(ctx, "GET", u)
