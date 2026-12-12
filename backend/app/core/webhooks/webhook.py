@@ -16,7 +16,6 @@ def register_webhooks(app: FastAPI) -> None:
     for cls in V2Event.__subclasses__():
         event_type = cls.event_type()
 
-        # Using Literal[event_type] forces Pydantic to treat this field as a unique constant tag
         CloudEventModel = create_model(
             f"CloudEvent_{cls.__name__}",
             specversion=(
@@ -39,7 +38,8 @@ def register_webhooks(app: FastAPI) -> None:
                     description="Identifies the context in which an event happened.",
                 ),
             ),
-            type=(
+            # Literal[event_type] makes Pydantic treat this field as a unique constant tag
+            type=(  # type: ignore[arg-type]  # Literal built at runtime
                 Literal[event_type],
                 Field(
                     default=event_type,

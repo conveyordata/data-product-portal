@@ -8,6 +8,7 @@ Create Date: 2024-07-29 13:45:09.823621
 
 from enum import StrEnum
 from typing import Sequence, Union
+from uuid import UUID
 
 import sqlalchemy as sa
 from alembic import op
@@ -74,7 +75,7 @@ def upgrade() -> None:
     bind = op.get_bind()
     session = orm.Session(bind=bind)
 
-    aws_id = session.execute(
+    aws_id: UUID = session.execute(
         insert(platforms_table).values(name="AWS").returning(platforms_table.c.id)
     ).scalar_one()
 
