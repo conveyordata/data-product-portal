@@ -92,7 +92,9 @@ class Check(Enforcement):
     object_id: str
 
     async def allows(self, request: Request, sub: str, db: Session) -> bool:
-        context = await self.resolver.resolve_context(request, self.object_id, db)
+        context = self.resolver.context(
+            db, await self.resolver.resolve_id(request, self.object_id, db)
+        )
         return Authorization(db).has_access(
             sub=sub,
             dom=context.domain_id,

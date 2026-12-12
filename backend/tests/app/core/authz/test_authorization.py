@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -204,3 +205,45 @@ def _may_create_in(session, user, domain: str) -> bool:
 
 def _allows(session, user, rule) -> bool:
     return asyncio.run(rule.allows(None, str(user.id), session))
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "loc"),
+    [
+        ("delete", "/api/v2/data_products/not-a-uuid", None, ["path", "id"]),
+        ("delete", "/api/v2/data_products/*", None, ["path", "id"]),
+        (
+            "get",
+            "/api/v2/data_products/0f8fad5b-d9cb-469f-a165-70867728950e/output_ports/not-a-uuid",
+            None,
+            ["path", "id"],
+        ),
+        (
+            "delete",
+            "/api/v2/authz/role_assignments/data_product/not-a-uuid",
+            None,
+            ["path", "id"],
+        ),
+        (
+            "post",
+            "/api/v2/authz/role_assignments/domain",
+            {
+                "domain_id": "not-a-uuid",
+                "identity_id": str(uuid4()),
+                "role_id": str(uuid4()),
+            },
+            ["body", "domain_id"],
+        ),
+        (
+            "post",
+            "/api/v2/authz/role_assignments/domain",
+            {"domain_id": 1, "identity_id": str(uuid4()), "role_id": str(uuid4())},
+            ["body", "domain_id"],
+        ),
+    ],
+)
+def test_enforce__rejects_a_malformed_object_id(client, method, path, body, loc):
+    response = client.request(method, path, json=body)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == loc

@@ -106,7 +106,9 @@ class TestDomainRoleAssignmentsRouter:
             method.upper(), f"{ENDPOINT}/abc", json={"role_id": str(uuid4())}
         )
 
-        assert response.status_code == status.HTTP_403_FORBIDDEN, response.text
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, (
+            response.text
+        )
 
     def test_create_assignment__generates_webhook_v2_event(
         self, client: TestClient, capture_events

@@ -1,6 +1,8 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from uuid import UUID
 
-from sqlalchemy import Table, func, literal_column, select
+from sqlalchemy import Table, event, func, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
@@ -11,11 +13,13 @@ from app.authorization.casbin.rules import (
 )
 from app.authorization.casbin.sources import all_rules
 from app.database.visibility import acting_as as as_user
+from tests import engine
 
 __all__ = [
     "as_user",
     "commit",
     "holds",
+    "recorded_selects",
     "row_lock_modes",
     "rules_out_of_step",
     "seed_rules",
@@ -32,6 +36,21 @@ def row_lock_modes(session: Session, table: Table, id: UUID) -> set[str]:
             select(func.unnest(locks.c.modes)).where(locks.c.locked_row == ctid)
         )
     )
+
+
+@contextmanager
+def recorded_selects() -> Iterator[list[str]]:
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, *_):
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        yield statements
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
 
 
 def holds(rule: Rule) -> bool:
