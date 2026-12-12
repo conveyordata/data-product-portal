@@ -254,6 +254,8 @@ class TestDataProductSearchRouter:
                     f"{value} is not registered as the name of a Data Product"
                 )
 
+        # The first search in a test process is about 2x slower, keep it out of the timing
+        client.get(ENDPOINT, params={"query": "warm up"})
         avg_precision, avg_recall = 0, 0
         for config in configuration:
             precision, recall = self._run_benchmark(client, **config)

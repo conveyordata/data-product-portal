@@ -630,9 +630,13 @@ class DataProductService(AbstractDataProductService):
     ) -> None:
         # Flush pending domain changes first so their events are not discarded below
         self.db.flush()
+        # One text per batch: a batch pads every text to its longest one
         embeddings = self.embedding_model.embed(
-            DataProductEmbedModel.model_validate(dp).model_dump_json()
-            for dp in data_products
+            (
+                DataProductEmbedModel.model_validate(dp).model_dump_json()
+                for dp in data_products
+            ),
+            batch_size=1,
         )
         # Search index maintenance is not a domain change, so emit no webhook events
         with discard_events():
