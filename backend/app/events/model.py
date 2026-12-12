@@ -1,7 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import UUID, Column, Enum, String
+from sqlalchemy import UUID, Enum, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.data_products.output_ports.announcements.model import Announcement
@@ -23,12 +23,14 @@ if TYPE_CHECKING:
 class Event(Base, BaseORM):
     __tablename__ = "events"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name = Column(String)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String)
     deleted_subject_identifier: Mapped[str] = mapped_column(nullable=True)
-    subject_id = Column(UUID(as_uuid=True))
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     deleted_target_identifier: Mapped[str | None] = mapped_column(nullable=True)
-    target_id = Column(UUID(as_uuid=True))
+    target_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     subject_type: Mapped[EventEntityType | None] = mapped_column(
         Enum(EventEntityType, native_enum=False)
     )
@@ -36,7 +38,7 @@ class Event(Base, BaseORM):
         Enum(EventEntityType, native_enum=False)
     )
     deleted_actor_identifier: Mapped[str | None] = mapped_column(String)
-    actor_id = Column(UUID(as_uuid=True))
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     actor: Mapped["User | None"] = relationship(
         "User",
         primaryjoin="foreign(Event.actor_id) == User.id",

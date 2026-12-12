@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Optional
 from fastapi import HTTPException, status
 from sqlalchemy import (
     UUID,
-    Column,
     Enum,
     ForeignKey,
     ForeignKeyConstraint,
@@ -95,17 +94,17 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    namespace = Column(String)
-    name = Column(String)
-    description = Column(String)
-    about = Column(String)
-    access_function = Column(
+    namespace: Mapped[str] = mapped_column(String, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=True)
+    description: Mapped[str | None] = mapped_column(String)
+    about: Mapped[str | None] = mapped_column(String)
+    access_function: Mapped[OutputPortAccessFunction] = mapped_column(
         Enum(OutputPortAccessFunction, native_enum=False), nullable=False
     )
-    status: OutputPortStatus = Column(
-        Enum(OutputPortStatus), default=OutputPortStatus.ACTIVE
+    status: Mapped[OutputPortStatus] = mapped_column(
+        Enum(OutputPortStatus), default=OutputPortStatus.ACTIVE, nullable=True
     )
-    usage = Column(String, nullable=True)
+    usage: Mapped[str | None] = mapped_column(String, nullable=True)
 
     lifecycle_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_product_lifecycles.id", ondelete="SET NULL")

@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, NamedTuple
 from uuid import UUID
 
@@ -173,7 +174,8 @@ NAMED_WITHOUT_ID: Mapping[NamedModel, tuple[RuleFilter, ...]] = {
 }
 
 
-class Scope(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class Scope:
     model: NamedModel
     id: InstrumentedAttribute[UUID]
 
@@ -243,7 +245,9 @@ def invalidated_by(*rows: Base) -> list[Invalidated]:
         if invalidates is None:
             raise TypeError(f"No Casbin rule stands for a {type(row).__name__}")
         own, parent = invalidates
-        invalidated.append((_named(row, own), parent and _named(row, parent)))
+        invalidated.append(
+            (_named(row, own), None if parent is None else _named(row, parent))
+        )
     return invalidated
 
 
