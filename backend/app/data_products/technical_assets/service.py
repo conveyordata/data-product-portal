@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy import any_, exists, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -374,19 +375,22 @@ class TechnicalAssetService:
         ):
             raise TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR
 
-        if existing_link:
-            output_port_link = existing_link
-            output_port_link.denied_by = None
-            output_port_link.denied_on = None
-        else:
-            output_port_link = TechnicalAssetOutputPortAssociationModel(
-                output_port_id=output_port_id
-            )
-            technical_asset.output_port_links.append(output_port_link)
-        output_port_link.status = DecisionStatus.PENDING
-        output_port_link.requested_by = actor
-        output_port_link.requested_on = datetime.now(tz=timezone.utc)
-        self.db.flush()
+        try:
+            with self.db.begin_nested():
+                if existing_link:
+                    output_port_link = existing_link
+                    output_port_link.denied_by = None
+                    output_port_link.denied_on = None
+                else:
+                    output_port_link = TechnicalAssetOutputPortAssociationModel(
+                        output_port_id=output_port_id
+                    )
+                    technical_asset.output_port_links.append(output_port_link)
+                output_port_link.status = DecisionStatus.PENDING
+                output_port_link.requested_by = actor
+                output_port_link.requested_on = datetime.now(tz=timezone.utc)
+        except IntegrityError as error:
+            raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR from error
         return output_port_link
 
     def unlink_output_port_from_technical_asset(
