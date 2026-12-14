@@ -3,10 +3,6 @@ on:
   push:
     branches: [main]
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -23,16 +19,20 @@ jobs:
           fetch-depth: 0
       - name: Tag the release
         id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(cat VERSION)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "v$VERSION already exists, nothing to release."
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released."
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
+          if ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            git tag "v$VERSION"
+            git push origin "v$VERSION"
+          fi
           echo "release=true" >> "$GITHUB_OUTPUT"
     outputs:
       version: ${{ steps.tag.outputs.version }}
