@@ -6,10 +6,18 @@ const salesPerformanceModel = '86b74246-734f-4cea-a984-3dd0d27fc565';
 const salesPerformance = '3d27da13-0534-4bf0-a2a1-54679ed01180';
 const ceoQuestion = 'de0b6035-83b8-4fc5-8334-d8f66e742281';
 
-function shoot(image: string) {
+const header = { x: 200, y: 0, width: 760, height: 170 };
+const content = { x: 200, y: 72, width: 1080, height: 648 };
+
+function shoot(image: string, clip?: Cypress.Dimensions) {
     cy.contains('a', /\d+\.\d+\.\d+/).should('be.visible');
     cy.get('.ant-spin-spinning, .anticon-loading').should('not.exist');
-    cy.screenshot(image, { capture: 'viewport' });
+    cy.screenshot(image, { capture: 'viewport', clip });
+}
+
+function shootForm(image: string, selector: string) {
+    cy.get('.ant-spin-spinning, .anticon-loading').should('not.exist');
+    cy.get(selector).first().screenshot(image);
 }
 
 describe('Docs screenshots', () => {
@@ -26,27 +34,27 @@ describe('Docs screenshots', () => {
     it('user-guide/img/create-data-product.png', () => {
         cy.visit('/studio/new');
         cy.contains('button', 'Create').should('be.visible');
-        shoot('docs/user-facing/docs/user-guide/img/create-data-product');
+        shootForm('docs/user-facing/docs/user-guide/img/create-data-product', 'form');
     });
 
     it('user-guide/img/data-product-detail.png', () => {
         cy.visit(`/studio/${customerSegmentation}`);
         cy.contains('Enable targeted marketing and product strategies').should('be.visible');
-        shoot('docs/user-facing/docs/user-guide/img/data-product-detail');
+        shoot('docs/user-facing/docs/user-guide/img/data-product-detail', content);
     });
 
     it('user-guide/img/technical-asset-modal.png', () => {
         cy.visit(`/studio/${ownedDataProduct}/technical-assets/new`);
         cy.contains('Technical Mapping').should('be.visible');
         cy.get('.ant-breadcrumb').should('contain', 'Access modes example');
-        shoot('docs/user-facing/docs/user-guide/img/technical-asset-modal');
+        shootForm('docs/user-facing/docs/user-guide/img/technical-asset-modal', 'form');
     });
 
     it('user-guide/img/output-port-modal.png', () => {
         cy.visit(`/studio/${ownedDataProduct}?tab=outputs`);
         cy.contains('button', 'Add Output Port').click();
         cy.get('[data-cy="output-port-name"]').should('be.visible');
-        shoot('docs/user-facing/docs/user-guide/img/output-port-modal');
+        shootForm('docs/user-facing/docs/user-guide/img/output-port-modal', '[role="dialog"]');
     });
 
     it('user-guide/img/linking-assets-to-output-ports.png', () => {
@@ -62,13 +70,13 @@ describe('Docs screenshots', () => {
     it('concepts/img/data-product.png', () => {
         cy.visit(`/studio/${salesPerformanceModel}`);
         cy.contains('Evaluates sales productivity and regional performance.').should('be.visible');
-        shoot('docs/user-facing/docs/concepts/img/data-product');
+        shoot('docs/user-facing/docs/concepts/img/data-product', header);
     });
 
     it('concepts/img/data-output.png', () => {
         cy.visit(`/studio/${customerSegmentation}/${customerSegmentsWeeklyTable}`);
         cy.contains('Customer segments weekly s3 table').should('be.visible');
-        shoot('docs/user-facing/docs/concepts/img/data-output');
+        shoot('docs/user-facing/docs/concepts/img/data-output', header);
     });
 
     it('concepts/img/explorer-view.png', () => {
@@ -82,13 +90,13 @@ describe('Docs screenshots', () => {
     it('concepts/img/exploration.png', () => {
         cy.visit(`/studio/exploration/${ceoQuestion}`);
         cy.contains('CEO Question exploration').should('be.visible');
-        shoot('docs/user-facing/docs/concepts/img/exploration');
+        shoot('docs/user-facing/docs/concepts/img/exploration', header);
     });
 
     it('concepts/img/dataset.png', () => {
         cy.visit(`/marketplace/${customerSegmentation}/datasets/${customerSegmentsWeekly}`);
         cy.contains('Customer Segments Weekly').should('be.visible');
-        shoot('docs/user-facing/docs/concepts/img/dataset');
+        shoot('docs/user-facing/docs/concepts/img/dataset', header);
     });
 
     it('developer-guide/img/usage.png', () => {
