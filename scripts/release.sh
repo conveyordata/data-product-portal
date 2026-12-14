@@ -72,4 +72,4 @@ pr=$(gh pr create --title "chore: release $version" --label review:light --body 
   exit 1
 }
 echo "$pr"
-echo "After merging the PR, release it with: git fetch origin && git tag v$version \$(gh pr view $pr --json mergeCommit -q .mergeCommit.oid) && git push origin v$version"
+echo "After merging the PR, release it with: oid=\$(gh pr view $pr --json mergeCommit -q .mergeCommit.oid) && [ -n \"\$oid\" ] && git fetch origin && git tag v$version \"\$oid\" && git push origin v$version"
