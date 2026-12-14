@@ -8,10 +8,11 @@ if [ -z "$level" ]; then
   read -rp "Release type (patch/minor/major): " level
 fi
 
+# Safety checks: ensure we are on an up-to-date main and git is clean
 git fetch -q origin main --tags
 [ "$(git branch --show-current)" = "main" ] || { echo "Run this on main."; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit or stash your changes first."; exit 1; }
-[ -z "$(git ls-files --others --exclude-standard docs/user-facing/docs)" ] || { echo "Untracked files in docs/user-facing/docs would end up in the docs snapshot."; exit 1; }
+[ -z "$(git ls-files --others --exclude-standard docs/user-facing/docs docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars)" ] || { echo "Untracked files in the docs would end up in, or be deleted from, the docs snapshots."; exit 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not up to date with origin/main."; exit 1; }
 
 IFS=. read -r major minor patch <<< "$(git describe --tags --abbrev=0 --match 'v*.*.*' | sed 's/^v//')"
@@ -24,8 +25,8 @@ esac
 version="$major.$minor.$patch"
 
 notes_file=docs/user-facing/docs/release-notes.md
-notes=$(awk '/^## / { if (p) exit; if ($2 == "Unreleased") { p=1; next } } p && NF' "$notes_file")
-[ -n "$notes" ] || { echo "The Unreleased section of $notes_file is empty."; exit 1; }
+notes=$(awk '/^## / { if (p) exit; if ($0 == "## Unreleased") { p=1; next } } p && NF' "$notes_file")
+[ -n "$notes" ] || { echo "No notes found under an exact '## Unreleased' heading in $notes_file."; exit 1; }
 
 echo "Releasing $version with these notes:"
 echo "$notes"

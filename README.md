@@ -203,10 +203,9 @@ Please find the relevant info in [Getting Started](docs/user-facing/docs/getting
 Write the release notes under `## Unreleased` in the [Changelog](docs/user-facing/docs/release-notes.md) as changes land on main.
 
 - On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
-- It opens one `release/x.y.z` PR that sets the version everywhere, moves the notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
-- Merge the PR once CI is green. That tags `vx.y.z` and starts the release workflow, which runs the end-to-end tests and then publishes.
-- Merge the release PR soon after opening it: notes and docs that land on main in between stay under `## Unreleased` and miss the docs snapshot. If they do, close it, delete the branch (`git branch -D release/x.y.z && git push origin --delete release/x.y.z`) and run `task release` again.
-- If the tag exists but nothing was published, start the release yourself with `gh workflow run release-workflow.yml --ref vx.y.z`.
+- It opens one `release/x.y.z` PR that sets the version everywhere, moves the unreleased release notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
+- Merge the PR once CI is green. Merging starts the release workflow, which tags `vx.y.z`, runs the end-to-end tests and then publishes.
+- If main moves while the release PR is open, update the branch and move any new notes from `## Unreleased` under the new version.
 
 # Contributing
 
