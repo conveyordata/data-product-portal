@@ -8,11 +8,11 @@ The Portal should offer useful computational governance out of the box: help pro
 
 This first version covers documentation, interoperability, reliability and reuse, with an explainable score and history. It assesses information the Portal already manages. It does not certify the underlying data or implement a general governance framework.
 
-The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Additional metrics are an expected extension: new checks and evidence shapes should not require redesigning storage. This does not require customer configuration or a general check framework.
+The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Additional metrics are an expected extension; new evidence may require a database migration. This does not require customer configuration or a general check framework.
 
-### What we can assess today
+### Assessment inputs and limitations
 
-| Information already in Portal | Useful v1 assessment | What it cannot establish |
+| Information used by the assessment | Useful v1 assessment | What it cannot establish |
 |---|---|---|
 | Data Product description, About and usage instructions | Whether documentation is present | Whether the explanation is accurate or useful |
 | Output Ports, Technical Asset configurations and approved links | Whether published data has configured resources behind it | Whether a resource exists, contains data or is reachable |
@@ -22,15 +22,6 @@ The decision is to ship a concrete set of Portal-owned checks, not an empty engi
 | Governance results introduced by this feature | Whether upstream products score above 75% | Independent proof of upstream data quality |
 
 Schema information can already be ingested from a [Bitol Open Data Contract Standard (ODCS) document](../docs/developer-guide/schema-information.md). V1 also uses quality summaries already submitted through the [existing quality-reporting API](../docs/developer-guide/data-quality-information.md). It does not require a new integration, execute quality tests or evaluate contract-defined rules. Products without submitted quality reports still receive the other checks.
-
-## Key trade-offs
-
-* Ship a fixed, useful policy without setup, accepting that its checks and criteria will not suit every product.
-* Measure Portal documentation, relationships and reported quality statuses, not independently verified data quality or availability.
-* Keep a weighted score and history understandable, accepting that the score summarizes unlike checks and upstream checks require dependency handling.
-* Store evaluations and check results relationally, with typed JSON evidence for each check; accept application-level evidence validation and less convenient SQL reporting in return for adding evidence shapes without schema migrations.
-* Preserve the rules used by each evaluation; rule changes can alter the trend without any change to the Data Product.
-* Extend through reviewed Portal changes, keeping evidence storage independent of the initial check set without building a configurable framework.
 
 ## Decision Drivers
 
@@ -59,15 +50,15 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 
 1. **JSON snapshots:** store the evaluation and all its check results together in JSON.
 2. **Structured results with JSON evidence:** use columns for evaluations and check results, with a check-specific JSON evidence payload.
-3. **Structured results and evidence:** also store counts, quality statuses and resource references relationally.
+3. **Structured results and evidence:** store counts, quality statuses, upstream observations and resource references in relational columns and tables.
 
 ## Decision Outcome
 
-**Chosen options:** *Built-in Portal assessment*, *input-driven with daily reconciliation* and *structured results with JSON evidence*.
+**Chosen options:** *Built-in Portal assessment*, *input-driven with daily reconciliation* and *structured results and evidence*.
 
-Ship a Scorecard tab on every Data Product page with the checks below, a weighted score and history. The Portal team owns the checks, thresholds and weights in code. All checks have weight 1 in v1. There is no administrator setup, check plugin system or custom policy.
+Ship a Scorecard tab on every Data Product page with checks covering the information above, a weighted score and history. The Portal team owns the checks, thresholds and weights in code. All checks have weight 1 in v1. There is no administrator setup, check plugin system or custom policy. The [implementation reference](./reference/0033-computational-governance-v1-implementation.md#initial-checks) lists the initial checks and their calculations.
 
-### Initial checks
+### Checks
 
 A check evaluates one requirement. Its earned fraction ranges from 0 to 1; evidence records the facts that explain it, such as a count, status and affected Output Ports. Areas group checks for display and have no separate weight.
 
@@ -75,27 +66,11 @@ Each check has a stable key and an implementation in Portal code, without an ind
 
 Only active Output Ports are included. An active consumer or upstream relationship has a currently valid, non-revoked approved grant; pending requests alone do not count. Consumption counts distinct other Data Products, not Explorations or individual users.
 
-| Area | Check | Full pass and partial credit |
-|---|---|---|
-| Documentation | Description | Non-empty Data Product description; otherwise 0 |
-| Documentation | About | Non-empty readable About content; otherwise 0 |
-| Documentation | Usage instructions | Non-empty readable Data Product usage instructions; otherwise 0 |
-| Interoperability | Published Output Port | At least one active Output Port; otherwise 0 |
-| Interoperability | Configured resources | Fraction of active Output Ports with an approved link to at least one active, configured Technical Asset |
-| Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property |
-| Interoperability | Property types | Fraction of stored properties with a declared logical or physical type, including nested properties |
-| Interoperability | Property descriptions | Fraction of stored properties with a non-empty description, including nested properties |
-| Reliability | Reported quality | Fraction of active Output Ports whose latest overall quality status is `success`; an Output Port without a report does not pass |
-| Reliability | Upstream stability | Fraction of distinct upstream Data Products whose latest available score is greater than 75% |
-| Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 |
-
-These are the v1 checks the Portal will ship.
-
 Active consumption is binary: one or more distinct active Consuming Data Products passes; zero fails. There is no reuse-count target or partial credit for consumption. V1 does not introduce different scoring policies for source-aligned and consumer-aligned products, so reuse is an indicator rather than a universal measure of product value.
 
 For products without active Output Ports, the published-Output-Port check fails; resource, schema and reported-quality checks are inapplicable. If active Output Ports exist but no properties are stored, property-type and property-description checks fail. No active upstreams makes upstream stability inapplicable. Zero consumers is a failure, not an exclusion.
 
-Reported quality evaluates every active Output Port. Only a latest `success` earns credit; a missing report or a `warning`, `failure`, `error` or `unknown` status does not pass. If there are no active Output Ports, the check is inapplicable. It reflects the latest submitted status, not report freshness, test coverage or independently verified quality.
+Reported quality evaluates every active Output Port. Only a latest `success` earns credit; a missing report or a `warning`, `failure`, `error` or `unknown` status does not pass. If there are no active Output Ports, the check is inapplicable. It reflects the latest submitted status, not report freshness, test coverage or independently verified quality. Upstream stability measures the fraction of distinct upstream Data Products with an available score strictly greater than 75%.
 
 ### Score
 
@@ -121,9 +96,9 @@ Missing expected information is a failed check, not an evaluation error. Contrad
 
 ### History, visibility and compatibility
 
-An evaluation is a point-in-time assessment. Store evaluations and check results in separate rows with explicit columns for score, assessment revision, earned fraction, reason and input observation time. Store each check's evidence in JSONB, validated against a typed model selected by its check key and assessment revision. Counts, reported quality and upstream observations belong in those check-specific models rather than dedicated tables.
+An evaluation is a point-in-time assessment. Store evaluations, check results and their evidence in relational tables with structured columns. Evidence includes counts, reported quality and upstream observations. New evidence shapes may require schema migrations; migrations must preserve historical observations and their interpretation.
 
-Every evidence model includes the same typed resource-reference list for authorization. Capture all resources needed to explain the result, not only failures. Authorization uses this common list, not check-specific JSON traversal. SQL constraints protect result columns; application validation checks evidence types, ranges and consistency with the earned fraction. Both are needed regardless of storage format because check semantics live in code.
+Store resource references in a shared table for authorization. Capture all resources needed to explain the result, not only failures. SQL constraints protect stored values and relationships; application validation checks cross-row consistency and whether the evidence justifies the earned fraction.
 
 Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
 
@@ -143,7 +118,7 @@ The feature is advisory. It does not alter visibility, access approval, publishi
 
 The longer-term goal is opinionated, out-of-the-box computational governance based on meaningful metrics. The Portal brings evidence together and explains what it means for a Data Product; it does not become a low-level data-quality execution engine.
 
-FAIR, DAFT/UNIVRS, new external integrations or evidence-ingestion endpoints, contract-target execution, schema drift, security scanning, support metrics, product lifecycle, tooling versions, product-type-specific scoring, custom checks and configurable weights are outside this ADR. Maturity levels are deferred for a future decision. Access-request handling speed is deferred to v2: organizational approval processes can make a universal 24-hour target misleading, and its cohort/recovery logic would increase v1 complexity. Extensible evidence storage does not introduce framework mappings or a customer extension API.
+FAIR, DAFT/UNIVRS, new external integrations or evidence-ingestion endpoints, contract-target execution, schema drift, security scanning, support metrics, product lifecycle, tooling versions, product-type-specific scoring, custom checks and configurable weights are outside this ADR. Maturity levels are deferred for a future decision. Access-request handling speed is deferred to v2: organizational approval processes can make a universal 24-hour target misleading, and its cohort/recovery logic would increase v1 complexity. The evidence model does not introduce framework mappings or a customer extension API.
 
 ### Confirmation
 
@@ -164,7 +139,7 @@ Implement only this check set, scorecard, automatic invalidation, daily reconcil
 * Bad, because documentation presence and configured resources are proxies, not proof of data quality.
 * Bad, because grant validity and upstream scores still require scheduling and dependency handling.
 * Bad, because fixed requirements will not suit every product; future evidence may justify changing them.
-* Bad, because later frameworks or integrations still need new interpretation rules and refresh behavior; flexible evidence storage does not supply those.
+* Bad, because later frameworks or integrations still need new interpretation rules, refresh behavior and potentially new evidence storage.
 
 ### External governance integration first
 
@@ -179,11 +154,10 @@ Implement only this check set, scorecard, automatic invalidation, daily reconcil
 * Bad, because time-based checks still need a schedule; writes alone cannot keep results current.
 * Scheduled-only evaluation is simpler but leaves results stale between runs. More frequent runs increase cost; an API trigger adds authorization and concurrency handling and leaves callers responsible for requesting an early refresh.
 
-### Structured results with JSON evidence versus fully relational evidence or JSON snapshots
+### Structured results and evidence versus JSON evidence or snapshots
 
-* Good, because scores and fractions remain directly queryable and constrained, unlike a single JSON snapshot.
-* Good, because typed evidence supports additional checks without a table or migration per evidence shape, including checks that are not count-based.
-* Good, because a shared reference model keeps authorization independent of check-specific evidence.
-* Bad, because evidence queries across products require check-specific JSON expressions, and application validation remains essential.
+* Good, because evidence is queryable through structured columns and database constraints protect stored values.
+* Good, because a shared resource-reference table supports authorization without inspecting check-specific evidence.
+* Bad, because new evidence shapes can require schema migrations and additional tables.
 * Bad, because historical metadata and evidence readers must be retained as assessment revisions accumulate.
-* Fully relational evidence offers SQL constraints and simpler reporting, but does not replace application-level validation of check semantics. Historical resource IDs deliberately have no live foreign keys, and immutable history still needs old evidence shapes. For v1's evaluation-at-a-time reads, separate evidence tables add coupling without enough benefit. A relational reference index can be added if future queries need SQL-level resource filtering.
+* JSON evidence reduces initial schema changes but shifts validation and migrations of stored evidence into application code. Relational storage does not eliminate application validation of check semantics.

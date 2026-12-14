@@ -1,6 +1,22 @@
 # Built-in computational governance v1: implementation reference
 
-This reference implements [Computational Governance](../0033-computational-governance-v1.md). The ADR defines the checks, scoring and visibility policy; this document covers the backend flow and storage.
+This reference implements [Computational Governance](../0033-computational-governance-v1.md). The ADR defines the assessment, scoring and visibility policy; this document specifies the initial checks, backend flow and storage.
+
+## Initial checks
+
+| Area | Check | Full pass and partial credit |
+|---|---|---|
+| Documentation | Description | Non-empty Data Product description; otherwise 0 |
+| Documentation | About | Non-empty readable About content; otherwise 0 |
+| Documentation | Usage instructions | Non-empty readable Data Product usage instructions; otherwise 0 |
+| Interoperability | Published Output Port | At least one active Output Port; otherwise 0 |
+| Interoperability | Configured resources | Fraction of active Output Ports with an approved link to at least one active, configured Technical Asset |
+| Interoperability | Schema present | Fraction of active Output Ports with a schema containing at least one property |
+| Interoperability | Property types | Fraction of stored properties with a declared logical or physical type, including nested properties |
+| Interoperability | Property descriptions | Fraction of stored properties with a non-empty description, including nested properties |
+| Reliability | Reported quality | Fraction of active Output Ports whose latest overall quality status is `success`; an Output Port without a report does not pass |
+| Reliability | Upstream stability | Fraction of distinct upstream Data Products whose latest available score is greater than 75% |
+| Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 |
 
 ## Implementation shape
 
@@ -17,9 +33,9 @@ worker      -> load dependency graph and dirty products
 
 Keep check keys, display metadata and weights together in code. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
 
-One integer constant identifies the current `assessment_revision`; only the current evaluator runs. Retain immutable descriptions for older revisions, including display metadata, weights and the typed evidence readers needed to explain their results. Select these by the stored revision and check key, never by today's definitions. The revision is not a scheduling counter or selectable policy.
+One integer constant identifies the current `assessment_revision`; only the current evaluator runs. Retain immutable descriptions for older revisions, including display metadata, weights and the evidence readers needed to explain their results. Select these by the stored revision and check key, never by today's definitions. The revision is not a scheduling counter or selectable policy.
 
-Adding a check means adding its calculation, typed evidence model and assessment description, incrementing the revision, and marking all products dirty after deployment. No evidence-table migration or policy-activation step is needed.
+Adding a check means adding its calculation and assessment description, incrementing the revision, and marking all products dirty after deployment. New evidence shapes require structured columns or tables and may need a migration. No policy-activation step is needed.
 
 ## Reading inputs
 
@@ -29,7 +45,7 @@ Check readable rich-text content, not editor markup. Include nested schema prope
 
 ### Reported quality
 
-Reuse the existing latest-quality-summary selection (`created_at`, then ID, descending) for each active Output Port. Set `eligible_count` to the number of active Output Ports and `observed_count` to the number whose latest `overall_status` is `success`. The fraction is `observed_count / eligible_count`; an active Output Port without a summary does not pass, and zero active Output Ports makes the check inapplicable. Evidence records each available latest summary; an active Output Port absent from that list has no report.
+Reuse the existing latest-quality-summary selection (`created_at`, then ID, descending) for each active Output Port. Set `eligible_count` to the number of active Output Ports and `observed_count` to the number whose latest `overall_status` is `success`. The fraction is `observed_count / eligible_count`; an active Output Port without a summary does not pass, and zero active Output Ports makes the check inapplicable. Evidence records each active Output Port and its latest summary, if present.
 
 `warning`, `failure`, `error` and `unknown` reports count as not passing, not as evaluator errors. Preserve the actual reported status and time; do not infer test counts, apply freshness thresholds or execute quality tests. Access-request handling speed and its cohort calculations are not implemented in v1.
 
@@ -57,7 +73,7 @@ Capture the graph and requested refresh revisions together at batch start. Detec
 
 ## Proposed data model
 
-Use three tables: one for pending work, one for evaluations and one for check results. Evidence is typed JSONB on each result; executable checks and assessment definitions stay in code.
+Use structured columns and tables for pending work, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
 ```text
 governance_refresh_state
@@ -74,10 +90,26 @@ governance_evaluations
 governance_check_results
   evaluation_id FK, check_key -- composite PK
   earned_fraction, reason, observed_at
-  evidence JSONB
+  observed_count, eligible_count
+
+governance_port_observations
+  evaluation_id, check_key -- composite FK -> governance_check_results
+  output_port_id
+  observed_count, eligible_count
+  summary_id, reported_at, overall_status
+
+governance_upstream_observations
+  evaluation_id, check_key -- composite FK -> governance_check_results
+  upstream_product_id
+  source_evaluation_id, source_evaluated_at
+  observed_score, source_was_stale
+
+governance_resource_references
+  evaluation_id, check_key -- composite FK -> governance_check_results
+  kind, resource_id, finding
 ```
 
-Use UUID identities, integer work counters, timezone-aware timestamps and numeric fractions/scores. Check results cascade from their evaluation; their check keys and evidence models are validated in code against the assessment revision.
+Use UUID identities, integer work counters and counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id, finding)` references. Validate check keys and evidence against the assessment revision in code.
 
 ### Pending work versus assessment revision
 
@@ -91,20 +123,11 @@ Use UUID identities, integer work counters, timezone-aware timestamps and numeri
 * `observed_at` records when the evaluator read the inputs. V1 freshness uses pending work counters, not a per-check expiry rule. A quality report's own timestamp remains in its evidence; rereading an old report does not make the report newer. External freshness policies are outside v1.
 * Evidence snapshots the facts actually used, not today's related objects or a copy of every schema property's text.
 
-Validate evidence with Pydantic models selected by `(assessment_revision, check_key)`, reusing models when their shape and meaning are unchanged:
+Check-result counts record the observed and eligible totals where applicable. Presence checks record an observed count; coverage checks record both counts. Per-Output-Port counts explain resource, schema and property coverage, including nested properties. For reported quality, store one port observation per active Output Port: a missing report has null summary ID, time and status; otherwise those columns snapshot its latest summary. Upstream observations snapshot each upstream's score and source assessment, with nulls when the source or score is unavailable. Unknown quantities stay null, not zero.
 
-| Evidence shape | Check-specific fields |
-|---|---|
-| Presence | `observed_count`; documentation presence is 0 or 1 |
-| Coverage | `observed_count`, `eligible_count` |
-| Reported quality | Coverage counts and `reports`: each available latest summary's `output_port_id`, `summary_id`, `reported_at` (summary `created_at`) and `overall_status`; active Output Ports without a summary are absent |
-| Upstream stability | Coverage counts and `upstreams`: each `upstream_product_id`, nullable `source_evaluation_id`/`source_evaluated_at`, nullable `observed_score` and `source_was_stale` |
+The shared resource-reference table uses `kind`, `resource_id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
 
-These are models for the initial checks, not a requirement that every future check use counts. Unknown quantities stay null, not zero. Preserve quality-report and upstream score observations even if their source rows are overwritten or removed. Existing quality-summary `dimensions` is already JSONB with a typed API schema; governance additionally needs result/evidence consistency validation.
-
-Every model has a common `references` list using one shared model with `kind`, `id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Check-specific IDs must be covered by the appropriate authorizable references; redaction reads only this common list.
-
-Publish each completed evaluation, its check results and refresh acknowledgement in one transaction. SQL constrains fractions to 0-1 and enforces one check key per evaluation. Typed model validation constrains counts to non-negative values and checks consistency between evidence, references, reason and fraction. Contradictions fail the assessment rather than publishing a plausible score.
+Publish each completed evaluation, its check results, observations, references and refresh acknowledgement in one transaction. SQL constrains fractions to 0-1, scores to 0-100, counts to non-negative values and observed counts not to exceed eligible counts when both are present. Application validation checks check-specific nullability and consistency between counts, observation rows, references, reason and fraction, including the zero-property failure rule. Contradictions fail the assessment rather than publishing a plausible score.
 
 Allow only one completed evaluation per `(data_product_id, input_revision)` through a partial unique constraint, while permitting failed retries. Completed rows are immutable. Cascade deletion from the assessed product through its evaluations and check results, but never from referenced live resources: captured resource, summary and upstream IDs are historical observations, not live-resource FKs.
 
@@ -117,22 +140,13 @@ Assume all 11 checks are applicable, the other ten pass, and there are no active
 | Table | Stored values |
 |---|---|
 | `governance_evaluations` | `id = E1`, `data_product_id = D1`, `input_revision = 17`, `status = completed`, `assessment_revision = 1`, `score = 90.9` |
-| `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `evidence` below |
+| `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `observed_count = 0`, `eligible_count = null` |
 
-Revision 1's code description supplies weight 1. The evidence captures no active consumers:
-
-```json
-{
-  "observed_count": 0,
-  "references": [
-    {"kind": "output_port", "id": "OP1", "finding": "scope"}
-  ]
-}
-```
+Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port`, `resource_id = OP1` and `finding = scope`.
 
 The score is `100 * 10 / 11 = 90.9%`. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
 
-In a separate quality example, three active Output Ports have latest statuses `success`, `success` and `warning`; a fourth has no report. Store one `reported_quality` result with `earned_fraction = 2 / 4`. Its evidence contains `observed_count = 2`, `eligible_count = 4`, three report snapshots in `reports`, and all four scoped Output Ports in `references`. The unreported port does not pass. With no active Output Ports, use a null fraction and reason `inapplicable`; no new integration is needed for the other checks.
+In a separate quality example, three active Output Ports have latest statuses `success`, `success` and `warning`; a fourth has no report. Store one `reported_quality` result with `earned_fraction = 2 / 4`, `observed_count = 2` and `eligible_count = 4`. Store four port observations, three with report snapshots and one with null report fields, plus references for all four Output Ports. The unreported port does not pass. With no active Output Ports, use a null fraction and reason `inapplicable`; no new integration is needed for the other checks.
 
 ## Dependencies and publication
 
@@ -156,7 +170,7 @@ Invalidate direct downstream products in the publication transaction when the up
 
 Select the latest completed assessment by highest `input_revision`; show subsequent errors separately without exposing raw exceptions. Keep completed assessments for the product's lifetime, initially showing six months. Each completed refresh produces history; coalesced writes need not produce separate entries.
 
-Use existing Data Product read authorization and reauthorize each check's common `references` through existing resource/Input Port visibility rules before serializing evidence. Inaccessible or deleted resources redact the whole check, not the shared aggregate. Omit fractions, counts, contributions, resource IDs and links from its API response, and disable opening those check details in the UI. Apply the same rule to history and any cross-product filters; hiding UI details alone is insufficient. V1 reads evidence one evaluation at a time and needs no separate SQL resource-reference table. Aggregate-inference prevention is outside v1. Show age, errors and revision markers as specified by the ADR; no settings or refresh API is needed.
+Use existing Data Product read authorization and reauthorize each check's resource-reference rows through existing resource/Input Port visibility rules before serializing evidence. Inaccessible or deleted resources redact the whole check, not the shared aggregate. Omit fractions, counts, contributions, resource IDs and links from its API response, and disable opening those check details in the UI. Apply the same rule to history and any cross-product filters; hiding UI details alone is insufficient. Aggregate-inference prevention is outside v1. Show age, errors and revision markers as specified by the ADR; no settings or refresh API is needed.
 
 ## Validation
 
@@ -164,6 +178,6 @@ Use existing Data Product read authorization and reauthorize each check's common
 * Quality reports: no active Output Ports, no reports, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
 * Partial scores versus unavailable scores caused by unknown inputs; multi-hop unknown propagation and cycles.
 * All relevant write paths, including schema replacement, deletion and non-HTTP writes; changes during a batch; rollback; retries and worker restart/lock loss.
-* Typed evidence validation, contradictory fractions, complete shared references and current/historical/filter authorization, including deleted resources.
-* Immutable history, report replacement and old revision metadata/evidence readers after checks change or are removed.
+* Relational constraints and check-specific evidence validation, contradictory fractions, complete shared references and current/historical/filter authorization, including deleted resources.
+* Immutable history, report replacement, schema migrations and old revision metadata/evidence readers after checks change or are removed.
 * Existing sample products and a product with no setup: useful corrective actions, not an empty scorecard.
