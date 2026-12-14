@@ -263,6 +263,7 @@ export type DenyLinkBetweenTechnicalAssetAndOutputPortRequest = {
 };
 export type LinkTechnicalAssetsToOutputPortResponse = {
   link_id: string;
+  status: DecisionStatus;
 };
 export type LinkTechnicalAssetToOutputPortRequest = {
   technical_asset_id: string;
@@ -590,6 +591,11 @@ export type NewTechnicalAssetEnvironmentConfigurationValidation = {
     };
   };
 };
+export enum DecisionStatus {
+  Approved = "approved",
+  Pending = "pending",
+  Denied = "denied",
+}
 export enum TechnicalAssetStatus {
   Pending = "pending",
   Active = "active",
@@ -613,11 +619,6 @@ export enum DataProductIconKey {
   MachineLearning = "machine_learning",
   Analytics = "analytics",
   Default = "default",
-}
-export enum DecisionStatus {
-  Approved = "approved",
-  Pending = "pending",
-  Denied = "denied",
 }
 export enum OutputPortStatus {
   Pending = "pending",

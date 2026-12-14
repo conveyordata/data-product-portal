@@ -231,7 +231,9 @@ def link_output_port_to_technical_asset(
                     approvers=[deepcopy(approver) for approver in approvers],
                 )
             )
-    return LinkTechnicalAssetsToOutputPortResponse(link_id=output_port_link.id)
+    return LinkTechnicalAssetsToOutputPortResponse(
+        link_id=output_port_link.id, status=output_port_link.status
+    )
 
 
 @router.delete(

@@ -18,6 +18,7 @@ import { INCOMPATIBLE_ACCESS_MODES_ERROR_DETAIL } from '@/store/common/api-error
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { fireEvent, renderWithProviders, screen, waitFor, within } from '@/tests/test-utils.tsx';
+import { DecisionStatus } from '@/types/roles';
 
 const dataset: GetOutputPortResponse = {
     id: 'op-1',
@@ -136,5 +137,34 @@ describe('OutputPortCard', () => {
             expect(within(modal).getByText(/Orders output port/i)).toBeInTheDocument();
             expect(within(modal).getByText(/Orders asset/i)).toBeInTheDocument();
         });
+    });
+
+    it.each([
+        [DecisionStatus.Approved, 'Technical Asset Orders asset linked to Output Port successfully'],
+        [DecisionStatus.Pending, 'Technical Asset Orders asset requested, waiting for approval'],
+    ])('shows the message for a %s link after a drop', async (status, message) => {
+        allowAllAuth();
+        server.use(
+            http.get('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId', () =>
+                HttpResponse.json(dataset),
+            ),
+            http.post('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/technical_assets/add', () =>
+                HttpResponse.json({ link_id: 'link-1', status }),
+            ),
+        );
+
+        renderWithProviders(<OutputPortCard outputPortId={dataset.id} dataProductId={dataset.data_product_id} />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+
+        const card = await screen.findByText(dataset.name);
+
+        fireEvent.drop(card.closest('.ant-card') as HTMLElement, {
+            dataTransfer: {
+                getData: () => JSON.stringify({ type: 'data-output', id: 'ta-1', name: 'Orders asset' }),
+            },
+        });
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
     });
 });

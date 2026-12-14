@@ -19,6 +19,7 @@ import {
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
 import { isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
+import { DecisionStatus } from '@/types/roles';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { getTechnicalAssetIcon, isTechnicalAssetShareable } from '@/utils/technical-asset-type.helper.ts';
 
@@ -104,12 +105,21 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                 }).unwrap(),
             );
 
-            await Promise.all(linkPromises);
+            const links = await Promise.all(linkPromises);
 
-            dispatchMessage({
-                content: t('{{count}} Technical Assets linked successfully', { count: selectedOutputs.size }),
-                type: 'success',
-            });
+            dispatchMessage(
+                links.some((link) => link.status === DecisionStatus.Pending)
+                    ? {
+                          content: t('{{count}} Technical Assets requested, waiting for approval', {
+                              count: selectedOutputs.size,
+                          }),
+                          type: 'info',
+                      }
+                    : {
+                          content: t('{{count}} Technical Assets linked successfully', { count: selectedOutputs.size }),
+                          type: 'success',
+                      },
+            );
 
             setSelectedOutputs(new Set());
             onClose();

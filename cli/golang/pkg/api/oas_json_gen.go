@@ -25425,10 +25425,15 @@ func (s *LinkTechnicalAssetsToOutputPortResponse) encodeFields(e *jx.Encoder) {
 		e.FieldStart("link_id")
 		json.EncodeUUID(e, s.LinkID)
 	}
+	{
+		e.FieldStart("status")
+		s.Status.Encode(e)
+	}
 }
 
-var jsonFieldsNameOfLinkTechnicalAssetsToOutputPortResponse = [1]string{
+var jsonFieldsNameOfLinkTechnicalAssetsToOutputPortResponse = [2]string{
 	0: "link_id",
+	1: "status",
 }
 
 // Decode decodes LinkTechnicalAssetsToOutputPortResponse from json.
@@ -25452,6 +25457,16 @@ func (s *LinkTechnicalAssetsToOutputPortResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"link_id\"")
 			}
+		case "status":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				if err := s.Status.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"status\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -25462,7 +25477,7 @@ func (s *LinkTechnicalAssetsToOutputPortResponse) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000001,
+		0b00000011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

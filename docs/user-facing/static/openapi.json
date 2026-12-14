@@ -17261,11 +17261,15 @@
             "type": "string",
             "format": "uuid",
             "title": "Link Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DecisionStatus"
           }
         },
         "type": "object",
         "required": [
-          "link_id"
+          "link_id",
+          "status"
         ],
         "title": "LinkTechnicalAssetsToOutputPortResponse"
       },

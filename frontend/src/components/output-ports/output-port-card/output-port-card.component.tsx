@@ -17,6 +17,7 @@ import {
 import { isIncompatibleAccessModesError, isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createMarketplaceOutputPortPath } from '@/types/navigation';
+import { DecisionStatus } from '@/types/roles';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { getBadgeStatus, getDecisionStatusBadgeStatus, getStatusLabel } from '@/utils/status.helper';
 import { IncompatibleAccessModesModal } from './incompatible-access-modes-modal.component';
@@ -148,17 +149,28 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
                     return;
                 }
 
-                await linkOutputPortToTechnicalAsset({
+                const link = await linkOutputPortToTechnicalAsset({
                     outputPortId,
                     dataProductId,
                     linkTechnicalAssetToOutputPortRequest: {
                         technical_asset_id: dragData.id,
                     },
                 }).unwrap();
-                dispatchMessage({
-                    content: t('Technical Asset {{name}} linked to Output Port successfully', { name: dragData.name }),
-                    type: 'success',
-                });
+                dispatchMessage(
+                    link.status === DecisionStatus.Pending
+                        ? {
+                              content: t('Technical Asset {{name}} requested, waiting for approval', {
+                                  name: dragData.name,
+                              }),
+                              type: 'info',
+                          }
+                        : {
+                              content: t('Technical Asset {{name}} linked to Output Port successfully', {
+                                  name: dragData.name,
+                              }),
+                              type: 'success',
+                          },
+                );
             }
         } catch (error) {
             if (isIncompatibleAccessModesError(error)) {

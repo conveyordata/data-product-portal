@@ -28,3 +28,4 @@ class TechnicalAssetOutputPortAssociationsGet(ORMModel):
 
 class LinkTechnicalAssetsToOutputPortResponse(ORMModel):
     link_id: UUID
+    status: DecisionStatus

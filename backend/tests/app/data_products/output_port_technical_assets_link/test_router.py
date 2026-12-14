@@ -160,6 +160,7 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         )
 
         assert response.status_code == 200, response.text
+        assert response.json()["status"] == DecisionStatus.APPROVED
         link = session.get(
             TechnicalAssetOutputPortAssociationModel, response.json()["link_id"]
         )
@@ -184,6 +185,7 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         )
 
         assert response.status_code == 200, response.text
+        assert response.json()["status"] == DecisionStatus.PENDING
         link = session.get(
             TechnicalAssetOutputPortAssociationModel, response.json()["link_id"]
         )

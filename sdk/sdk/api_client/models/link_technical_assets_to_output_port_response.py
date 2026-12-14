@@ -7,6 +7,8 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.decision_status import DecisionStatus
+
 T = TypeVar("T", bound="LinkTechnicalAssetsToOutputPortResponse")
 
 
@@ -15,19 +17,24 @@ class LinkTechnicalAssetsToOutputPortResponse:
     """
     Attributes:
         link_id (UUID):
+        status (DecisionStatus):
     """
 
     link_id: UUID
+    status: DecisionStatus
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         link_id = str(self.link_id)
+
+        status = self.status.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "link_id": link_id,
+                "status": status,
             }
         )
 
@@ -38,8 +45,11 @@ class LinkTechnicalAssetsToOutputPortResponse:
         d = dict(src_dict)
         link_id = UUID(d.pop("link_id"))
 
+        status = DecisionStatus(d.pop("status"))
+
         link_technical_assets_to_output_port_response = cls(
             link_id=link_id,
+            status=status,
         )
 
         link_technical_assets_to_output_port_response.additional_properties = d

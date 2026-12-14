@@ -8703,7 +8703,8 @@ func (s *LinkTechnicalAssetToOutputPortRequest) SetTechnicalAssetID(val uuid.UUI
 
 // Ref: #/components/schemas/LinkTechnicalAssetsToOutputPortResponse
 type LinkTechnicalAssetsToOutputPortResponse struct {
-	LinkID uuid.UUID `json:"link_id"`
+	LinkID uuid.UUID      `json:"link_id"`
+	Status DecisionStatus `json:"status"`
 }
 
 // GetLinkID returns the value of LinkID.
@@ -8711,9 +8712,19 @@ func (s *LinkTechnicalAssetsToOutputPortResponse) GetLinkID() uuid.UUID {
 	return s.LinkID
 }
 
+// GetStatus returns the value of Status.
+func (s *LinkTechnicalAssetsToOutputPortResponse) GetStatus() DecisionStatus {
+	return s.Status
+}
+
 // SetLinkID sets the value of LinkID.
 func (s *LinkTechnicalAssetsToOutputPortResponse) SetLinkID(val uuid.UUID) {
 	s.LinkID = val
+}
+
+// SetStatus sets the value of Status.
+func (s *LinkTechnicalAssetsToOutputPortResponse) SetStatus(val DecisionStatus) {
+	s.Status = val
 }
 
 func (*LinkTechnicalAssetsToOutputPortResponse) linkOutputPortToTechnicalAssetRes() {}
