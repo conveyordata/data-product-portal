@@ -124,6 +124,12 @@ class OutputPortDataQualityService:
     def convert_to_db(
         data_quality_summary: OutputPortDataQualitySummary,
     ) -> list[DataQualityTechnicalAsset]:
+        names = [asset.name for asset in data_quality_summary.technical_assets]
+        if len(names) != len(set(names)):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Duplicate technical asset names in the summary",
+            )
         return [
             DataQualityTechnicalAsset(name=asset.name, status=asset.status.value)
             for asset in data_quality_summary.technical_assets
