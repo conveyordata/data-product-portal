@@ -6,6 +6,10 @@ sidebar_position: 200
 
 ## Unreleased
 
+### bugfixes
+
+- **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
+
 ## 0.9.0
 
 This migration can take some time, depending on the amount of Data Products present, as embeddings are calculated for every Data Product.
