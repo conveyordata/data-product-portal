@@ -4001,6 +4001,99 @@
         }
       }
     },
+    "/api/v2/configuration/technical_asset_sharing/identity_consumption_enabled": {
+      "get": {
+        "tags": [
+          "Configuration - Technical Asset Sharing"
+        ],
+        "summary": "Is Identity Consumption Enabled",
+        "operationId": "is_identity_consumption_enabled",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityConsumptionEnabledResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/configuration/technical_asset_sharing/{technical_asset_type}": {
+      "put": {
+        "tags": [
+          "Configuration - Technical Asset Sharing"
+        ],
+        "summary": "Update Technical Asset Sharing",
+        "operationId": "update_technical_asset_sharing",
+        "parameters": [
+          {
+            "name": "technical_asset_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Technical Asset Type"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TechnicalAssetSharingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicalAssetTypeSharing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Technical asset type does not exist or is not enabled",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Technical asset type does not exist or is not enabled"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identity consumption is not enabled, so a technical asset type can't be shared with identities",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Identity consumption is not enabled, so a technical asset type can't be shared with identities"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/input_ports/grant": {
       "post": {
         "tags": [
@@ -16861,6 +16954,19 @@
         ],
         "title": "IdentityBatchDeleteRequest"
       },
+      "IdentityConsumptionEnabledResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "IdentityConsumptionEnabledResponse"
+      },
       "IdentityGet": {
         "oneOf": [
           {
@@ -20363,6 +20469,28 @@
         ],
         "title": "TechnicalAssetOutputPortRequest"
       },
+      "TechnicalAssetSharing": {
+        "type": "string",
+        "enum": [
+          "none",
+          "data_products_and_explorations",
+          "identities",
+          "all"
+        ],
+        "title": "TechnicalAssetSharing"
+      },
+      "TechnicalAssetSharingUpdate": {
+        "properties": {
+          "sharing": {
+            "$ref": "#/components/schemas/TechnicalAssetSharing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharing"
+        ],
+        "title": "TechnicalAssetSharingUpdate"
+      },
       "TechnicalAssetStatus": {
         "type": "string",
         "enum": [
@@ -20383,6 +20511,23 @@
           "status"
         ],
         "title": "TechnicalAssetStatusUpdate"
+      },
+      "TechnicalAssetTypeSharing": {
+        "properties": {
+          "technical_asset_type": {
+            "type": "string",
+            "title": "Technical Asset Type"
+          },
+          "sharing": {
+            "$ref": "#/components/schemas/TechnicalAssetSharing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "technical_asset_type",
+          "sharing"
+        ],
+        "title": "TechnicalAssetTypeSharing"
       },
       "TechnicalAssetUpdate": {
         "properties": {
@@ -20707,10 +20852,8 @@
             "title": "Show In Form",
             "default": true
           },
-          "shareable": {
-            "type": "boolean",
-            "title": "Shareable",
-            "default": true
+          "sharing": {
+            "$ref": "#/components/schemas/TechnicalAssetSharing"
           },
           "namespace_max_length": {
             "type": "integer",
@@ -20730,6 +20873,7 @@
           "platform",
           "display_name",
           "icon_name",
+          "sharing",
           "detailed_name"
         ],
         "title": "UIElementMetadataResponse"

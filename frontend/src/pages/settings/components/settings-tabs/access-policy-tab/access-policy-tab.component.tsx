@@ -2,6 +2,7 @@ import { Flex, theme } from 'antd';
 
 import AccessDurations from '@/pages/settings/components/settings-tabs/access-policy-tab/access-durations.tsx';
 import AccessModes from '@/pages/settings/components/settings-tabs/access-policy-tab/access-modes.tsx';
+import SharingSettings from '@/pages/settings/components/settings-tabs/access-policy-tab/sharing-settings.tsx';
 import { useIsTimeBoundAccessEnabledQuery } from '@/store/api/services/generated/configurationAccessDurationsApi';
 import { OutputPortAccessTypesTable } from '../components/output-port-access-types-table/output-port-access-types-table.component';
 
@@ -14,6 +15,7 @@ export function AccessPolicyTab() {
             {isTimeBoundAccessEnabled?.enabled && <AccessDurations />}
             <OutputPortAccessTypesTable />
             <AccessModes />
+            <SharingSettings />
         </Flex>
     );
 }

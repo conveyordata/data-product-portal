@@ -266,6 +266,7 @@ CASES = [
 EXEMPT = {
     ("PUT", "/access_durations/{abstract_data_product_type}"): "no per-entity rows",
     ("PUT", "/theme_settings"): "no per-entity rows",
+    ("PUT", "/technical_asset_sharing/{technical_asset_type}"): "no per-entity rows",
 }
 
 

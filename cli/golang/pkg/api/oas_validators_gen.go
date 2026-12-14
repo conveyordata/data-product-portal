@@ -6603,6 +6603,44 @@ func (s *TechnicalAssetLink) Validate() error {
 	return nil
 }
 
+func (s TechnicalAssetSharing) Validate() error {
+	switch s {
+	case "none":
+		return nil
+	case "data_products_and_explorations":
+		return nil
+	case "identities":
+		return nil
+	case "all":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *TechnicalAssetSharingUpdate) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Sharing.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "sharing",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s TechnicalAssetStatus) Validate() error {
 	switch s {
 	case "pending":
@@ -6630,6 +6668,29 @@ func (s *TechnicalAssetStatusUpdate) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "status",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s *TechnicalAssetTypeSharing) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Sharing.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "sharing",
 			Error: err,
 		})
 	}
@@ -6806,6 +6867,17 @@ func (s *UIElementMetadataResponse) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "environment_ui_metadata",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.Sharing.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "sharing",
 			Error: err,
 		})
 	}

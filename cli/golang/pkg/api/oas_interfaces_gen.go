@@ -769,6 +769,10 @@ type UpdateTechnicalAssetRes interface {
 	updateTechnicalAssetRes()
 }
 
+type UpdateTechnicalAssetSharingRes interface {
+	updateTechnicalAssetSharingRes()
+}
+
 type UpdateTechnicalAssetStatusRes interface {
 	updateTechnicalAssetStatusRes()
 }

@@ -12,6 +12,7 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     RoleFactory,
+    TechnicalAssetTypeSharingFactory,
     UserFactory,
 )
 from tests.factories.platform_service import PlatformServiceFactory
@@ -44,18 +45,48 @@ class TestPluginEndpoints:
             assert "result_tooltip" in plugin
             assert isinstance(plugin["ui_metadata"], list)
 
-    def test_list_plugins__shareable_flag(
-        self, client: TestClient, unshareable_fake_plugin
+    def test_list_plugins__sharing_defaults_to_data_products_and_explorations(
+        self, client: TestClient
     ):
+        TechnicalAssetTypeSharingFactory(
+            technical_asset_type="FakeTechnicalAssetConfiguration", sharing="none"
+        )
+
         response = client.get(ENDPOINT)
 
         assert response.status_code == 200
-        shareable = {p["plugin"]: p["shareable"] for p in response.json()["plugins"]}
-        assert shareable == {
-            "FakeTechnicalAssetConfiguration": False,
-            "FakeLinkPlugin": True,
-            "SizingTechnicalAssetConfiguration": True,
+        sharing = {p["plugin"]: p["sharing"] for p in response.json()["plugins"]}
+        assert sharing == {
+            "FakeTechnicalAssetConfiguration": "none",
+            "FakeLinkPlugin": "data_products_and_explorations",
+            "SizingTechnicalAssetConfiguration": "data_products_and_explorations",
         }
+
+    @pytest.mark.parametrize(
+        ("saved", "flag_off", "flag_on"),
+        [
+            ("identities", "none", "identities"),
+            ("all", "data_products_and_explorations", "all"),
+        ],
+    )
+    def test_list_plugins__sharing_drops_identities_while_flag_off(
+        self, client: TestClient, monkeypatch, saved, flag_off, flag_on
+    ):
+        TechnicalAssetTypeSharingFactory(
+            technical_asset_type="FakeTechnicalAssetConfiguration", sharing=saved
+        )
+
+        def fake_plugin_sharing() -> str:
+            plugins = client.get(ENDPOINT).json()["plugins"]
+            return next(
+                p["sharing"]
+                for p in plugins
+                if p["plugin"] == "FakeTechnicalAssetConfiguration"
+            )
+
+        assert fake_plugin_sharing() == flag_off
+        monkeypatch.setattr(settings, "IDENTITY_CONSUMPTION_ENABLED", True)
+        assert fake_plugin_sharing() == flag_on
 
     def test_list_plugins__exposes_namespace_length_override(self, client, monkeypatch):
         monkeypatch.setattr(
