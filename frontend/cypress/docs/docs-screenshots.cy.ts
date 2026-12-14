@@ -1,0 +1,111 @@
+const customerSegmentation = '138d83af-7a12-4037-85e7-fab3383593f2';
+const customerSegmentsWeekly = '811cd818-3b0d-437a-96bd-f29cbb3449d2';
+const customerSegmentsWeeklyTable = '5125ae37-5c20-4ad3-9774-54d7cd480bd5';
+const ownedDataProduct = 'da9e4ef1-48d5-4f3d-9094-100d3abc64b5';
+const salesPerformanceModel = '86b74246-734f-4cea-a984-3dd0d27fc565';
+const salesPerformance = '3d27da13-0534-4bf0-a2a1-54679ed01180';
+const ceoQuestion = 'de0b6035-83b8-4fc5-8334-d8f66e742281';
+
+function shoot(image: string) {
+    cy.screenshot(image, { capture: 'viewport' });
+}
+
+describe('Docs screenshots', () => {
+    beforeEach(() => {
+        cy.viewport(1440, 900);
+    });
+
+    it('images/homepage.png', () => {
+        cy.visit('/');
+        cy.contains('What would you like to do today?').should('be.visible');
+        shoot('images/homepage');
+    });
+
+    it('user-guide/img/create-data-product.png', () => {
+        cy.visit('/studio/new');
+        cy.contains('button', 'Create').should('be.visible');
+        shoot('docs/user-facing/docs/user-guide/img/create-data-product');
+    });
+
+    it('user-guide/img/data-product-detail.png', () => {
+        cy.visit(`/studio/${customerSegmentation}`);
+        cy.contains('Enable targeted marketing and product strategies').should('be.visible');
+        shoot('docs/user-facing/docs/user-guide/img/data-product-detail');
+    });
+
+    it('user-guide/img/technical-asset-modal.png', () => {
+        cy.visit(`/studio/${ownedDataProduct}/technical-assets/new`);
+        cy.contains('Technical Mapping').should('be.visible');
+        shoot('docs/user-facing/docs/user-guide/img/technical-asset-modal');
+    });
+
+    it('user-guide/img/output-port-modal.png', () => {
+        cy.visit(`/studio/${ownedDataProduct}?tab=outputs`);
+        cy.contains('button', 'Add Output Port').click();
+        // The modal's fields have no unique visible text: the page behind it shares them.
+        cy.get('[data-cy="output-port-name"]').should('be.visible');
+        shoot('docs/user-facing/docs/user-guide/img/output-port-modal');
+    });
+
+    it('user-guide/img/linking-assets-to-output-ports.png', () => {
+        cy.visit(`/studio/${ownedDataProduct}?tab=outputs`);
+        // The card container has no label of its own; its Output Port name scopes it.
+        cy.contains('[data-cy="output-port-card"]', 'Access mode example', { timeout: 20000 }).within(() => {
+            cy.contains('button', 'Link Technical Assets').click();
+        });
+        cy.contains('Access mode - 2 modes (unlinked output)').should('be.visible');
+        shoot('docs/user-facing/docs/user-guide/img/linking-assets-to-output-ports');
+    });
+
+    it('concepts/img/data-product.png', () => {
+        cy.visit(`/studio/${salesPerformanceModel}`);
+        cy.contains('Evaluates sales productivity and regional performance.').should('be.visible');
+        shoot('docs/user-facing/docs/concepts/img/data-product');
+    });
+
+    it('concepts/img/data-output.png', () => {
+        cy.visit(`/studio/${customerSegmentation}/${customerSegmentsWeeklyTable}`);
+        cy.contains('Customer segments weekly s3 table').should('be.visible');
+        shoot('docs/user-facing/docs/concepts/img/data-output');
+    });
+
+    it('concepts/img/explorer-view.png', () => {
+        cy.visit(`/studio/${customerSegmentation}?tab=explorer`);
+        // Graph edges are SVG paths without text.
+        cy.get('[data-cy="graph-edge"]', { timeout: 20000 }).should('have.length.greaterThan', 0);
+        shoot('docs/user-facing/docs/concepts/img/explorer-view');
+    });
+
+    it('concepts/img/exploration.png', () => {
+        cy.visit(`/studio/exploration/${ceoQuestion}`);
+        cy.contains('CEO Question exploration').should('be.visible');
+        shoot('docs/user-facing/docs/concepts/img/exploration');
+    });
+
+    it('concepts/img/dataset.png', () => {
+        cy.visit(`/marketplace/${customerSegmentation}/datasets/${customerSegmentsWeekly}`);
+        cy.contains('Customer Segments Weekly').should('be.visible');
+        shoot('docs/user-facing/docs/concepts/img/dataset');
+    });
+
+    it('developer-guide/img/usage.png', () => {
+        cy.visit(`/studio/${salesPerformanceModel}/output-port/${salesPerformance}?tab=usage`);
+        cy.contains('Queries per Consumer').should('be.visible');
+        shoot('docs/user-facing/docs/developer-guide/img/usage');
+    });
+
+    it('developer-guide/img/data-quality-status.png', () => {
+        cy.visit(`/marketplace/${salesPerformanceModel}/datasets/${salesPerformance}`);
+        cy.contains('Quality status').should('be.visible');
+        shoot('docs/user-facing/docs/developer-guide/img/data-quality-status');
+    });
+
+    it('developer-guide/img/rbac.png', () => {
+        cy.request('POST', '/api/v2/authz/admin', { expiry: new Date(Date.now() + 30 * 60 * 1000).toISOString() });
+        cy.visit('/settings?tab=roles');
+        // "Data Product" is also the label of a Settings tab.
+        cy.get('[data-cy="role-configuration"]').contains('Data Product').click();
+        cy.contains('Solution Architect').should('be.visible');
+        shoot('docs/user-facing/docs/developer-guide/img/rbac');
+    });
+});

@@ -58,6 +58,7 @@ docs_version="$major.$minor.x"
 if [ "$level" = "patch" ]; then
   rsync -a --delete docs/user-facing/docs/ "docs/user-facing/versioned_docs/version-$docs_version/"
 else
+  task docs:screenshots
   (cd docs/user-facing && npm ci --ignore-scripts && npx docusaurus docs:version "$docs_version")
   perl -pi -e "s/lastVersion: \"[^\"]*\"/lastVersion: \"$docs_version\"/" docs/user-facing/docusaurus.config.ts
 fi

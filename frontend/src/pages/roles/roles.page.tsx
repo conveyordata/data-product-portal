@@ -40,7 +40,7 @@ export function RoleConfiguration() {
     };
 
     return (
-        <div>
+        <div data-cy="role-configuration">
             <Flex justify="space-between">
                 <Typography.Title level={3}>{t('Manage Roles')}</Typography.Title>
                 <CreateRoleButton scope={current} />
