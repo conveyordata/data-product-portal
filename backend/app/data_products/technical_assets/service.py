@@ -366,7 +366,15 @@ class TechnicalAssetService:
             ),
             None,
         )
-        if existing_link and existing_link.status != DecisionStatus.DENIED:
+        if (
+            existing_link
+            and self.db.scalar(
+                select(TechnicalAssetOutputPortAssociationModel.status)
+                .where(TechnicalAssetOutputPortAssociationModel.id == existing_link.id)
+                .with_for_update()
+            )
+            != DecisionStatus.DENIED
+        ):
             raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR
         if (
             technical_asset.access_modes

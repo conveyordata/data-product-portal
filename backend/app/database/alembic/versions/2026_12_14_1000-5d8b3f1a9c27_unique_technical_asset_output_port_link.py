@@ -23,7 +23,7 @@ def upgrade() -> None:
             SELECT id FROM (
                 SELECT id, row_number() OVER (
                     PARTITION BY data_output_id, dataset_id
-                    ORDER BY status = 'DENIED', requested_on DESC NULLS LAST, id
+                    ORDER BY status = 'APPROVED' DESC, status = 'DENIED', requested_on DESC NULLS LAST, id
                 ) AS rank
                 FROM data_outputs_datasets
             ) ranked
