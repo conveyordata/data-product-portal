@@ -210,7 +210,11 @@ def create_output_port(
 def link_ta(dp_id: str, op_id: str, ta_id: str):
     """Link a TA to an output port; approved at once for an output port approver."""
     add_url = f"{PORTAL_URL}/api/v2/data_products/{dp_id}/output_ports/{op_id}/technical_assets/add"
-    requests.post(add_url, json={"technical_asset_id": ta_id}).raise_for_status()
+    response = requests.post(add_url, json={"technical_asset_id": ta_id})
+    response.raise_for_status()
+    status = response.json()["status"]
+    if status != "approved":
+        raise RuntimeError(f"Technical asset {ta_id} link is {status}, not approved")
 
 
 def set_curated_queries(dp_id: str, op_id: str, queries: list[dict]):
