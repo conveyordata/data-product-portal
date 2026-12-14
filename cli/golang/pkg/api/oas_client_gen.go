@@ -726,6 +726,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/data_products/{data_product_id}/output_ports/{id}/data_contract/upload
 	IngestOutputPortContractYaml(ctx context.Context, request *IngestOutputPortContractYamlReq, params IngestOutputPortContractYamlParams) (IngestOutputPortContractYamlRes, error)
+	// IsIdentityConsumptionEnabled invokes is_identity_consumption_enabled operation.
+	//
+	// Is Identity Consumption Enabled.
+	//
+	// GET /api/v2/configuration/technical_asset_sharing/identity_consumption_enabled
+	IsIdentityConsumptionEnabled(ctx context.Context) (*IdentityConsumptionEnabledResponse, error)
 	// IsTimeBoundAccessEnabled invokes is_time_bound_access_enabled operation.
 	//
 	// Is Time Bound Access Enabled.
@@ -1215,6 +1221,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/data_products/{data_product_id}/technical_assets/{id}/environment_configuration
 	UpdateTechnicalAssetEnvironmentConfiguration(ctx context.Context, request *TechnicalAssetEnvironmentConfigurationUpdate, params UpdateTechnicalAssetEnvironmentConfigurationParams) (UpdateTechnicalAssetEnvironmentConfigurationRes, error)
+	// UpdateTechnicalAssetSharing invokes update_technical_asset_sharing operation.
+	//
+	// Update Technical Asset Sharing.
+	//
+	// PUT /api/v2/configuration/technical_asset_sharing/{technical_asset_type}
+	UpdateTechnicalAssetSharing(ctx context.Context, request *TechnicalAssetSharingUpdate, params UpdateTechnicalAssetSharingParams) (UpdateTechnicalAssetSharingRes, error)
 	// UpdateTechnicalAssetStatus invokes update_technical_asset_status operation.
 	//
 	// Update Technical Asset Status.
@@ -8547,6 +8559,49 @@ func (c *Client) sendIngestOutputPortContractYaml(ctx context.Context, request *
 	return result, nil
 }
 
+// IsIdentityConsumptionEnabled invokes is_identity_consumption_enabled operation.
+//
+// Is Identity Consumption Enabled.
+//
+// GET /api/v2/configuration/technical_asset_sharing/identity_consumption_enabled
+func (c *Client) IsIdentityConsumptionEnabled(ctx context.Context) (*IdentityConsumptionEnabledResponse, error) {
+	res, err := c.sendIsIdentityConsumptionEnabled(ctx)
+	return res, err
+}
+
+func (c *Client) sendIsIdentityConsumptionEnabled(ctx context.Context) (res *IdentityConsumptionEnabledResponse, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/configuration/technical_asset_sharing/identity_consumption_enabled"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeIsIdentityConsumptionEnabledResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // IsTimeBoundAccessEnabled invokes is_time_bound_access_enabled operation.
 //
 // Is Time Bound Access Enabled.
@@ -14310,6 +14365,70 @@ func (c *Client) sendUpdateTechnicalAssetEnvironmentConfiguration(ctx context.Co
 	}()
 
 	result, err := decodeUpdateTechnicalAssetEnvironmentConfigurationResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UpdateTechnicalAssetSharing invokes update_technical_asset_sharing operation.
+//
+// Update Technical Asset Sharing.
+//
+// PUT /api/v2/configuration/technical_asset_sharing/{technical_asset_type}
+func (c *Client) UpdateTechnicalAssetSharing(ctx context.Context, request *TechnicalAssetSharingUpdate, params UpdateTechnicalAssetSharingParams) (UpdateTechnicalAssetSharingRes, error) {
+	res, err := c.sendUpdateTechnicalAssetSharing(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendUpdateTechnicalAssetSharing(ctx context.Context, request *TechnicalAssetSharingUpdate, params UpdateTechnicalAssetSharingParams) (res UpdateTechnicalAssetSharingRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/configuration/technical_asset_sharing/"
+	{
+		// Encode "technical_asset_type" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "technical_asset_type",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.StringToString(params.TechnicalAssetType))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeUpdateTechnicalAssetSharingRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeUpdateTechnicalAssetSharingResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

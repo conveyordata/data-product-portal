@@ -89,7 +89,7 @@ class TechnicalAssetOutputPortService:
             technical_asset_id=technical_asset_id,
             output_port_id=output_port_id,
         )
-        ensure_technical_asset_shareable(current_link.technical_asset)
+        ensure_technical_asset_shareable(self.db, current_link.technical_asset)
 
         current_link.status = DecisionStatus.APPROVED
         current_link.approved_by = actor

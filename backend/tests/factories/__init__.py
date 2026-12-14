@@ -55,6 +55,7 @@ from .technical_asset_configuration import (
     TechnicalAssetConfigurationFactory,
 )
 from .technical_asset_output_ports import TechnicalAssetOutputPortAssociationFactory
+from .technical_asset_type_sharing import TechnicalAssetTypeSharingFactory
 from .theme_settings import ThemeSettingsFactory
 from .user import UserFactory
 from .user import fake as user_fake
@@ -126,6 +127,7 @@ factories = [
     NotificationFactory,
     ExplorationFactory,
     TechnicalAssetAccessModeFactory,
+    TechnicalAssetTypeSharingFactory,
     DeviceFlowFactory,
     GroupFactory,
     GroupMembershipFactory,

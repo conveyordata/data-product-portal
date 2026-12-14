@@ -821,6 +821,11 @@ type UpdateTechnicalAssetEnvironmentConfigurationParams struct {
 	ID            uuid.UUID
 }
 
+// UpdateTechnicalAssetSharingParams is parameters of update_technical_asset_sharing operation.
+type UpdateTechnicalAssetSharingParams struct {
+	TechnicalAssetType string
+}
+
 // UpdateTechnicalAssetStatusParams is parameters of update_technical_asset_status operation.
 type UpdateTechnicalAssetStatusParams struct {
 	DataProductID uuid.UUID

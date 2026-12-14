@@ -273,6 +273,7 @@ from .identity_batch_create_request_user_create_user_create import (
 )
 from .identity_batch_create_response import IdentityBatchCreateResponse
 from .identity_batch_delete_request import IdentityBatchDeleteRequest
+from .identity_consumption_enabled_response import IdentityConsumptionEnabledResponse
 from .identity_type import IdentityType
 from .ingest_output_port_contract_yaml_body import IngestOutputPortContractYamlBody
 from .input_port_event import InputPortEvent
@@ -452,8 +453,11 @@ from .technical_asset_event import TechnicalAssetEvent
 from .technical_asset_link import TechnicalAssetLink
 from .technical_asset_output_port_request import TechnicalAssetOutputPortRequest
 from .technical_asset_plugin import TechnicalAssetPlugin
+from .technical_asset_sharing import TechnicalAssetSharing
+from .technical_asset_sharing_update import TechnicalAssetSharingUpdate
 from .technical_asset_status import TechnicalAssetStatus
 from .technical_asset_status_update import TechnicalAssetStatusUpdate
+from .technical_asset_type_sharing import TechnicalAssetTypeSharing
 from .technical_asset_update import TechnicalAssetUpdate
 from .technical_info import TechnicalInfo
 from .technical_mapping import TechnicalMapping
@@ -701,6 +705,7 @@ __all__ = (
     "IdentityBatchCreateRequestUserCreateUserCreate",
     "IdentityBatchCreateResponse",
     "IdentityBatchDeleteRequest",
+    "IdentityConsumptionEnabledResponse",
     "IdentityType",
     "IngestOutputPortContractYamlBody",
     "InputPortEvent",
@@ -826,8 +831,11 @@ __all__ = (
     "TechnicalAssetLink",
     "TechnicalAssetOutputPortRequest",
     "TechnicalAssetPlugin",
+    "TechnicalAssetSharing",
+    "TechnicalAssetSharingUpdate",
     "TechnicalAssetStatus",
     "TechnicalAssetStatusUpdate",
+    "TechnicalAssetTypeSharing",
     "TechnicalAssetUpdate",
     "TechnicalInfo",
     "TechnicalMapping",
