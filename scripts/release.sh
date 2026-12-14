@@ -39,6 +39,9 @@ echo "$notes"
 read -rp "Continue? (y/N) " answer
 [ "$answer" = "y" ] || exit 1
 
+git switch -c "release/$version"
+trap 'git switch -fq main; git clean -fdq docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars; git branch -Dq "release/$version"; echo "Release stopped, main is back as it was."' EXIT
+
 echo "$version" > VERSION
 cp VERSION backend/VERSION
 ./scripts/add_helm_version.sh
@@ -59,10 +62,11 @@ else
   perl -pi -e "s/lastVersion: \"[^\"]*\"/lastVersion: \"$docs_version\"/" docs/user-facing/docusaurus.config.ts
 fi
 
-git switch -c "release/$version"
 git add -u
 git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars
 git commit -m "chore: release $version"
 git push -u origin "release/$version"
-gh pr create --title "chore: release $version" --label review:light --body "$(printf 'After merging, push the tag v%s to publish the release.\n\n%s\n' "$version" "$notes")"
-echo "After merging the PR, release it with: git fetch origin && git tag v$version \$(gh pr view release/$version --json mergeCommit -q .mergeCommit.oid) && git push origin v$version"
+trap - EXIT
+pr=$(gh pr create --title "chore: release $version" --label review:light --body "$(printf 'After merging, push the tag v%s to publish the release.\n\n%s\n' "$version" "$notes")")
+echo "$pr"
+echo "After merging the PR, release it with: git fetch origin && git tag v$version \$(gh pr view $pr --json mergeCommit -q .mergeCommit.oid) && git push origin v$version"
