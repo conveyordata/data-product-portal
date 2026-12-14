@@ -45,14 +45,16 @@ task openapi-spec:generate
 
 perl -pi -e "s/^## Unreleased\$/## Unreleased\n\n## $version/" "$notes_file"
 
-if [ "$level" != "patch" ]; then
-  docs_version="$major.$minor.x"
+docs_version="$major.$minor.x"
+if [ "$level" = "patch" ]; then
+  rsync -a --delete docs/user-facing/docs/ "docs/user-facing/versioned_docs/version-$docs_version/"
+else
   (cd docs/user-facing && npm ci --ignore-scripts && npx docusaurus docs:version "$docs_version")
   perl -pi -e "s/lastVersion: \"[^\"]*\"/lastVersion: \"$docs_version\"/" docs/user-facing/docusaurus.config.ts
-  git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars
 fi
 
 git add -u
+git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars
 git commit -m "chore: release $version"
 git push -u origin "release/$version"
 gh pr create --title "chore: release $version" --label review:light --body "$(printf 'Merging this PR tags v%s and publishes the release.\n\n%s\n' "$version" "$notes")"

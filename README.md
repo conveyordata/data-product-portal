@@ -203,7 +203,7 @@ Please find the relevant info in [Getting Started](docs/user-facing/docs/getting
 Write the release notes under `## Unreleased` in the [Changelog](docs/user-facing/docs/release-notes.md) as changes land on main.
 
 - On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
-- It opens one `release/x.y.z` PR that sets the version everywhere, moves the notes under the new version and, for a minor or major release, adds a docs snapshot.
+- It opens one `release/x.y.z` PR that sets the version everywhere, moves the notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
 - Merge the PR once CI is green. That tags `vx.y.z` and starts the release workflow, which runs the end-to-end tests and then publishes.
 
 # Contributing
