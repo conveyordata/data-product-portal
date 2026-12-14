@@ -7,7 +7,7 @@ const salesPerformance = '3d27da13-0534-4bf0-a2a1-54679ed01180';
 const ceoQuestion = 'de0b6035-83b8-4fc5-8334-d8f66e742281';
 
 function shoot(image: string) {
-    cy.contains(/^\d+\.\d+\.\d+$/).should('be.visible');
+    cy.contains('a', /\d+\.\d+\.\d+/).should('be.visible');
     cy.get('.ant-spin-spinning, .anticon-loading').should('not.exist');
     cy.screenshot(image, { capture: 'viewport' });
 }
@@ -50,6 +50,7 @@ describe('Docs screenshots', () => {
     });
 
     it('user-guide/img/linking-assets-to-output-ports.png', () => {
+        cy.viewport(1600, 900);
         cy.visit(`/studio/${ownedDataProduct}?tab=outputs`);
         cy.contains('[data-cy="output-port-card"]', 'Access mode example', { timeout: 20000 }).within(() => {
             cy.contains('button', 'Link Technical Assets').click();
@@ -73,9 +74,9 @@ describe('Docs screenshots', () => {
     it('concepts/img/explorer-view.png', () => {
         cy.visit(`/studio/${customerSegmentation}?tab=explorer`);
         cy.get('[data-cy="graph-edge"]', { timeout: 20000 }).should('have.length.greaterThan', 0);
-        cy.contains(/^\d+\.\d+\.\d+$/).should('be.visible');
         cy.get('.ant-spin-spinning, .anticon-loading').should('not.exist');
-        cy.get('.react-flow').screenshot('docs/user-facing/docs/concepts/img/explorer-view');
+        cy.wait(1000);
+        cy.get('.react-flow').scrollIntoView().screenshot('docs/user-facing/docs/concepts/img/explorer-view');
     });
 
     it('concepts/img/exploration.png', () => {
