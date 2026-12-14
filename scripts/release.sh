@@ -11,6 +11,7 @@ fi
 git fetch -q origin main --tags
 [ "$(git branch --show-current)" = "main" ] || { echo "Run this on main."; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit or stash your changes first."; exit 1; }
+[ -z "$(git ls-files --others --exclude-standard docs/user-facing/docs)" ] || { echo "Untracked files in docs/user-facing/docs would end up in the docs snapshot."; exit 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not up to date with origin/main."; exit 1; }
 
 IFS=. read -r major minor patch <<< "$(git describe --tags --abbrev=0 --match 'v*.*.*' | sed 's/^v//')"

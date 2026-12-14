@@ -205,7 +205,7 @@ Write the release notes under `## Unreleased` in the [Changelog](docs/user-facin
 - On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
 - It opens one `release/x.y.z` PR that sets the version everywhere, moves the notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
 - Merge the PR once CI is green. That tags `vx.y.z` and starts the release workflow, which runs the end-to-end tests and then publishes.
-- Merge the release PR soon after opening it: notes and docs that land on main in between stay under `## Unreleased` and miss the docs snapshot. If they do, close it and run `task release` again.
+- Merge the release PR soon after opening it: notes and docs that land on main in between stay under `## Unreleased` and miss the docs snapshot. If they do, close it, delete the branch (`git branch -D release/x.y.z && git push origin --delete release/x.y.z`) and run `task release` again.
 - If the tag exists but nothing was published, start the release yourself with `gh workflow run release-workflow.yml --ref vx.y.z`.
 
 # Contributing
