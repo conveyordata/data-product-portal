@@ -36,13 +36,14 @@ Which information belongs in plugin code, which in tables the portal team mainta
 
 In scope:
 
-* The rule that decides where information lives, applied to the five tables, the two id columns and `environments.context`.
+* The rule that decides where information lives, applied to the five tables and the two id columns.
 * An upgrade that moves each installation's existing values without manual work, and demos that keep working.
 
 Out of scope, for later steps of the vision:
 
 * Choosing per Technical Asset between an existing resource (a path in a shared bucket, a database in a shared instance) and a new one (a bucket or instance per Data Product), and provisioning it.
 * Importing existing resources automatically, and automating access.
+* The AWS console sign-in template in `environments.context`. Every Technical Asset Type with the `aws` parent platform shares it behind one console link, and it decides how a person gets into AWS, so it belongs with automating access. Until then the column stays as it is, the one value outside the rule below.
 * Which fields the create and edit forms ask, and which can change after creation.
 * The Terraform exporter in `integrations/`, which already calls removed routes.
 
@@ -79,6 +80,7 @@ Applied to today's model:
 * `platform_service_configs` and `env_platform_service_configs` become one typed table per plugin, with a row per Environment and identifier.
 * `env_platform_configs` values for Databricks and Snowflake move into their plugin's table.
 * `platform_id` and `service_id` repeat the Technical Asset Type: removed.
+* `environments.context` stays for now; see Scope.
 
 ### Example
 
@@ -113,18 +115,14 @@ The same table shape serves a database plugin: its rows are the database servers
 * A change to the columns ships as a plugin migration (ADR-0024) that fills the new column's default once for existing rows.
 * Values are keyed by Environment, like Environment Settings.
 * The create and edit forms only offer identifiers that have a row for every Environment selected for the Data Product. A Technical Asset shows "not configured" for an Environment without a row.
+* Admins list, add, edit and delete the rows of each Technical Asset Type in one generic admin screen, whose form the portal renders from the plugin's fields, like the Environment Settings form.
+* Deleting a row that a Technical Asset uses is refused, and the response names those Technical Assets.
 * The upgrade migration moves every entry of the removed JSON tables into the plugin tables and fails, listing the entries, when an entry does not fit the plugin's columns. The seed files of the demos fill the new tables.
 * This breaks API clients, such as the SDK, the CLI and provisioners, in one release. Everything under `/v2/configuration/platforms` and the `configs` and `platforms` routes under `/v2/configuration/environments` go, replaced by routes that list and edit the rows of a Technical Asset Type. Technical Assets stop sending and receiving `platform_id` and `service_id` when they are created, read or previewed.
 
 ### Confirmation
 
-The implementation adds the portal base class and the routes for these tables, gives the bundled plugins their tables and migrations, moves the existing values in the upgrade migration, removes the five tables and the two id columns, filters the form options, and regenerates the SDK and CLI. The demo provisioners and seed files change in the same pull request.
-
-## Open Questions
-
-* The AWS console sign-in template (`environments.context`) is shared by every AWS Technical Asset Type, so it does not belong to one plugin's table. Options: a table shared by the plugins with the same `parent_platform`, a copy per AWS plugin, or leaving the column until a later step.
-* Is the generic admin screen for these rows part of this step, or does it follow once the routes exist?
-* Can a row that Technical Assets use be deleted? The proposal is to refuse it.
+The implementation adds the portal base class, the routes and the admin screen for these tables, gives the bundled plugins their tables and migrations, moves the existing values in the upgrade migration, removes the five tables and the two id columns, filters the form options, and regenerates the SDK and CLI. The demo provisioners and seed files change in the same pull request.
 
 ## Pros and Cons of the Options
 
