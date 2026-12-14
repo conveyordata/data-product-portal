@@ -167,4 +167,43 @@ describe('OutputPortCard', () => {
 
         expect(await screen.findByText(message)).toBeInTheDocument();
     });
+
+    it('links a Technical Asset again after its link was denied', async () => {
+        allowAllAuth();
+        server.use(
+            http.get('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId', () =>
+                HttpResponse.json({
+                    ...dataset,
+                    technical_asset_links: [
+                        {
+                            id: 'link-1',
+                            output_port_id: dataset.id,
+                            technical_asset_id: 'ta-1',
+                            status: DecisionStatus.Denied,
+                            technical_asset: technicalAsset,
+                        },
+                    ],
+                }),
+            ),
+            http.post('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/technical_assets/add', () =>
+                HttpResponse.json({ link_id: 'link-1', status: DecisionStatus.Pending }),
+            ),
+        );
+
+        renderWithProviders(<OutputPortCard outputPortId={dataset.id} dataProductId={dataset.data_product_id} />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+
+        const card = await screen.findByText(dataset.name);
+
+        fireEvent.drop(card.closest('.ant-card') as HTMLElement, {
+            dataTransfer: {
+                getData: () => JSON.stringify({ type: 'data-output', id: 'ta-1', name: 'Orders asset' }),
+            },
+        });
+
+        expect(
+            await screen.findByText('Technical Asset Orders asset requested, waiting for approval'),
+        ).toBeInTheDocument();
+    });
 });

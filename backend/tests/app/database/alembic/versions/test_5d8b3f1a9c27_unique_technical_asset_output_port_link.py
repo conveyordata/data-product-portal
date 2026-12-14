@@ -1,5 +1,5 @@
 from datetime import datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import column, insert, select, table
@@ -50,6 +50,7 @@ def test_upgrade__keeps_one_link_per_technical_asset_and_output_port(
         approved := link("approved", "APPROVED", 1),
         link("approved", "PENDING", 3),
         link("approved", "DENIED", 5),
+        link("approved", None, 7),
         pending := link("pending", "PENDING", 1),
         link("pending", "DENIED", 5),
         link("denied", "DENIED", 1),
@@ -60,7 +61,7 @@ def test_upgrade__keeps_one_link_per_technical_asset_and_output_port(
         connection.execute(insert(links), rows)
 
     with engine.begin() as connection:
-        kept = set(connection.execute(select(links.c.id)).scalars())
+        kept: set[UUID] = set(connection.execute(select(links.c.id)).scalars())
     assert kept == {approved["id"], pending["id"], denied["id"], single["id"]}
 
     with pytest.raises(IntegrityError), engine.begin() as connection:

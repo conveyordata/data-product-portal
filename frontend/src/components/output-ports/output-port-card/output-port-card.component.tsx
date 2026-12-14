@@ -106,7 +106,7 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
         // Check if the dragged Technical Asset is already linked to this dataset
         if (draggedDataOutputId && dataset) {
             const isAlreadyLinked = dataset.technical_asset_links?.some(
-                (link) => link.technical_asset_id === draggedDataOutputId,
+                (link) => link.technical_asset_id === draggedDataOutputId && link.status !== DecisionStatus.Denied,
             );
 
             if (isAlreadyLinked) {
@@ -136,7 +136,7 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
             if (dragData.type === 'data-output' && dataset) {
                 // Check if already linked
                 const isAlreadyLinked = dataset.technical_asset_links?.some(
-                    (link) => link.technical_asset_id === dragData.id,
+                    (link) => link.technical_asset_id === dragData.id && link.status !== DecisionStatus.Denied,
                 );
 
                 if (isAlreadyLinked) {

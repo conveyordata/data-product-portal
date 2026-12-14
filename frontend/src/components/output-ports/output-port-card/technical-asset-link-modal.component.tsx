@@ -43,7 +43,11 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     const { currentData: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
 
     const existingLinkIds = useMemo(() => {
-        return new Set(existingLinks.map((link) => link.technical_asset_id));
+        return new Set(
+            existingLinks
+                .filter((link) => link.status !== DecisionStatus.Denied)
+                .map((link) => link.technical_asset_id),
+        );
     }, [existingLinks]);
 
     const availableDataOutputs = useMemo(() => {
