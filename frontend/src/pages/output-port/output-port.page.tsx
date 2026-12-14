@@ -32,10 +32,9 @@ export function OutputPort() {
     const { data: data_product_access, isLoading: isLoadingDataProductAccess } = useCheckAccessQuery(
         {
             resource: dataProductId,
-            domain: outputPort?.domain.id,
             action: AuthorizationAction.HIDDEN__DATA_PRODUCT__READ,
         },
-        { skip: !dataProductId || !outputPort },
+        { skip: !dataProductId },
     );
     const { data: data_product, isLoading: isLoadingDataProduct } = useGetDataProductQuery(dataProductId, {
         skip: !data_product_access?.allowed,

@@ -74,11 +74,15 @@ class AuthorizationAction(IntEnum):
 
     @property
     def targets_domain(self) -> bool:
-        return self.name.startswith("DOMAIN__")
+        return self._targets("DOMAIN")
+
+    @property
+    def targets_data_product(self) -> bool:
+        return self._targets("DATA_PRODUCT")
 
     @property
     def targets_output_port(self) -> bool:
-        return (
-            self.name.startswith("OUTPUT_PORT__")
-            or self is AuthorizationAction.HIDDEN__OUTPUT_PORT__READ
-        )
+        return self._targets("OUTPUT_PORT")
+
+    def _targets(self, resource: str) -> bool:
+        return self.name.removeprefix("HIDDEN__").startswith(f"{resource}__")

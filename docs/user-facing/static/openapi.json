@@ -32,16 +32,6 @@
               "format": "uuid",
               "title": "Resource"
             }
-          },
-          {
-            "name": "domain",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Domain"
-            }
           }
         ],
         "responses": {

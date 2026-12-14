@@ -4,14 +4,12 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-from sqlalchemy import event
 
 from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz import Action
 from app.settings import settings
-from tests import engine
 from tests.factories import (
     DatasetRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
@@ -19,7 +17,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import holds
+from tests.session_util import holds, recorded_selects
 from tests.webhook_util import assert_event_in_queue
 
 if TYPE_CHECKING:
@@ -49,19 +47,10 @@ class TestDatasetRoleAssignmentsRouter:
 
     def test_list_assignments__query_count_is_constant(self, client: TestClient):
         def count_queries() -> int:
-            count = 0
-
-            def record(*_):
-                nonlocal count
-                count += 1
-
-            event.listen(engine, "before_cursor_execute", record)
-            try:
+            with recorded_selects() as queries:
                 response = client.get(ENDPOINT)
-            finally:
-                event.remove(engine, "before_cursor_execute", record)
             assert response.status_code == 200
-            return count
+            return len(queries)
 
         def create_assignments(n: int) -> None:
             for _ in range(n):

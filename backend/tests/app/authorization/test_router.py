@@ -3,10 +3,11 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from app.authorization.casbin.rules import Permission, ResourceRole
+from app.authorization.casbin.rules import DomainRole, Permission, ResourceRole
 from app.authorization.roles.schema import Scope
 from app.authorization.schema_response import AccessResponse
 from app.core.authz import Action
+from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.factories import (
@@ -14,6 +15,7 @@ from tests.factories import (
     DataProductRoleAssignmentFactory,
     DomainFactory,
     DomainRoleAssignmentFactory,
+    ExplorationFactory,
     OutputPortFactory,
     RoleFactory,
     UserFactory,
@@ -97,3 +99,101 @@ class TestAuthorizationRouter:
 
         assert response.status_code == 200
         assert AccessResponse(**response.json()).allowed is True
+
+    def test_check_access__ignores_a_domain_sent_by_the_client(
+        self, client: TestClient
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        domain = DomainFactory()
+        action = Action.DOMAIN__CREATE_USER
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=domain.id,
+            role_id=RoleFactory(scope=Scope.DOMAIN, permissions=[action]).id,
+        )
+
+        response = client.get(
+            f"{ENDPOINT}/access/{action}",
+            params={"resource": str(DomainFactory().id), "domain": str(domain.id)},
+        )
+
+        assert response.status_code == 200
+        assert AccessResponse(**response.json()).allowed is False
+
+    @pytest.mark.seeds_casbin
+    @pytest.mark.parametrize(
+        ("make_resource", "action"),
+        [
+            (
+                lambda domain: DataProductFactory(domain=domain),
+                Action.DATA_PRODUCT__UPDATE_PROPERTIES,
+            ),
+            (
+                lambda domain: ExplorationFactory(domain=domain),
+                Action.DATA_PRODUCT__UPDATE_PROPERTIES,
+            ),
+            (
+                lambda domain: OutputPortFactory(
+                    data_product=DataProductFactory(domain=domain)
+                ),
+                Action.OUTPUT_PORT__UPDATE_PROPERTIES,
+            ),
+        ],
+    )
+    def test_check_access__resolves_the_domain_of_the_resource(
+        self, client: TestClient, make_resource, action
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        domain = DomainFactory()
+        role_id = str(uuid.uuid4())
+        seed_rules(
+            Permission(role_id, action),
+            DomainRole(str(user.id), role_id, str(domain.id)),
+        )
+
+        inside = client.get(
+            f"{ENDPOINT}/access/{action}",
+            params={"resource": str(make_resource(domain).id)},
+        )
+        outside = client.get(
+            f"{ENDPOINT}/access/{action}",
+            params={"resource": str(make_resource(DomainFactory()).id)},
+        )
+
+        assert AccessResponse(**inside.json()).allowed is True
+        assert AccessResponse(**outside.json()).allowed is False
+
+    @pytest.mark.seeds_casbin
+    @pytest.mark.parametrize(
+        ("make_resource", "action"),
+        [
+            (
+                lambda data_product: data_product,
+                Action.DATA_PRODUCT__UPDATE_PROPERTIES,
+            ),
+            (
+                lambda data_product: OutputPortFactory(data_product=data_product),
+                Action.OUTPUT_PORT__UPDATE_PROPERTIES,
+            ),
+        ],
+    )
+    def test_check_access__domain_role_does_not_reach_a_hidden_data_product(
+        self, client: TestClient, make_resource, action
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        domain = DomainFactory()
+        role_id = str(uuid.uuid4())
+        seed_rules(
+            Permission(role_id, action),
+            DomainRole(str(user.id), role_id, str(domain.id)),
+        )
+        hidden = DataProductFactory(
+            domain=domain, visibility=DataProductVisibility.HIDDEN
+        )
+
+        response = client.get(
+            f"{ENDPOINT}/access/{action}",
+            params={"resource": str(make_resource(hidden).id)},
+        )
+
+        assert AccessResponse(**response.json()).allowed is False

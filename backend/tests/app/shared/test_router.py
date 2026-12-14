@@ -8,7 +8,7 @@ from fastapi.routing import APIRoute
 from pydantic import AliasChoices, BaseModel, Field
 
 from app.core.authz.authorization import Enforcement
-from app.core.authz.resolvers import EmptyResolver
+from app.core.authz.resolvers import EmptyResolver, resolver_for
 from app.database.database import get_system_db_session
 from app.database.deps import get_db_session
 from app.main import app
@@ -419,3 +419,15 @@ def test_enforce__object_id_resolvable_on_route(dependant: Dependant, key: str):
         f"'{key}' is not declared in a supported shape, "
         "see 'Resolving the object' in backend/app/core/authz/README.md"
     )
+
+
+def test_enforce__resolver_matches_the_one_check_access_uses():
+    offenders = [
+        f"{','.join(sorted(route.methods))} {route.path} {check.action.name}: "
+        f"{check.resolver.__name__} is no {resolver_for(check.action).__name__}"
+        for route in iter_app_routes()
+        for enforcement in _enforcements(route)
+        for check in enforcement.checks()
+        if not issubclass(check.resolver, resolver_for(check.action))
+    ]
+    assert not offenders, offenders

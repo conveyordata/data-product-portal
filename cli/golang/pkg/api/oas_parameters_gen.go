@@ -60,7 +60,6 @@ type CancelInputPortForExplorationParams struct {
 type CheckAccessParams struct {
 	Action   AuthorizationAction
 	Resource OptUUID `json:",omitempty,omitzero"`
-	Domain   OptUUID `json:",omitempty,omitzero"`
 }
 
 // CreateOutputPortParams is parameters of create_output_port operation.

@@ -17,7 +17,6 @@ def _get_kwargs(
     action: AuthorizationAction,
     *,
     resource: UUID | Unset = UNSET,
-    domain: UUID | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -26,11 +25,6 @@ def _get_kwargs(
     if not isinstance(resource, Unset):
         json_resource = str(resource)
     params["resource"] = json_resource
-
-    json_domain: str | Unset = UNSET
-    if not isinstance(domain, Unset):
-        json_domain = str(domain)
-    params["domain"] = json_domain
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -80,7 +74,6 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     resource: UUID | Unset = UNSET,
-    domain: UUID | Unset = UNSET,
 ) -> Response[AccessResponse | HTTPValidationError]:
     """Check Access
 
@@ -94,7 +87,6 @@ def sync_detailed(
             The values for the actions are spaced on purpose, to make it easier to extend.
             This has no technical benefit, but it makes it easier to read for developers.
         resource (UUID | Unset):
-        domain (UUID | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -107,7 +99,6 @@ def sync_detailed(
     kwargs = _get_kwargs(
         action=action,
         resource=resource,
-        domain=domain,
     )
 
     response = client.get_httpx_client().request(
@@ -122,7 +113,6 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     resource: UUID | Unset = UNSET,
-    domain: UUID | Unset = UNSET,
 ) -> AccessResponse | HTTPValidationError | None:
     """Check Access
 
@@ -136,7 +126,6 @@ def sync(
             The values for the actions are spaced on purpose, to make it easier to extend.
             This has no technical benefit, but it makes it easier to read for developers.
         resource (UUID | Unset):
-        domain (UUID | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -150,7 +139,6 @@ def sync(
         action=action,
         client=client,
         resource=resource,
-        domain=domain,
     ).parsed
 
 
@@ -159,7 +147,6 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     resource: UUID | Unset = UNSET,
-    domain: UUID | Unset = UNSET,
 ) -> Response[AccessResponse | HTTPValidationError]:
     """Check Access
 
@@ -173,7 +160,6 @@ async def asyncio_detailed(
             The values for the actions are spaced on purpose, to make it easier to extend.
             This has no technical benefit, but it makes it easier to read for developers.
         resource (UUID | Unset):
-        domain (UUID | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -186,7 +172,6 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         action=action,
         resource=resource,
-        domain=domain,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -199,7 +184,6 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     resource: UUID | Unset = UNSET,
-    domain: UUID | Unset = UNSET,
 ) -> AccessResponse | HTTPValidationError | None:
     """Check Access
 
@@ -213,7 +197,6 @@ async def asyncio(
             The values for the actions are spaced on purpose, to make it easier to extend.
             This has no technical benefit, but it makes it easier to read for developers.
         resource (UUID | Unset):
-        domain (UUID | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -228,6 +211,5 @@ async def asyncio(
             action=action,
             client=client,
             resource=resource,
-            domain=domain,
         )
     ).parsed
