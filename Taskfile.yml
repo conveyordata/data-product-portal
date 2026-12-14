@@ -26,8 +26,8 @@ tasks:
         msg: "Port 5050 is in use. Stop the app running there first."
     cmds:
       - defer: docker compose down -v
-      - docker compose up -d --build --wait postgresql
-      - docker compose up -d --no-deps portal
+      - docker compose up -d --wait postgresql
+      - docker compose up -d --build --no-deps portal
       - curl -sf --retry 180 --retry-delay 5 --retry-all-errors -o /dev/null http://localhost:5050
       - cd frontend && npm ci --legacy-peer-deps --no-audit --progress=false
       - cd frontend && npx cypress run --config 'baseUrl=http://localhost:5050,specPattern=cypress/docs/**/*.cy.ts'
