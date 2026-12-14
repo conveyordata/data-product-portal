@@ -10,17 +10,6 @@ This first version covers documentation, interoperability, reliability and reuse
 
 The decision is to ship a concrete set of Portal-owned checks, not an empty engine into which customers must put their own rules. Additional metrics are an expected extension; new evidence may require a database migration. This does not require customer configuration or a general check framework.
 
-### Assessment inputs and limitations
-
-| Information used by the assessment | Useful v1 assessment | What it cannot establish |
-|---|---|---|
-| Data Product description, About and usage instructions | Whether documentation is present | Whether the explanation is accurate or useful |
-| Output Ports, Technical Asset configurations and approved links | Whether published data has configured resources behind it | Whether a resource exists, contains data or is reachable |
-| Stored Output Port schema objects and properties | Schema presence, declared types and property descriptions | Whether the schema matches the actual data |
-| Submitted Output Port quality summaries | Whether every active Output Port has a latest reported quality status that is passing | Independent verification of quality tests or contract targets |
-| Input Ports and their grants | Active consumption and upstream score relationships | Actual query activity (maybe through usage) or business value |
-| Governance results introduced by this feature | Whether upstream products score above 75% | Independent proof of upstream data quality |
-
 Schema information can already be ingested from a [Bitol Open Data Contract Standard (ODCS) document](../docs/developer-guide/schema-information.md). V1 also uses quality summaries already submitted through the [existing quality-reporting API](../docs/developer-guide/data-quality-information.md). It does not require a new integration, execute quality tests or evaluate contract-defined rules. Products without submitted quality reports still receive the other checks.
 
 ## Decision Drivers
@@ -28,7 +17,7 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 * Deliver a useful assessment without extra configuration or new integrations.
 * Make the initial checks and their limitations explicit.
 * Show concrete improvements, not an unexplained grade.
-* Refresh results when their inputs change.
+* Keep results reasonably current without excessive implementation complexity.
 * Keep the score and history understandable.
 * Leave room for evidence-backed additions without building a configurable framework.
 
@@ -42,7 +31,7 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 
 ### Evaluation frequency
 
-1. **Scheduled only:** evaluate daily or hourly.
+1. **Scheduled only:** evaluate daily.
 2. **Scheduled and API-triggered:** also let an authorized caller request a refresh.
 3. **Input-driven with daily reconciliation:** automatically refresh affected products after Portal changes, and reconcile time-based changes daily.
 
@@ -54,9 +43,9 @@ Schema information can already be ingested from a [Bitol Open Data Contract Stan
 
 ## Decision Outcome
 
-**Chosen options:** *Built-in Portal assessment*, *input-driven with daily reconciliation* and *structured results and evidence*.
+**Chosen options:** *Built-in Portal assessment*, *scheduled daily evaluation* and *structured results and evidence*.
 
-Ship a Scorecard tab on every Data Product page with checks covering the information above, a weighted score and history. The Portal team owns the checks, thresholds and weights in code. All checks have weight 1 in v1. There is no administrator setup, check plugin system or custom policy. The [implementation reference](./reference/0033-computational-governance-v1-implementation.md#initial-checks) lists the initial checks and their calculations.
+Ship a Scorecard tab on every Data Product page with the checks below, a weighted score and history. The Portal team owns the checks, thresholds and weights in code. All checks have weight 1 in v1. There is no administrator setup, check plugin system or custom policy.
 
 ### Checks
 
@@ -65,6 +54,20 @@ A check evaluates one requirement. Its earned fraction ranges from 0 to 1; evide
 Each check has a stable key and an implementation in Portal code, without an individual version. Pass, partial and fail derive from the fraction rather than being stored separately. Adding a check requires a Portal deployment, not a new scoring implementation or a separate policy-activation step.
 
 Only active Output Ports are included. An active consumer or upstream relationship has a currently valid, non-revoked approved grant; pending requests alone do not count. Consumption counts distinct other Data Products, not Explorations or individual users.
+
+| Area | Check | Full pass and partial credit |
+|---|---|---|
+| Documentation | Description | Non-empty Data Product description; otherwise 0 |
+| Documentation | About | Non-empty readable About content; otherwise 0 |
+| Documentation | Usage instructions | Non-empty readable Data Product usage instructions; otherwise 0 |
+| Interoperability | Published Output Port | At least one active Output Port; otherwise 0 |
+| Interoperability | Configured resources | Share of active Output Ports with an approved link to at least one active, configured Technical Asset |
+| Interoperability | Schema present | Share of active Output Ports with a schema containing at least one property |
+| Interoperability | Property types | Share of schema properties with a declared logical or physical type, including nested properties |
+| Interoperability | Property descriptions | Share of schema properties with a non-empty description, including nested properties |
+| Reliability | Reported quality | Share of active Output Ports whose latest overall quality status is `success`; an Output Port without a report does not pass |
+| Reliability | Upstream stability | Share of distinct upstream Data Products whose latest available score is greater than 75% |
+| Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 |
 
 Active consumption is binary: one or more distinct active Consuming Data Products passes; zero fails. There is no reuse-count target or partial credit for consumption. V1 does not introduce different scoring policies for source-aligned and consumer-aligned products, so reuse is an indicator rather than a universal measure of product value.
 
@@ -82,37 +85,27 @@ For example, with all 11 checks applicable, 10 passing and no Consuming Data Pro
 
 ### Updating results
 
-Relevant Portal writes, including submitted quality-summary changes, automatically invalidate the affected products' assessments. Evaluation happens asynchronously after the write commits, using current Portal state. A daily reconciliation run also evaluates products: grant validity can change without a write. Neither a public refresh endpoint nor a new external evidence endpoint is part of v1.
+Evaluate all Data Products once a day, processing upstream products before their consumers. Changes in the Portal appear after a later successful evaluation, generally the next daily run. V1 has no public refresh endpoint; whether input-driven invalidation is needed remains open.
 
-One active background worker processes a queue of affected products sequentially. Upstream assessments must be processed first because their scores affect downstream results; parallel workers would need additional dependency coordination. When an upstream score or its availability changes, reevaluate affected downstream products. Output Port or relationship changes also invalidate consuming products. Dependency-graph changes conservatively invalidate all products so cycle membership is refreshed without incremental graph tracking.
+| Situation | Result |
+|---|---|
+| An upstream has no completed evaluation or an unavailable score | Upstream stability and the dependent score are unavailable; this can propagate downstream |
+| A dependency cycle exists | Upstream stability fails for the products in the cycle; Input Port creation is unaffected |
+| An evaluation fails | Keep the last completed result as stale and show its age |
+| Expected information is missing | Fail the relevant check; do not treat it as an evaluation error |
+| Evidence contradicts or cannot justify a result | Report an evaluation error without publishing a new score |
 
-A dependency cycle fails upstream stability for its members; this does not block creating Input Ports. Evaluate the graph without recursively calling score calculations.
+### History and evidence
 
-An upstream with no completed evaluation or an unavailable score makes upstream stability unknown, so the dependent score is unavailable. This uncertainty propagates through further downstream products, even when an intermediate evaluation completed. After an upstream evaluation error, use its last completed score as stale and show its age.
+Each completed evaluation is an immutable point-in-time result. Store its score, checks and supporting evidence in structured relational tables. Evidence must remain meaningful when live resources change or disappear; new evidence shapes may require migrations that preserve historical interpretation.
 
-Evaluation errors retain the last completed result as stale rather than publishing a failure-shaped score.
+Each evaluation records an assessment revision. Change it when checks or their meaning change, and mark revisions in the score history. Retain the descriptions and evidence readers needed to explain old results, rather than recalculating history with today's rules. Backfilling and associations with future Data Product or Output Port versions are outside v1; see [ADR-0017](./0017-versioning.md).
 
-Missing expected information is a failed check, not an evaluation error. Contradictory evidence or evidence insufficient to justify a claimed fraction is an evaluation error: report it without publishing a new score.
+### Visibility
 
-### History, visibility and compatibility
+Anyone who can see a Data Product can see its aggregate score. If they cannot access a resource needed to explain a check, redact that entire check, including its fraction, counts, contribution, references and links. Apply the same rule to history and deleted resources that can no longer be authorized.
 
-An evaluation is a point-in-time assessment. Store evaluations, check results and their evidence in relational tables with structured columns. Evidence includes counts, reported quality and upstream observations. New evidence shapes may require schema migrations; migrations must preserve historical observations and their interpretation.
-
-Store resource references in a shared table for authorization. Capture all resources needed to explain the result, not only failures. SQL constraints protect stored values and relationships; application validation checks cross-row consistency and whether the evidence justifies the earned fraction.
-
-Evidence records the facts used at evaluation time, not necessarily the original API payload. It must remain meaningful after live metadata or relationships change. Deleting a referenced resource must not erase the historical observation; inability to authorize that resource instead redacts the check on read. The database stores results and supporting facts, not executable checks or configurable policies.
-
-Each completed evaluation records one `assessment_revision` for the complete built-in assessment, alongside its evidence and score. Code retains immutable assessment descriptions keyed by revision: check keys, display metadata and weights. This avoids copying the same definitions into every result while preserving their historical meaning. Increment the revision when checks are added or removed, evidence interpretation, calculation semantics, thresholds or weights change, or a behavior-changing bug is fixed. An unrelated Portal release does not change it.
-
-Results are immutable; changes apply to future evaluations and revision changes are marked in history. Stored facts explain the old result, while the revision identifies changes in meaning that those facts alone cannot show. Retain the lightweight historical descriptions and evidence readers, not runnable old evaluators. Never interpret old results using the current assessment's definitions. There are no separately versioned checks, selectable policy versions or activation workflow.
-
-Historical recalculation and backfilling are not in v1: current information cannot substitute for historical evidence or relationships that were not captured. Results belong to the existing Data Product identity. Their evidence is not a complete product snapshot. Association with future Data Product or Output Port versions requires a separate decision; see [ADR-0017](./0017-versioning.md).
-
-Anyone who can see a Data Product can see its aggregate score. A check is fully redacted if the viewer cannot access any resource needed to explain it, including historical or deleted resources that can no longer be authorized. Its fraction, counts (such as Input Ports or Consuming Data Products), contribution, resource references and links are not returned, and the check cannot be opened in the UI. Other authorized checks remain available.
-
-This deliberately accepts that shared aggregates can reveal information about restricted relationships even when checks are redacted. Preventing reverse engineering of those aggregates is outside v1; results are not recalculated per viewer.
-
-The feature is advisory. It does not alter visibility, access approval, publishing or provisioning. The existing read authorization applies to the scorecard and history. Users see when results are pending, stale or unavailable, and visible failed checks link to the Portal information they can improve.
+The shared aggregate can still reveal information about restricted relationships. Preventing inference from the aggregate is outside v1; scores are not recalculated per viewer. The scorecard is advisory and does not change visibility, approvals, publishing or provisioning.
 
 ### Scope boundary and direction
 
@@ -122,7 +115,7 @@ FAIR, DAFT/UNIVRS, new external integrations or evidence-ingestion endpoints, co
 
 ### Confirmation
 
-Implement only this check set, scorecard, automatic invalidation, daily reconciliation and history. Add the introduced terms to the project glossary with the implementation. Validate the rules against representative products before release. The [implementation reference](./reference/0033-computational-governance-v1-implementation.md) describes the data model, input dependencies and validation cases.
+Implement this check set, scorecard, daily evaluations and history. Add the introduced terms to the project glossary with the implementation. Validate the rules against representative products before release. The [implementation reference](./reference/0033-computational-governance-v1-implementation.md) describes the data model, evaluation flow and validation cases.
 
 ## Pros and Cons of the Options
 
@@ -147,12 +140,11 @@ Implement only this check set, scorecard, automatic invalidation, daily reconcil
 * Bad, because it delays value until an integration and an interpretation policy exist.
 * Bad, because products without those integrations start with little useful feedback.
 
-### Input-driven refresh versus scheduled-only or API-triggered refresh
+### Scheduled refresh versus input-driven or API-triggered refresh
 
-* Good, because users see the effect of Portal changes without waiting for a schedule or explicitly requesting a refresh.
-* Bad, because every relevant write path needs reliable invalidation, retries and downstream propagation.
-* Bad, because time-based checks still need a schedule; writes alone cannot keep results current.
-* Scheduled-only evaluation is simpler but leaves results stale between runs. More frequent runs increase cost; an API trigger adds authorization and concurrency handling and leaves callers responsible for requesting an early refresh.
+* Good, because a daily run avoids tracking every relevant write and also captures time-based changes.
+* Bad, because changes may not appear until the next run.
+* Input-driven refresh could reduce the delay but requires reliable invalidation and dependency handling. An API trigger adds authorization and concurrency handling and relies on callers to request a refresh.
 
 ### Structured results and evidence versus JSON evidence or snapshots
 
