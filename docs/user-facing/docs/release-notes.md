@@ -6,6 +6,9 @@ sidebar_position: 200
 
 ## Unreleased
 
+### bugfixes
+
+- **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
 - **[API/UI]**: Linking a Technical Asset to an Output Port is approved at once when you can approve Technical Asset links on that Output Port. Otherwise it stays pending and the approvers get an email, where the UI used to show an error. Linking a Technical Asset again after its link was denied reopens that request, which can now be approved or denied. A script that calls `approve_link_request` right after `add` gets a 409 when it already holds that permission; drop the second call. The upgrade keeps one link per Technical Asset and Output Port and removes duplicate denied ones.
 
 ## 0.9.0
