@@ -67,6 +67,9 @@ git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user
 git commit -m "chore: release $version"
 git push -u origin "release/$version"
 trap - EXIT
-pr=$(gh pr create --title "chore: release $version" --label review:light --body "$(printf 'After merging, push the tag v%s to publish the release.\n\n%s\n' "$version" "$notes")")
+pr=$(gh pr create --title "chore: release $version" --label review:light --body "$(printf 'After merging, push the tag v%s to publish the release.\n\n%s\n' "$version" "$notes")") || {
+  echo "release/$version is pushed but the PR could not be opened. Open it yourself: gh pr create --title \"chore: release $version\""
+  exit 1
+}
 echo "$pr"
 echo "After merging the PR, release it with: git fetch origin && git tag v$version \$(gh pr view $pr --json mergeCommit -q .mergeCommit.oid) && git push origin v$version"
