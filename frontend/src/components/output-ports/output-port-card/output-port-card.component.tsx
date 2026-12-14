@@ -11,7 +11,6 @@ import {
     useRemoveOutputPortMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
-    useApproveOutputPortTechnicalAssetLinkMutation,
     useLinkOutputPortToTechnicalAssetMutation,
     useUnlinkOutputPortFromTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
@@ -60,7 +59,6 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
     const [removeDataset, { isLoading: isRemoving }] = useRemoveOutputPortMutation();
     const [unlinkOutputPortFromTechnicalAsset] = useUnlinkOutputPortFromTechnicalAssetMutation();
     const [linkOutputPortToTechnicalAsset] = useLinkOutputPortToTechnicalAssetMutation();
-    const [approveLink] = useApproveOutputPortTechnicalAssetLinkMutation();
 
     const handleRemoveDataset = useCallback(async () => {
         setIsRemoved(true);
@@ -161,14 +159,6 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
                     content: t('Technical Asset {{name}} linked to Output Port successfully', { name: dragData.name }),
                     type: 'success',
                 });
-                // TODO make this dependable on access rights
-                await approveLink({
-                    dataProductId,
-                    outputPortId,
-                    approveLinkBetweenTechnicalAssetAndOutputPortRequest: {
-                        technical_asset_id: dragData.id,
-                    },
-                }).unwrap();
             }
         } catch (error) {
             if (isIncompatibleAccessModesError(error)) {

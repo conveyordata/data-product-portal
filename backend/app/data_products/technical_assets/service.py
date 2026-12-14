@@ -357,11 +357,15 @@ class TechnicalAssetService:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
         ensure_technical_asset_shareable(technical_asset)
 
-        if output_port.id in [
-            link.output_port_id
-            for link in technical_asset.output_port_links
-            if link.status != DecisionStatus.DENIED
-        ]:
+        existing_link = next(
+            (
+                link
+                for link in technical_asset.output_port_links
+                if link.output_port_id == output_port.id
+            ),
+            None,
+        )
+        if existing_link and existing_link.status != DecisionStatus.DENIED:
             raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR
         if (
             technical_asset.access_modes
@@ -370,14 +374,18 @@ class TechnicalAssetService:
         ):
             raise TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR
 
-        # Data output requests always need to be approved
-        output_port_link = TechnicalAssetOutputPortAssociationModel(
-            output_port_id=output_port_id,
-            status=DecisionStatus.PENDING,
-            requested_by=actor,
-            requested_on=datetime.now(tz=timezone.utc),
-        )
-        technical_asset.output_port_links.append(output_port_link)
+        if existing_link:
+            output_port_link = existing_link
+            output_port_link.denied_by = None
+            output_port_link.denied_on = None
+        else:
+            output_port_link = TechnicalAssetOutputPortAssociationModel(
+                output_port_id=output_port_id
+            )
+            technical_asset.output_port_links.append(output_port_link)
+        output_port_link.status = DecisionStatus.PENDING
+        output_port_link.requested_by = actor
+        output_port_link.requested_on = datetime.now(tz=timezone.utc)
         self.db.flush()
         return output_port_link
 

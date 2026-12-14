@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Sequence
 
-from sqlalchemy import UUID, Column, Enum, ForeignKey
+from sqlalchemy import UUID, Column, Enum, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.authorization.role_assignments.enums import DecisionStatus
@@ -22,6 +22,11 @@ from app.shared.model import BaseORM, UTCDateTime, utcnow
 
 class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
     __tablename__ = "data_outputs_datasets"
+    __table_args__ = (
+        UniqueConstraint(
+            "data_output_id", "dataset_id", name="uq_data_outputs_datasets_link"
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     status: Mapped[DecisionStatus] = mapped_column(

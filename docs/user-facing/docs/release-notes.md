@@ -6,6 +6,8 @@ sidebar_position: 200
 
 ## Unreleased
 
+- **[API/UI]**: Linking a Technical Asset to an Output Port is approved at once when you can approve Technical Asset links on that Output Port. Otherwise it stays pending and the approvers get an email, where the UI used to show an error. Linking a Technical Asset again after its link was denied reopens that request, which can now be approved or denied. A script that calls `approve_link_request` right after `add` gets a 409 when it already holds that permission; drop the second call. The upgrade keeps one link per Technical Asset and Output Port and removes duplicate denied ones.
+
 ## 0.9.0
 
 This migration can take some time, depending on the amount of Data Products present, as embeddings are calculated for every Data Product.

@@ -6,6 +6,9 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.core.authz import Action
 from app.data_products.model import DataProductVisibility
+from app.data_products.output_port_technical_assets_link.model import (
+    TechnicalAssetOutputPortAssociation as TechnicalAssetOutputPortAssociationModel,
+)
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.conftest import (
@@ -143,79 +146,106 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
     @patch(
         "app.data_products.output_port_technical_assets_link.router.email.send_link_output_port_email"
     )
-    def test_request_technical_asset_link_email_not_sent_when_requester_is_only_approver(
-        self, mock_send_email, client
+    def test_link_output_port_to_technical_asset__requester_can_approve(
+        self, mock_send_email, client, session
     ):
-        requester = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        data_product = DataProductFactory()
-        request_role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
-        )
-        DataProductRoleAssignmentFactory(
-            identity_id=requester.id,
-            role_id=request_role.id,
-            data_product_id=data_product.id,
-        )
+        requester, data_product = self._link_requester()
         output_port = OutputPortFactory(data_product=data_product)
         technical_asset = TechnicalAssetFactory(owner=data_product)
-        approver_role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=requester.id,
-            role_id=approver_role.id,
-            output_port=output_port,
-        )
+        self._make_approver(requester, output_port)
+        self._make_approver(UserFactory(), output_port)
 
         response = self.request_technical_asset_output_port_link(
             client, data_product.id, technical_asset.id, output_port.id
         )
 
-        assert response.status_code == 200
+        assert response.status_code == 200, response.text
+        link = session.get(
+            TechnicalAssetOutputPortAssociationModel, response.json()["link_id"]
+        )
+        assert link.status == DecisionStatus.APPROVED
+        assert link.approved_by_id == requester.id
         mock_send_email.assert_not_called()
 
     @patch(
         "app.data_products.output_port_technical_assets_link.router.email.send_link_output_port_email"
     )
-    def test_request_technical_asset_link_email_excludes_requester_from_approvers(
-        self, mock_send_email, client
+    def test_link_output_port_to_technical_asset__requester_cannot_approve(
+        self, mock_send_email, client, session
     ):
-        requester = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        other_approver = UserFactory()
-        data_product = DataProductFactory()
-        request_role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
-        )
-        DataProductRoleAssignmentFactory(
-            identity_id=requester.id,
-            role_id=request_role.id,
-            data_product_id=data_product.id,
-        )
+        requester, data_product = self._link_requester()
         output_port = OutputPortFactory(data_product=data_product)
         technical_asset = TechnicalAssetFactory(owner=data_product)
-        approver_role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        )
-        for user in [requester, other_approver]:
-            DatasetRoleAssignmentFactory(
-                user_id=user.id,
-                role_id=approver_role.id,
-                output_port=output_port,
-            )
+        approver = UserFactory()
+        self._make_approver(approver, output_port)
 
         response = self.request_technical_asset_output_port_link(
             client, data_product.id, technical_asset.id, output_port.id
         )
 
-        assert response.status_code == 200
+        assert response.status_code == 200, response.text
+        link = session.get(
+            TechnicalAssetOutputPortAssociationModel, response.json()["link_id"]
+        )
+        assert link.status == DecisionStatus.PENDING
         mock_send_email.assert_called_once()
         approvers = mock_send_email.call_args.kwargs["approvers"]
-        assert {approver.id for approver in approvers} == {other_approver.id}
-        assert requester.id not in {approver.id for approver in approvers}
+        assert {a.id for a in approvers} == {approver.id}
+
+    def test_link_output_port_to_technical_asset__after_denial(self, client, session):
+        requester, data_product = self._link_requester()
+        denied_link = TechnicalAssetOutputPortAssociationFactory(
+            output_port=OutputPortFactory(data_product=data_product),
+            status=DecisionStatus.DENIED,
+            denied_by=UserFactory(),
+        )
+        output_port = denied_link.output_port
+        technical_asset = denied_link.technical_asset
+
+        response = self.request_technical_asset_output_port_link(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["link_id"] == str(denied_link.id)
+        session.refresh(denied_link)
+        assert denied_link.status == DecisionStatus.PENDING
+        assert denied_link.requested_by_id == requester.id
+        assert denied_link.denied_by_id is None
+
+        self._make_approver(requester, output_port)
+        response = self.approve_link_between_technical_asset_and_output_port(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 200, response.text
+        session.refresh(denied_link)
+        assert denied_link.status == DecisionStatus.APPROVED
+
+    @staticmethod
+    def _link_requester():
+        requester = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=requester.id,
+            role_id=RoleFactory(
+                scope=Scope.DATA_PRODUCT,
+                permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
+            ).id,
+            data_product_id=data_product.id,
+        )
+        return requester, data_product
+
+    @staticmethod
+    def _make_approver(user, output_port):
+        DatasetRoleAssignmentFactory(
+            user_id=user.id,
+            role_id=RoleFactory(
+                scope=Scope.DATASET,
+                permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
+            ).id,
+            output_port=output_port,
+        )
 
     def test_request_technical_asset_link_on_output_port_with_diff_parent(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

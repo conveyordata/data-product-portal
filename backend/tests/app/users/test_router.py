@@ -18,9 +18,6 @@ from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from app.users.model import User
 from app.users.service import SYSTEM_ACCOUNT
-from tests.app.data_products.output_port_technical_assets_link.test_router import (
-    TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT,
-)
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
@@ -33,7 +30,6 @@ from tests.factories import (
     MachineUserFactory,
     OutputPortFactory,
     RoleFactory,
-    TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
@@ -325,19 +321,7 @@ class TestUsersRouter:
 
     def test_get_pending_actions(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        data_product = DataProductFactory()
-        technical_asset = TechnicalAssetFactory(owner=data_product)
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[
-                AuthorizationAction.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK
-            ],
-        )
-        DataProductRoleAssignmentFactory(
-            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
-        )
-
-        ds = OutputPortFactory(data_product=data_product)
+        ds = OutputPortFactory()
         role = RoleFactory(
             scope=Scope.DATASET,
             permissions=[
@@ -347,15 +331,13 @@ class TestUsersRouter:
         DatasetRoleAssignmentFactory(
             user_id=user.id, role_id=role.id, output_port_id=ds.id
         )
-
-        response = client.post(
-            f"{TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT.format(data_product.id, ds.id)}/add",
-            json={"technical_asset_id": f"{technical_asset.id}"},
+        link = TechnicalAssetOutputPortAssociationFactory(
+            output_port=ds, status=DecisionStatus.PENDING
         )
-        assert response.status_code == 200
+
         response = client.get("/api/v2/users/current/pending_actions")
         assert response.json()["pending_actions"][0]["technical_asset_id"] == str(
-            technical_asset.id
+            link.technical_asset_id
         )
         assert response.json()["pending_actions"][0]["status"] == "pending"
 

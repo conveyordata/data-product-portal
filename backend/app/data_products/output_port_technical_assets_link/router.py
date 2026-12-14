@@ -2,6 +2,7 @@ from copy import deepcopy
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends
+from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.output_port.service import RoleAssignmentService
 from app.core.auth.auth import AuthenticatedUser
@@ -35,6 +36,7 @@ from app.database.deps import DbSession
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
+from app.users.model import User as UserModel
 from app.users.notifications.service import NotificationService
 
 router = APIRouter(
@@ -70,11 +72,28 @@ def approve_output_port_technical_asset_link(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
-    output_link = TechnicalAssetOutputPortService(db).approve_technical_asset_link(
+    _approve_link(
+        db,
         data_product_id=data_product_id,
         technical_asset_id=link_request.technical_asset_id,
         output_port_id=output_port_id,
         actor=authenticated_user,
+    )
+
+
+def _approve_link(
+    db: Session,
+    *,
+    data_product_id: UUID,
+    technical_asset_id: UUID,
+    output_port_id: UUID,
+    actor: UserModel,
+) -> None:
+    output_link = TechnicalAssetOutputPortService(db).approve_technical_asset_link(
+        data_product_id=data_product_id,
+        technical_asset_id=technical_asset_id,
+        output_port_id=output_port_id,
+        actor=actor,
     )
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -83,7 +102,7 @@ def approve_output_port_technical_asset_link(
             subject_type=EventEntityType.OUTPUT_PORT,
             target_id=output_link.technical_asset_id,
             target_type=EventEntityType.TECHNICAL_ASSET,
-            actor_id=authenticated_user.id,
+            actor_id=actor.id,
         ),
     )
     NotificationService(db).create_dataset_notifications(
@@ -183,20 +202,35 @@ def link_output_port_to_technical_asset(
         ),
     )
 
-    approvers = RoleAssignmentService(db).users_with_authz_action(
-        output_port_link.output_port_id,
-        Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-    )
-    other_approvers = [a for a in approvers if a != authenticated_user]
-    if other_approvers:
-        background_tasks.add_task(
-            email.send_link_output_port_email(
-                output_port_link.output_port,
-                output_port_link.technical_asset,
-                requester=deepcopy(authenticated_user),
-                approvers=[deepcopy(approver) for approver in other_approvers],
-            )
+    context = OutputPortResolver.context(db, output_port_id)
+    if Authorization(db).has_access(
+        sub=str(authenticated_user.id),
+        dom=context.domain_id,
+        obj=context.object_id,
+        parent=context.parent_id,
+        act=Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
+    ):
+        _approve_link(
+            db,
+            data_product_id=data_product_id,
+            technical_asset_id=link_request.technical_asset_id,
+            output_port_id=output_port_id,
+            actor=authenticated_user,
         )
+    else:
+        approvers = RoleAssignmentService(db).users_with_authz_action(
+            output_port_id,
+            Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
+        )
+        if approvers:
+            background_tasks.add_task(
+                email.send_link_output_port_email(
+                    output_port_link.output_port,
+                    output_port_link.technical_asset,
+                    requester=deepcopy(authenticated_user),
+                    approvers=[deepcopy(approver) for approver in approvers],
+                )
+            )
     return LinkTechnicalAssetsToOutputPortResponse(link_id=output_port_link.id)
 
 
