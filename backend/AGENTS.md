@@ -34,7 +34,7 @@ In principle should always be present on non GET endpoints and sensitive GET end
 ## SQLAlchemy
 *   SQLAlchemy: use `joined` lazy loading for 1:1 relationships; otherwise use `raise` and specify explicit eager loading.
 *   No enums in the database — store strings, use `Enum`s in Pydantic models, and reuse existing enums where possible.
-*   Use SQLAlchemy async models and Alembic for migrations (`backend/app/database/alembic/versions/`).
+*   Use SQLAlchemy models and Alembic for migrations (`backend/app/database/alembic/versions/`).
 *   The backend can run as several replicas: enforce uniqueness and invariants with a database constraint or `SELECT ... FOR UPDATE`, never with only a prior `SELECT` or an in-process lock.
 *   Update `EventTrackedMixin` models through ORM attributes, not bulk `update()`, so events fire.
 *   After a rebase, core and each plugin migration directory must each still have exactly one head (`migrate_all` fails otherwise); several heads overall are expected. A downgrade must handle rows the upgrade allowed, and a backfill must pass the same validation as new writes.

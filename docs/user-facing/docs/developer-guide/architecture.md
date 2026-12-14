@@ -65,7 +65,7 @@ graph LR
 
 ### Frontend
 
-A React single-page application that provides the user interface for managing data products, datasets, and data outputs. It communicates with the backend exclusively through the REST API.
+A React single-page application that provides the user interface for managing data products, output ports, and technical assets. It communicates with the backend exclusively through the REST API.
 
 ### Backend
 
@@ -75,13 +75,13 @@ When relevant API calls complete successfully, the backend emits a webhook event
 
 ### Plugin
 
-The backend supports a **plugin system** that allows platform-specific behaviour to be injected without modifying core logic. Plugins handle concerns such as data output configuration, technical asset validation, and platform-specific mappings (e.g. S3 paths, Glue tables, Snowflake schemas).
+The backend supports a **plugin system** that allows platform-specific behaviour to be injected without modifying core logic. Plugins handle concerns such as technical asset configuration and validation, and platform-specific mappings (e.g. S3 paths, Glue tables, Snowflake schemas).
 
 Plugins are Python packages that the backend discovers at startup through entry points, and they are enabled via the `ENABLED_PLUGINS` environment variable. See [Adding Integrations](./adding-integrations.md) to build your own.
 
 ### Database
 
-A **PostgreSQL** database that stores all portal state: data products, datasets, data outputs, users, environments, and RBAC policies.
+A **PostgreSQL** database that stores all portal state: data products, output ports, technical assets, users, environments, and RBAC policies.
 
 ### Provisioner
 
@@ -99,5 +99,5 @@ And a developer guide is available in [`How to use the provisioner`](./provision
 
 1. A user interacts with the **Frontend**, which calls the **Backend** via REST API.
 2. The **Backend** validates the request, applies RBAC rules, and persists changes to **PostgreSQL**.
-3. When a provisioning-relevant change occurs (e.g. a data product is created, a data output is approved), the **Backend** sends a webhook event to the **Provisioner**.
+3. When a provisioning-relevant change occurs (e.g. a data product is created, an input port is approved), the **Backend** sends a webhook event to the **Provisioner**.
 4. The **Provisioner** receives the event, optionally calls back into the portal API for full resource details, and applies the corresponding changes on the target platform.
