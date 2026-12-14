@@ -23,6 +23,10 @@ case "$level" in
   *) echo "Release type must be patch, minor or major."; exit 1 ;;
 esac
 version="$major.$minor.$patch"
+if git rev-parse -q --verify "refs/heads/release/$version" >/dev/null || git ls-remote --exit-code --heads origin "release/$version" >/dev/null; then
+  echo "release/$version already exists. Merge or delete it first."
+  exit 1
+fi
 
 notes_file=docs/user-facing/docs/release-notes.md
 notes=$(awk '/^## / { if (p) exit; if ($0 == "## Unreleased") { p=1; next } } p && NF' "$notes_file")
