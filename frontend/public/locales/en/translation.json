@@ -959,7 +959,7 @@
     "Technical Asset {{name}} has been successfully removed": "$t(Technical Asset) {{name}} has been successfully removed",
     "Technical Asset {{name}} is already linked to this Output Port": "$t(Technical Asset) {{name}} is already linked to this $t(Output Port)",
     "Technical Asset {{name}} linked to Output Port successfully": "$t(Technical Asset) {{name}} linked to $t(Output Port) successfully",
-    "Technical Asset {{name}} requested, waiting for approval": "Technical Asset {{name}} requested, waiting for approval",
+    "Technical Asset {{name}} requested, waiting for approval": "$t(Technical Asset) {{name}} requested, waiting for approval",
     "Technical Asset created successfully": "$t(Technical Asset) created successfully",
     "Technical Asset deleted successfully": "$t(Technical Asset) deleted successfully",
     "Technical Asset name": "$t(Technical Asset) name",

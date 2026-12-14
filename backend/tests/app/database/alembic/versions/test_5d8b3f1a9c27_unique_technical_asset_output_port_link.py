@@ -30,7 +30,14 @@ def test_upgrade__keeps_one_link_per_technical_asset_and_output_port(
 ):
     user = UserFactory()
     pairs = {}
-    for name in ["approved", "pending", "denied", "single"]:
+    for name in [
+        "approved",
+        "pending",
+        "denied",
+        "single",
+        "null_vs_pending",
+        "null_vs_denied",
+    ]:
         output_port = OutputPortFactory()
         technical_asset = TechnicalAssetFactory(owner=output_port.data_product)
         pairs[name] = (technical_asset.id, output_port.id)
@@ -56,13 +63,24 @@ def test_upgrade__keeps_one_link_per_technical_asset_and_output_port(
         link("denied", "DENIED", 1),
         denied := link("denied", "DENIED", 5),
         single := link("single", "DENIED", 1),
+        null_pending := link("null_vs_pending", "PENDING", 1),
+        link("null_vs_pending", None, 5),
+        null_denied := link("null_vs_denied", "DENIED", 1),
+        link("null_vs_denied", None, 5),
     ]
     with before_migration(REVISION), engine.begin() as connection:
         connection.execute(insert(links), rows)
 
     with engine.begin() as connection:
         kept: set[UUID] = set(connection.execute(select(links.c.id)).scalars())
-    assert kept == {approved["id"], pending["id"], denied["id"], single["id"]}
+    assert kept == {
+        approved["id"],
+        pending["id"],
+        denied["id"],
+        single["id"],
+        null_pending["id"],
+        null_denied["id"],
+    }
 
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(insert(links), [link("single", "PENDING", 2)])
