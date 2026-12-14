@@ -3,6 +3,9 @@
 package api
 
 import (
+	"fmt"
+	"hash/fnv"
+
 	"github.com/ogen-go/ogen/validate"
 )
 
@@ -27,11 +30,9 @@ func validateUniqueTag(items []Tag) (err error) {
 		index int
 	}
 	buckets := make(map[uint64][]entry, len(items))
-
 	for i, item := range items {
 		hash := item.Hash()
 		bucket := buckets[hash]
-
 		for _, existing := range bucket {
 			if item.Equal(existing.item, 0) {
 				return &validate.DuplicateItemsError{
@@ -39,9 +40,33 @@ func validateUniqueTag(items []Tag) (err error) {
 				}
 			}
 		}
-
 		buckets[hash] = append(bucket, entry{item: item, index: i})
 	}
-
 	return nil
+}
+
+// Equal reports whether a and b are equal.
+// The depth parameter prevents infinite recursion on nested objects.
+func (a Tag) Equal(b Tag, depth int) bool {
+	if depth > 10 {
+		panic(&validate.DepthLimitError{
+			MaxDepth: 10,
+			TypeName: "Tag",
+		})
+	}
+	if a.ID != b.ID {
+		return false
+	}
+	if a.Value != b.Value {
+		return false
+	}
+	return true
+}
+
+// Hash computes hash of a. Equal values have equal hashes.
+func (a Tag) Hash() uint64 {
+	h := fnv.New64a()
+	fmt.Fprint(h, a.ID)
+	fmt.Fprint(h, a.Value)
+	return h.Sum64()
 }
