@@ -36,6 +36,7 @@ from .platform_service_config import PlatformServiceConfigFactory
 from .role import RoleFactory
 from .role_assignment_data_product import DataProductRoleAssignmentFactory
 from .role_assignment_dataset import DatasetRoleAssignmentFactory
+from .role_assignment_domain import DomainRoleAssignmentFactory
 from .role_assignment_global import GlobalRoleAssignmentFactory
 from .tags import TagFactory
 from .technical_asset import TechnicalAssetFactory
@@ -90,6 +91,7 @@ factories = [
     OutputPortQueryStatsFactory,
     DatasetRoleAssignmentFactory,
     DomainFactory,
+    DomainRoleAssignmentFactory,
     EnvPlatformConfigFactory,
     EnvPlatformServiceConfigFactory,
     EnvironmentFactory,

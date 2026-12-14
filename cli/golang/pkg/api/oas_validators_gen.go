@@ -434,8 +434,6 @@ func (s AuthorizationAction) Validate() error {
 	switch s {
 	case 101:
 		return nil
-	case 102:
-		return nil
 	case 103:
 		return nil
 	case 104:
@@ -445,8 +443,6 @@ func (s AuthorizationAction) Validate() error {
 	case 106:
 		return nil
 	case 107:
-		return nil
-	case 108:
 		return nil
 	case 109:
 		return nil
@@ -463,6 +459,16 @@ func (s AuthorizationAction) Validate() error {
 	case 115:
 		return nil
 	case 116:
+		return nil
+	case 201:
+		return nil
+	case 202:
+		return nil
+	case 203:
+		return nil
+	case 102:
+		return nil
+	case 108:
 		return nil
 	case 301:
 		return nil
@@ -1745,6 +1751,40 @@ func (s DeviceFlowStatus) Validate() error {
 	default:
 		return errors.Errorf("invalid value: %v", s)
 	}
+}
+
+func (s *DomainRoleAssignmentResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Identity.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.Role.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "role",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
 }
 
 func (s DomainStatus) Validate() error {
@@ -4643,6 +4683,46 @@ func (s InvalidEnvironmentConfigurationResponseDetail) Validate() error {
 }
 
 func (s *ListDataProductRoleAssignmentsResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if s.RoleAssignments == nil {
+			return errors.New("nil is invalid value")
+		}
+		var failures []validate.FieldError
+		for i, elem := range s.RoleAssignments {
+			if err := func() error {
+				if err := elem.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				failures = append(failures, validate.FieldError{
+					Name:  fmt.Sprintf("[%d]", i),
+					Error: err,
+				})
+			}
+		}
+		if len(failures) > 0 {
+			return &validate.Error{Fields: failures}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "role_assignments",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s *ListDomainRoleAssignmentsResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}

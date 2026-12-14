@@ -1,7 +1,7 @@
 import time
 from contextlib import contextmanager
 from functools import lru_cache
-from typing import TYPE_CHECKING, Annotated, Any, Generator, Type, TypeVar
+from typing import TYPE_CHECKING, Annotated, Any, Final, Generator, Type, TypeVar
 from urllib.parse import quote_plus
 from uuid import UUID
 
@@ -21,8 +21,10 @@ OM = TypeVar("OM", bound=ORMModel)
 
 AZURE_POSTGRES_SCOPE = "https://ossrdbms-aad.database.windows.net/.default"
 
-SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER = "skip_output_port_access_function_filter"
-SKIP_DATA_PRODUCT_VISIBILITY_FILTER = "skip_data_product_visibility_filter"
+SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER: Final = (
+    "skip_output_port_access_function_filter"
+)
+SKIP_DATA_PRODUCT_VISIBILITY_FILTER: Final = "skip_data_product_visibility_filter"
 
 UNFILTERED = {
     SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER: True,

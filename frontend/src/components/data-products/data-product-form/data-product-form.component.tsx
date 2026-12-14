@@ -11,6 +11,7 @@ import { HiddenWarningText } from '@/components/data-products/data-product-form/
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { FORM_GRID_WRAPPER_COLS } from '@/constants/form.constants.ts';
 import { PosthogEvents } from '@/constants/posthog.constants';
+import { useDomainsAllowing } from '@/hooks/use-domains-allowing.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
@@ -20,6 +21,7 @@ import {
     useCreateDataProductMutation,
     useGetDataProductQuery,
     useRemoveDataProductMutation,
+    useUpdateDataProductDomainMutation,
     useUpdateDataProductMutation,
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
@@ -48,11 +50,12 @@ export function DataProductForm({ mode, dataProductId }: Props) {
     const [areFormItemsLoading, setAreFormItemsLoading] = useState(true);
     const [createDataProduct, { isLoading: isCreating }] = useCreateDataProductMutation();
     const [updateDataProduct, { isLoading: isUpdating }] = useUpdateDataProductMutation();
+    const [updateDataProductDomain, { isLoading: isUpdatingDomain }] = useUpdateDataProductDomainMutation();
 
     const [form] = Form.useForm<DataProductCreate>();
     const visibility = Form.useWatch('visibility', form);
 
-    const { data: create_access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
+    const { canCreate: mayCreateInADomain } = useDomainsAllowing(AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT);
     const { data: update_access } = useCheckAccessQuery(
         {
             resource: dataProductId,
@@ -68,13 +71,12 @@ export function DataProductForm({ mode, dataProductId }: Props) {
         { skip: !dataProductId },
     );
 
-    const canCreate = mode === 'create' && (create_access?.allowed ?? false);
+    const canCreate = mode === 'create' && mayCreateInADomain;
     const canEdit = mode === 'edit' && (update_access?.allowed ?? false);
     const canDelete = mode === 'edit' && (delete_access?.allowed ?? false);
     const canSubmit = canCreate || canEdit;
 
-    const isLoading =
-        isCreating || isUpdating || isCreating || isUpdating || isFetchingInitialValues || areFormItemsLoading;
+    const isLoading = isCreating || isUpdating || isUpdatingDomain || isFetchingInitialValues || areFormItemsLoading;
 
     const { setBreadcrumbs } = useBreadcrumbs();
     useEffect(() => {
@@ -148,7 +150,6 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     description: values.description,
                     type_id: values.type_id,
                     lifecycle_id: values.lifecycle_id,
-                    domain_id: values.domain_id,
                     environment_ids: values.environment_ids,
                     tag_ids: values.tag_ids,
                 };
@@ -156,6 +157,20 @@ export function DataProductForm({ mode, dataProductId }: Props) {
                     dataProductUpdate: request,
                     id: dataProductId,
                 }).unwrap();
+                if (values.domain_id !== currentDataProduct?.domain.id) {
+                    try {
+                        await updateDataProductDomain({
+                            id: dataProductId,
+                            dataProductDomainUpdate: { domain_id: values.domain_id },
+                        }).unwrap();
+                    } catch {
+                        dispatchMessage({
+                            content: t('Data Product saved, but it could not be moved to the selected Domain'),
+                            type: 'error',
+                        });
+                        return;
+                    }
+                }
 
                 dispatchMessage({ content: t('Data Product updated successfully'), type: 'success' });
                 navigate(createDataProductIdPath(response.id));

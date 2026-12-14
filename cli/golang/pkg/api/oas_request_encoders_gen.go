@@ -224,6 +224,20 @@ func encodeCreateDomainRequest(
 	return nil
 }
 
+func encodeCreateDomainRoleAssignmentRequest(
+	req *CreateDomainRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateExplorationRequest(
 	req *CreateExplorationRequestWithInputPorts,
 	r *http.Request,
@@ -623,6 +637,20 @@ func encodeModifyDataProductRoleAssignmentRequest(
 	return nil
 }
 
+func encodeModifyDomainRoleAssignmentRequest(
+	req *ModifyDomainRoleAssignment,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeModifyGlobalRoleAssignmentRequest(
 	req *ModifyGlobalRoleAssignment,
 	r *http.Request,
@@ -891,6 +919,20 @@ func encodeUpdateDataProductRequest(
 
 func encodeUpdateDataProductAboutRequest(
 	req *DataProductAboutUpdate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateDataProductDomainRequest(
+	req *DataProductDomainUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

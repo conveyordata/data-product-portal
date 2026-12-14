@@ -3,6 +3,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
+from app.authorization.casbin.rules import DomainRole
 from app.authorization.roles.schema import Scope
 from app.configuration.domains.status import DomainStatus
 from app.core.authz import Action
@@ -13,12 +14,14 @@ from app.settings import settings
 from tests.factories import (
     DataProductFactory,
     DomainFactory,
+    DomainRoleAssignmentFactory,
     EnvironmentFactory,
     ExplorationFactory,
     GlobalRoleAssignmentFactory,
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/configuration/domains"
@@ -82,6 +85,59 @@ class TestDomainsRouter:
         assert domains.status_code == 200
         assert len(domains.json()["domains"]) == 1
         assert domains.json()["domains"][0]["abstract_data_product_count"] == 2
+
+    def test_get_domains__action_lists_allowed_domains_only(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        allowed = DomainFactory()
+        DomainFactory()
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=allowed.id,
+            permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.get_domains(client, Action.DOMAIN__CREATE_DATA_PRODUCT)
+
+        assert response.status_code == 200, response.text
+        assert [d["id"] for d in response.json()["domains"]] == [str(allowed.id)]
+
+    def test_get_domains__action_leaves_out_deleting_domains(
+        self, client, everyone_role_permissions
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        domain = DomainFactory(status=DomainStatus.DELETING, finalizers=["x"])
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=domain.id,
+            permissions=[Action.DOMAIN__CREATE_DATA_PRODUCT],
+        )
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.get_domains(client, Action.DOMAIN__CREATE_DATA_PRODUCT)
+
+        assert response.json()["domains"] == []
+
+    @pytest.mark.usefixtures("admin")
+    def test_get_domains__action_lists_every_domain_for_admin(
+        self, client, everyone_role_permissions
+    ):
+        DomainFactory()
+        DomainFactory()
+
+        with everyone_role_permissions(permissions=[]):
+            response = self.get_domains(client, Action.DOMAIN__CREATE_EXPLORATION)
+
+        assert len(response.json()["domains"]) == 2
+
+    def test_get_domains__non_domain_action(self, client):
+        UserFactory(external_id=settings.DEFAULT_USERNAME)
+
+        response = self.get_domains(client, Action.GLOBAL__UPDATE_CONFIGURATION)
+
+        assert response.status_code == 400
 
     def test_get_domain(self, client):
         domain = DomainFactory()
@@ -154,6 +210,24 @@ class TestDomainsRouter:
         response = self.remove_domain(client, domain.id)
         assert response.status_code == 200
         assert_event_in_queue("domain.event", capture_events)
+
+    @pytest.mark.usefixtures("admin")
+    def test_remove_domain__removes_its_role_assignments(self, client, capture_events):
+        domain = DomainFactory()
+        user = UserFactory()
+        role = RoleFactory(scope=Scope.DOMAIN)
+        DomainRoleAssignmentFactory(
+            domain_id=domain.id, identity_id=user.id, role_id=role.id
+        )
+
+        response = self.remove_domain(client, domain.id)
+
+        assert response.status_code == 200, response.text
+        assert not holds(DomainRole(str(user.id), str(role.id), str(domain.id)))
+        assert client.get(
+            "/api/v2/authz/role_assignments/domain", params={"role_id": str(role.id)}
+        ).json() == {"role_assignments": []}
+        assert_event_in_queue("domain_role_assignment.event", capture_events)
 
     @pytest.mark.usefixtures("admin")
     def test_remove_domain_coupled_data_product(self, client):
@@ -378,8 +452,9 @@ class TestDomainsRouter:
         return client.delete(f"{ENDPOINT}/{domain_id}/finalizers/{finalizer}")
 
     @staticmethod
-    def get_domains(client):
-        return client.get(ENDPOINT)
+    def get_domains(client, action=None):
+        params = {} if action is None else {"action": int(action)}
+        return client.get(ENDPOINT, params=params)
 
     @staticmethod
     def migrate_domains(client, from_id, to_id):

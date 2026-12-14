@@ -60,7 +60,6 @@ type CancelInputPortForExplorationParams struct {
 type CheckAccessParams struct {
 	Action   AuthorizationAction
 	Resource OptUUID `json:",omitempty,omitzero"`
-	Domain   OptUUID `json:",omitempty,omitzero"`
 }
 
 // CreateOutputPortParams is parameters of create_output_port operation.
@@ -101,6 +100,11 @@ type DeleteAccessModeParams struct {
 
 // DeleteDataProductRoleAssignmentParams is parameters of delete_data_product_role_assignment operation.
 type DeleteDataProductRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
+// DeleteDomainRoleAssignmentParams is parameters of delete_domain_role_assignment operation.
+type DeleteDomainRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
@@ -208,6 +212,13 @@ type GetDeviceTokenParams struct {
 // GetDomainParams is parameters of get_domain operation.
 type GetDomainParams struct {
 	ID uuid.UUID
+}
+
+// GetDomainsParams is parameters of get_domains operation.
+type GetDomainsParams struct {
+	// Only return the Domains where the current user may perform this Domain action now, which excludes
+	// Domains pending deletion.
+	Action OptAuthorizationAction `json:",omitempty,omitzero"`
 }
 
 // GetEnvironmentParams is parameters of get_environment operation.
@@ -407,6 +418,13 @@ type ListDataProductRoleAssignmentsParams struct {
 	Decision      OptDecisionStatus `json:",omitempty,omitzero"`
 }
 
+// ListDomainRoleAssignmentsParams is parameters of list_domain_role_assignments operation.
+type ListDomainRoleAssignmentsParams struct {
+	DomainID   OptUUID `json:",omitempty,omitzero"`
+	IdentityID OptUUID `json:",omitempty,omitzero"`
+	RoleID     OptUUID `json:",omitempty,omitzero"`
+}
+
 // ListGlobalRoleAssignmentsParams is parameters of list_global_role_assignments operation.
 type ListGlobalRoleAssignmentsParams struct {
 	IdentityID OptUUID `json:",omitempty,omitzero"`
@@ -435,6 +453,11 @@ type MigrateDomainParams struct {
 
 // ModifyDataProductRoleAssignmentParams is parameters of modify_data_product_role_assignment operation.
 type ModifyDataProductRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
+// ModifyDomainRoleAssignmentParams is parameters of modify_domain_role_assignment operation.
+type ModifyDomainRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
@@ -682,6 +705,11 @@ type UpdateDataProductParams struct {
 
 // UpdateDataProductAboutParams is parameters of update_data_product_about operation.
 type UpdateDataProductAboutParams struct {
+	ID uuid.UUID
+}
+
+// UpdateDataProductDomainParams is parameters of update_data_product_domain operation.
+type UpdateDataProductDomainParams struct {
 	ID uuid.UUID
 }
 

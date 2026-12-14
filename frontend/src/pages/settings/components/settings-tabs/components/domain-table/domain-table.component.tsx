@@ -18,7 +18,7 @@ import { getDomainTableColumns } from './domain-table-columns';
 
 export function DomainTable() {
     const { t } = useTranslation();
-    const domainsQuery = useGetDomainsQuery();
+    const domainsQuery = useGetDomainsQuery(undefined);
     const { data: { domains = [] } = {} } = domainsQuery;
     const { isVisible, handleOpen, handleClose } = useModal();
     const {

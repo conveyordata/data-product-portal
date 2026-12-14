@@ -34,12 +34,11 @@ def check_access(
     user: AuthenticatedUser,
     db: DbSession,
     resource: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
-    domain: Annotated[UUID | SkipJsonSchema[None], Query()] = None,
 ) -> AccessResponse:
     """Allows the requesting user to check whether an access check will fail or succeed.
     Useful to conditionally disable parts of the UI that are known to be inaccessible.
     """
     allowed = AuthorizationService(db).check_access(
-        user_id=user.id, action=action, resource=resource, domain=domain
+        user_id=user.id, action=action, resource=resource
     )
     return AccessResponse(allowed=allowed)

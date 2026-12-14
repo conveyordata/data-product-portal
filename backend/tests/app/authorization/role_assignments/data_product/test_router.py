@@ -243,7 +243,7 @@ class TestDataProductRoleAssignmentsRouter:
         )
         assert response.status_code == 403
 
-    def test_create_assignment__unresolvable_id_denied(self, client: TestClient):
+    def test_create_assignment__non_uuid_id_rejected(self, client: TestClient):
         allowed: DataProduct = DataProductFactory()
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(
@@ -262,7 +262,7 @@ class TestDataProductRoleAssignmentsRouter:
                 "role_id": str(RoleFactory(scope=Scope.DATA_PRODUCT).id),
             },
         )
-        assert response.status_code == 403
+        assert response.status_code == 422
 
     def test_create_assignment_generates_webhook_v2_event(self, client, capture_events):
         data_product: DataProduct = DataProductFactory()

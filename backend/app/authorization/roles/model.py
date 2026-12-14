@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import UUID, Column, Integer, SmallInteger, String
+from sqlalchemy import UUID, Integer, SmallInteger, String
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, validates
@@ -15,9 +15,9 @@ class Role(Base, BaseORM):
     __tablename__ = "roles"
 
     id = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name = Column(String)
+    name: Mapped[str] = mapped_column(String)
 
-    scope = mapped_column(
+    scope: Mapped[Scope] = mapped_column(
         SAEnum(
             Scope,
             values_callable=lambda enum: [e.value for e in enum],
@@ -26,8 +26,8 @@ class Role(Base, BaseORM):
         ),
         nullable=False,
     )
-    prototype = Column(SmallInteger, default=Prototype.CUSTOM)
-    description = Column(String)
+    prototype: Mapped[int] = mapped_column(SmallInteger, default=Prototype.CUSTOM)
+    description: Mapped[str | None] = mapped_column(String)
     permissions: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
 
     @validates("permissions")

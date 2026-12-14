@@ -6,6 +6,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.abstract_data_product.model import AbstractDataProduct
+from app.authorization.sync import AuthorizationSync
 from app.configuration.domains.model import Domain as DomainModel
 from app.configuration.domains.model import ensure_domain_exists
 from app.configuration.domains.schema_request import DomainCreate, DomainUpdate
@@ -16,6 +17,8 @@ from app.configuration.domains.schema_response import (
     UpdateDomainResponse,
 )
 from app.configuration.domains.status import DomainStatus
+from app.core.authz import Authorization
+from app.core.authz.actions import AuthorizationAction
 from app.database.database import UNFILTERED
 from app.resource_names.validator import NamespaceValidator
 
@@ -25,7 +28,17 @@ class DomainService:
         self.db = db
         self.namespace_validator = NamespaceValidator(DomainModel)
 
-    def get_domains(self) -> Sequence[GetDomainsItem]:
+    def get_domains(
+        self,
+        *,
+        user_id: UUID | None = None,
+        action: AuthorizationAction | None = None,
+    ) -> Sequence[GetDomainsItem]:
+        if action is not None and not action.targets_domain:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{action.name} is not a domain action",
+            )
         counts: dict[UUID, int] = dict(
             self.db.execute(
                 select(
@@ -42,6 +55,16 @@ class DomainService:
         )
 
         domains = self.db.scalars(select(DomainModel).order_by(DomainModel.name)).all()
+        if action is not None:
+            authorization = Authorization(self.db)
+            domains = [
+                domain
+                for domain in domains
+                if domain.status != DomainStatus.DELETING
+                and authorization.has_access(
+                    sub=str(user_id), dom=str(domain.id), obj=str(domain.id), act=action
+                )
+            ]
         return [
             GetDomainsItem(
                 id=domain.id,
@@ -74,6 +97,9 @@ class DomainService:
             with_for_update={"read": read},
             populate_existing=True,
         )
+
+    def lock(self, id: UUID) -> None:
+        self._get_locked(id)
 
     def ensure_assignable(self, id: UUID) -> None:
         self._ensure_not_deleting(self._get_locked(id, read=True))
@@ -145,8 +171,9 @@ class DomainService:
             )
 
     def remove_domain(self, id: UUID) -> None:
-        self.db.delete(ensure_domain_exists(id, self.db))
-        self.db.flush()
+        domain = ensure_domain_exists(id, self.db)
+        self.db.delete(domain)
+        AuthorizationSync(self.db).invalidate(domain)
 
     def migrate_domain(self, from_id: UUID, to_id: UUID) -> None:
         domain = ensure_domain_exists(

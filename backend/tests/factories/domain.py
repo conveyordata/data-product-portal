@@ -1,9 +1,10 @@
 import factory
 
 from app.configuration.domains.model import Domain
+from tests.factories.model_factory import AuthorizationSyncedFactory
 
 
-class DomainFactory(factory.alchemy.SQLAlchemyModelFactory):
+class DomainFactory(AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory):
     class Meta:
         model = Domain
 

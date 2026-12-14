@@ -429,6 +429,26 @@ async def test_event_handler_acknowledges_queued_and_ignored_events():
     assert ignored["status"] == "ignored"
 
 
+async def test_event_handler_ignores_domain_role_assignment_events():
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DOMAIN: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(manager)
+    payload = _envelope("domain_role_assignment.event", uuid.uuid4())
+    payload["data"] |= {
+        "domain_id": str(uuid.uuid4()),
+        "identity_id": str(uuid.uuid4()),
+    }
+
+    result = await handler.dispatch_routing(_build_request(payload))
+
+    await manager.stop()
+    assert result["status"] == "ignored"
+    assert reconciler.calls == []
+
+
 async def test_event_handler_enqueues_input_port_target_producer():
     reconciler = RecordingReconciler()
     manager = ReconcileManager(

@@ -64,6 +64,7 @@ Every issue gets a category, `bug` or `enhancement`. Incoming issues also move t
 | `ready-for-agent` | Go. Clear enough that an agent can build it without more questions. | At triage. |
 | `ready-for-human` | Go. Needs a person: an open design question, a sensitive area like auth or migrations, or a judgement call. | At triage. |
 | `wontfix` | No-go. Closed with a one-line reason. | At triage. |
+| `caterpie` | Found by Caterpie, the weekly bug-finding agent. It keeps five of these open. | By Caterpie. |
 
 For UI changes, the design is linked in the issue and signed off before it gets a `ready-for-*` label. If you open an issue for work you start right away, add only the category: deciding to do it is the go. The label history tells us how long issues wait for triage, without anyone tracking it by hand.
 
@@ -125,6 +126,46 @@ We follow a "Review Then Commit" workflow. All contributions are made via Pull R
 8.  **Merging:** Once the PR is approved by a committer and all automated checks have passed, it will be merged into the `main` branch.
 
 Congratulations! 🎉 Your contribution is now part of the project. We truly appreciate your effort and dedication.
+
+### Rules for every PR
+
+* **Keep it small.** A few hundred changed lines at most. Split a refactor from the behaviour change it enables, or stack PRs. A workflow labels PRs above 400 changed lines, generated files excluded, with `size:large` as a warning.
+* **You own all the code, including what an AI wrote.** Read and understand every line before you ask for a review. The description says why and what is risky.
+* **Draft means not ready.** Marking a PR ready for review asks for a review now and starts the review timelines below.
+* **Automated reviews come first.** CI and an AI review (Copilot, the `code-review` skill) run before a human looks. They never replace the approval.
+
+### Review depth
+
+Every PR needs an approval. Its label sets how deep the review goes:
+
+| Label | The reviewer | Examples |
+|-------|--------------|----------|
+| `review:light` | Skims: CI is green, the scope matches the title, nothing surprising. The author fixes small remarks before merging. | Docs, dependency bumps, configuration, routine fixes in known code |
+| `review:full` | Reviews in full before approving. | Authorization and RBAC, Alembic migrations, the plugin and SDK interfaces, breaking API changes, new dependencies, CI workflows |
+
+The author sets the label. External and agent PRs get `review:full` and Dependabot PRs `review:light` automatically. The reviewer can always turn a light review into a full one. All committers review ADRs.
+
+### Review timelines
+
+In working hours, counted from when the author marks the PR ready for review:
+
+| Situation | Expectation |
+|-----------|-------------|
+| The reviewer starts | Within half a day |
+| The reviewer finishes a `review:light` PR | Within half a day |
+| The reviewer finishes a `review:full` PR | Within one working day |
+| The author answers review comments | Within half a day |
+
+GitHub assigns one committer as reviewer. If they haven't started within half a day, or are out, ping them or ask another committer. A reviewer who wants a second opinion adds a second reviewer. The author merges right after the approval. The reviewer merges external PRs.
+
+Prefix review comments with `nit:` for an optional remark and `blocking:` for one the author must fix before merging.
+
+### External contributions
+
+* **Issue first.** Open an issue for any non-trivial change and agree on the approach before you write code.
+* **Always a full review**, whatever the size. The PR gets `review:full` when you open it. A committer responds within one working day, even if the answer is "not now".
+* **AI-written code** is welcome if you understand it and can explain every change. We may close large PRs nobody asked for.
+* **CI on forks.** The tests run only after a maintainer approves them, and never see repository secrets.
 
 ***
 

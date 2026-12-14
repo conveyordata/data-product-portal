@@ -355,7 +355,6 @@ class DataProductReconciler(Reconciler):
             description=dp.description,
             type_id=dp.type_.id,
             lifecycle_id=ready_lc.id,
-            domain_id=dp.domain.id,
             tag_ids=[tag.id for tag in dp.tags],
         )
         await update_data_product.asyncio(

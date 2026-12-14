@@ -16,10 +16,11 @@ export const mock_domains: GetDomainsItem[] = [
         abstract_data_product_count: 31,
     },
 ];
-export const mockGetDomains = (domains: GetDomainsItem[] = mock_domains) => {
+export const mockGetDomains = (domains: GetDomainsItem[] = mock_domains, allowed: GetDomainsItem[] = domains) => {
     server.use(
-        http.get('*/api/v2/configuration/domains', () => {
-            return HttpResponse.json({ domains: domains } as GetDomainsApiResponse);
+        http.get('*/api/v2/configuration/domains', ({ request }) => {
+            const filtered = new URL(request.url).searchParams.has('action');
+            return HttpResponse.json({ domains: filtered ? allowed : domains } as GetDomainsApiResponse);
         }),
     );
 };

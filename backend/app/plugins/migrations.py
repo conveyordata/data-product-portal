@@ -84,7 +84,7 @@ def _types_without_a_plugin(
     if not sa_inspect(engine).has_table(_technical_asset_table.name):
         return []
     with engine.connect() as connection:
-        types = set(
+        types: set[str] = set(
             connection.scalars(
                 select(_configuration_table.c.configuration_type)
                 .join(

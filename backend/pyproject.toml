@@ -1,6 +1,6 @@
 [project]
 name = "data-product-portal"
-version = "0.8.1"
+version = "0.9.0"
 description = "Data Product Portal core"
 authors = [{ email = "support@conveyordata.com" }]
 readme = "README.md"
@@ -16,7 +16,7 @@ packages = [{ include = "app" }]
 
 [tool.poetry.dependencies]
 python-dotenv = "^1.2.3"
-fastapi = "0.165.1"
+fastapi = "0.166.0"
 gunicorn = ">=27.0.1,<28.0"
 uvicorn = ">=0.55.0,<0.56.0"
 pydantic = { version = "^2.14.4", extras = ['email'] }
@@ -25,14 +25,14 @@ typer = ">=0.29.3,<0.30.0"
 requests = "^2.34.2"
 httpx = "^0.28.1"
 alembic = "^1.20.0"
-sqlalchemy = { version = "^2.1.9", extras = ['asyncio'] }
+sqlalchemy = { version = "^2.1.10", extras = ['asyncio'] }
 sqlalchemy-utils = ">=0.42.1,<0.44.0"
 sqlalchemy-easy-softdelete = ">=0.9.1,<2.1.0"
 psycopg = { version = "^3.3.0", extras = ["binary"] }
 pyyaml = "^6.0.4"
 pyjwt = "^2.14.0"
 shortuuid = "^1.0.13"
-boto3 = "^1.44.18"
+boto3 = "^1.44.21"
 jinja2 = "^3.1.6"
 asgi-correlation-id = "^5.0.1"
 cryptography = "^50.0.1"
@@ -42,8 +42,8 @@ asyncpg = ">=0.31,<0.33"
 cachetools = ">=8.0.5,<9.0.0"
 greenlet = "^3.5.5"
 h11 = "^0.16.0"
-fastmcp = "4.2.6"
-posthog = "^8.12.4"
+fastmcp = "4.2.7"
+posthog = "^8.15.2"
 authlib = "1.9.11"
 fastembed = ">=0.8,<0.10"
 pgvector = "^0.5.0"
@@ -90,13 +90,11 @@ plugins = ["pydantic.mypy"]
 module = [
     "app.abstract_data_product.background_tasks",
     "app.abstract_data_product.input_ports.model",
-    "app.abstract_data_product.model",
     "app.abstract_data_product.service",
     "app.authorization.role_assignments.data_product.router",
     "app.authorization.role_assignments.data_product.service",
     "app.authorization.role_assignments.output_port.router",
     "app.authorization.role_assignments.output_port.service",
-    "app.authorization.roles.service",
     "app.configuration.access_durations.service",
     "app.configuration.access_modes.model",
     "app.configuration.access_modes.service",
@@ -105,18 +103,12 @@ module = [
     "app.configuration.domains.router",
     "app.configuration.domains.service",
     "app.core.auth.device_flows.background_tasks",
-    "app.core.auth.device_flows.model",
     "app.core.auth.device_flows.service",
     "app.core.aws.get_url",
     "app.core.errors.error_handling",
-    "app.core.webhooks.webhook",
-    "app.data_products.email",
-    "app.data_products.model",
     "app.data_products.output_port_technical_assets_link.router",
     "app.data_products.output_ports.data_quality.router",
     "app.data_products.output_ports.data_quality.service",
-    "app.data_products.output_ports.input_ports.router",
-    "app.data_products.output_ports.router",
     "app.data_products.output_ports.service",
     "app.data_products.router",
     "app.data_products.service",
@@ -125,8 +117,6 @@ module = [
     "app.data_products.technical_assets.service",
     "app.database.alembic.versions.2025_04_16_1658-6fd335d0dcfe_migrate_rbac",
     "app.database.database",
-    "app.events.service",
-    "app.explorations.model",
     "app.explorations.router",
     "app.main",
     "app.mcp.permissions",
@@ -154,7 +144,6 @@ module = [
     "tests.app.database.test_sql_alchemy_best_practices",
     "tests.app.database.test_visibility",
     "tests.app.resource_names.test_router",
-    "tests.app.users.notifications.test_router",
     "tests.fixtures.fake_plugin.schema",
 ]
 ignore_errors = true

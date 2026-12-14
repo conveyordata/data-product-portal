@@ -32,6 +32,8 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
+    DomainFactory,
+    DomainRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
@@ -53,6 +55,9 @@ class TestAuthorizationSync:
         )
         global_role = RoleFactory(
             scope="global", permissions=[AuthorizationAction.GLOBAL__CREATE_USER]
+        )
+        domain_role = RoleFactory(
+            scope="domain", permissions=[AuthorizationAction.DOMAIN__CREATE_USER]
         )
         AdminElevationFactory(user_id=UserFactory().id)
         global_user = UserFactory()
@@ -94,6 +99,11 @@ class TestAuthorizationSync:
         group_member = UserFactory()
         GroupMembershipFactory(group=group, member=group_member)
 
+        domain = DomainFactory()
+        DomainRoleAssignmentFactory(
+            domain_id=domain.id, identity_id=group.id, role_id=domain_role.id
+        )
+
         seed_rules(ResourceRole("x", "y", "z"))
 
         AuthorizationSync.rebuild(session)
@@ -107,15 +117,19 @@ class TestAuthorizationSync:
         assert set(built_in_roles) == {
             (Scope.DATA_PRODUCT, Prototype.OWNER),
             (Scope.DATASET, Prototype.OWNER),
+            (Scope.DOMAIN, Prototype.OWNER),
             (Scope.GLOBAL, Prototype.EVERYONE),
         }
         data_product_owner = built_in_roles[(Scope.DATA_PRODUCT, Prototype.OWNER)]
         output_port_owner = built_in_roles[(Scope.DATASET, Prototype.OWNER)]
+        domain_owner = built_in_roles[(Scope.DOMAIN, Prototype.OWNER)]
         everyone = built_in_roles[(Scope.GLOBAL, Prototype.EVERYONE)]
         resource_role_id = str(resource_role.id)
         assert _rules(session) == {
             *_policies(data_product_owner.id, data_product_owner.permissions),
             *_policies(output_port_owner.id, output_port_owner.permissions),
+            *_policies(domain_owner.id, domain_owner.permissions),
+            *_policies(domain_role.id, domain_role.permissions),
             *_policies("*", everyone.permissions),
             *_policies(resource_role.id, resource_role.permissions),
             *_policies(global_role.id, global_role.permissions),
@@ -138,15 +152,17 @@ class TestAuthorizationSync:
             ),
             ("g", str(group_member.id), str(group.id), "*"),
             ("g3", str(group_member.id), str(group.id), None),
+            ("g2", str(group_member.id), str(group.id), "*"),
+            ("g2", str(group.id), str(domain_role.id), str(domain.id)),
         }
 
-    def test_rebuild__removes_rows_of_kinds_it_does_not_build(self, session):
+    def test_rebuild__removes_rows_it_does_not_build(self, session):
         session.add(CasbinRule(ptype="g2", v0="user", v1="role", v2="domain"))
         session.flush()
 
         AuthorizationSync.rebuild(session)
 
-        assert not [rule for rule in _rules(session) if rule[0] == "g2"]
+        assert ("g2", "user", "role", "domain") not in _rules(session)
 
     def test_rebuild__writes_no_admin_rules(self, session):
         AdminElevationFactory(user_id=UserFactory().id, expiry=None)
@@ -218,6 +234,30 @@ class TestAuthorizationSync:
         assert not holds(
             ResourceRole(str(user.id), str(group.id), str(data_product.id))
         )
+
+    def test_rebuild__syncs_group_domain_access(self, session):
+        domain = DomainFactory()
+        group = GroupFactory()
+        member = UserFactory()
+        GroupMembershipFactory(group=group, member=member)
+        action = AuthorizationAction.DOMAIN__CREATE_USER
+        DomainRoleAssignmentFactory(
+            domain_id=domain.id,
+            identity_id=group.id,
+            role_id=RoleFactory(scope=Scope.DOMAIN, permissions=[action]).id,
+        )
+        other = DomainFactory()
+
+        def allowed(dom: str) -> bool:
+            return Authorization(session).has_access(
+                sub=str(member.id), dom=dom, obj=dom, act=action
+            )
+
+        for synced in ("on write", "after rebuild"):
+            assert allowed(str(domain.id)), synced
+            assert not allowed(str(other.id)), synced
+            assert not allowed("*"), synced
+            AuthorizationSync.rebuild(session)
 
     def test_rebuild__syncs_group_global_access(self, session):
         user = UserFactory()

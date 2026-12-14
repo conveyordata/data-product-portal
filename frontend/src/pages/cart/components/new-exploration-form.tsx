@@ -6,12 +6,13 @@ import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { useDebouncedCallback } from 'use-debounce';
 import styles from '@/components/data-products/data-product-form/data-product-form.module.scss';
+import { NoCreatableDomainAlert } from '@/components/domains/no-creatable-domain-alert.component.tsx';
 import { PosthogEvents } from '@/constants/posthog.constants.ts';
+import { useAllowedDomainSelection, useDomainsAllowing } from '@/hooks/use-domains-allowing.ts';
 import { useFormPersist } from '@/hooks/use-form-persist.tsx';
 import { JustificationFormItem } from '@/pages/cart/components/form-item-justification.tsx';
 import { useAppDispatch } from '@/store';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { DomainStatus, useGetDomainsQuery } from '@/store/api/services/generated/configurationDomainsApi.ts';
 import type { DataProductCreate } from '@/store/api/services/generated/dataProductsApi.ts';
 import { useCreateExplorationMutation } from '@/store/api/services/generated/explorationsApi.ts';
 import {
@@ -21,6 +22,7 @@ import {
     useLazyValidateResourceNameQuery,
 } from '@/store/api/services/generated/resourceNamesApi.ts';
 import { clearCart, selectCartOutputPorts } from '@/store/features/cart/cart-slice.ts';
+import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createExplorationIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { selectFilterOptionByLabelAndValue } from '@/utils/form.helper.ts';
@@ -37,7 +39,12 @@ export const NewExplorationForm = () => {
     const posthog = usePostHog();
     const navigate = useNavigate();
     const [form] = Form.useForm<CreateExplorationRequestForm>();
-    const { data: { domains = [] } = {}, isFetching: isFetchingDomains } = useGetDomainsQuery();
+    const {
+        domains: allowedDomains,
+        isFetching: isFetchingDomains,
+        blockedReason,
+    } = useDomainsAllowing(AuthorizationAction.DOMAIN__CREATE_EXPLORATION);
+    useAllowedDomainSelection(form, allowedDomains);
     const currentUser = useSelector(selectCurrentUser);
 
     const [createExploration, { isLoading: isCreatingExploration }] = useCreateExplorationMutation();
@@ -156,7 +163,9 @@ export const NewExplorationForm = () => {
             onValuesChange={onValuesChange}
             autoComplete="off"
             initialValues={initialValues}
+            disabled={!!blockedReason}
         >
+            <NoCreatableDomainAlert action={AuthorizationAction.DOMAIN__CREATE_EXPLORATION} />
             <Form.Item<DataProductCreate>
                 name="name"
                 label={t('Name')}
@@ -183,11 +192,9 @@ export const NewExplorationForm = () => {
                 <Select
                     placeholder={t('Search domains')}
                     loading={isFetchingDomains}
-                    options={domains
-                        .filter((domain) => domain.status !== DomainStatus.Deleting)
-                        .map((domain) => ({ label: domain.name, value: domain.id }))}
+                    options={allowedDomains?.map((domain) => ({ label: domain.name, value: domain.id }))}
                     showSearch={{ filterOption: selectFilterOptionByLabelAndValue }}
-                    allowClear
+                    allowClear={allowedDomains?.length !== 1}
                 />
             </Form.Item>
             <JustificationFormItem />
@@ -200,6 +207,7 @@ export const NewExplorationForm = () => {
                         loading={isCreatingExploration}
                         disabled={
                             isFetchingDomains ||
+                            !!blockedReason ||
                             sanitizingResourceName ||
                             validatingResourceName ||
                             isResourceNamePending

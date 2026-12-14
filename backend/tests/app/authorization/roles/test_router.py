@@ -197,6 +197,50 @@ class TestRolesRouter:
 
         assert response.status_code == 400, response.text
 
+    @pytest.mark.usefixtures("admin")
+    @pytest.mark.parametrize(
+        "permissions",
+        [
+            [AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES],
+            [AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
+            [AuthorizationAction.GLOBAL__CREATE_USER],
+        ],
+    )
+    def test_create_role__domain_role_holds_domain_actions_only(
+        self, client: TestClient, permissions
+    ):
+        role = {
+            "name": "domain",
+            "scope": Scope.DOMAIN,
+            "description": "",
+            "permissions": [AuthorizationAction.DOMAIN__CREATE_USER],
+        }
+        assert client.post(ENDPOINT, json=role).status_code == 200
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                **role,
+                "name": "mixed",
+                "permissions": [*role["permissions"], *permissions],
+            },
+        )
+
+        assert response.status_code == 400, response.text
+
+    @pytest.mark.usefixtures("admin")
+    def test_update_role__domain_role_holds_domain_actions_only(
+        self, client: TestClient
+    ):
+        role = RoleFactory(scope=Scope.DOMAIN, permissions=[])
+
+        response = client.put(
+            f"{ENDPOINT}/{role.id}",
+            json={"permissions": [AuthorizationAction.DATA_PRODUCT__DELETE]},
+        )
+
+        assert response.status_code == 400, response.text
+
     def test_update_role__non_admin_cannot_add_become_admin(self, client: TestClient):
         _configurator()
         role = RoleFactory(scope=Scope.GLOBAL, permissions=[101])

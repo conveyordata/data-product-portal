@@ -3,7 +3,7 @@ from uuid import UUID
 from warnings import deprecated
 
 from annotated_types import MinLen
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from app.abstract_data_product.schema_request import (
     RequestInputPortsForAbstractDataProductRequestItem,
@@ -19,10 +19,16 @@ class DataProductUpdate(ORMModel):
     description: str
     type_id: UUID
     about: Optional[str] = None
-    domain_id: UUID
     tag_ids: list[UUID] = []
     lifecycle_id: UUID
     environment_ids: Annotated[list[UUID], MinLen(1)] | None = None
+    domain_id: UUID | None = Field(
+        default=None,
+        deprecated=True,
+        exclude=True,
+        description="DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. "
+        "Rejected when it differs from the current Domain.",
+    )
 
     @field_validator("environment_ids")
     @classmethod
@@ -38,10 +44,15 @@ class RequestInputPortsForDataProductRequest(ORMModel):
 
 
 class DataProductCreate(DataProductUpdate):
+    domain_id: UUID
     visibility: DataProductVisibility = DataProductVisibility.DISCOVERABLE
     owners: Annotated[list[UUID], MinLen(1)]
 
     input_ports: Optional[RequestInputPortsForDataProductRequest] = None
+
+
+class DataProductDomainUpdate(ORMModel):
+    domain_id: UUID
 
 
 class DataProductAboutUpdate(ORMModel):

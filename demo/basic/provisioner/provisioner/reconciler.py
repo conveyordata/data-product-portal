@@ -210,7 +210,6 @@ class DataProductReconciler(sdk.Reconciler):
             description=data_product_details.description,
             type_id=data_product_details.type_.id,
             lifecycle_id=ready_lifecycle.id,
-            domain_id=data_product_details.domain.id,
             tag_ids=[tag.id for tag in data_product_details.tags],
         )
 

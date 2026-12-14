@@ -7,6 +7,7 @@ Create Date: 2026-04-09 13:07:46.384625
 """
 
 from typing import Sequence, Union
+from uuid import UUID
 
 import sqlalchemy as sa
 import sqlalchemy.orm as orm
@@ -33,7 +34,7 @@ def upgrade() -> None:
         )
     )
 
-    azure_id = session.execute(
+    azure_id: UUID = session.execute(
         sa.text(
             """
             INSERT INTO platforms (name) VALUES ('Azure')

@@ -50,6 +50,7 @@ from app.data_products.schema import DataProductEmbedModel
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
     DataProductCreate,
+    DataProductDomainUpdate,
     DataProductStatusUpdate,
     DataProductUpdate,
     DataProductUsageUpdate,
@@ -286,12 +287,14 @@ class DataProductService(AbstractDataProductService):
                 status_code=status.HTTP_404_NOT_FOUND, detail="Data Product not found"
             )
         self._ensure_not_deleting(current_data_product)
+        if data_product.domain_id not in (None, current_data_product.domain_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Change the Domain through PUT /api/v2/data_products/{id}/domain",
+            )
         update_data_product = data_product.model_dump(
             exclude_unset=True, exclude={"environment_ids"}
         )
-        if data_product.domain_id != current_data_product.domain_id:
-            DomainService(self.db).ensure_assignable(data_product.domain_id)
-
         if current_data_product.namespace != data_product.namespace:
             NamespaceValidator(DataProductModel).ensure_valid(
                 data_product.namespace, self.db
@@ -365,6 +368,22 @@ class DataProductService(AbstractDataProductService):
                 for item in additions
             ]
         )
+
+    def update_data_product_domain(
+        self, id: UUID, data_product: DataProductDomainUpdate
+    ) -> bool:
+        current_data_product = ensure_data_product_exists(
+            id,
+            self.db,
+            with_for_update={"of": DataProductModel},
+            populate_existing=True,
+        )
+        self._ensure_not_deleting(current_data_product)
+        if data_product.domain_id == current_data_product.domain_id:
+            return False
+        DomainService(self.db).ensure_assignable(data_product.domain_id)
+        current_data_product.domain_id = data_product.domain_id
+        return True
 
     def update_data_product_about(
         self,

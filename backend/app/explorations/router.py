@@ -8,7 +8,7 @@ from pydantic.json_schema import SkipJsonSchema
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
-from app.core.authz.resolvers import EmptyResolver
+from app.core.authz.resolvers import DomainResolver, EmptyResolver
 from app.database.deps import DbSession
 from app.explorations.schema_request import (
     CreateExplorationRequest,
@@ -50,7 +50,13 @@ def get_explorations(
     "",
     response_model=CreateExplorationResponse,
     dependencies=[
-        Depends(Authorization.enforce(Action.GLOBAL__CREATE_EXPLORATION, EmptyResolver))
+        Depends(
+            Authorization.enforce(
+                Action.DOMAIN__CREATE_EXPLORATION,
+                DomainResolver,
+                object_id="domain_id",
+            )
+        )
     ],
 )
 def create_exploration(

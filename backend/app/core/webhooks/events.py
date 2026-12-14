@@ -81,6 +81,18 @@ class DataProductRoleAssignmentEvent(V2Event):
         return "data_product_role_assignment.event"
 
 
+class DomainRoleAssignmentEvent(V2Event):
+    """Fired on insert, update, and delete of a domain role assignment."""
+
+    id: UUID
+    domain_id: UUID
+    identity_id: UUID
+
+    @classmethod
+    def event_type(cls) -> str:
+        return "domain_role_assignment.event"
+
+
 class OutputPortRoleAssignmentEvent(V2Event):
     """Fired on insert, update, and delete of an output-port role assignment."""
 

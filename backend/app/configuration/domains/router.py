@@ -1,6 +1,8 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic.json_schema import SkipJsonSchema
 
 from app.configuration.domains.schema_request import DomainCreate, DomainUpdate
 from app.configuration.domains.schema_response import (
@@ -10,6 +12,7 @@ from app.configuration.domains.schema_response import (
     UpdateDomainResponse,
 )
 from app.configuration.domains.service import DomainService
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
@@ -125,9 +128,17 @@ def migrate_domain(
 @router.get("")
 def get_domains(
     db: DbSession,
+    user: AuthenticatedUser,
+    action: Annotated[
+        Action | SkipJsonSchema[None],
+        Query(
+            description="Only return the Domains where the current user may perform "
+            "this Domain action now, which excludes Domains pending deletion"
+        ),
+    ] = None,
 ) -> GetDomainsResponse:
     return GetDomainsResponse(
-        domains=DomainService(db).get_domains(),
+        domains=DomainService(db).get_domains(user_id=user.id, action=action),
     )
 
 

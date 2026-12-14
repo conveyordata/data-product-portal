@@ -95,3 +95,10 @@ class RoleService:
                 status.HTTP_400_BAD_REQUEST,
                 detail="Only global roles can let users become admin",
             )
+        if scope == Scope.DOMAIN and not all(
+            action.targets_domain for action in permissions
+        ):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                detail="Domain roles can only hold domain actions",
+            )

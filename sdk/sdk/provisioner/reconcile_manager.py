@@ -15,6 +15,7 @@ from sdk.api_client.models import (
     DataProductRoleAssignmentEvent,
     DataProductSettingValueEvent,
     DomainEvent,
+    DomainRoleAssignmentEvent,
     ExplorationEvent,
     InputPortEvent,
     OutputPortEvent,
@@ -269,6 +270,9 @@ class ReconcileEventHandler(AbstractEventHandler):
 
     async def on_domain_event(self, data: DomainEvent):
         return await self._enqueue(ResourceType.DOMAIN, data.id)
+
+    async def on_domain_role_assignment_event(self, data: DomainRoleAssignmentEvent):
+        return {"status": "ignored", "reason": "Domain roles are not provisioned"}
 
     async def on_input_port_event(self, data: InputPortEvent):
         match self._input_port_reconcile_target:

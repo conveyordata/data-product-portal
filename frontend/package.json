@@ -35,7 +35,6 @@
         "@ant-design/fast-color": "^3.0.1",
         "@ant-design/icons": "^6.3.4",
         "@dagrejs/dagre": "^2.0.4",
-        "@fontsource/inter": "^5.3.0",
         "@posthog/react": "^1.11.3",
         "@reduxjs/toolkit": "^2.16.0",
         "@tiptap/extension-heading": "^3.35.1",
@@ -50,14 +49,14 @@
         "@tiptap/starter-kit": "^3.35.1",
         "@xyflow/react": "^13.0.3",
         "antd": "^6.7.2",
-        "axios": "^1.21.1",
+        "axios": "^1.22.0",
         "clsx": "^2.1.1",
         "cypress": "^16.5.0",
         "date-fns": "^4.4.0",
         "elkjs": "^0.12.2",
         "esbuild-runner": "^2.2.2",
-        "framer-motion": "^14.14.0",
-        "i18next": "^27.2.10",
+        "framer-motion": "^15.0.2",
+        "i18next": "^27.2.11",
         "i18next-http-backend": "^4.1.2",
         "nuqs": "^2.10.2",
         "oidc-client-ts": "^3.5.0",
@@ -73,7 +72,7 @@
     },
     "devDependencies": {
         "@ant-design/cssinjs": "^2.2.0",
-        "@biomejs/biome": "2.6.9",
+        "@biomejs/biome": "2.6.10",
         "@rtk-query/codegen-openapi": "^2.0.0",
         "@testing-library/jest-dom": "^8.0.0",
         "@testing-library/react": "^16.3.3",
@@ -84,13 +83,13 @@
         "@types/react-syntax-highlighter": "^15.5.13",
         "@vitejs/plugin-react": "^6.3.1",
         "esbuild": "^0.28.2",
-        "i18next-cli": "^1.96.1",
+        "i18next-cli": "^1.97.0",
         "jsdom": "^31.0.1",
-        "knip": "^6.50.0",
-        "msw": "^3.0.8",
+        "knip": "^6.54.0",
+        "msw": "^3.0.9",
         "patch-package": "^8.0.1",
         "rollup-plugin-visualizer": "^7.3.0",
-        "sass": "^1.108.2",
+        "sass": "^1.109.0",
         "typescript": "^7.0.2",
         "vite": "^8.4.1",
         "vite-plugin-svgr": "^5.2.0",
@@ -104,11 +103,8 @@
         "npm": ">= 11.11.0"
     },
     "overrides": {
-        "i18next-parser": {
-            "rimraf": "^4.0.0"
-        },
-        "zustand": {
-            "use-sync-external-store": "^1.4.0"
+        "i18next-cli": {
+            "minimatch": "^11.0.10"
         }
     }
 }

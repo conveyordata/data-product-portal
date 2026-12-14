@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { DataProductsTab } from '@/pages/product-studio/components/data-products-tab/data-products-tab.component.tsx';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
+import { mock_domains, mockGetDomains } from '@/tests/mocks/configurationDomains.ts';
 import { mockDataProducts, mockDataProductsHttp } from '@/tests/mocks/dataProducts.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { mockUsers } from '@/tests/mocks/users.ts';
@@ -12,6 +13,7 @@ const currentUser = mockUsers[0];
 function setupMocks(dataProducts = mockDataProducts) {
     allowAllAuth();
     mockDataProductsHttp(dataProducts);
+    mockGetDomains();
 }
 
 describe('DataProductsTab', () => {
@@ -101,7 +103,7 @@ describe('DataProductsTab', () => {
     });
 
     describe('Create Data Product button', () => {
-        it('enables the button when user has create permission', async () => {
+        it('enables the button when user may create in a Domain', async () => {
             setupMocks(mockDataProducts); // Also gives access on all products
             renderWithProviders(<DataProductsTab />, {
                 routerProps: { initialEntries: ['/studio'] },
@@ -112,22 +114,60 @@ describe('DataProductsTab', () => {
                 expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
             });
 
-            const button = screen.getByRole('button', { name: 'Create Data Product' });
-            expect(button).not.toBeDisabled();
+            await waitFor(() => {
+                expect(screen.getByText('Create Data Product').closest('button')).toBeEnabled();
+            });
         });
 
-        it('disables the button when user lacks create permission', async () => {
-            mockDataProductsHttp(mockDataProducts);
+        it('disables the button and explains why when user may create in no Domain', async () => {
+            const user = userEvent.setup();
+            setupMocks(mockDataProducts);
+            mockGetDomains(mock_domains, []);
+            renderWithProviders(<DataProductsTab />, {
+                routerProps: { initialEntries: ['/studio'] },
+                currentUser,
+            });
+
+            await waitFor(() => {
+                expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
+            });
+
+            const label = screen.getByText('Create Data Product');
+            expect(label.closest('button')).toBeDisabled();
+            await user.hover(label);
+            expect(
+                await screen.findByText(
+                    "You can't create Data Products in any Domain. Ask the Owner of a Domain for access.",
+                ),
+            ).toBeInTheDocument();
+        });
+
+        it('explains that no Domains exist yet', async () => {
+            const user = userEvent.setup();
+            setupMocks(mockDataProducts);
+            mockGetDomains([]);
+            renderWithProviders(<DataProductsTab />, {
+                routerProps: { initialEntries: ['/studio'] },
+                currentUser,
+            });
+
+            await waitFor(() => {
+                expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
+            });
+
+            await user.hover(screen.getByText('Create Data Product'));
+            expect(
+                await screen.findByText('There are no Domains yet. An admin can create one in Settings.'),
+            ).toBeInTheDocument();
+        });
+
+        it('explains that the Domains could not be loaded', async () => {
+            const user = userEvent.setup();
+            setupMocks(mockDataProducts);
             server.use(
-                http.get('*/api/v2/authz/roles/:scope', () => {
-                    return HttpResponse.json({ roles: [] });
-                }),
-                http.get('*/api/v2/authz/access/:action', () => {
-                    return HttpResponse.json({ allowed: false });
-                }),
-                http.get('*/api/v2/authz/role_assignments/:data_product', () => {
-                    return HttpResponse.json({ role_assignments: [] });
-                }),
+                http.get('*/api/v2/configuration/domains', () =>
+                    HttpResponse.json({ detail: 'Internal Server Error' }, { status: 500 }),
+                ),
             );
             renderWithProviders(<DataProductsTab />, {
                 routerProps: { initialEntries: ['/studio'] },
@@ -138,8 +178,15 @@ describe('DataProductsTab', () => {
                 expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
             });
 
-            const button = screen.getByRole('button', { name: 'Create Data Product' });
-            expect(button).toBeDisabled();
+            const reason = 'The Domains could not be loaded. Reload the page to try again.';
+            await waitFor(() => {
+                expect(screen.getByText('Create Data Product').closest('[aria-description]')).toHaveAttribute(
+                    'aria-description',
+                    reason,
+                );
+            });
+            await user.hover(screen.getByText('Create Data Product'));
+            expect(await screen.findByText(reason)).toBeInTheDocument();
         });
     });
 });

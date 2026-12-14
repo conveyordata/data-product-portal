@@ -88,7 +88,7 @@ def upgrade() -> None:
     taken: set[str] = set()
     for id_, name in conn.execute(
         sa.text("SELECT id, name FROM domains ORDER BY created_on, id")
-    ):
+    ).tuples():
         namespace = _unique(_namespace_from_name(name) or str(id_), taken)
         taken.add(namespace)
         conn.execute(

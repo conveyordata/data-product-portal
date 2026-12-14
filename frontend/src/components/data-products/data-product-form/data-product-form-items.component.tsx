@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedCallback } from 'use-debounce';
 import { HiddenWarningText } from '@/components/data-products/data-product-form/hidden-warning.tsx';
+import { NoCreatableDomainAlert } from '@/components/domains/no-creatable-domain-alert.component.tsx';
 import { ResourceNameFormItem } from '@/components/resource-name/resource-name-form-item.tsx';
 import { MAX_DESCRIPTION_INPUT_LENGTH } from '@/constants/form.constants.ts';
+import { useAllowedDomainSelection, useDomainsAllowing } from '@/hooks/use-domains-allowing.ts';
 import { useGetDataProductsLifecyclesQuery } from '@/store/api/services/generated/configurationDataProductLifecyclesApi.ts';
 import { useGetDataProductsTypesQuery } from '@/store/api/services/generated/configurationDataProductTypesApi.ts';
-import { DomainStatus, useGetDomainsQuery } from '@/store/api/services/generated/configurationDomainsApi.ts';
 import { useGetEnvironmentsQuery } from '@/store/api/services/generated/configurationEnvironmentsApi.ts';
 import { useGetTagsQuery } from '@/store/api/services/generated/configurationTagsApi.ts';
 import {
@@ -23,6 +24,7 @@ import {
     useResourceNameConstraintsQuery,
 } from '@/store/api/services/generated/resourceNamesApi.ts';
 import { useGetUsersQuery } from '@/store/api/services/generated/usersApi.ts';
+import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { useGetDataProductOwners } from '@/utils/data-product-role.helper.ts';
 import { selectFilterOptionByLabel, selectFilterOptionByLabelAndValue } from '@/utils/form.helper.ts';
 import {
@@ -50,7 +52,10 @@ export const DataProductFormItems = <T extends DataProductCreate>({
     const { t } = useTranslation();
 
     const { data: lifecycles = undefined, isFetching: isFetchingLifecycles } = useGetDataProductsLifecyclesQuery();
-    const { data: { domains = [] } = {}, isFetching: isFetchingDomains } = useGetDomainsQuery();
+    const { domains: allowedDomains, isFetching: isFetchingDomains } = useDomainsAllowing(
+        AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT,
+    );
+    useAllowedDomainSelection(form, mode === 'create' ? allowedDomains : undefined);
     const { data: { environments } = {}, isFetching: isFetchingEnvironments } = useGetEnvironmentsQuery();
     const { data: dataProductTypes = undefined, isFetching: isFetchingDataProductTypes } =
         useGetDataProductsTypesQuery();
@@ -107,6 +112,12 @@ export const DataProductFormItems = <T extends DataProductCreate>({
             );
         }
     }, [environments, form, mode]);
+
+    const currentDomain = currentDataProduct?.domain;
+    const domainOptions = [
+        ...(currentDomain && !allowedDomains?.some((domain) => domain.id === currentDomain.id) ? [currentDomain] : []),
+        ...(allowedDomains ?? []),
+    ].map((domain) => ({ label: domain.name, value: domain.id }));
 
     const [canEditResourceName, setCanEditResourceName] = useState<boolean>(false);
 
@@ -165,6 +176,7 @@ export const DataProductFormItems = <T extends DataProductCreate>({
 
     return (
         <>
+            {mode === 'create' && <NoCreatableDomainAlert action={AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT} />}
             <Form.Item<DataProductCreate>
                 name="name"
                 label={t('Name')}
@@ -279,11 +291,9 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                 <Select
                     data-cy="data-product-domain"
                     loading={isFetchingDomains}
-                    options={domains
-                        .filter((domain) => domain.status !== DomainStatus.Deleting)
-                        .map((domain) => ({ label: domain.name, value: domain.id }))}
+                    options={domainOptions}
                     showSearch={{ filterOption: selectFilterOptionByLabelAndValue }}
-                    allowClear
+                    allowClear={mode !== 'create' || allowedDomains?.length !== 1}
                     popupRender={(menu) => <div data-cy="data-product-domain-options">{menu}</div>}
                 />
             </Form.Item>

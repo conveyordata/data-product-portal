@@ -3,12 +3,15 @@ from uuid import uuid4
 
 import pytest
 
+from app.authorization.casbin.rules import DomainRole
 from app.authorization.roles.schema import Scope
 from app.core.authz.actions import AuthorizationAction
 from app.groups.service import GroupService
 from app.settings import settings
 from tests.admin_util import privileged_role
 from tests.factories import (
+    DomainFactory,
+    DomainRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
@@ -17,6 +20,8 @@ from tests.factories import (
     UserFactory,
 )
 from tests.groups_util import group_has_member
+from tests.session_util import holds
+from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/groups"
 
@@ -240,6 +245,26 @@ class TestGroupsRouter:
 
         get_response = client.get(f"{ENDPOINT}/{group.id}")
         assert get_response.status_code == 404
+
+    @pytest.mark.usefixtures("admin")
+    def test_delete_group__removes_its_domain_role_assignments(
+        self, client, capture_events
+    ):
+        group = GroupFactory()
+        role = RoleFactory(scope=Scope.DOMAIN)
+        domain = DomainFactory()
+        DomainRoleAssignmentFactory(
+            domain_id=domain.id, identity_id=group.id, role_id=role.id
+        )
+
+        response = client.delete(f"{ENDPOINT}/{group.id}")
+
+        assert response.status_code == 204, response.text
+        assert not holds(DomainRole(str(group.id), str(role.id), str(domain.id)))
+        assert client.get(
+            "/api/v2/authz/role_assignments/domain", params={"role_id": str(role.id)}
+        ).json() == {"role_assignments": []}
+        assert_event_in_queue("domain_role_assignment.event", capture_events)
 
     def test_delete_group__without_permission_returns_forbidden(
         self,

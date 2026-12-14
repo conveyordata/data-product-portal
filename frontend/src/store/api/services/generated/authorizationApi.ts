@@ -6,7 +6,6 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/authz/access/${queryArg.action}`,
         params: {
           resource: queryArg.resource,
-          domain: queryArg.domain,
         },
       }),
     }),
@@ -35,7 +34,6 @@ export type CheckAccessApiResponse =
 export type CheckAccessApiArg = {
   action: AuthorizationAction;
   resource?: string;
-  domain?: string;
 };
 export type GetAdminElevationApiResponse =
   /** status 200 Successful Response */ AdminElevationResponse;
@@ -59,13 +57,11 @@ export type HttpValidationError = {
 };
 export type AuthorizationAction =
   | 101
-  | 102
   | 103
   | 104
   | 105
   | 106
   | 107
-  | 108
   | 109
   | 110
   | 111
@@ -74,6 +70,11 @@ export type AuthorizationAction =
   | 114
   | 115
   | 116
+  | 201
+  | 202
+  | 203
+  | 102
+  | 108
   | 301
   | 302
   | 303

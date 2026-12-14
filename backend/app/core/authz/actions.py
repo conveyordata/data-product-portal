@@ -11,14 +11,12 @@ class AuthorizationAction(IntEnum):
     """
 
     GLOBAL__UPDATE_CONFIGURATION = 101
-    GLOBAL__CREATE_DATAPRODUCT = 102
     # Deprecated: replaced by DATA_PRODUCT__CREATE_OUTPUT_PORT
     GLOBAL__CREATE_OUTPUT_PORT = 103
     GLOBAL__REQUEST_DATAPRODUCT_ACCESS = 104
     GLOBAL__REQUEST_OUTPUT_PORT_ACCESS = 105
     GLOBAL__CREATE_USER = 106
     GLOBAL__DELETE_USER = 107
-    GLOBAL__CREATE_EXPLORATION = 108
     GLOBAL__MANAGE_FINALIZERS = 109
     GLOBAL__CREATE_GROUP = 110
     GLOBAL__UPDATE_GROUP = 111
@@ -27,6 +25,12 @@ class AuthorizationAction(IntEnum):
     GLOBAL__UPDATE_MACHINE_USER = 114
     GLOBAL__DELETE_MACHINE_USER = 115
     GLOBAL__BECOME_ADMIN = 116
+
+    DOMAIN__CREATE_USER = 201
+    DOMAIN__UPDATE_USER = 202
+    DOMAIN__DELETE_USER = 203
+    DOMAIN__CREATE_DATA_PRODUCT = 102
+    DOMAIN__CREATE_EXPLORATION = 108
 
     DATA_PRODUCT__UPDATE_PROPERTIES = 301
     DATA_PRODUCT__UPDATE_SETTINGS = 302
@@ -69,8 +73,16 @@ class AuthorizationAction(IntEnum):
     HIDDEN__OUTPUT_PORT__READ = 902
 
     @property
+    def targets_domain(self) -> bool:
+        return self._targets("DOMAIN")
+
+    @property
+    def targets_data_product(self) -> bool:
+        return self._targets("DATA_PRODUCT")
+
+    @property
     def targets_output_port(self) -> bool:
-        return (
-            self.name.startswith("OUTPUT_PORT__")
-            or self is AuthorizationAction.HIDDEN__OUTPUT_PORT__READ
-        )
+        return self._targets("OUTPUT_PORT")
+
+    def _targets(self, resource: str) -> bool:
+        return self.name.removeprefix("HIDDEN__").startswith(f"{resource}__")
