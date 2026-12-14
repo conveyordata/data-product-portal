@@ -47,7 +47,6 @@ class ParameterStoreTechnicalAssetConfiguration(TechnicalAssetPlugin):
         result_label="Resulting parameter",
         result_tooltip="The parameter you can access through this technical asset",
         detailed_name="Parameter",
-        shareable=False,
     )
 
     class Meta:

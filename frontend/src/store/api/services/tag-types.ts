@@ -40,6 +40,7 @@ export enum TagTypes {
     MyRequests = 'MyRequests',
     AccessDuration = 'AccessDuration',
     AccessMode = 'AccessMode',
+    Plugin = 'Plugin',
     Announcements = 'Announcements',
     Access = 'Access',
     AdminElevation = 'AdminElevation',

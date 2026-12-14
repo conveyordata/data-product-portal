@@ -1,4 +1,4 @@
-import { api } from "@/store/api/services/generated/configurationAccessDurationsApi";
+import { api } from "@/store/api/services/generated/configurationTechnicalAssetSharingApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
     getPlatformTiles: build.query<
@@ -139,7 +139,7 @@ export type UiElementMetadataResponse = {
   parent_platform?: string | null;
   platform_tile?: PlatformTile | null;
   show_in_form?: boolean;
-  shareable?: boolean;
+  sharing: TechnicalAssetSharing;
   namespace_max_length?: number;
   detailed_name: string;
 };
@@ -169,6 +169,12 @@ export enum UIElementType {
   Select = "select",
   Checkbox = "checkbox",
   Radio = "radio",
+}
+export enum TechnicalAssetSharing {
+  None = "none",
+  DataProductsAndExplorations = "data_products_and_explorations",
+  Identities = "identities",
+  All = "all",
 }
 export enum TechnicalMapping {
   Default = "default",

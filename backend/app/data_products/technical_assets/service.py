@@ -10,6 +10,10 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.configuration.access_modes.model import AccessMode as AccessModeModel
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
+from app.configuration.technical_asset_sharing.enums import TechnicalAssetSharing
+from app.configuration.technical_asset_sharing.service import (
+    TechnicalAssetSharingService,
+)
 from app.core.context import queue_event
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import ensure_data_product_exists
@@ -41,7 +45,6 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
-from app.plugins.registry import plugin_registry
 from app.resource_names.validator import NamespaceValidator
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.model import User as UserModel
@@ -67,9 +70,12 @@ TECHNICAL_ASSET_NOT_SHAREABLE_ERROR = HTTPException(
 )
 
 
-def ensure_technical_asset_shareable(technical_asset: TechnicalAssetModel) -> None:
-    plugin = plugin_registry.get(technical_asset.configuration.configuration_type)
-    if not plugin.get_platform_metadata().shareable:
+def ensure_technical_asset_shareable(
+    db: Session, technical_asset: TechnicalAssetModel
+) -> None:
+    technical_asset_type = technical_asset.configuration.configuration_type
+    sharing = TechnicalAssetSharingService(db).get_sharing([technical_asset_type])
+    if sharing[technical_asset_type] == TechnicalAssetSharing.NONE:
         raise TECHNICAL_ASSET_NOT_SHAREABLE_ERROR
 
 
@@ -352,7 +358,7 @@ class TechnicalAssetService:
         technical_asset = self.get_technical_asset(data_product_id, id)
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
-        ensure_technical_asset_shareable(technical_asset)
+        ensure_technical_asset_shareable(self.db, technical_asset)
 
         if (
             technical_asset.access_modes
