@@ -31,8 +31,6 @@ echo "$notes"
 read -rp "Continue? (y/N) " answer
 [ "$answer" = "y" ] || exit 1
 
-git switch -c "release/$version"
-
 echo "$version" > VERSION
 cp VERSION backend/VERSION
 ./scripts/add_helm_version.sh
@@ -53,6 +51,7 @@ else
   perl -pi -e "s/lastVersion: \"[^\"]*\"/lastVersion: \"$docs_version\"/" docs/user-facing/docusaurus.config.ts
 fi
 
+git switch -c "release/$version"
 git add -u
 git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars
 git commit -m "chore: release $version"
