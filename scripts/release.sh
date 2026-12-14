@@ -15,7 +15,9 @@ git fetch -q origin main --tags
 [ -z "$(git ls-files --others --exclude-standard docs/user-facing/docs docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars)" ] || { echo "Untracked files in the docs would end up in, or be deleted from, the docs snapshots."; exit 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not up to date with origin/main."; exit 1; }
 
-IFS=. read -r major minor patch <<< "$(git describe --tags --abbrev=0 --match 'v*.*.*' | sed 's/^v//')"
+last_tag=$(git describe --tags --abbrev=0 --match 'v*.*.*' | sed 's/^v//')
+[ "$(cat VERSION)" = "$last_tag" ] || { echo "VERSION $(cat VERSION) is merged but not tagged yet: push the tag v$(cat VERSION) first."; exit 1; }
+IFS=. read -r major minor patch <<< "$last_tag"
 case "$level" in
   patch) patch=$((patch + 1)) ;;
   minor) minor=$((minor + 1)); patch=0 ;;
@@ -62,4 +64,5 @@ git add -u
 git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars
 git commit -m "chore: release $version"
 git push -u origin "release/$version"
-gh pr create --title "chore: release $version" --label review:light --body "$(printf 'Merging this PR tags v%s and publishes the release.\n\n%s\n' "$version" "$notes")"
+gh pr create --title "chore: release $version" --label review:light --body "$(printf 'After merging, push the tag v%s to publish the release.\n\n%s\n' "$version" "$notes")"
+echo "After merging the PR, release it with: git switch main && git pull && git tag v$version && git push origin v$version"

@@ -1,7 +1,12 @@
 name: Release workflow
 on:
   push:
-    branches: [main]
+    tags:
+      - 'v*.*.*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -9,35 +14,36 @@ permissions:
 jobs:
   prep-version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Check whether VERSION is unreleased
-        id: check
+      - name: Get Previous tag
+        id: previoustag
+        uses: "WyriHaximus/github-action-get-previous-tag@83f26fea93bc7efcbca2eb5591f5eaaf66b8f206" # v2.1.0
         env:
-          SHA: ${{ github.sha }}
+          GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Set new version env
+        env:
+           TAG: ${{ steps.previoustag.outputs.tag }}
         run: |
-          VERSION=$(cat VERSION)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          TAGGED=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}" || true)
-          if [ -z "$TAGGED" ] || [ "$TAGGED" = "$SHA" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "v$VERSION is already released from $TAGGED."
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          fi
+          echo "TAG=${TAG#v}" >> $GITHUB_ENV
+          echo "APP_VERSION=$(cat VERSION)" >> $GITHUB_ENV
+      - name: Check Version Update
+        id: versionupdate
+        if: ${{ env.TAG != env.APP_VERSION }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+              core.setFailed('VERSION is not the latest tag, did you do a version bump?')
     outputs:
-      version: ${{ steps.check.outputs.version }}
-      release: ${{ steps.check.outputs.release }}
+      version: ${{ env.APP_VERSION }}
 
   e2e-tests:
-    needs: ["prep-version"]
-    if: needs.prep-version.outputs.release == 'true'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,14 +86,6 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose down -v
-      - name: Tag the release
-        env:
-          VERSION: ${{ needs.prep-version.outputs.version }}
-        run: |
-          if ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            git tag "v$VERSION"
-            git push origin "v$VERSION"
-          fi
 
   helm:
     runs-on: ubuntu-latest
@@ -171,7 +169,7 @@ jobs:
           fetch-depth: 0
       - name: Create release notes in github
         env:
-          tag: v${{ needs.prep-version.outputs.version }}
+          tag: ${{ github.ref_name }}
         id: create_release_notes
         run: |
           VERSION="${tag#v}"
@@ -184,7 +182,7 @@ jobs:
           } >> $GITHUB_OUTPUT
       - name: Create Release
         env:
-          TAG: v${{ needs.prep-version.outputs.version }}
+          TAG: ${{ github.ref_name }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NOTES: ${{ steps.create_release_notes.outputs.RELEASENOTES }}
         run: |
@@ -197,7 +195,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    needs: ["prep-version", "create-gh-release-notes"]
+    needs: ["create-gh-release-notes"]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,7 +215,6 @@ jobs:
           workdir: cli/golang
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GORELEASER_CURRENT_TAG: v${{ needs.prep-version.outputs.version }}
       - name: Upload assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
