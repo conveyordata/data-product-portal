@@ -11,6 +11,11 @@ class AccessDurationUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_days(self) -> "AccessDurationUpdate":
+        if self.days is not None and self.days < 1:
+            raise ValueError("days must be at least 1")
+        if self.alternative_days is not None and self.alternative_days < 1:
+            raise ValueError("alternative_days must be at least 1")
+
         if self.access_duration_type == AccessDurationType.TIME_BOUND:
             if self.days is None:
                 raise ValueError(
