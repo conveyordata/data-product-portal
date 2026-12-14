@@ -50,7 +50,7 @@ but here is a brief overview of the main concepts:
 ### Data Products
 
 A data product is a scoped data initiative with a clear goal, led by a data product owner. The owner manages the team,
-requests access to datasets, and follows a governed, standardized, and compliant process tailored to the organization’s
+requests access to output ports, and follows a governed, standardized, and compliant process tailored to the organization’s
 needs. All access, tooling, and interactions are configured at the data product level, ensuring safe and isolated
 development.
 
@@ -70,7 +70,7 @@ data products rather than users, guaranteeing that data is used only for the app
 ### Technical Assets
 
 Technical assets are the physical outputs of a data product, such as files, tables, or topics. They are associated with a data product
-that has full read and write permissions. Technical assets are never directly shared unless they are part of a dataset,
+that has full read and write permissions. Technical assets are never directly shared unless they are part of an output port,
 allowing safe development until they are ready for organizational sharing.
 
 ## Benefits
@@ -137,19 +137,18 @@ It contains more detailed information about concepts, how-to guides, installatio
   ```sh
   docker compose up --build
   ```
-- Now visit http://localhost:8080 to check it out!
+- Now visit http://localhost:5050 to check it out!
 
 ### Sample Data
 
 While running in sandbox mode, the Portal will be automatically seeded with sample data (incl. users, data products,
-datasets, ...). The source of this data can be found in the [sample_data.sql](./backend/sample_data.sql) file.
+output ports, ...). The source of this data can be found in the [sample_data.sql](./backend/sample_data.sql) file.
 If you want to see different data in the sandbox mode, you can either modify this file or create your custom data file
-and reference that one in the [compose.yaml](compose.yaml) instead of the 'sample_data.sql' file. See the comments to learn how
-to pass a local file to that container.
+and reference that one in the [compose.yaml](compose.yaml) instead of the 'sample_data.sql' file.
 
 ### Limitations
 
-The default local sandbox is [configured](.env.docker) to *disable OAuth* and to *disable AWS calls*. This allows for a
+The default local sandbox is [configured](.env.docker) to *disable OAuth*. This allows for a
 very easy first-time setup that will give you a quick overview of the functionality the Data Product Portal provides. If
 you want to explore additional technical integrations, more setup is required (see below).
 
@@ -183,14 +182,16 @@ you can translate the data product portal configuration to a practical implement
 
 ![Integrating portal with your data platform](images/img.png)
 
-Right now we support the following integrations:
-- **AWS**: S3, Glue, Athena, (Redshift serverless coming soon)
+Right now we support the following integrations (see the [plugins](plugins/) folder):
+- **AWS**: S3, Glue, Athena, Redshift, Parameter Store
+- **Azure**: Blob Storage
+- **Databricks**, **Snowflake** and **PostgreSQL**
 - **Conveyor**: A data product workflow manager that helps you build data products in a self-service manner
 
 A more detailed explanation of how to integrate the data product portal with your data platform can be found in our
 [platform integration blogpost](https://www.dataminded.com/resources/the-data-product-portal-integrates-with-your-preferred-data-platform?utm_source=github-portal-readme&utm_medium=referral).
 
-We are currently working on Databricks and Snowflake integrations and more are to come soon. If you have a specific
+More integrations are to come. If you have a specific
 request for a technology integration, please don't hesitate to reach out to us. Even better would be to create a pull
 request with the integration you would like to see in the data product portal.
 

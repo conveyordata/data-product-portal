@@ -9,8 +9,8 @@ As of version 0.3.5 the backend exposes several MCP tools.
 The **MCP server** is an experimental way to interact programmatically with the Data Product Portal.
 It allows you to:
 
-- Look up the current contents of **data products** and **datasets**
-- Explore **lineage** between datasets and data products
+- Look up the current contents of **data products** and **output ports**
+- Explore **lineage** between output ports and data products
 - Inspect the **roles** that users have on these resources
 
 The MCP server can be integrated with any MCP client and has been tested with [VSCode](https://code.visualstudio.com/)
@@ -79,7 +79,7 @@ The client will perform the OAuth flow automatically the first time it connects.
 Once configured, you can use the MCP client to explore the portal:
 
 * List available **data products**
-* Inspect **datasets** and their metadata
+* Inspect **output ports** and their metadata
 * Follow **lineage** relationships
 * Review **role assignments** of users
 

@@ -29,7 +29,7 @@ An Output Port might contain:
 
 ### Access Duration Policy
 
-Portal admins configure the default access duration per consumer type (Data Products vs. Explorations) under **Settings → Access Duration Settings**: whether access defaults to permanent or time-bound, the default number of days, and whether requesters are allowed to ask for the alternative duration type instead.
+Portal admins configure the default access duration per consumer type (Data Products vs. Explorations) under **Settings → Access Policy → Access Durations**: whether access defaults to permanent or time-bound, the default number of days, and whether requesters are allowed to ask for the alternative duration type instead.
 
 The "expiring soon" warning shown to consumers before a time-bound grant lapses defaults to 14 days out, and can be changed via the `EXPIRING_SOON_THRESHOLD_DAYS` environment variable.
 
@@ -51,6 +51,6 @@ Output Ports enable **composability**: the output of one Data Product becomes th
 
 Within the Data Product Portal UI **Output Ports** are always represented as **Diamonds**
 
-![Dataset Example](../img/dataset.png)
+![Output Port Example](../img/dataset.png)
 
 ---

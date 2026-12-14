@@ -37,7 +37,7 @@ The following components require regular updates to remain compatible with the c
 
 - **Provisioner Service**: The `provisioner/` FastAPI application must be maintained to handle changes in the Portal's API or webhook payload structures.
 - **dbt Templates & Projects**: The dbt projects in `products/` and the cookiecutter templates in `provisioner/templates/` must be updated if dbt-core versions change or if the connection profiles need adjustment.
-- **SQL Seed Synchronization**: The `portal_seed.sql` files must be kept in sync with the backend's database models. If new required fields are added to `DataProduct` or `Dataset` models, the seed scripts must be updated accordingly.
+- **SQL Seed Synchronization**: The `portal_seed.sql` files must be kept in sync with the backend's database models. If new required fields are added to `DataProduct` or `OutputPort` models, the seed scripts must be updated accordingly.
 
 ### [Agents Demo](./agents/README.md)
 **Goal**: Showcase how the Data Product Portal provisions AI agents alongside data products, using SwiftGear (an outdoor gear retailer) as the business scenario.
@@ -93,7 +93,7 @@ Using Webhooksite to capture the events and documenting so we can use it to impl
 ```
 {
   "method": "POST",
-  "url": "/api/v2/data_products/558e67c7-9f70-43b2-8be1-56d367a3e5c1/link_input_ports",
+  "url": "/api/v2/data_products/558e67c7-9f70-43b2-8be1-56d367a3e5c1/input_ports",
   "query": "",
   "response": "{\"input_port_links\":[\"43b7d0df-889d-4207-b74c-8729be2577da\"]}",
   "status_code": 200
@@ -141,7 +141,7 @@ Payload:
 {"about":"<p><strong>Value Proposition</strong></p><p>This data product establishes a single source of truth for customer identities. By unifying fragmented CRM records, it enables consistent personalization, improved customer relationship management, and highly targeted marketing efforts across all business units.</p><p></p><p><strong>User Consumption Mode</strong></p><p>Analytical &amp; Operational:&nbsp;Optimized for both high-performance operational lookups and comprehensive historical trend analysis.</p><p></p><p><strong>Recommended Use Cases</strong></p><ul><li><p>Marketing:&nbsp;Segmentation for email campaigns and loyalty programs.</p></li><li><p>Support:&nbsp;Providing agents with a 360-degree view of customer history.</p></li><li><p>Data Science:&nbsp;Building churn prediction and lifetime value models..</p></li></ul><p></p><p><strong>Terms of Use</strong></p><ul><li><p>Usage:&nbsp;Approved for all internal analytics, marketing automation, and customer support workflows.</p></li><li><p>Limitations:&nbsp;Not authorized for external regulatory reporting. Handing of PII must strictly adhere to the corporate GDPR compliance framework.</p></li></ul><p></p><p></p>"}
 ```
 
-## Creating a PosPostgreSQLTechnicalAssetConfigurationtgres technical asset
+## Creating a PostgreSQL technical asset
 
 Verb: POST
 Address: api/v2/data_products/970be9df-4d42-4fb7-968c-f516345a9495/technical_assets
