@@ -45,7 +45,7 @@ Out of scope, for later steps of the vision:
 * Importing existing resources automatically, and automating access.
 * The AWS console sign-in template in `environments.context`. Every Technical Asset Type with the `aws` parent platform shares it behind one console link, and it decides how a person gets into AWS, so it belongs with automating access. Until then the column stays as it is, the one value outside the rule below.
 * Which fields the create and edit forms ask, and which can change after creation.
-* The Terraform exporter in `integrations/`, which already calls removed routes.
+* The Terraform script in `integrations/terraform`, which reads the removed tables but already calls API routes that no longer exist.
 
 ## Decision Drivers
 
