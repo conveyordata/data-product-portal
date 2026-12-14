@@ -7,12 +7,14 @@ const salesPerformance = '3d27da13-0534-4bf0-a2a1-54679ed01180';
 const ceoQuestion = 'de0b6035-83b8-4fc5-8334-d8f66e742281';
 
 function shoot(image: string) {
+    cy.contains(/^\d+\.\d+\.\d+$/).should('be.visible');
+    cy.get('.ant-spin-spinning, .anticon-loading').should('not.exist');
     cy.screenshot(image, { capture: 'viewport' });
 }
 
 describe('Docs screenshots', () => {
     beforeEach(() => {
-        cy.viewport(1440, 900);
+        cy.viewport(1280, 720);
     });
 
     it('images/homepage.png', () => {
@@ -36,20 +38,19 @@ describe('Docs screenshots', () => {
     it('user-guide/img/technical-asset-modal.png', () => {
         cy.visit(`/studio/${ownedDataProduct}/technical-assets/new`);
         cy.contains('Technical Mapping').should('be.visible');
+        cy.get('.ant-breadcrumb').should('contain', 'Access modes example');
         shoot('docs/user-facing/docs/user-guide/img/technical-asset-modal');
     });
 
     it('user-guide/img/output-port-modal.png', () => {
         cy.visit(`/studio/${ownedDataProduct}?tab=outputs`);
         cy.contains('button', 'Add Output Port').click();
-        // The modal's fields have no unique visible text: the page behind it shares them.
         cy.get('[data-cy="output-port-name"]').should('be.visible');
         shoot('docs/user-facing/docs/user-guide/img/output-port-modal');
     });
 
     it('user-guide/img/linking-assets-to-output-ports.png', () => {
         cy.visit(`/studio/${ownedDataProduct}?tab=outputs`);
-        // The card container has no label of its own; its Output Port name scopes it.
         cy.contains('[data-cy="output-port-card"]', 'Access mode example', { timeout: 20000 }).within(() => {
             cy.contains('button', 'Link Technical Assets').click();
         });
@@ -71,9 +72,10 @@ describe('Docs screenshots', () => {
 
     it('concepts/img/explorer-view.png', () => {
         cy.visit(`/studio/${customerSegmentation}?tab=explorer`);
-        // Graph edges are SVG paths without text.
         cy.get('[data-cy="graph-edge"]', { timeout: 20000 }).should('have.length.greaterThan', 0);
-        shoot('docs/user-facing/docs/concepts/img/explorer-view');
+        cy.contains(/^\d+\.\d+\.\d+$/).should('be.visible');
+        cy.get('.ant-spin-spinning, .anticon-loading').should('not.exist');
+        cy.get('.react-flow').screenshot('docs/user-facing/docs/concepts/img/explorer-view');
     });
 
     it('concepts/img/exploration.png', () => {
@@ -91,6 +93,8 @@ describe('Docs screenshots', () => {
     it('developer-guide/img/usage.png', () => {
         cy.visit(`/studio/${salesPerformanceModel}/output-port/${salesPerformance}?tab=usage`);
         cy.contains('Queries per Consumer').should('be.visible');
+        cy.get('canvas').should('have.length.at.least', 2);
+        cy.wait(1500);
         shoot('docs/user-facing/docs/developer-guide/img/usage');
     });
 
@@ -103,7 +107,6 @@ describe('Docs screenshots', () => {
     it('developer-guide/img/rbac.png', () => {
         cy.request('POST', '/api/v2/authz/admin', { expiry: new Date(Date.now() + 30 * 60 * 1000).toISOString() });
         cy.visit('/settings?tab=roles');
-        // "Data Product" is also the label of a Settings tab.
         cy.get('[data-cy="role-configuration"]').contains('Data Product').click();
         cy.contains('Solution Architect').should('be.visible');
         shoot('docs/user-facing/docs/developer-guide/img/rbac');

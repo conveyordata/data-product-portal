@@ -18,15 +18,17 @@ tasks:
 
   docs:screenshots:
     desc: "Regenerate the docs screenshots from docker compose with the sample data"
+    env:
+      COMPOSE_PROJECT_NAME: portal-docs-screenshots
+      POSTGRES_PORT: "5439"
     preconditions:
       - sh: '! lsof -nP -iTCP:5050 -sTCP:LISTEN'
         msg: "Port 5050 is in use. Stop the app running there first."
-      - sh: '[ -z "$(docker compose ps -q)" ]'
-        msg: "The docker compose stack is running. Stop it first: this task resets its database."
     cmds:
       - defer: docker compose down -v
-      - docker compose up -d --build
-      - curl -sf --retry 60 --retry-delay 5 --retry-all-errors -o /dev/null http://localhost:5050
+      - docker compose up -d --build --wait postgresql
+      - docker compose up -d --no-deps portal
+      - curl -sf --retry 180 --retry-delay 5 --retry-all-errors -o /dev/null http://localhost:5050
       - cd frontend && npm ci --legacy-peer-deps --no-audit --progress=false
       - cd frontend && npx cypress run --config 'baseUrl=http://localhost:5050,specPattern=cypress/docs/**/*.cy.ts'
 
