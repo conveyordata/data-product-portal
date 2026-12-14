@@ -60,43 +60,11 @@ const config: Config = {
           // Remove this to remove the "edit this page" links.
           editUrl:
             'https://github.com/conveyordata/data-product-portal/tree/main/docs/user-facing/',
+            lastVersion: "0.9.x",
             versions: {
-							"0.9.x": {
-								label: "0.9.x",
-							path: "0.9.x"
-							},
-							"0.8.x": {
-								label: "0.8.x",
-							path: "0.8.x"
-							},
-							"0.7.x": {
-								label: "0.7.x",
-							path: "0.7.x"
-							},
-							"0.6.x": {
-								label: "0.6.x",
-							path: "0.6.x"
-							},
-              "0.5.x": {
-								label: "0.5.x",
-							path: "0.5.x"
-              },
-              "0.4.x": {
-                label: "0.4.x",
-                path: "0.4.x"
-              },
-              "0.3.x": {
-                label: "0.3.x",
-                path: "0.3.x"
-              },
-              "0.2.x": {
-                label: "0.2.x",
-                path: "0.2.x"
-              },
               current: {
-                label: "Latest (0.9.x)",
-                path: "/",
-                banner: 'none'
+                label: "Next (unreleased)",
+                path: "next",
               },
             },
         },

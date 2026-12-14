@@ -200,18 +200,11 @@ Please find the relevant info in [Getting Started](docs/user-facing/docs/getting
 
 # Release Process
 
-To prepare a new release follow these steps, use the next minor or patch version (in this example 0.3.6):
-- Create a new branch from main called `chore/version_bump_036`
-- If you do a patch version bump: run `task bump-version -- 0.3.6` in root.
-- If you do a minor / major version bump:
-    - Run (where Y is minor version e.g. if updating to v0.5.0 run this for 0.5.x) `task bump-docs -- 0.Y.x` in root. *DO NOT REPLACE x in this case.*
+Write the release notes under `## Unreleased` in the [Changelog](docs/user-facing/docs/release-notes.md) as changes land on main.
 
-- PRs will be created automatically, add important changes manually to the [Changelog](docs/user-facing/docs/release-notes.md).
-- Merge the version bump (and optional doc) PRs to main when approved.
-- Test out the current version of main locally
-- To actually execute the release: checkout main branch (and pull), run `git tag v0.3.6` and `git push --tags`.
-
-Congratulations, the release will be happening automatically.
+- On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
+- It opens one `release/x.y.z` PR that sets the version everywhere, moves the notes under the new version and, for a minor or major release, adds a docs snapshot.
+- Merge the PR once CI is green. That tags `vx.y.z` and starts the release workflow, which runs the end-to-end tests and then publishes.
 
 # Contributing
 

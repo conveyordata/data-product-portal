@@ -1,0 +1,34 @@
+name: Tag release
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    if: github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - name: Tag and start the release workflow
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v$(cat VERSION)"
+          if [ "$BRANCH" != "release/${TAG#v}" ]; then
+            echo "Branch $BRANCH does not match VERSION ${TAG#v}"
+            exit 1
+          fi
+          git tag "$TAG"
+          git push origin "$TAG"
+          gh workflow run release-workflow.yml --ref "$TAG"

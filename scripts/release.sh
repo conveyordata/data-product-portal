@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+level="${1:-}"
+if [ -z "$level" ]; then
+  read -rp "Release type (patch/minor/major): " level
+fi
+
+git fetch -q origin main --tags
+[ "$(git branch --show-current)" = "main" ] || { echo "Run this on main."; exit 1; }
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit or stash your changes first."; exit 1; }
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not up to date with origin/main."; exit 1; }
+
+IFS=. read -r major minor patch <<< "$(git describe --tags --abbrev=0 --match 'v*.*.*' | sed 's/^v//')"
+case "$level" in
+  patch) patch=$((patch + 1)) ;;
+  minor) minor=$((minor + 1)); patch=0 ;;
+  major) major=$((major + 1)); minor=0; patch=0 ;;
+  *) echo "Release type must be patch, minor or major."; exit 1 ;;
+esac
+version="$major.$minor.$patch"
+
+notes_file=docs/user-facing/docs/release-notes.md
+notes=$(awk '/^## / { if (p) exit; if ($2 == "Unreleased") { p=1; next } } p && NF' "$notes_file")
+[ -n "$notes" ] || { echo "The Unreleased section of $notes_file is empty."; exit 1; }
+
+echo "Releasing $version with these notes:"
+echo "$notes"
+read -rp "Continue? (y/N) " answer
+[ "$answer" = "y" ] || exit 1
+
+git switch -c "release/$version"
+
+echo "$version" > VERSION
+cp VERSION backend/VERSION
+./scripts/add_helm_version.sh
+for dir in sdk backend plugins; do
+  (cd "$dir" && poetry version "$version")
+done
+perl -pi -e "s/\"data-product-portal>=[^\"]*\"/\"data-product-portal>=$version\"/" plugins/pyproject.toml
+(cd backend && poetry lock)
+task openapi-spec:generate
+
+perl -pi -e "s/^## Unreleased\$/## Unreleased\n\n## $version/" "$notes_file"
+
+if [ "$level" != "patch" ]; then
+  docs_version="$major.$minor.x"
+  (cd docs/user-facing && npm ci --ignore-scripts && npx docusaurus docs:version "$docs_version")
+  perl -pi -e "s/lastVersion: \"[^\"]*\"/lastVersion: \"$docs_version\"/" docs/user-facing/docusaurus.config.ts
+  git add docs/user-facing/versions.json docs/user-facing/versioned_docs docs/user-facing/versioned_sidebars
+fi
+
+git add -u
+git commit -m "chore: release $version"
+git push -u origin "release/$version"
+gh pr create --title "chore: release $version" --label review:light --body "$(printf 'Merging this PR tags v%s and publishes the release.\n\n%s\n' "$version" "$notes")"

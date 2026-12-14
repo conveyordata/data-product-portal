@@ -3,6 +3,7 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +18,11 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Only release from a tag
+        if: github.ref_type != 'tag'
+        run: |
+          echo "Run this workflow on a v*.*.* tag."
+          exit 1
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -307,6 +313,7 @@ jobs:
 
   release-docs:
     runs-on: ubuntu-24.04
+    needs: ["prep-version", "e2e-tests"]
     permissions:
       id-token: write
       contents: read
