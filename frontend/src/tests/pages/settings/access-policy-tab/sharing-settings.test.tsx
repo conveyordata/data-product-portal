@@ -27,6 +27,14 @@ describe('SharingSettings', () => {
         expect(screen.queryByText('All', OPTION)).not.toBeInTheDocument();
     });
 
+    it('offers a retry when the Technical Asset types fail to load', async () => {
+        server.use(http.get('*/api/v2/plugins', () => HttpResponse.json({}, { status: 500 })));
+        renderWithProviders(<SharingSettings />);
+
+        expect(await screen.findByText("Couldn't load Technical Asset types")).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    });
+
     it('saves the choice for that Technical Asset type', async () => {
         const user = userEvent.setup();
         const update = vi.fn();
