@@ -36,7 +36,7 @@ Reuse the existing latest-quality-summary selection (`created_at`, then ID, desc
 
 Run one active worker across replicas, using a global database advisory lock held on its connection across per-product transactions. Process products sequentially, keep synchronous database work off the event loop, and stop if the lock connection is lost. No per-product worker pool or external job system is needed.
 
-At the start of each daily run, capture the products and active dependency graph. Detect cycles once and process the resulting groups upstream first. Cycle members fail their upstream check without evaluating one another's scores. Read each product's inputs consistently. Changes after the graph or inputs are read are picked up in a later daily run; v1 does not track input invalidations.
+The initial three-check release claims one run per UTC calendar day, including on startup, and snapshots the Data Product IDs for that run. A unique schedule prevents a restarted or second worker from starting another run for the same day. Later checks that depend on upstream scores will also require capturing the active dependency graph, detecting cycles and processing upstream products first. Changes after inputs are read are picked up in a later daily run; v1 does not track input invalidations.
 
 Log evaluation errors without blocking other products. Retain the last completed result as stale; a failed product is evaluated again in the next daily run. If a run is interrupted, products not evaluated in that run retain their last result and are included in the next run.
 
@@ -44,18 +44,23 @@ Log evaluation errors without blocking other products. Retain the last completed
 
 Use structured columns and tables for runs, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
-The initial three-check persistence stores completed evaluations only. Run lifecycle,
-failed attempts and upstream observations are deferred to later work.
+The initial three-check implementation stores completed evaluations and separate
+failed attempts. Run status and the UTC schedule record completed and interrupted
+runs; upstream observations are deferred to later work.
 
 ```text
 governance_runs
-  id PK, started_at, completed_at, status
+  id PK, scheduled_for, started_at, completed_at, status
 
 governance_evaluations
   id PK, run_id FK, data_product_id FK
-  evaluated_at, status, error
+  evaluated_at
   score
   assessment_revision
+
+governance_evaluation_failures
+  run_id, data_product_id -- composite PK
+  failed_at, error_type
 
 governance_check_results
   evaluation_id FK, check_key -- composite PK
@@ -83,7 +88,7 @@ Use UUID identities, integer counts, timezone-aware timestamps and numeric fract
 
 ### Results and evidence
 
-* `status` distinguishes completed and failed attempts. Failed attempts publish no score, checks or evidence.
+* Completed evaluations and failed attempts are stored separately. Failed attempts publish no score, checks or evidence.
 * `score` is null when no applicable positive-weight checks exist or a positively weighted check is unknown. A score of zero is a known completed result, not an unavailable assessment.
 * `earned_fraction` stores the result, not a duplicate pass/fail flag. A null fraction requires a `reason` distinguishing inapplicable from unknown; missing expected information instead earns zero. Reasons also identify dependency cycles.
 * `observed_at` records when the evaluator read the inputs. The scorecard shows evaluation age and errors, but v1 does not track whether an input changed since evaluation. A quality report's own timestamp remains in its evidence; rereading an old report does not make the report newer. External freshness policies are outside v1.

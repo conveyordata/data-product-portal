@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     ForeignKey,
     ForeignKeyConstraint,
     String,
@@ -16,9 +17,32 @@ from app.shared.model import UTCDateTime, utcnow
 
 class GovernanceRun(Base):
     __tablename__ = "governance_runs"
+    __table_args__ = (
+        UniqueConstraint("scheduled_for", name="governance_run_schedule"),
+        CheckConstraint(
+            "status IN ('running', 'completed', 'interrupted')",
+            name="governance_run_status",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     started_at: Mapped[datetime] = mapped_column(UTCDateTime(), server_default=utcnow())
+    scheduled_for: Mapped[date | None] = mapped_column(Date)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    status: Mapped[str] = mapped_column(String, default="completed", nullable=False)
+
+
+class GovernanceEvaluationFailure(Base):
+    __tablename__ = "governance_evaluation_failures"
+
+    run_id: Mapped[UUID] = mapped_column(
+        ForeignKey("governance_runs.id"), primary_key=True
+    )
+    data_product_id: Mapped[UUID] = mapped_column(
+        ForeignKey("data_products.id", ondelete="CASCADE"), primary_key=True
+    )
+    failed_at: Mapped[datetime] = mapped_column(UTCDateTime(), server_default=utcnow())
+    error_type: Mapped[str] = mapped_column(String, nullable=False)
 
 
 class GovernanceEvaluation(Base):
