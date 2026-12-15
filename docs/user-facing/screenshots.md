@@ -1,6 +1,6 @@
 # Docs screenshots
 
-Each screenshot in the docs and the root README shows a portal page with the sample data (`backend/sample_data.sql`), opened as John without OIDC, at 1280×720 with a device scale of 2. When you change one of these pages, take its screenshot again with the `screenshot` skill and replace the image.
+Each screenshot of a portal page in the docs and the root README shows it with the sample data (`backend/sample_data.sql`), opened as John without OIDC, at 1280×720 with a device scale of 2. When you change one of these pages, take its screenshot again with the `screenshot` skill and replace the image.
 
 | Image | Page | What to show |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Each screenshot in the docs and the root README shows a portal page with the sam
 | `docs/user-facing/docs/user-guide/img/technical-asset-modal.png` | `/studio/da9e4ef1-48d5-4f3d-9094-100d3abc64b5/technical-assets/new` | Content area without the sidebar |
 | `docs/user-facing/docs/user-guide/img/output-port-modal.png` | `/studio/da9e4ef1-48d5-4f3d-9094-100d3abc64b5?tab=outputs` | Click Add Output Port, only the dialog |
 | `docs/user-facing/docs/user-guide/img/linking-assets-to-output-ports.png` | `/studio/da9e4ef1-48d5-4f3d-9094-100d3abc64b5?tab=outputs` | At 1600×900, click Link Technical Assets on the Access mode example card, full screen |
+| `docs/user-facing/docs/user-guide/img/linking-output-input-port.png` | `/studio/138d83af-7a12-4037-85e7-fab3383593f2?tab=inputs` | Full screen |
 | `docs/user-facing/docs/concepts/img/data-product.png` | `/studio/86b74246-734f-4cea-a984-3dd0d27fc565` | Only the header with name, status and description |
 | `docs/user-facing/docs/concepts/img/explorer-view.png` | `/studio/138d83af-7a12-4037-85e7-fab3383593f2?tab=explorer` | Only the graph |
 | `docs/user-facing/docs/concepts/img/exploration.png` | `/studio/exploration/de0b6035-83b8-4fc5-8334-d8f66e742281` | Only the header |
