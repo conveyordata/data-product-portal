@@ -9,7 +9,6 @@ from app.data_products.governance.model import (
     GovernanceEvaluation,
     GovernancePortObservation,
     GovernanceResourceReference,
-    GovernanceRun,
 )
 from app.data_products.governance.service import (
     ASSESSMENT_DEFINITIONS,
@@ -21,15 +20,9 @@ from app.data_products.service import DataProductService
 from tests.factories import (
     DataProductFactory,
     DataQualitySummaryFactory,
+    GovernanceRunFactory,
     OutputPortFactory,
 )
-
-
-def new_run(session):
-    run = GovernanceRun()
-    session.add(run)
-    session.flush()
-    return run
 
 
 class TestGovernanceAssessmentService:
@@ -43,7 +36,7 @@ class TestGovernanceAssessmentService:
         report_id, reported_at = report.id, report.created_at
         assessment = GovernanceAssessmentService(session).assess(product.id)
         evaluation = GovernanceAssessmentService(session).save(
-            new_run(session).id, assessment
+            GovernanceRunFactory().id, assessment
         )
         evaluation_id = evaluation.id
 
@@ -89,7 +82,7 @@ class TestGovernanceAssessmentService:
         product = DataProductFactory(description="Documented")
         assessment = GovernanceAssessmentService(session).assess(product.id)
         evaluation = GovernanceAssessmentService(session).save(
-            new_run(session).id, assessment
+            GovernanceRunFactory().id, assessment
         )
         quality = session.get(
             GovernanceCheckResult, (evaluation.id, CheckKey.REPORTED_QUALITY)
@@ -102,7 +95,7 @@ class TestGovernanceAssessmentService:
     def test_save__duplicate_product_in_run_is_rejected(self, session):
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
-        run = new_run(session)
+        run = GovernanceRunFactory()
         service = GovernanceAssessmentService(session)
         service.save(run.id, assessment)
         with pytest.raises(IntegrityError), session.begin_nested():
@@ -114,7 +107,7 @@ class TestGovernanceAssessmentService:
     def test_save__transaction_rollback_removes_complete_evaluation(self, session):
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
-        run = new_run(session)
+        run = GovernanceRunFactory()
         transaction = session.begin_nested()
         GovernanceAssessmentService(session).save(run.id, assessment)
         transaction.rollback()
@@ -134,7 +127,7 @@ class TestGovernanceAssessmentService:
         report_id = report.id
         assessment = GovernanceAssessmentService(session).assess(port.data_product_id)
         evaluation = GovernanceAssessmentService(session).save(
-            new_run(session).id, assessment
+            GovernanceRunFactory().id, assessment
         )
         evaluation_id = evaluation.id
         session.delete(port)
@@ -163,7 +156,7 @@ class TestGovernanceAssessmentService:
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
         evaluation = GovernanceAssessmentService(session).save(
-            new_run(session).id, assessment
+            GovernanceRunFactory().id, assessment
         )
         evaluation_id = evaluation.id
         DataProductService(session).remove_data_product(product.id)
@@ -192,7 +185,7 @@ class TestGovernanceAssessmentService:
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
         evaluation = GovernanceAssessmentService(session).save(
-            new_run(session).id, assessment
+            GovernanceRunFactory().id, assessment
         )
         with pytest.raises(IntegrityError), session.begin_nested():
             session.execute(
@@ -209,7 +202,7 @@ class TestGovernanceAssessmentService:
         port = OutputPortFactory()
         assessment = GovernanceAssessmentService(session).assess(port.data_product_id)
         evaluation = GovernanceAssessmentService(session).save(
-            new_run(session).id, assessment
+            GovernanceRunFactory().id, assessment
         )
         session.execute(
             delete(GovernanceEvaluation).where(GovernanceEvaluation.id == evaluation.id)
