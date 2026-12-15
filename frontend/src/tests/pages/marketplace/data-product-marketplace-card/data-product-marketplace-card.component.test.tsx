@@ -9,9 +9,14 @@ import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
 
 const read = { id: 'read', name: 'Read', description: 'Read access' };
 const write = { id: 'write', name: 'Write', description: 'Write access' };
+const SELECTION_MODAL_TEXT = 'Select the Output Ports you need and pick an access mode for each.';
 
 function outputPort(id: string, access_modes = [read]): SearchDataProductsOutputPort {
     return { id, name: `Output Port ${id}`, description: `Description ${id}`, access_modes };
+}
+
+function outputPorts(count: number): SearchDataProductsOutputPort[] {
+    return Array.from({ length: count }, (_, index) => outputPort(`op-${index + 1}`));
 }
 
 function dataProduct(output_ports: SearchDataProductsOutputPort[]): SearchDataProductsResponseItem {
@@ -32,32 +37,40 @@ function cart() {
     return JSON.parse(localStorage.getItem('CartOutputPortIds') ?? '[]');
 }
 
-function renderCard(item: SearchDataProductsResponseItem) {
+function renderCard(item: SearchDataProductsResponseItem, cartOutputPortIds?: string[]) {
     renderWithProviders(<DataProductMarketplaceCard dataProduct={item} />, {
         routerProps: { initialEntries: ['/marketplace'] },
+        preloadedState: cartOutputPortIds ? { cart: { DatasetIds: cartOutputPortIds } } : undefined,
     });
 }
 
 describe('DataProductMarketplaceCard', () => {
     beforeEach(() => localStorage.clear());
 
-    it('disables adding to the cart when the Data Product has no Output Ports', () => {
+    it('explains instead of offering a cart button when the Data Product has no Output Ports', async () => {
+        const user = userEvent.setup();
         renderCard(dataProduct([]));
 
-        expect(screen.getByText('Add to cart').closest('button')).toBeDisabled();
+        expect(screen.getByText('0 Output Ports')).toBeInTheDocument();
+        expect(screen.queryByText('Add to cart')).not.toBeInTheDocument();
+
+        await user.hover(screen.getByLabelText('question-circle'));
+        expect(await screen.findByText(/doesn't share any data yet/)).toBeInTheDocument();
     });
 
-    it('adds a single Output Port with one access mode directly to the cart', async () => {
+    it('opens the selection modal with the Output Port checked when it has several access modes', async () => {
         const user = userEvent.setup();
-        renderCard(dataProduct([outputPort('op-1')]));
+        renderCard(dataProduct([outputPort('op-1', [read, write]), outputPort('op-2')]));
 
-        await user.click(screen.getByText('Add to cart'));
+        await user.click(screen.getAllByText('Add to cart')[0]);
 
-        expect(screen.getByText('In cart')).toBeInTheDocument();
-        expect(cart()).toEqual([{ outputPortId: 'op-1', accessModeId: 'read' }]);
+        expect(await screen.findByText(SELECTION_MODAL_TEXT)).toBeInTheDocument();
+        expect(screen.getByLabelText('Output Port op-1')).toBeChecked();
+        expect(screen.getByLabelText('Output Port op-2')).not.toBeChecked();
+        expect(cart()).toEqual([]);
     });
 
-    it('adds a single Output Port without access modes directly to the cart', async () => {
+    it('adds an Output Port without access modes to the cart', async () => {
         const user = userEvent.setup();
         renderCard(dataProduct([outputPort('op-1', [])]));
 
@@ -66,7 +79,7 @@ describe('DataProductMarketplaceCard', () => {
         expect(cart()).toEqual([{ outputPortId: 'op-1' }]);
     });
 
-    it('removes a directly added Output Port when clicked again', async () => {
+    it('removes an Output Port from the cart when clicked again', async () => {
         const user = userEvent.setup();
         renderCard(dataProduct([outputPort('op-1')]));
 
@@ -76,66 +89,78 @@ describe('DataProductMarketplaceCard', () => {
         expect(cart()).toEqual([]);
     });
 
-    it('shows how many Output Ports are in the cart when only some are', () => {
-        renderWithProviders(
-            <DataProductMarketplaceCard dataProduct={dataProduct([outputPort('op-1'), outputPort('op-2')])} />,
-            {
-                routerProps: { initialEntries: ['/marketplace'] },
-                preloadedState: { cart: { DatasetIds: ['op-2'] } },
-            },
-        );
-
-        expect(screen.getByText('1 of 2 in cart')).toBeInTheDocument();
-    });
-
-    it('shows the Data Product is in the cart when all its Output Ports are', () => {
-        renderWithProviders(
-            <DataProductMarketplaceCard dataProduct={dataProduct([outputPort('op-1'), outputPort('op-2')])} />,
-            {
-                routerProps: { initialEntries: ['/marketplace'] },
-                preloadedState: { cart: { DatasetIds: ['op-1', 'op-2'] } },
-            },
-        );
-
-        expect(screen.getByText('In cart')).toBeInTheDocument();
-    });
-
-    it('opens the selection modal for several Output Ports', async () => {
+    it('adds only the Output Port whose button is clicked', async () => {
         const user = userEvent.setup();
-        renderCard(dataProduct([outputPort('op-1'), outputPort('op-2')]));
+        renderCard(dataProduct(outputPorts(2)));
 
-        await user.click(screen.getByText('Add to cart'));
+        await user.click(screen.getAllByText('Add to cart')[1]);
 
-        expect(
-            await screen.findByText('Select the Output Ports you need and pick an access mode for each.'),
-        ).toBeInTheDocument();
+        expect(cart()).toEqual([{ outputPortId: 'op-2', accessModeId: 'read' }]);
+    });
+
+    it('lists all Output Ports when there are two', () => {
+        renderCard(dataProduct(outputPorts(2)));
+
+        expect(screen.getByText('Output Port op-2')).toBeInTheDocument();
+        expect(screen.queryByText(/more$/)).not.toBeInTheDocument();
+    });
+
+    it('lists two Output Ports and a count of the rest when there are more', () => {
+        renderCard(dataProduct(outputPorts(3)));
+
+        expect(screen.getByText('Output Port op-2')).toBeInTheDocument();
+        expect(screen.queryByText('Output Port op-3')).not.toBeInTheDocument();
+        expect(screen.getByText('+1 more')).toBeInTheDocument();
+    });
+
+    it('links each Output Port to its marketplace page', () => {
+        renderCard(dataProduct([outputPort('op-1')]));
+
+        expect(screen.getByText('Output Port op-1').closest('a')).toHaveAttribute(
+            'href',
+            '/marketplace/dp-1/datasets/op-1?tab=about',
+        );
+    });
+
+    it('opens the selection modal from the cart button of the hidden Output Ports', async () => {
+        const user = userEvent.setup();
+        renderCard(dataProduct(outputPorts(3)));
+
+        await user.click(screen.getAllByText('Add to cart')[2]);
+
+        expect(await screen.findByText(SELECTION_MODAL_TEXT)).toBeInTheDocument();
         expect(cart()).toEqual([]);
     });
 
-    it('opens the selection modal for one Output Port with several access modes', async () => {
+    it('shows how many hidden Output Ports are in the cart', () => {
+        renderCard(dataProduct(outputPorts(4)), ['op-1', 'op-3']);
+
+        expect(screen.getByText('In cart')).toBeInTheDocument();
+        expect(screen.getByText('1 in cart')).toBeInTheDocument();
+    });
+
+    it('shows the Output Port preview when hovering its name', async () => {
         const user = userEvent.setup();
-        renderCard(dataProduct([outputPort('op-1', [read, write])]));
+        renderCard(dataProduct([outputPort('op-1')]));
 
-        await user.click(screen.getByText('Add to cart'));
+        await user.hover(screen.getByText('Output Port op-1'));
 
-        expect(
-            await screen.findByText('Select the Output Ports you need and pick an access mode for each.'),
-        ).toBeInTheDocument();
+        expect(await screen.findByText('Description op-1')).toBeInTheDocument();
     });
 
     it('keeps the chosen access mode when the selection is opened again', async () => {
         const user = userEvent.setup();
-        renderCard(dataProduct([outputPort('op-1', [read, write]), outputPort('op-2')]));
+        renderCard(dataProduct([outputPort('op-1'), outputPort('op-2'), outputPort('op-3', [read, write])]));
 
-        await user.click(screen.getByText('Add to cart'));
-        await user.click(screen.getByLabelText('Output Port op-1'));
-        await user.click(screen.getByLabelText('Access mode for Output Port op-1'));
+        await user.click(screen.getAllByText('Add to cart')[2]);
+        await user.click(screen.getByLabelText('Output Port op-3'));
+        await user.click(screen.getByLabelText('Access mode for Output Port op-3'));
         await user.click(await screen.findByText('Write'));
         await user.click(screen.getByText('Add 1 to cart'));
 
-        await user.click(screen.getByText('1 of 2 in cart'));
+        await user.click(screen.getByText('1 in cart'));
         await user.click(await screen.findByText('Update cart'));
 
-        expect(cart()).toEqual([{ outputPortId: 'op-1', accessModeId: 'write' }]);
+        expect(cart()).toEqual([{ outputPortId: 'op-3', accessModeId: 'write' }]);
     });
 });

@@ -99,6 +99,7 @@ class DataProduct(
     datasets: Mapped[list["OutputPort"]] = relationship(
         back_populates="data_product",
         cascade="all, delete-orphan",
+        order_by="OutputPort.name",
         lazy="raise",
     )
     tags: Mapped[list[Tag]] = relationship(
