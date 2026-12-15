@@ -45,6 +45,7 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
+from app.plugins.registry import plugin_registry
 from app.resource_names.validator import NamespaceValidator
 from app.technical_asset_configuration.base_schema import PluginContext
 from app.users.model import User as UserModel
@@ -73,7 +74,9 @@ TECHNICAL_ASSET_NOT_SHAREABLE_ERROR = HTTPException(
 def ensure_technical_asset_shareable(
     db: Session, technical_asset: TechnicalAssetModel
 ) -> None:
-    technical_asset_type = technical_asset.configuration.configuration_type
+    technical_asset_type = plugin_registry.get(
+        technical_asset.configuration.configuration_type
+    ).name
     sharing = TechnicalAssetSharingService(db).get_sharing([technical_asset_type])
     if sharing[technical_asset_type] == TechnicalAssetSharing.NONE:
         raise TECHNICAL_ASSET_NOT_SHAREABLE_ERROR
