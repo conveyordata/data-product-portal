@@ -1,4 +1,4 @@
-import { Flex, Radio, Table } from 'antd';
+import { Flex, Select, Table } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SettingsSectionHeader } from '@/pages/settings/components/settings-tabs/components/settings-section-header/settings-section-header.component.tsx';
 import {
@@ -16,14 +16,12 @@ export default function SharingSettings() {
     const [updateSharing, { isLoading: isSaving }] = useUpdateTechnicalAssetSharingMutation();
 
     const options = [
-        { label: t('Not shareable'), value: TechnicalAssetSharing.None },
-        { label: t('Only Data Products and Explorations'), value: TechnicalAssetSharing.DataProductsAndExplorations },
+        ...(identityConsumption?.enabled ? [{ label: t('All'), value: TechnicalAssetSharing.All }] : []),
+        { label: t('None'), value: TechnicalAssetSharing.None },
         ...(identityConsumption?.enabled
-            ? [
-                  { label: t('Only identities'), value: TechnicalAssetSharing.Identities },
-                  { label: t('All'), value: TechnicalAssetSharing.All },
-              ]
+            ? [{ label: t('Only identities'), value: TechnicalAssetSharing.Identities }]
             : []),
+        { label: t('Only Data Products and Explorations'), value: TechnicalAssetSharing.DataProductsAndExplorations },
     ];
 
     const save = async (technicalAssetType: string, sharing: TechnicalAssetSharing) => {
@@ -55,14 +53,13 @@ export default function SharingSettings() {
                         title: t('Who may consume'),
                         key: 'sharing',
                         render: ({ plugin, display_name, sharing }: UiElementMetadataResponse) => (
-                            <Radio.Group
+                            <Select
                                 aria-label={t('Who may consume {{type}}', { type: display_name })}
-                                optionType="button"
-                                size="small"
                                 options={options}
                                 value={sharing}
                                 disabled={isSaving}
-                                onChange={(event) => save(plugin, event.target.value)}
+                                onChange={(value) => save(plugin, value)}
+                                style={{ width: '100%' }}
                             />
                         ),
                     },
