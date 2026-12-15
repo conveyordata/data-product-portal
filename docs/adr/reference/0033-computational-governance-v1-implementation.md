@@ -4,7 +4,7 @@ This reference implements [Computational Governance](../0033-computational-gover
 
 ## Implementation shape
 
-Use one assessment service and one background task, with ordinary functions rather than a check framework:
+Use one assessment service and one background task. Each built-in check implements a small shared interface over the facts loaded by the service:
 
 ```text
 daily run -> load products and their dependency graph

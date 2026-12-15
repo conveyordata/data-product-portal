@@ -1,4 +1,6 @@
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
@@ -41,6 +43,67 @@ class Assessment(BaseModel):
     checks: list[CheckResult]
 
 
+@dataclass(frozen=True)
+class AssessmentFacts:
+    description: str | None
+    quality_observations: list[QualityObservation]
+
+
+class GovernanceCheck(ABC):
+    key: CheckKey
+
+    @abstractmethod
+    def evaluate(self, facts: AssessmentFacts) -> CheckResult: ...
+
+
+class DescriptionCheck(GovernanceCheck):
+    key = CheckKey.DESCRIPTION
+
+    def evaluate(self, facts: AssessmentFacts) -> CheckResult:
+        has_description = bool(facts.description and facts.description.strip())
+        return CheckResult(
+            key=self.key,
+            earned_fraction=float(has_description),
+            observed_count=int(has_description),
+        )
+
+
+class PublishedOutputPortCheck(GovernanceCheck):
+    key = CheckKey.PUBLISHED_OUTPUT_PORT
+
+    def evaluate(self, facts: AssessmentFacts) -> CheckResult:
+        port_ids = [
+            observation.output_port_id for observation in facts.quality_observations
+        ]
+        return CheckResult(
+            key=self.key,
+            earned_fraction=float(bool(port_ids)),
+            observed_count=len(port_ids),
+            output_port_ids=port_ids,
+        )
+
+
+class ReportedQualityCheck(GovernanceCheck):
+    key = CheckKey.REPORTED_QUALITY
+
+    def evaluate(self, facts: AssessmentFacts) -> CheckResult:
+        observations = facts.quality_observations
+        passing_quality = sum(
+            observation.status == DataQualityStatus.SUCCESS
+            for observation in observations
+        )
+        return CheckResult(
+            key=self.key,
+            earned_fraction=passing_quality / len(observations)
+            if observations
+            else None,
+            reason=None if observations else CheckReason.INAPPLICABLE,
+            observed_count=passing_quality,
+            eligible_count=len(observations),
+            quality_observations=observations,
+        )
+
+
 class GovernanceAssessmentService:
     def __init__(self, db: Session):
         self.db = db
@@ -49,6 +112,30 @@ class GovernanceAssessmentService:
         product = ensure_data_product_exists(
             data_product_id, self.db, execution_options=UNFILTERED
         )
+        facts = AssessmentFacts(
+            description=product.description,
+            quality_observations=self._quality_observations(data_product_id),
+        )
+        checks = [
+            check.evaluate(facts)
+            for check in (
+                DescriptionCheck(),
+                PublishedOutputPortCheck(),
+                ReportedQualityCheck(),
+            )
+        ]
+        fractions = [
+            check.earned_fraction
+            for check in checks
+            if check.earned_fraction is not None
+        ]
+        return Assessment(
+            data_product_id=data_product_id,
+            score=100 * sum(fractions) / len(fractions),
+            checks=checks,
+        )
+
+    def _quality_observations(self, data_product_id: UUID) -> list[QualityObservation]:
         latest = latest_data_quality_summary()
         rows: Sequence[tuple[UUID, UUID | None, datetime | None, str | None]] = (
             self.db.execute(
@@ -66,7 +153,7 @@ class GovernanceAssessmentService:
             .tuples()
             .all()
         )
-        observations = [
+        return [
             QualityObservation(
                 output_port_id=port_id,
                 summary_id=summary_id,
@@ -75,40 +162,3 @@ class GovernanceAssessmentService:
             )
             for port_id, summary_id, reported_at, quality_status in rows
         ]
-        port_ids = [observation.output_port_id for observation in observations]
-        passing_quality = sum(
-            observation.status == DataQualityStatus.SUCCESS
-            for observation in observations
-        )
-        has_description = bool(product.description and product.description.strip())
-        checks = [
-            CheckResult(
-                key=CheckKey.DESCRIPTION,
-                earned_fraction=float(has_description),
-                observed_count=int(has_description),
-            ),
-            CheckResult(
-                key=CheckKey.PUBLISHED_OUTPUT_PORT,
-                earned_fraction=float(bool(port_ids)),
-                observed_count=len(port_ids),
-                output_port_ids=port_ids,
-            ),
-            CheckResult(
-                key=CheckKey.REPORTED_QUALITY,
-                earned_fraction=passing_quality / len(port_ids) if port_ids else None,
-                reason=None if port_ids else CheckReason.INAPPLICABLE,
-                observed_count=passing_quality,
-                eligible_count=len(port_ids),
-                quality_observations=observations,
-            ),
-        ]
-        fractions = [
-            check.earned_fraction
-            for check in checks
-            if check.earned_fraction is not None
-        ]
-        return Assessment(
-            data_product_id=data_product_id,
-            score=100 * sum(fractions) / len(fractions),
-            checks=checks,
-        )
