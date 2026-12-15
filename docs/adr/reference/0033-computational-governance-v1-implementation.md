@@ -76,10 +76,10 @@ governance_upstream_observations
 
 governance_resource_references
   evaluation_id, check_key -- composite FK -> governance_check_results
-  kind, resource_id, finding
+  kind, resource_id
 ```
 
-Use UUID identities, integer counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id, finding)` references.
+Use UUID identities, integer counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id)` references.
 
 ### Results and evidence
 
@@ -91,7 +91,7 @@ Use UUID identities, integer counts, timezone-aware timestamps and numeric fract
 
 Check-result counts record the observed and eligible totals where applicable. Presence checks record an observed count; coverage checks record both counts. Per-Output-Port counts explain resource, schema and property coverage, including nested properties. For reported quality, store one port observation per active Output Port: a missing report has null summary ID, time and status; otherwise those columns snapshot its latest summary. Upstream observations snapshot each upstream's score and source assessment, with nulls when the source or score is unavailable. Unknown quantities stay null, not zero.
 
-The shared resource-reference table uses `kind`, `resource_id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
+The shared resource-reference table uses `kind` and `resource_id`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
 
 Publish each completed evaluation, its check results, observations and references in one transaction. SQL constrains fractions to 0-1, scores to 0-100, counts to non-negative values and observed counts not to exceed eligible counts when both are present. Construct results and evidence together during assessment rather than recalculating them during persistence.
 
@@ -108,7 +108,7 @@ Assume all 11 checks are applicable, the other ten pass, and there are no active
 | `governance_evaluations` | `id = E1`, `run_id = R1`, `data_product_id = D1`, `status = completed`, `assessment_revision = 1`, `score = 90.9` |
 | `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `observed_count = 0`, `eligible_count = null` |
 
-Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port`, `resource_id = OP1` and `finding = scope`.
+Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port` and `resource_id = OP1`.
 
 The score is `100 * 10 / 11 = 90.9%`. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
 

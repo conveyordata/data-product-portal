@@ -1,5 +1,5 @@
 import pytest
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.authorization.sync import AuthorizationSync
@@ -91,6 +91,22 @@ class TestGovernanceAssessmentService:
         assert quality.earned_fraction is None
         assert quality.reason == CheckReason.INAPPLICABLE
         assert quality.eligible_count == 0
+
+    def test_save__duplicate_resource_reference_is_rejected(self, session):
+        port = OutputPortFactory()
+        service = GovernanceAssessmentService(session)
+        assessment = service.assess(port.data_product_id)
+        evaluation = service.save(GovernanceRunFactory().id, assessment)
+
+        with pytest.raises(IntegrityError), session.begin_nested():
+            session.execute(
+                insert(GovernanceResourceReference).values(
+                    evaluation_id=evaluation.id,
+                    check_key=CheckKey.PUBLISHED_OUTPUT_PORT,
+                    kind=ResourceKind.OUTPUT_PORT,
+                    resource_id=port.id,
+                )
+            )
 
     def test_save__duplicate_product_in_run_is_rejected(self, session):
         product = DataProductFactory()

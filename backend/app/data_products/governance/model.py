@@ -124,4 +124,3 @@ class GovernanceResourceReference(Base):
     check_key: Mapped[str] = mapped_column(String, primary_key=True)
     kind: Mapped[str] = mapped_column(String, primary_key=True)
     resource_id: Mapped[UUID] = mapped_column(primary_key=True)
-    finding: Mapped[str] = mapped_column(String, primary_key=True)

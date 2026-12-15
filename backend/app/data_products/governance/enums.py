@@ -16,8 +16,3 @@ class CheckReason(StrEnum):
 @verify(UNIQUE)
 class ResourceKind(StrEnum):
     OUTPUT_PORT = "output_port"
-
-
-@verify(UNIQUE)
-class ResourceFinding(StrEnum):
-    SCOPE = "scope"
