@@ -65,25 +65,40 @@ class TestAccessDurationUpdateSchema:
 
     @pytest.mark.parametrize("days", [0, -5])
     def test_time_bound_with_non_positive_days_raises(self, days: int):
-        with pytest.raises(ValidationError, match="days must be at least 1"):
+        with pytest.raises(ValidationError) as exc_info:
             AccessDurationUpdate(
                 access_duration_type=AccessDurationType.TIME_BOUND,
                 days=days,
                 alternative_allowed=False,
             )
+        errors = exc_info.value.errors()
+        assert any(
+            err["loc"] == ("days",) and err["type"] == "greater_than_equal"
+            for err in errors
+        )
 
     @pytest.mark.parametrize("alternative_days", [0, -5])
     def test_permanent_with_non_positive_alternative_days_raises(
         self, alternative_days: int
     ):
-        with pytest.raises(
-            ValidationError, match="alternative_days must be at least 1"
-        ):
+        with pytest.raises(ValidationError) as exc_info:
             AccessDurationUpdate(
                 access_duration_type=AccessDurationType.PERMANENT,
                 alternative_allowed=True,
                 alternative_days=alternative_days,
             )
+        errors = exc_info.value.errors()
+        assert any(
+            err["loc"] == ("alternative_days",) and err["type"] == "greater_than_equal"
+            for err in errors
+        )
+
+    def test_json_schema_includes_minimum_one_for_day_fields(self):
+        properties = AccessDurationUpdate.model_json_schema()["properties"]
+        assert {"type": "integer", "minimum": 1} in properties["days"]["anyOf"]
+        assert {"type": "integer", "minimum": 1} in properties["alternative_days"][
+            "anyOf"
+        ]
 
     def test_minimum_one_day_is_valid(self):
         tb = AccessDurationUpdate(
