@@ -19,6 +19,7 @@ from app.core.authz import Action
 from app.core.context import _pending_events
 from app.core.logging import logger
 from app.core.webhooks.events import V2Event
+from app.data_products.governance import model as governance_model  # noqa: F401
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.database.database import Base, get_system_db_session
 from app.main import app
