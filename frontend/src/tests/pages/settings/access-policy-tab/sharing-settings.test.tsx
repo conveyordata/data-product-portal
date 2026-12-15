@@ -8,10 +8,6 @@ import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-ut
 
 const ENDPOINT = '*/api/v2/configuration/technical_asset_sharing';
 
-function mockIdentityConsumptionEnabled(enabled: boolean) {
-    server.use(http.get(`${ENDPOINT}/identity_consumption_enabled`, () => HttpResponse.json({ enabled })));
-}
-
 describe('SharingSettings', () => {
     beforeEach(() => {
         mockGetPlugins();
@@ -19,35 +15,20 @@ describe('SharingSettings', () => {
 
     const OPTION = { selector: '.ant-select-item-option-content' };
 
-    it('offers only the non-identity choices while identity consumption is off', async () => {
+    it('offers None and Data Products and Explorations', async () => {
         const user = userEvent.setup();
-        mockIdentityConsumptionEnabled(false);
         renderWithProviders(<SharingSettings />);
 
         await user.click(await screen.findByLabelText('S3 shareable with'));
 
         expect(await screen.findByText('None', OPTION)).toBeInTheDocument();
-        expect(screen.getByText('Only Data Products and Explorations', OPTION)).toBeInTheDocument();
-        expect(screen.queryByText('Only identities', OPTION)).not.toBeInTheDocument();
+        expect(screen.getByText('Data Products and Explorations', OPTION)).toBeInTheDocument();
+        expect(screen.queryByText('Identities', OPTION)).not.toBeInTheDocument();
         expect(screen.queryByText('All', OPTION)).not.toBeInTheDocument();
-    });
-
-    it('offers all four choices while identity consumption is on', async () => {
-        const user = userEvent.setup();
-        mockIdentityConsumptionEnabled(true);
-        renderWithProviders(<SharingSettings />);
-
-        await user.click(await screen.findByLabelText('S3 shareable with'));
-
-        expect(await screen.findByText('Only identities', OPTION)).toBeInTheDocument();
-        expect(screen.getByText('All', OPTION)).toBeInTheDocument();
-        expect(screen.getByText('None', OPTION)).toBeInTheDocument();
-        expect(screen.getByText('Only Data Products and Explorations', OPTION)).toBeInTheDocument();
     });
 
     it('saves the choice for that Technical Asset type', async () => {
         const user = userEvent.setup();
-        mockIdentityConsumptionEnabled(false);
         const update = vi.fn();
         server.use(
             http.put(`${ENDPOINT}/:technicalAssetType`, async ({ request, params }) => {
@@ -66,5 +47,6 @@ describe('SharingSettings', () => {
                 sharing: TechnicalAssetSharing.None,
             }),
         );
+        expect(await screen.findByText('Sharing setting saved')).toBeInTheDocument();
     });
 });
