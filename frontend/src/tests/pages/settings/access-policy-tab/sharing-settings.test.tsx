@@ -17,23 +17,32 @@ describe('SharingSettings', () => {
         mockGetPlugins();
     });
 
+    const OPTION = { selector: '.ant-select-item-option-content' };
+
     it('offers only the non-identity choices while identity consumption is off', async () => {
+        const user = userEvent.setup();
         mockIdentityConsumptionEnabled(false);
         renderWithProviders(<SharingSettings />);
 
-        expect(await screen.findByText('S3')).toBeInTheDocument();
-        expect(screen.getAllByText('Not shareable')).toHaveLength(2);
-        expect(screen.getAllByText('Only Data Products and Explorations')).toHaveLength(2);
-        expect(screen.queryByText('Only identities')).not.toBeInTheDocument();
-        expect(screen.queryByText('All')).not.toBeInTheDocument();
+        await user.click(await screen.findByLabelText('Who may consume S3'));
+
+        expect(await screen.findByText('None', OPTION)).toBeInTheDocument();
+        expect(screen.getByText('Only Data Products and Explorations', OPTION)).toBeInTheDocument();
+        expect(screen.queryByText('Only identities', OPTION)).not.toBeInTheDocument();
+        expect(screen.queryByText('All', OPTION)).not.toBeInTheDocument();
     });
 
-    it('offers the identity choices while identity consumption is on', async () => {
+    it('offers all four choices while identity consumption is on', async () => {
+        const user = userEvent.setup();
         mockIdentityConsumptionEnabled(true);
         renderWithProviders(<SharingSettings />);
 
-        expect(await screen.findAllByText('Only identities')).toHaveLength(2);
-        expect(screen.getAllByText('All')).toHaveLength(2);
+        await user.click(await screen.findByLabelText('Who may consume S3'));
+
+        expect(await screen.findByText('Only identities', OPTION)).toBeInTheDocument();
+        expect(screen.getByText('All', OPTION)).toBeInTheDocument();
+        expect(screen.getByText('None', OPTION)).toBeInTheDocument();
+        expect(screen.getByText('Only Data Products and Explorations', OPTION)).toBeInTheDocument();
     });
 
     it('saves the choice for that Technical Asset type', async () => {
@@ -49,8 +58,8 @@ describe('SharingSettings', () => {
         );
         renderWithProviders(<SharingSettings />);
 
-        await screen.findByText('S3');
-        await user.click(screen.getAllByText('Not shareable')[0]);
+        await user.click(await screen.findByLabelText('Who may consume S3'));
+        await user.click(await screen.findByText('None', OPTION));
 
         await waitFor(() =>
             expect(update).toHaveBeenCalledExactlyOnceWith('S3TechnicalAssetConfiguration', {
