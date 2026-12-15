@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -48,15 +50,21 @@ class GovernanceAssessmentService:
             data_product_id, self.db, execution_options=UNFILTERED
         )
         latest = latest_data_quality_summary()
-        rows = self.db.execute(
-            select(OutputPort.id, latest.id, latest.created_at, latest.overall_status)
-            .outerjoin(latest, latest.output_port_id == OutputPort.id)
-            .where(
-                OutputPort.data_product_id == data_product_id,
-                OutputPort.status == OutputPortStatus.ACTIVE,
+        rows: Sequence[tuple[UUID, UUID | None, datetime | None, str | None]] = (
+            self.db.execute(
+                select(
+                    OutputPort.id, latest.id, latest.created_at, latest.overall_status
+                )
+                .outerjoin(latest, latest.output_port_id == OutputPort.id)
+                .where(
+                    OutputPort.data_product_id == data_product_id,
+                    OutputPort.status == OutputPortStatus.ACTIVE,
+                )
+                .order_by(OutputPort.id)
+                .execution_options(**UNFILTERED)
             )
-            .order_by(OutputPort.id)
-            .execution_options(**UNFILTERED)
+            .tuples()
+            .all()
         )
         observations = [
             QualityObservation(
