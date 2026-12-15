@@ -50,11 +50,11 @@ export default function SharingSettings() {
                         dataIndex: 'display_name',
                     },
                     {
-                        title: t('Who may consume'),
+                        title: t('Shareable with'),
                         key: 'sharing',
                         render: ({ plugin, display_name, sharing }: UiElementMetadataResponse) => (
                             <Select
-                                aria-label={t('Who may consume {{type}}', { type: display_name })}
+                                aria-label={t('{{type}} shareable with', { type: display_name })}
                                 options={options}
                                 value={sharing}
                                 disabled={isSaving}
