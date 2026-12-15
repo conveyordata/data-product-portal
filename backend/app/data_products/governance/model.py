@@ -20,7 +20,7 @@ class GovernanceRun(Base):
     __table_args__ = (
         UniqueConstraint("scheduled_for", name="governance_run_schedule"),
         CheckConstraint(
-            "status IN ('running', 'completed', 'interrupted')",
+            "status IN ('running', 'completed', 'failed', 'interrupted')",
             name="governance_run_status",
         ),
     )
@@ -148,4 +148,3 @@ class GovernanceResourceReference(Base):
     check_key: Mapped[str] = mapped_column(String, primary_key=True)
     kind: Mapped[str] = mapped_column(String, primary_key=True)
     resource_id: Mapped[UUID] = mapped_column(primary_key=True)
-    finding: Mapped[str] = mapped_column(String, primary_key=True)

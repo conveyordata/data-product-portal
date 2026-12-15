@@ -83,6 +83,7 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
                 .execution_options(**UNFILTERED)
             ).all()
 
+        had_errors = False
         for product_id in product_ids:
             if stop.is_set():
                 break
@@ -96,6 +97,7 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
             except GovernanceLockLost:
                 raise
             except Exception as exc:
+                had_errors = True
                 logger.exception(
                     "Governance evaluation failed for Data Product %s", product_id
                 )
@@ -117,7 +119,12 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
 
         with db.begin():
             _ensure_lock(db, backend_pid)
-            run.status = "interrupted" if stop.is_set() else "completed"
+            if stop.is_set():
+                run.status = "interrupted"
+            elif had_errors:
+                run.status = "failed"
+            else:
+                run.status = "completed"
             run.completed_at = naive_utc_now()
 
 

@@ -30,7 +30,7 @@ def upgrade() -> None:
     op.create_check_constraint(
         "governance_run_status",
         "governance_runs",
-        "status IN ('running', 'completed', 'interrupted')",
+        "status IN ('running', 'completed', 'failed', 'interrupted')",
     )
     op.create_table(
         "governance_evaluation_failures",

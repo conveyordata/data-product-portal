@@ -76,6 +76,7 @@ def test_daily_run__failure_preserves_previous_score_and_continues(session):
     runs = session.scalars(
         select(GovernanceRun).order_by(GovernanceRun.scheduled_for)
     ).all()
+    assert [run.status for run in runs] == ["completed", "failed"]
     results = session.scalars(
         select(GovernanceEvaluation).where(GovernanceEvaluation.run_id == runs[1].id)
     ).all()

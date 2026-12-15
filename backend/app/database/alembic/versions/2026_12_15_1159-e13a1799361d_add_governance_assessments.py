@@ -104,7 +104,6 @@ def upgrade() -> None:
         sa.Column("check_key", sa.String, primary_key=True),
         sa.Column("kind", sa.String, primary_key=True),
         sa.Column("resource_id", sa.UUID, primary_key=True),
-        sa.Column("finding", sa.String, primary_key=True),
         sa.ForeignKeyConstraint(
             ["evaluation_id", "check_key"],
             [

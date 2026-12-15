@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from app.data_products.governance.enums import (
     CheckKey,
     CheckReason,
-    ResourceFinding,
     ResourceKind,
 )
 from app.data_products.governance.model import (
@@ -193,7 +192,6 @@ class GovernanceAssessmentService:
                         GovernanceResourceReference(
                             kind=ResourceKind.OUTPUT_PORT,
                             resource_id=port_id,
-                            finding=ResourceFinding.SCOPE,
                         )
                         for port_id in (
                             check.output_port_ids
