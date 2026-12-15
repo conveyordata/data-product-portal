@@ -106,6 +106,7 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
                     exists = db.scalar(
                         select(DataProduct.id)
                         .where(DataProduct.id == product_id)
+                        .with_for_update(of=DataProduct)
                         .execution_options(**UNFILTERED)
                     )
                     if exists is not None:
@@ -131,13 +132,13 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
 def run_daily_assessments(scheduled_for: date, stop: Event) -> None:
     with engine.connect() as connection:
         acquired = connection.scalar(select(func.pg_try_advisory_lock(LOCK_KEY, 0)))
-        connection.commit()
-        if not acquired:
-            return
         try:
+            connection.commit()
+            if not acquired:
+                return
             _run_with_lock(connection, scheduled_for, stop)
         finally:
-            if not connection.invalidated and not connection.closed:
+            if acquired and not connection.invalidated and not connection.closed:
                 try:
                     connection.rollback()
                     connection.execute(select(func.pg_advisory_unlock(LOCK_KEY, 0)))
