@@ -844,21 +844,6 @@ type AppSharedSchemaNonEmptyStr2 string
 
 type AppSharedSchemaNonEmptyStr3 string
 
-// Ref: #/components/schemas/ApproveLinkBetweenTechnicalAssetAndOutputPortRequest
-type ApproveLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type ApproveOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*ApproveOutputPortAsInputPortOKApplicationJSON) approveOutputPortAsInputPortRes() {}
@@ -887,21 +872,6 @@ func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid
 // SetDecisionNote sets the value of DecisionNote.
 func (s *ApproveOutputPortAsInputPortRequest) SetDecisionNote(val OptNilString) {
 	s.DecisionNote = val
-}
-
-type ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkOKApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
 }
 
 // Ref: #/components/schemas/AssignmentFilter
@@ -4020,21 +3990,6 @@ func (s *DeleteOutputPortRoleAssignmentResponse) SetOutputPortID(val uuid.UUID) 
 
 func (*DeleteOutputPortRoleAssignmentResponse) deleteOutputPortRoleAssignmentRes() {}
 
-// Ref: #/components/schemas/DenyLinkBetweenTechnicalAssetAndOutputPortRequest
-type DenyLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type DenyOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*DenyOutputPortAsInputPortOKApplicationJSON) denyOutputPortAsInputPortRes() {}
@@ -4064,10 +4019,6 @@ func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UU
 func (s *DenyOutputPortAsInputPortRequest) SetDecisionNote(val string) {
 	s.DecisionNote = val
 }
-
-type DenyOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*DenyOutputPortTechnicalAssetLinkOKApplicationJSON) denyOutputPortTechnicalAssetLinkRes() {}
 
 // Ref: #/components/schemas/DeviceFlow
 type DeviceFlow struct {
@@ -7724,7 +7675,6 @@ func (*HTTPValidationError) addExplorationFinalizerRes()                        
 func (*HTTPValidationError) addGroupMembersRes()                                   {}
 func (*HTTPValidationError) addOutputPortDataQualityRunRes()                       {}
 func (*HTTPValidationError) approveOutputPortAsInputPortRes()                      {}
-func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()               {}
 func (*HTTPValidationError) becomeAdminRes()                                       {}
 func (*HTTPValidationError) cancelInputPortForDataProductRes()                     {}
 func (*HTTPValidationError) cancelInputPortForExplorationRes()                     {}
@@ -7766,7 +7716,6 @@ func (*HTTPValidationError) deleteMachineUsersBatchRes()                        
 func (*HTTPValidationError) deleteOutputPortQueryStatRes()                         {}
 func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()                    {}
 func (*HTTPValidationError) denyOutputPortAsInputPortRes()                         {}
-func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()                  {}
 func (*HTTPValidationError) getAWSCredentialsRes()                                 {}
 func (*HTTPValidationError) getAccessModesRes()                                    {}
 func (*HTTPValidationError) getAdminElevationRes()                                 {}
@@ -8678,6 +8627,10 @@ func NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail(
 	return s
 }
 
+type LinkOutputPortToTechnicalAssetBadRequestApplicationJSON jx.Raw
+
+func (*LinkOutputPortToTechnicalAssetBadRequestApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
+
 type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
 
 func (*LinkOutputPortToTechnicalAssetConflictApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
@@ -8703,8 +8656,7 @@ func (s *LinkTechnicalAssetToOutputPortRequest) SetTechnicalAssetID(val uuid.UUI
 
 // Ref: #/components/schemas/LinkTechnicalAssetsToOutputPortResponse
 type LinkTechnicalAssetsToOutputPortResponse struct {
-	LinkID uuid.UUID      `json:"link_id"`
-	Status DecisionStatus `json:"status"`
+	LinkID uuid.UUID `json:"link_id"`
 }
 
 // GetLinkID returns the value of LinkID.
@@ -8712,19 +8664,9 @@ func (s *LinkTechnicalAssetsToOutputPortResponse) GetLinkID() uuid.UUID {
 	return s.LinkID
 }
 
-// GetStatus returns the value of Status.
-func (s *LinkTechnicalAssetsToOutputPortResponse) GetStatus() DecisionStatus {
-	return s.Status
-}
-
 // SetLinkID sets the value of LinkID.
 func (s *LinkTechnicalAssetsToOutputPortResponse) SetLinkID(val uuid.UUID) {
 	s.LinkID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *LinkTechnicalAssetsToOutputPortResponse) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 func (*LinkTechnicalAssetsToOutputPortResponse) linkOutputPortToTechnicalAssetRes() {}
@@ -13169,11 +13111,10 @@ func (s *OutputPortInputPort) SetConsumingAbstractDataProduct(val AbstractDataPr
 
 // Ref: #/components/schemas/OutputPortLink
 type OutputPortLink struct {
-	ID               uuid.UUID      `json:"id"`
-	OutputPortID     uuid.UUID      `json:"output_port_id"`
-	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
-	OutputPort       OutputPort     `json:"output_port"`
+	ID               uuid.UUID  `json:"id"`
+	OutputPortID     uuid.UUID  `json:"output_port_id"`
+	TechnicalAssetID uuid.UUID  `json:"technical_asset_id"`
+	OutputPort       OutputPort `json:"output_port"`
 }
 
 // GetID returns the value of ID.
@@ -13189,11 +13130,6 @@ func (s *OutputPortLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *OutputPortLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *OutputPortLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetOutputPort returns the value of OutputPort.
@@ -13214,11 +13150,6 @@ func (s *OutputPortLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *OutputPortLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *OutputPortLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetOutputPort sets the value of OutputPort.
@@ -16129,7 +16060,6 @@ type TechnicalAssetLink struct {
 	ID               uuid.UUID      `json:"id"`
 	OutputPortID     uuid.UUID      `json:"output_port_id"`
 	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
 	TechnicalAsset   TechnicalAsset `json:"technical_asset"`
 }
 
@@ -16146,11 +16076,6 @@ func (s *TechnicalAssetLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *TechnicalAssetLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetTechnicalAsset returns the value of TechnicalAsset.
@@ -16171,11 +16096,6 @@ func (s *TechnicalAssetLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *TechnicalAssetLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetTechnicalAsset sets the value of TechnicalAsset.

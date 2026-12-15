@@ -6,6 +6,7 @@ export const EventType = {
     DATA_OUTPUT_DATASET_LINK_REQUESTED: 'data_output_dataset_link_requested',
     DATA_OUTPUT_DATASET_LINK_APPROVED: 'data_output_dataset_link_approved',
     DATA_OUTPUT_DATASET_LINK_DENIED: 'data_output_dataset_link_denied',
+    DATA_OUTPUT_DATASET_LINK_ADDED: 'data_output_dataset_link_added',
     DATA_OUTPUT_DATASET_LINK_REMOVED: 'data_output_dataset_link_removed',
 
     DATA_PRODUCT_CREATED: 'data_product_created',

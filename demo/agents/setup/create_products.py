@@ -208,13 +208,8 @@ def create_output_port(
 
 
 def link_ta(dp_id: str, op_id: str, ta_id: str):
-    """Link a TA to an output port; approved at once for an output port approver."""
     add_url = f"{PORTAL_URL}/api/v2/data_products/{dp_id}/output_ports/{op_id}/technical_assets/add"
-    response = requests.post(add_url, json={"technical_asset_id": ta_id})
-    response.raise_for_status()
-    status = response.json()["status"]
-    if status != "approved":
-        raise RuntimeError(f"Technical asset {ta_id} link is {status}, not approved")
+    requests.post(add_url, json={"technical_asset_id": ta_id}).raise_for_status()
 
 
 def set_curated_queries(dp_id: str, op_id: str, queries: list[dict]):
@@ -1044,10 +1039,10 @@ def provision_product(product: dict):
         owner_id=product.get("owner_id", OWNER_ID),
     )
 
-    # Link and approve both technical assets
+    # Link both technical assets
     for ta_id in ta_ids:
         link_ta(dp_id, op_id, ta_id)
-    print(f"  Linked and approved {len(ta_ids)} technical assets to output port.")
+    print(f"  Linked {len(ta_ids)} technical assets to output port.")
 
     # Set curated queries
     set_curated_queries(dp_id, op_id, op_cfg["curated_queries"])

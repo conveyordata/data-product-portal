@@ -45,11 +45,11 @@ A global role that holds a domain action, such as Everyone, allows it in every d
 - `DATA_PRODUCT__CREATE_USER` - Add team members
 - `DATA_PRODUCT__APPROVE_USER_REQUEST` - Accept membership requests
 - `DATA_PRODUCT__CREATE_TECHNICAL_ASSET` - Add technical assets
+- `DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK` - Link technical assets to the data product's output ports
 
 **Output port Actions:**
 - `OUTPUT_PORT__UPDATE_PROPERTIES` - Modify output port metadata
 - `OUTPUT_PORT__APPROVE_USER_REQUEST` - Accept access requests
-- `OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST` - Approve data product links
 - `OUTPUT_PORT__REVOKE_DATAPRODUCT_ACCESS` - Remove data product access
 
 :::note

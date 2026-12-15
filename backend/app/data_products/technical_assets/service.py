@@ -1,5 +1,4 @@
 import copy
-from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
@@ -8,7 +7,6 @@ from sqlalchemy import any_, exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.access_modes.model import AccessMode as AccessModeModel
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
@@ -342,8 +340,6 @@ class TechnicalAssetService:
         data_product_id: UUID,
         id: UUID,
         output_port_id: UUID,
-        *,
-        actor: UserModel,
     ) -> TechnicalAssetOutputPortAssociationModel:
         output_port = ensure_output_port_exists(
             output_port_id,
@@ -358,24 +354,6 @@ class TechnicalAssetService:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
         ensure_technical_asset_shareable(technical_asset)
 
-        existing_link = next(
-            (
-                link
-                for link in technical_asset.output_port_links
-                if link.output_port_id == output_port.id
-            ),
-            None,
-        )
-        if (
-            existing_link
-            and self.db.scalar(
-                select(TechnicalAssetOutputPortAssociationModel.status)
-                .where(TechnicalAssetOutputPortAssociationModel.id == existing_link.id)
-                .with_for_update()
-            )
-            != DecisionStatus.DENIED
-        ):
-            raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR
         if (
             technical_asset.access_modes
             and output_port.access_modes
@@ -385,20 +363,13 @@ class TechnicalAssetService:
 
         try:
             with self.db.begin_nested():
-                if existing_link:
-                    output_port_link = existing_link
-                    output_port_link.denied_by = None
-                    output_port_link.denied_on = None
-                else:
-                    output_port_link = TechnicalAssetOutputPortAssociationModel(
-                        output_port_id=output_port_id
-                    )
-                    technical_asset.output_port_links.append(output_port_link)
-                output_port_link.status = DecisionStatus.PENDING
-                output_port_link.requested_by = actor
-                output_port_link.requested_on = datetime.now(tz=timezone.utc)
+                output_port_link = TechnicalAssetOutputPortAssociationModel(
+                    output_port_id=output_port_id
+                )
+                technical_asset.output_port_links.append(output_port_link)
         except IntegrityError as error:
             raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR from error
+        DataProductService(self.db).recalculate_search(data_product_id)
         return output_port_link
 
     def unlink_output_port_from_technical_asset(

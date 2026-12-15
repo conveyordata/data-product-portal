@@ -389,39 +389,6 @@ export type InputPortRequest = {
   request_type?: "InputPort";
   input_port: UserInputPort;
 };
-export type TechnicalAssetStatus = "pending" | "active" | "archived";
-export type TechnicalMapping = "default" | "custom";
-export type TechnicalAsset = {
-  id: string;
-  name: string;
-  namespace: string;
-  description: string;
-  status: TechnicalAssetStatus;
-  technical_mapping: TechnicalMapping;
-  owner_id: string;
-  platform_id?: string | null;
-  service_id?: string | null;
-  /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
-  configuration: {
-    name: string;
-    [key: string]: any;
-  };
-};
-export type TechnicalAssetOutputPortRequest = {
-  id: string;
-  output_port_id: string;
-  output_port: OutputPort;
-  technical_asset_id: string;
-  technical_asset: TechnicalAsset;
-  status: DecisionStatus;
-  requested_on: string;
-  denied_on: string | null;
-  approved_on: string | null;
-  requested_by: User;
-  denied_by: User | null;
-  approved_by: User | null;
-  request_type?: "TechnicalAssetOutputPort";
-};
 export type AbstractDataProductStatus =
   "pending" | "active" | "archived" | "deleting";
 export type DataProductIconKey =
@@ -459,18 +426,10 @@ export type DataProductRoleAssignmentRequest = {
   request_type?: "DataProductRoleAssignment";
 };
 export type MyRequestsResponse = {
-  my_requests: (
-    | InputPortRequest
-    | TechnicalAssetOutputPortRequest
-    | DataProductRoleAssignmentRequest
-  )[];
+  my_requests: (InputPortRequest | DataProductRoleAssignmentRequest)[];
 };
 export type PendingActionResponse = {
-  pending_actions: (
-    | InputPortRequest
-    | TechnicalAssetOutputPortRequest
-    | DataProductRoleAssignmentRequest
-  )[];
+  pending_actions: (InputPortRequest | DataProductRoleAssignmentRequest)[];
 };
 export const {
   useGetUsersQuery,

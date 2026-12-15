@@ -19,7 +19,6 @@ import {
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
 import { isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
-import { DecisionStatus } from '@/types/roles';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { getTechnicalAssetIcon, isTechnicalAssetShareable } from '@/utils/technical-asset-type.helper.ts';
 
@@ -43,11 +42,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     const { currentData: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
 
     const existingLinkIds = useMemo(() => {
-        return new Set(
-            existingLinks
-                .filter((link) => link.status !== DecisionStatus.Denied)
-                .map((link) => link.technical_asset_id),
-        );
+        return new Set(existingLinks.map((link) => link.technical_asset_id));
     }, [existingLinks]);
 
     const availableDataOutputs = useMemo(() => {
@@ -109,21 +104,12 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                 }).unwrap(),
             );
 
-            const links = await Promise.all(linkPromises);
+            await Promise.all(linkPromises);
 
-            dispatchMessage(
-                links.some((link) => link.status === DecisionStatus.Pending)
-                    ? {
-                          content: t('{{count}} Technical Assets requested, waiting for approval', {
-                              count: selectedOutputs.size,
-                          }),
-                          type: 'info',
-                      }
-                    : {
-                          content: t('{{count}} Technical Assets linked successfully', { count: selectedOutputs.size }),
-                          type: 'success',
-                      },
-            );
+            dispatchMessage({
+                content: t('{{count}} Technical Assets linked successfully', { count: selectedOutputs.size }),
+                type: 'success',
+            });
 
             setSelectedOutputs(new Set());
             onClose();

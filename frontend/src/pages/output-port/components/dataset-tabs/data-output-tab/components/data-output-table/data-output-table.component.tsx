@@ -12,7 +12,6 @@ import { useUnlinkOutputPortFromTechnicalAssetMutation } from '@/store/api/servi
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
-import { usePendingActionHandlers } from '@/utils/pending-request.helper.ts';
 import styles from './data-output-table.module.scss';
 import { getDatasetDataProductsColumns } from './data-output-table-columns.tsx';
 
@@ -27,22 +26,9 @@ type Props = {
 export function DataOutputTable({ dataProductId, datasetId, dataOutputs, query, filter }: Props) {
     const { t } = useTranslation();
     const { data: { plugins } = { plugins: [] } } = useGetPluginsQuery();
-    const {
-        handleAcceptDataOutputDatasetLink,
-        handleRejectDataOutputDatasetLink,
-        isApprovingDataOutputLink,
-        isRejectingDataOutputLink,
-    } = usePendingActionHandlers();
     const [removeDatasetFromDataOutput, { isLoading: isRemovingDatasetFromDataProduct }] =
         useUnlinkOutputPortFromTechnicalAssetMutation();
 
-    const { data: accept_access } = useCheckAccessQuery(
-        {
-            resource: datasetId,
-            action: AuthorizationAction.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-        },
-        { skip: !datasetId },
-    );
     const { data: revoke_access } = useCheckAccessQuery(
         {
             resource: datasetId,
@@ -50,7 +36,6 @@ export function DataOutputTable({ dataProductId, datasetId, dataOutputs, query, 
         },
         { skip: !datasetId },
     );
-    const canAccept = accept_access?.allowed || false;
     const canRevoke = revoke_access?.allowed || false;
 
     const { pagination, handlePaginationChange } = useTablePagination(dataOutputs, {
@@ -87,25 +72,11 @@ export function DataOutputTable({ dataProductId, datasetId, dataOutputs, query, 
         return getDatasetDataProductsColumns({
             t,
             plugins,
-            onAcceptDataOutputDatasetLink: handleAcceptDataOutputDatasetLink,
-            onRejectDataOutputDatasetLink: handleRejectDataOutputDatasetLink,
             onRemoveDataOutputDatasetLink: handleRemoveDatasetFromDataOutput,
-            isLoading: isRemovingDatasetFromDataProduct || isRejectingDataOutputLink || isApprovingDataOutputLink,
-            canAccept: canAccept,
-            canRevoke: canRevoke,
+            isLoading: isRemovingDatasetFromDataProduct,
+            canRevoke,
         });
-    }, [
-        t,
-        handleAcceptDataOutputDatasetLink,
-        handleRejectDataOutputDatasetLink,
-        handleRemoveDatasetFromDataOutput,
-        isRemovingDatasetFromDataProduct,
-        isRejectingDataOutputLink,
-        isApprovingDataOutputLink,
-        canAccept,
-        canRevoke,
-        plugins,
-    ]);
+    }, [t, handleRemoveDatasetFromDataOutput, isRemovingDatasetFromDataProduct, canRevoke, plugins]);
 
     return (
         <Flex className={styles.datasetListContainer}>

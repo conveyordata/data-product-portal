@@ -4682,29 +4682,6 @@ func (s InvalidEnvironmentConfigurationResponseDetail) Validate() error {
 	}
 }
 
-func (s *LinkTechnicalAssetsToOutputPortResponse) Validate() error {
-	if s == nil {
-		return validate.ErrNilPointer
-	}
-
-	var failures []validate.FieldError
-	if err := func() error {
-		if err := s.Status.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "status",
-			Error: err,
-		})
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-	return nil
-}
-
 func (s *ListDataProductRoleAssignmentsResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -5518,17 +5495,6 @@ func (s *OutputPortLink) Validate() error {
 	}
 
 	var failures []validate.FieldError
-	if err := func() error {
-		if err := s.Status.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "status",
-			Error: err,
-		})
-	}
 	if err := func() error {
 		if err := s.OutputPort.Validate(); err != nil {
 			return err
@@ -6598,17 +6564,6 @@ func (s *TechnicalAssetLink) Validate() error {
 	}
 
 	var failures []validate.FieldError
-	if err := func() error {
-		if err := s.Status.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "status",
-			Error: err,
-		})
-	}
 	if err := func() error {
 		if err := s.TechnicalAsset.Validate(); err != nil {
 			return err

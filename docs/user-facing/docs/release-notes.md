@@ -6,10 +6,13 @@ sidebar_position: 200
 
 ## Unreleased
 
+### breaking changes
+
+- **[API/SDK/UI]**: Linking a Technical Asset to an Output Port of the same Data Product no longer needs approval. Anyone with the Link Technical Asset permission (`DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK`, formerly Request Technical Asset Link) links it at once. The `approve_link_request` and `deny_link_request` endpoints, their SDK and CLI functions, and the Accept Technical Asset link permission (`OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST`) are removed; the upgrade takes that permission out of every role. The `add` response only carries `link_id`, links no longer have a `status`, and Technical Asset links no longer appear in pending actions or my requests. The upgrade deletes links that were still pending or denied, and keeps one link per Technical Asset and Output Port.
+
 ### bugfixes
 
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
-- **[API/UI]**: Linking a Technical Asset to an Output Port is approved at once when you can approve Technical Asset links on that Output Port. Otherwise it becomes a pending request, the approvers get an email, and the UI says the link is waiting for approval where it used to show an error. The `add` response now carries the link's `status`. Linking a Technical Asset again after its link was denied reopens that request, which can now be approved or denied. A script that calls `approve_link_request` right after `add` gets a 409 when it already holds that permission; drop the second call. The upgrade keeps one link per Technical Asset and Output Port and deletes the other duplicates for good: it keeps an approved link first, then a pending one, then the most recently requested denied one.
 
 ## 0.9.0
 
