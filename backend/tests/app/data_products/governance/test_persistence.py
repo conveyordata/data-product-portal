@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 import pytest
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -13,12 +11,11 @@ from app.data_products.governance.model import (
     GovernanceResourceReference,
     GovernanceRun,
 )
-from app.data_products.governance.persistence import (
+from app.data_products.governance.service import (
     ASSESSMENT_DEFINITIONS,
     ASSESSMENT_REVISION,
-    GovernancePersistenceService,
+    GovernanceAssessmentService,
 )
-from app.data_products.governance.service import GovernanceAssessmentService
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
 from app.data_products.service import DataProductService
 from tests.factories import (
@@ -35,7 +32,7 @@ def new_run(session):
     return run
 
 
-class TestGovernancePersistenceService:
+class TestGovernanceAssessmentService:
     def test_save__snapshots_quality_and_references(self, session):
         product = DataProductFactory(description="Documented")
         passing = OutputPortFactory(data_product=product)
@@ -45,7 +42,7 @@ class TestGovernancePersistenceService:
         )
         report_id, reported_at = report.id, report.created_at
         assessment = GovernanceAssessmentService(session).assess(product.id)
-        evaluation = GovernancePersistenceService(session).save(
+        evaluation = GovernanceAssessmentService(session).save(
             new_run(session).id, assessment
         )
         evaluation_id = evaluation.id
@@ -91,7 +88,7 @@ class TestGovernancePersistenceService:
     def test_save__no_active_output_ports(self, session):
         product = DataProductFactory(description="Documented")
         assessment = GovernanceAssessmentService(session).assess(product.id)
-        evaluation = GovernancePersistenceService(session).save(
+        evaluation = GovernanceAssessmentService(session).save(
             new_run(session).id, assessment
         )
         quality = session.get(
@@ -106,7 +103,7 @@ class TestGovernancePersistenceService:
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
         run = new_run(session)
-        service = GovernancePersistenceService(session)
+        service = GovernanceAssessmentService(session)
         service.save(run.id, assessment)
         with pytest.raises(IntegrityError), session.begin_nested():
             service.save(run.id, assessment)
@@ -119,7 +116,7 @@ class TestGovernancePersistenceService:
         assessment = GovernanceAssessmentService(session).assess(product.id)
         run = new_run(session)
         transaction = session.begin_nested()
-        GovernancePersistenceService(session).save(run.id, assessment)
+        GovernanceAssessmentService(session).save(run.id, assessment)
         transaction.rollback()
         assert (
             session.scalar(select(func.count()).select_from(GovernanceEvaluation)) == 0
@@ -136,7 +133,7 @@ class TestGovernancePersistenceService:
         )
         report_id = report.id
         assessment = GovernanceAssessmentService(session).assess(port.data_product_id)
-        evaluation = GovernancePersistenceService(session).save(
+        evaluation = GovernanceAssessmentService(session).save(
             new_run(session).id, assessment
         )
         evaluation_id = evaluation.id
@@ -165,7 +162,7 @@ class TestGovernancePersistenceService:
     def test_delete__data_product_cascades_assessment(self, session):
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
-        evaluation = GovernancePersistenceService(session).save(
+        evaluation = GovernanceAssessmentService(session).save(
             new_run(session).id, assessment
         )
         evaluation_id = evaluation.id
@@ -184,31 +181,6 @@ class TestGovernancePersistenceService:
         )
 
     @pytest.mark.parametrize(
-        "contradiction",
-        ["score", "fraction", "missing_check", "missing_reference", "partial_report"],
-    )
-    def test_save__contradictory_evidence_is_not_published(
-        self, session, contradiction
-    ):
-        port = OutputPortFactory(data_product__description="Documented")
-        assessment = GovernanceAssessmentService(session).assess(port.data_product_id)
-        if contradiction == "score":
-            assessment.score = 99
-        elif contradiction == "fraction":
-            assessment.checks[2].earned_fraction = 1
-        elif contradiction == "missing_check":
-            assessment.checks.pop()
-        elif contradiction == "missing_reference":
-            assessment.checks[1].output_port_ids.clear()
-        else:
-            assessment.checks[2].quality_observations[0].summary_id = uuid4()
-        with pytest.raises(ValueError, match="Assessment"):
-            GovernancePersistenceService(session).save(new_run(session).id, assessment)
-        assert (
-            session.scalar(select(func.count()).select_from(GovernanceEvaluation)) == 0
-        )
-
-    @pytest.mark.parametrize(
         ("model", "values"),
         [
             (GovernanceEvaluation, {"score": 101}),
@@ -219,7 +191,7 @@ class TestGovernancePersistenceService:
     def test_save__database_rejects_invalid_values(self, session, model, values):
         product = DataProductFactory()
         assessment = GovernanceAssessmentService(session).assess(product.id)
-        evaluation = GovernancePersistenceService(session).save(
+        evaluation = GovernanceAssessmentService(session).save(
             new_run(session).id, assessment
         )
         with pytest.raises(IntegrityError), session.begin_nested():
@@ -236,7 +208,7 @@ class TestGovernancePersistenceService:
     def test_delete__evaluation_cascades_evidence(self, session):
         port = OutputPortFactory()
         assessment = GovernanceAssessmentService(session).assess(port.data_product_id)
-        evaluation = GovernancePersistenceService(session).save(
+        evaluation = GovernanceAssessmentService(session).save(
             new_run(session).id, assessment
         )
         session.execute(

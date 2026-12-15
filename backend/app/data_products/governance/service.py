@@ -2,13 +2,25 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Final, NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.data_products.governance.enums import CheckKey, CheckReason
+from app.data_products.governance.enums import (
+    CheckKey,
+    CheckReason,
+    ResourceFinding,
+    ResourceKind,
+)
+from app.data_products.governance.model import (
+    GovernanceCheckResult,
+    GovernanceEvaluation,
+    GovernancePortObservation,
+    GovernanceResourceReference,
+)
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
 from app.data_products.output_ports.data_quality.model import (
@@ -19,6 +31,21 @@ from app.data_products.output_ports.status import OutputPortStatus
 from app.database.database import UNFILTERED
 from app.shared.model import naive_utc_now
 from app.shared.schema import ApiDateTime
+
+
+class CheckDefinition(NamedTuple):
+    key: CheckKey
+    weight: int
+
+
+ASSESSMENT_REVISION: Final = 1
+ASSESSMENT_DEFINITIONS: Final = {
+    1: (
+        CheckDefinition(CheckKey.DESCRIPTION, 1),
+        CheckDefinition(CheckKey.PUBLISHED_OUTPUT_PORT, 1),
+        CheckDefinition(CheckKey.REPORTED_QUALITY, 1),
+    )
+}
 
 
 class QualityObservation(BaseModel):
@@ -138,6 +165,52 @@ class GovernanceAssessmentService:
             score=100 * sum(fractions) / len(fractions),
             checks=checks,
         )
+
+    def save(self, run_id: UUID, assessment: Assessment) -> GovernanceEvaluation:
+        evaluation = GovernanceEvaluation(
+            run_id=run_id,
+            data_product_id=assessment.data_product_id,
+            score=assessment.score,
+            assessment_revision=ASSESSMENT_REVISION,
+            checks=[
+                GovernanceCheckResult(
+                    check_key=check.key,
+                    earned_fraction=check.earned_fraction,
+                    reason=check.reason,
+                    observed_at=assessment.observed_at,
+                    observed_count=check.observed_count,
+                    eligible_count=check.eligible_count,
+                    observations=[
+                        GovernancePortObservation(
+                            output_port_id=observation.output_port_id,
+                            summary_id=observation.summary_id,
+                            reported_at=observation.reported_at,
+                            overall_status=observation.status,
+                        )
+                        for observation in check.quality_observations
+                    ],
+                    references=[
+                        GovernanceResourceReference(
+                            kind=ResourceKind.OUTPUT_PORT,
+                            resource_id=port_id,
+                            finding=ResourceFinding.SCOPE,
+                        )
+                        for port_id in (
+                            check.output_port_ids
+                            if check.key == CheckKey.PUBLISHED_OUTPUT_PORT
+                            else [
+                                observation.output_port_id
+                                for observation in check.quality_observations
+                            ]
+                        )
+                    ],
+                )
+                for check in assessment.checks
+            ],
+        )
+        self.db.add(evaluation)
+        self.db.flush()
+        return evaluation
 
     def _quality_observations(self, data_product_id: UUID) -> list[QualityObservation]:
         latest = latest_data_quality_summary()
