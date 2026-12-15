@@ -31,10 +31,10 @@ export function DataOutputTable({ dataProductId, datasetId, dataOutputs, query, 
 
     const { data: revoke_access } = useCheckAccessQuery(
         {
-            resource: datasetId,
-            action: AuthorizationAction.OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK,
+            resource: dataProductId,
+            action: AuthorizationAction.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS,
         },
-        { skip: !datasetId },
+        { skip: !dataProductId },
     );
     const canRevoke = revoke_access?.allowed || false;
 
