@@ -57,14 +57,14 @@ flowchart TD
 
 Every issue gets a category, `bug` or `enhancement`. Incoming issues also move through these labels:
 
-| Label | Meaning | Set |
-|-------|---------|-----|
-| `needs-triage` | New, nobody has looked at it yet. | Automatically by the issue templates. Removed at triage. |
-| `needs-info` | We asked the reporter a question and wait for the answer. | At triage. |
-| `ready-for-agent` | Go. Clear enough that an agent can build it without more questions. | At triage. |
-| `ready-for-human` | Go. Needs a person: an open design question, a sensitive area like auth or migrations, or a judgement call. | At triage. |
-| `wontfix` | No-go. Closed with a one-line reason. | At triage. |
-| `caterpie` | Found by Caterpie, the weekly bug-finding agent. It keeps five of these open. | By Caterpie. |
+| Label             | Meaning                                                                                                     | Set                                                      |
+|-------------------|-------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| `needs-triage`    | New, nobody has looked at it yet.                                                                           | Automatically by the issue templates. Removed at triage. |
+| `needs-info`      | We asked the reporter a question and wait for the answer.                                                   | At triage.                                               |
+| `ready-for-agent` | Go. Clear enough that an agent can build it without more questions.                                         | At triage.                                               |
+| `ready-for-human` | Go. Needs a person: an open design question, a sensitive area like auth or migrations, or a judgement call. | At triage.                                               |
+| `wontfix`         | No-go. Closed with a one-line reason.                                                                       | At triage.                                               |
+| `caterpie`        | Found by Caterpie, the weekly bug-finding agent. It keeps five of these open.                               | By Caterpie.                                             |
 
 For UI changes, the design is linked in the issue and signed off before it gets a `ready-for-*` label. If you open an issue for work you start right away, add only the category: deciding to do it is the go. The label history tells us how long issues wait for triage, without anyone tracking it by hand.
 
@@ -72,16 +72,16 @@ For UI changes, the design is linked in the issue and signed off before it gets 
 
 Using an AI agent is optional. If you do, these skills fit the steps above:
 
-| Step | Skills |
-|------|--------|
-| Triage | `triage` |
-| Shape the solution | `grill-me`, `wayfinder` for big unclear work (local scratch files, no issues), `adr` when the change needs one, `prototype` to test technical assumptions |
-| Break it down | `to-spec`, `to-tickets` |
-| Diagnose a bug | `diagnosing-bugs` |
-| Implement | `implement` |
-| Self-review | `code-review` |
-| Human review | `pr-description`, `teach` |
-| Improve the process | `retro`, across many sessions and PRs |
+| Step                | Skills                                                                                                                                                    |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Triage              | `triage`                                                                                                                                                  |
+| Shape the solution  | `grill-me`, `wayfinder` for big unclear work (local scratch files, no issues), `adr` when the change needs one, `prototype` to test technical assumptions |
+| Break it down       | `to-spec`, `to-tickets`                                                                                                                                   |
+| Diagnose a bug      | `diagnosing-bugs`                                                                                                                                         |
+| Implement           | `implement`                                                                                                                                               |
+| Self-review         | `code-review`                                                                                                                                             |
+| Human review        | `pr-description`, `teach`                                                                                                                                 |
+| Improve the process | `retro`, across many sessions and PRs                                                                                                                     |
 
 Most come from [mattpocock/skills](https://github.com/mattpocock/skills); `adr` and `pr-description` live in `.claude/skills/`.
 
@@ -138,10 +138,10 @@ Congratulations! 🎉 Your contribution is now part of the project. We truly app
 
 Every PR needs an approval. Its label sets how deep the review goes:
 
-| Label | The reviewer | Examples |
-|-------|--------------|----------|
-| `review:light` | Skims: CI is green, the scope matches the title, nothing surprising. The author fixes small remarks before merging. | Docs, dependency bumps, configuration, routine fixes in known code |
-| `review:full` | Reviews in full before approving. | Authorization and RBAC, Alembic migrations, the plugin and SDK interfaces, breaking API changes, new dependencies, CI workflows |
+| Label          | The reviewer                                                                                                        | Examples                                                                                                                        |
+|----------------|---------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `review:light` | Skims: CI is green, the scope matches the title, nothing surprising. The author fixes small remarks before merging. | Docs, dependency bumps, configuration, routine fixes in known code                                                              |
+| `review:full`  | Reviews in full before approving.                                                                                   | Authorization and RBAC, Alembic migrations, the plugin and SDK interfaces, breaking API changes, new dependencies, CI workflows |
 
 The author sets the label. External and agent PRs get `review:full` and Dependabot PRs `review:light` automatically. The reviewer can always turn a light review into a full one. All committers review ADRs.
 
@@ -149,12 +149,12 @@ The author sets the label. External and agent PRs get `review:full` and Dependab
 
 In working hours, counted from when the author marks the PR ready for review:
 
-| Situation | Expectation |
-|-----------|-------------|
-| The reviewer starts | Within half a day |
-| The reviewer finishes a `review:light` PR | Within half a day |
-| The reviewer finishes a `review:full` PR | Within one working day |
-| The author answers review comments | Within half a day |
+| Situation                                 | Expectation            |
+|-------------------------------------------|------------------------|
+| The reviewer starts                       | Within half a day      |
+| The reviewer finishes a `review:light` PR | Within half a day      |
+| The reviewer finishes a `review:full` PR  | Within one working day |
+| The author answers review comments        | Within half a day      |
 
 GitHub assigns one committer as reviewer. If they haven't started within half a day, or are out, ping them or ask another committer. A reviewer who wants a second opinion adds a second reviewer. The author merges right after the approval. The reviewer merges external PRs.
 

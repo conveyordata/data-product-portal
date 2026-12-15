@@ -59,10 +59,10 @@ Here's how the core concepts of the Data Product Portal map to AWS resources:
 
 ## Conveyor Mapping
 
-| Portal Concept        | Conveyor Resource                                       |
-|-----------------------|---------------------------------------------------------|
-| **Data Environments** | Conveyor environments (execution isolation)             |
-| **Data Products**     | Conveyor projects (build, deploy, run workflows)        |
+| Portal Concept        | Conveyor Resource                                           |
+|-----------------------|-------------------------------------------------------------|
+| **Data Environments** | Conveyor environments (execution isolation)                 |
+| **Data Products**     | Conveyor projects (build, deploy, run workflows)            |
 | **Users**             | Portal-managed access to Conveyor projects and output ports |
 
 The portal manages the mapping of users to Conveyor roles through its UI and API.

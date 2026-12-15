@@ -12,11 +12,11 @@ Use a [Data Product](./data-products) when you publish something others use, an 
 Whichever you pick, the request carries a business justification.
 The owner of the Output Port sees who reads their data and why, and can revoke the access at any time.
 
-| You want to | Consume as | Example |
-|---|---|---|
-| Build something that others use | Data Product | A sales forecast table that the finance team reads |
-| Query, join or transform data yourself or with a few colleagues, without sharing the result | Exploration | Trying out a churn model in a notebook |
-| Read the end result, without building on it or passing it on | Identity | Opening the regional sales dashboard |
+| You want to                                                                                 | Consume as   | Example                                            |
+|---------------------------------------------------------------------------------------------|--------------|----------------------------------------------------|
+| Build something that others use                                                             | Data Product | A sales forecast table that the finance team reads |
+| Query, join or transform data yourself or with a few colleagues, without sharing the result | Exploration  | Trying out a churn model in a notebook             |
+| Read the end result, without building on it or passing it on                                | Identity     | Opening the regional sales dashboard               |
 
 ## Data Product: You Publish Something
 

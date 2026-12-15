@@ -16,11 +16,11 @@ Its Input Port carries one business justification, and the people added to the E
 
 How a dashboard reads its data decides who needs access:
 
-| | Technical identity | Viewer identity |
-|---|---|---|
-| The dashboard reads with | Its own identity, such as a service principal | The identity of each person viewing it, such as Power BI single sign-on to Databricks |
-| Needs a grant on the data | Only the dashboard's identity | Every reader |
-| What a reader sees | What the dashboard shows | What their own grants allow, with the data platform's row filters and column masks |
+|                           | Technical identity                            | Viewer identity                                                                       |
+|---------------------------|-----------------------------------------------|---------------------------------------------------------------------------------------|
+| The dashboard reads with  | Its own identity, such as a service principal | The identity of each person viewing it, such as Power BI single sign-on to Databricks |
+| Needs a grant on the data | Only the dashboard's identity                 | Every reader                                                                          |
+| What a reader sees        | What the dashboard shows                      | What their own grants allow, with the data platform's row filters and column masks    |
 
 The question is where a dashboard or application lives in Portal, and how its readers get access.
 
@@ -35,13 +35,13 @@ The question is where a dashboard or application lives in Portal, and how its re
 
 ## Scenarios
 
-| Scenario | Description |
-|---|---|
-| Team dashboard on own data | The team that owns a Data Product builds a dashboard on its own data. |
-| Organisation-wide dashboard | About 500 readers who don't know each other and come and go. |
-| Dashboard by another team | A team builds a dashboard on data owned by other teams. |
-| Combining Data Products | A dashboard that reads Output Ports of several Data Products. |
-| Different views | One dashboard where some readers see personal data or only their own region. |
+| Scenario                          | Description                                                                                                      |
+|-----------------------------------|------------------------------------------------------------------------------------------------------------------|
+| Team dashboard on own data        | The team that owns a Data Product builds a dashboard on its own data.                                            |
+| Organisation-wide dashboard       | About 500 readers who don't know each other and come and go.                                                     |
+| Dashboard by another team         | A team builds a dashboard on data owned by other teams.                                                          |
+| Combining Data Products           | A dashboard that reads Output Ports of several Data Products.                                                    |
+| Different views                   | One dashboard where some readers see personal data or only their own region.                                     |
 | Application, agent or integration | An app or agent used by end users, or an integration that moves data to another system with a service principal. |
 
 ## Considered Options
@@ -89,17 +89,17 @@ A reader, or a Group, requests it through an Exploration.
 
 ## Comparison per scenario
 
-| Scenario | Option 1: Output Ports open to identities | Option 2: Consumption | Option 3: Readers through Explorations |
-|---|---|---|---|
-| Team dashboard on own data | An Output Port on the own Data Product, open to identities | A Consumption next to the Data Product; its Input Ports are approved automatically | An Output Port on the own Data Product |
-| Organisation-wide dashboard | Readers or Groups request the Output Port; its Access Type decides the approval | Readers join an audience; the Consumption owner approves | One Exploration per reader or Group; the Output Port owner approves |
-| Dashboard by another team | That team creates a Data Product for the dashboard | A Consumption owned by that team | Same as Option 1 |
-| Combining Data Products | Through the dashboard's own Data Product | Input Ports on several Output Ports | Same as Option 1 |
-| Different views | One access mode per view, mapped to the tool's audiences and row-level security | One Technical Asset per view, or viewer identity | Same as Option 1 |
-| Viewer identity | Readers hold the grant on the Output Port themselves | Readers get the grants of the Input Ports their Technical Asset reads | The Provisioner grants members the data the dashboard reads |
-| Application, agent or integration | An app or API is an Output Port; an integration consumes through a Data Product | A Consumption whose Technical Asset reads with a machine user | An app or API is an Output Port; an integration is an Exploration owned by a machine user |
-| Business justification | Per request, by a reader or a Group | Per reader who joins an audience | Once per Exploration |
-| New concepts | None; an audience in the split variant | Consumption and audience | None |
+| Scenario                          | Option 1: Output Ports open to identities                                       | Option 2: Consumption                                                              | Option 3: Readers through Explorations                                                    |
+|-----------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| Team dashboard on own data        | An Output Port on the own Data Product, open to identities                      | A Consumption next to the Data Product; its Input Ports are approved automatically | An Output Port on the own Data Product                                                    |
+| Organisation-wide dashboard       | Readers or Groups request the Output Port; its Access Type decides the approval | Readers join an audience; the Consumption owner approves                           | One Exploration per reader or Group; the Output Port owner approves                       |
+| Dashboard by another team         | That team creates a Data Product for the dashboard                              | A Consumption owned by that team                                                   | Same as Option 1                                                                          |
+| Combining Data Products           | Through the dashboard's own Data Product                                        | Input Ports on several Output Ports                                                | Same as Option 1                                                                          |
+| Different views                   | One access mode per view, mapped to the tool's audiences and row-level security | One Technical Asset per view, or viewer identity                                   | Same as Option 1                                                                          |
+| Viewer identity                   | Readers hold the grant on the Output Port themselves                            | Readers get the grants of the Input Ports their Technical Asset reads              | The Provisioner grants members the data the dashboard reads                               |
+| Application, agent or integration | An app or API is an Output Port; an integration consumes through a Data Product | A Consumption whose Technical Asset reads with a machine user                      | An app or API is an Output Port; an integration is an Exploration owned by a machine user |
+| Business justification            | Per request, by a reader or a Group                                             | Per reader who joins an audience                                                   | Once per Exploration                                                                      |
+| New concepts                      | None; an audience in the split variant                                          | Consumption and audience                                                           | None                                                                                      |
 
 ## Decision Outcome
 

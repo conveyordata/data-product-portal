@@ -100,9 +100,9 @@ IDs below are shortened for readability. Active consumption needs at least one d
 
 Assume all 11 checks are applicable, the other ten pass, and there are no active consumers.
 
-| Table | Stored values |
-|---|---|
-| `governance_evaluations` | `id = E1`, `run_id = R1`, `data_product_id = D1`, `status = completed`, `assessment_revision = 1`, `score = 90.9` |
+| Table                      | Stored values                                                                                                                                                                       |
+|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `governance_evaluations`   | `id = E1`, `run_id = R1`, `data_product_id = D1`, `status = completed`, `assessment_revision = 1`, `score = 90.9`                                                                   |
 | `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `observed_count = 0`, `eligible_count = null` |
 
 Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port`, `resource_id = OP1` and `finding = scope`.
@@ -117,12 +117,12 @@ Build the graph from active grants. Detect cycle members, including self-loops, 
 
 For acyclic products, divide upstreams whose latest available score is greater than 75% by the total number of upstream Data Products. A score of exactly 75% does not pass. If any upstream has no completed assessment or has an unavailable score, return unknown instead. Use the last completed assessment after an upstream error, preserving its score availability and showing its age.
 
-| Upstream assessment | Effect on upstream stability |
-|---|---|
-| No completed assessment | Unknown |
-| Completed with unavailable score | Unknown, including through further downstream products |
-| Completed with available score at or below 75% | Known failure |
-| Completed with available score greater than 75% | Pass |
+| Upstream assessment                             | Effect on upstream stability                           |
+|-------------------------------------------------|--------------------------------------------------------|
+| No completed assessment                         | Unknown                                                |
+| Completed with unavailable score                | Unknown, including through further downstream products |
+| Completed with available score at or below 75%  | Known failure                                          |
+| Completed with available score greater than 75% | Pass                                                   |
 
 Evaluate products outside a cycle after their upstreams in the same daily run. If an upstream evaluation fails, use its last completed assessment as stale. Never recursively call score calculations.
 

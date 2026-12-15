@@ -41,11 +41,11 @@ We recommend using a managed database service.
 
 The backend logs in to the database in one of two ways, set with `POSTGRES_AUTH_MODE`:
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `POSTGRES_AUTH_MODE` | `password` | `password` sends `POSTGRES_PASSWORD`. `azure` asks Microsoft Entra ID for a short-lived token for every new connection and sends that as the password. |
-| `POSTGRES_PASSWORD` | | Required with `password`. Leave it empty to let the database driver read the password from the file in `PGPASSFILE`. Not used with `azure`. |
-| `AZURE_CLIENT_ID` | | Only with `azure`. The client id of the user-assigned managed identity to log in with, when the host has more than one. This is the standard Azure SDK variable; AKS workload identity sets it for you. |
+| Setting              | Default    | Meaning                                                                                                                                                                                                 |
+|----------------------|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `POSTGRES_AUTH_MODE` | `password` | `password` sends `POSTGRES_PASSWORD`. `azure` asks Microsoft Entra ID for a short-lived token for every new connection and sends that as the password.                                                  |
+| `POSTGRES_PASSWORD`  |            | Required with `password`. Leave it empty to let the database driver read the password from the file in `PGPASSFILE`. Not used with `azure`.                                                             |
+| `AZURE_CLIENT_ID`    |            | Only with `azure`. The client id of the user-assigned managed identity to log in with, when the host has more than one. This is the standard Azure SDK variable; AKS workload identity sets it for you. |
 
 For Azure Database for PostgreSQL with Microsoft Entra authentication, set `POSTGRES_AUTH_MODE=azure`, set `POSTGRES_USER` to the database user of the backend's identity and require TLS with `PGSSLMODE=require`. In the Helm chart these are `database.auth_mode` and `database.sslmode`. How to enable Entra authentication on the server and create that user is described in [Microsoft's documentation](https://learn.microsoft.com/en-us/azure/postgresql/security/security-entra-configure).
 

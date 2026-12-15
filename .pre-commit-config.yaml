@@ -44,6 +44,11 @@ repos:
   rev: v8.27.2
   hooks:
     - id: gitleaks
+- repo: https://github.com/nvuillam/markdown-table-formatter
+  rev: v2.1.0
+  hooks:
+    - id: markdown-table-formatter
+      exclude: ^docs/user-facing/versioned_docs/
 # Splitting up the mypy checks as monorepos are not well supported:
 # https://github.com/python/mypy/issues/4008
 - repo: local

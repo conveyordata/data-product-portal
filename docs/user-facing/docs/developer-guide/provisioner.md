@@ -49,9 +49,9 @@ portal ──(webhook event)──▶ POST /webhook ──▶ ReconcileEventHand
 
 The abstract base class you implement. It exposes two methods:
 
-| Method                    | Purpose                                                                                                                                        |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| `reconcile(resource_id)`  | Called for each resource that needs to be reconciled. Raise an exception to signal failure; the framework will retry with exponential backoff. |
+| Method                    | Purpose                                                                                                                                         |
+|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `reconcile(resource_id)`  | Called for each resource that needs to be reconciled. Raise an exception to signal failure; the framework will retry with exponential backoff.  |
 | `list_ids()` *(optional)* | Called once on startup, you should return all the existing ID's of resources in Portal for which you want to call the `reconcile(resource_id)`. |
 
 We currently support 3 resources:
@@ -319,10 +319,10 @@ async def healthz() -> dict[str, str]:
 
 ### Environment variables
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `PORTAL_BASE_URL` | Yes | Base URL of the portal API, e.g. `http://localhost:5050` |
-| `PORTAL_*` auth vars | Depends | See the SDK README for authentication options |
+| Variable             | Required | Description                                              |
+|----------------------|----------|----------------------------------------------------------|
+| `PORTAL_BASE_URL`    | Yes      | Base URL of the portal API, e.g. `http://localhost:5050` |
+| `PORTAL_*` auth vars | Depends  | See the SDK README for authentication options            |
 
 ### Start the server
 
