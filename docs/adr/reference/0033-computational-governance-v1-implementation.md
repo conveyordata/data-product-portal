@@ -67,7 +67,7 @@ governance_check_results
   earned_fraction, reason, observed_at
   observed_count, eligible_count
 
-governance_port_observations
+governance_output_port_observations
   evaluation_id, check_key -- composite FK -> governance_check_results
   output_port_id
   observed_count, eligible_count

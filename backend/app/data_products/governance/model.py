@@ -97,7 +97,7 @@ class GovernanceCheckResult(Base):
     observed_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     observed_count: Mapped[int] = mapped_column(nullable=False)
     eligible_count: Mapped[int | None] = mapped_column()
-    observations: Mapped[list["GovernancePortObservation"]] = relationship(
+    observations: Mapped[list["GovernanceOutputPortObservation"]] = relationship(
         cascade="all, delete-orphan", lazy="raise"
     )
     references: Mapped[list["GovernanceResourceReference"]] = relationship(
@@ -105,8 +105,8 @@ class GovernanceCheckResult(Base):
     )
 
 
-class GovernancePortObservation(Base):
-    __tablename__ = "governance_port_observations"
+class GovernanceOutputPortObservation(Base):
+    __tablename__ = "governance_output_port_observations"
     __table_args__ = (
         ForeignKeyConstraint(
             ["evaluation_id", "check_key"],

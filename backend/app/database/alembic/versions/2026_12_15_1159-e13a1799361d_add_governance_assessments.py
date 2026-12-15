@@ -77,7 +77,7 @@ def upgrade() -> None:
         ),
     )
     op.create_table(
-        "governance_port_observations",
+        "governance_output_port_observations",
         sa.Column("evaluation_id", sa.UUID, primary_key=True),
         sa.Column("check_key", sa.String, primary_key=True),
         sa.Column("output_port_id", sa.UUID, primary_key=True),
@@ -117,7 +117,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("governance_resource_references")
-    op.drop_table("governance_port_observations")
+    op.drop_table("governance_output_port_observations")
     op.drop_table("governance_check_results")
     op.drop_table("governance_evaluations")
     op.drop_table("governance_runs")

@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final, NamedTuple
+from typing import Final
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -17,7 +17,7 @@ from app.data_products.governance.enums import (
 from app.data_products.governance.model import (
     GovernanceCheckResult,
     GovernanceEvaluation,
-    GovernancePortObservation,
+    GovernanceOutputPortObservation,
     GovernanceResourceReference,
 )
 from app.data_products.model import ensure_data_product_exists
@@ -31,19 +31,13 @@ from app.database.database import UNFILTERED
 from app.shared.model import naive_utc_now
 from app.shared.schema import ApiDateTime
 
-
-class CheckDefinition(NamedTuple):
-    key: CheckKey
-    weight: int
-
-
 ASSESSMENT_REVISION: Final = 1
 ASSESSMENT_DEFINITIONS: Final = {
-    1: (
-        CheckDefinition(CheckKey.DESCRIPTION, 1),
-        CheckDefinition(CheckKey.PUBLISHED_OUTPUT_PORT, 1),
-        CheckDefinition(CheckKey.REPORTED_QUALITY, 1),
-    )
+    1: {
+        CheckKey.DESCRIPTION: 1,
+        CheckKey.PUBLISHED_OUTPUT_PORT: 1,
+        CheckKey.REPORTED_QUALITY: 1,
+    }
 }
 
 
@@ -180,7 +174,7 @@ class GovernanceAssessmentService:
                     observed_count=check.observed_count,
                     eligible_count=check.eligible_count,
                     observations=[
-                        GovernancePortObservation(
+                        GovernanceOutputPortObservation(
                             output_port_id=observation.output_port_id,
                             summary_id=observation.summary_id,
                             reported_at=observation.reported_at,
