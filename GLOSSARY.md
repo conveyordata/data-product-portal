@@ -35,7 +35,7 @@ The installed plugin that defines a Technical Asset's configuration, such as S3 
 _Avoid_: plugin type, configuration type
 
 **Environment**:
-A stage, such as development or production, that every Data Product's infrastructure exists in. Plugins refer to it by its acronym.
+A stage, such as development or production, that a Data Product's infrastructure can exist in. Each Data Product selects its Environments. Plugins refer to an Environment by its acronym.
 
 **Environment Settings**:
 The settings of one Technical Asset that can differ per Environment, declared by its Technical Asset Type with a default per Environment.

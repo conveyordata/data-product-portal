@@ -38,6 +38,7 @@ In scope:
 
 * The rule that decides where information lives, applied to the five tables and the two id columns.
 * An upgrade that moves each installation's existing values without manual work, and demos that keep working.
+* Removing the Terraform script `integrations/terraform/envs/portal/read_portal_config.py`: it reads the removed tables and already calls API routes that no longer exist.
 
 Out of scope, for later steps of the vision:
 
@@ -45,12 +46,11 @@ Out of scope, for later steps of the vision:
 * Importing existing resources automatically, and automating access.
 * The AWS console sign-in template in `environments.context`. Every Technical Asset Type with the `aws` parent platform shares it behind one console link, and it decides how a person gets into AWS, so it belongs with automating access. Until then the column stays as it is, the one value outside the rule below.
 * Which fields the create and edit forms ask, and which can change after creation.
-* The Terraform script in `integrations/terraform`, which reads the removed tables but already calls API routes that no longer exist.
 
 ## Decision Drivers
 
 * An installation configures the bundled plugins without writing code.
-* Each value has exactly one owner, so a restart or an upgrade never overwrites a value an admin changed.
+* Each value is stored in exactly one place, so a restart or an upgrade never overwrites a value an admin changed.
 * No untyped JSON in the database.
 * The portal team maintains only what is the same for every Technical Asset Type.
 * Upgrading must not lose values an installation relies on.
@@ -64,15 +64,15 @@ Out of scope, for later steps of the vision:
 
 ## Decision Outcome
 
-**Chosen option:** *Option 4: Tables declared by the plugin*. It lets an installation enter its own infrastructure without code, keeps the values typed, and gives each value one owner.
+**Chosen option:** *Option 4: Tables declared by the plugin*. It lets an installation enter its own infrastructure without code, keeps the values typed, and stores each value in one place.
 
 ### The rule
 
-| Information | Same for every installation? | Fields depend on the Technical Asset Type? | Lives in |
-| --- | --- | --- | --- |
-| Shape of the values, templates, form fields, sensible defaults | yes | yes | plugin code |
-| Environments, Data Products, Technical Assets, the Environments of a Data Product | no | no | portal tables, maintained by the portal team |
-| This installation's resources per Environment: buckets with ARN and KMS key, database servers, workspace URLs | no | yes | a table the plugin declares on a portal base class |
+| Information                                                                                                   | Same for every installation? | Fields depend on the Technical Asset Type? | Lives in                                           |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------ | -------------------------------------------------- |
+| Shape of the values, templates, form fields, sensible defaults                                                | yes                          | yes                                        | plugin code                                        |
+| Environments, Data Products, Technical Assets, the Environments of a Data Product                             | no                           | no                                         | portal tables, maintained by the portal team       |
+| This installation's resources per Environment: buckets with ARN and KMS key, database servers, workspace URLs | no                           | yes                                        | a table the plugin declares on a portal base class |
 
 Applied to today's model:
 
@@ -98,12 +98,12 @@ class S3Bucket(TechnicalAssetTypeEnvironmentValue):
 
 The installation's values are six rows in that table, two Environments times three buckets:
 
-| environment | identifier | bucket_name | kms_key_arn | is_default |
-| --- | --- | --- | --- | --- |
-| experimentation | datalake | acme-datalake-exp | arn:aws:kms:…:key/fbc0… | true |
-| experimentation | ingress | acme-ingress-exp | arn:aws:kms:…:key/aad7… | false |
-| … | … | … | … | … |
-| publishing | egress | acme-egress-pub | arn:aws:kms:…:key/f34e… | false |
+| environment     | identifier | bucket_name       | kms_key_arn             | is_default |
+| --------------- | ---------- | ----------------- | ----------------------- | ---------- |
+| experimentation | datalake   | acme-datalake-exp | arn:aws:kms:…:key/fbc0… | true       |
+| experimentation | ingress    | acme-ingress-exp  | arn:aws:kms:…:key/aad7… | false      |
+| …               | …          | …                 | …                       | …          |
+| publishing      | egress     | acme-egress-pub   | arn:aws:kms:…:key/f34e… | false      |
 
 An S3 Technical Asset stores only the identifier `datalake` and its path. Its technical info `{bucket_arn}/{path}/*` is rendered from the row of each Environment, so when an admin rotates a KMS key, every Technical Asset on that bucket shows the new key and nothing else changes.
 
@@ -122,7 +122,7 @@ The same table shape serves a database plugin: its rows are the database servers
 
 ### Confirmation
 
-The implementation adds the portal base class, the routes and the admin screen for these tables, gives the bundled plugins their tables and migrations, moves the existing values in the upgrade migration, removes the five tables and the two id columns, filters the form options, and regenerates the SDK and CLI. The demo provisioners and seed files change in the same pull request.
+The implementation adds the portal base class, the routes and the admin screen for these tables, gives the bundled plugins their tables and migrations, moves the existing values in the upgrade migration, removes the five tables, the two id columns and the Terraform script, filters the form options, and regenerates the SDK and CLI. The demo provisioners and seed files change in the same pull request.
 
 ## Pros and Cons of the Options
 
@@ -142,12 +142,12 @@ The implementation adds the portal base class, the routes and the admin screen f
 
 * **Good, because** nothing about an installation's infrastructure is stored in the portal.
 * **Bad, because** every installation writes and deploys its own plugin package or configuration to change a bucket.
-* **Bad, because** values cannot be edited in the portal; allowing it would give a value two owners, and a restart would overwrite the edit.
+* **Bad, because** values cannot be edited in the portal; allowing it would store a value in two places, and a restart would overwrite the edit.
 
 ### Option 4: Tables declared by the plugin
 
 * **Good, because** an installation enters its own buckets and servers in the portal and keeps the bundled plugins.
-* **Good, because** the values are typed per Technical Asset Type and each has one owner.
+* **Good, because** the values are typed per Technical Asset Type and each is stored in one place.
 * **Good, because** it reuses the pattern of Environment Settings: a plugin table on a portal base class, migrated by the plugin.
 * **Bad, because** every plugin with per-environment values maintains a table and its migrations.
 * **Bad, because** it is a breaking change for API clients that read the platform routes or send `platform_id` and `service_id`.
