@@ -15,7 +15,7 @@ import { useMarketplacePagination } from '@/pages/marketplace/use-marketplace-pa
 import { useSearchDataProductsQuery } from '@/store/api/services/generated/dataProductsSearchApi.ts';
 import { DataProductMarketplaceCard } from './data-product-marketplace-card/data-product-marketplace-card.component';
 
-const CARD_MIN_WIDTH = 360;
+const CARD_MIN_WIDTH = 430;
 const ROWS_PER_PAGE = 3;
 const FALLBACK_COLUMNS = 4;
 

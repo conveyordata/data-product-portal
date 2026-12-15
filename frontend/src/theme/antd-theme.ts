@@ -9,6 +9,13 @@ const colorPrimary = '#543EDC';
 const primaryTint = (alpha: number) =>
     new FastColor(colorPrimary).setA(alpha).onBackground(token.colorBgContainer).toHexString();
 
+// antd's green (#52C41A) shifted in OKLCH towards colorPrimary's hue and lightness: white text on it goes from 2.3:1
+// to 5.8:1 (WCAG AA). From a seed this dark antd's light shades turn grey (green1 #A3B5A9), so lightGreens are OKLCH
+// tints of colorSuccess (regenerate them if it changes), used for the success bg/border and as green1-3 (Button
+// color="green" variant="filled": bg, hover, active). A rendered Button ignores green1-3 in `token`, hence `algorithm`.
+const colorSuccess = '#03753E';
+const lightGreens = { green1: '#E5FAEA', green2: '#CFF2D9', green3: '#B6E7C4' };
+
 const spacingTokens = {
     marginSM: 16,
     margin: 24,
@@ -21,6 +28,7 @@ const spacingTokens = {
 };
 
 const datamindedThemeConfig: ThemeConfig = {
+    algorithm: (seedToken) => ({ ...theme.defaultAlgorithm(seedToken), ...lightGreens }),
     components: {
         Layout: {
             siderBg: '#080635',
@@ -64,6 +72,11 @@ const datamindedThemeConfig: ThemeConfig = {
         colorInfoBg: '#F5F3FF',
         colorInfoBorder: '#DDD6FE',
         colorInfoTextHover: token.colorPrimaryTextHover,
+        // Success
+        colorSuccess,
+        green: colorSuccess,
+        colorSuccessBg: lightGreens.green1,
+        colorSuccessBorder: lightGreens.green3,
         ...spacingTokens,
     },
 };

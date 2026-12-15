@@ -17,13 +17,13 @@ function addOutputPortToCart(name: string) {
     cy.get('[data-cy="marketplace-search"]').type(`${dataProductName}{enter}`);
     cy.wait('@searchDataProducts', { timeout: 30000 });
 
-    // The card container has no label of its own; its Data Product name scopes it.
+    // The card and its Output Port rows have no label of their own; the Data Product and Output Port names scope them.
     cy.contains('[data-cy="data-product-card"]', dataProductName, { timeout: 20000 }).within(() => {
-        cy.contains('button', 'Add to cart').click();
+        cy.contains('[data-cy="output-port-row"]', name).within(() => {
+            cy.contains('button', 'Add to cart').click();
+            cy.contains('button', 'In cart').should('be.visible');
+        });
     });
-
-    cy.contains(name).click();
-    cy.contains('button', 'Add 1 to cart').click();
 }
 
 describe('Marketplace checkout', () => {

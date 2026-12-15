@@ -6,6 +6,11 @@ sidebar_position: 200
 
 ## Unreleased
 
+### features
+
+- **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
+- **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
+
 ### bugfixes
 
 - **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.

@@ -15,12 +15,13 @@ import {
 
 type Props = {
     dataProduct: SearchDataProductsResponseItem;
+    preselectedOutputPortId?: string;
     onClose: () => void;
 };
 
 type Selection = Record<string, { checked: boolean; accessModeId?: string }>;
 
-export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
+export function SelectOutputPortsModal({ dataProduct, preselectedOutputPortId, onClose }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const dispatch = useAppDispatch();
@@ -34,7 +35,10 @@ export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
                 return [
                     port.id,
                     {
-                        checked: entry !== undefined || dataProduct.output_ports.length === 1,
+                        checked:
+                            entry !== undefined ||
+                            port.id === preselectedOutputPortId ||
+                            dataProduct.output_ports.length === 1,
                         accessModeId: entry?.accessModeId ?? port.access_modes[0]?.id,
                     },
                 ];

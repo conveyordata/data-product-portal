@@ -92,11 +92,14 @@ class TestDataProductSearchRouter:
             dp["id"] for dp in response.json()["data_products"]
         }
 
-    def test_search_data_products__lists_visible_output_ports(self, session, client):
+    def test_search_data_products__lists_visible_output_ports_by_name(
+        self, session, client
+    ):
         UserFactory(external_id=settings.DEFAULT_USERNAME)
         data_product = DataProductFactory()
         output_port = OutputPortFactory(
             data_product=data_product,
+            name="Bravo",
             access_function=OutputPortAccessFunction.UNRESTRICTED,
         )
         access_mode = AccessModeFactory(name="read")
@@ -109,13 +112,18 @@ class TestDataProductSearchRouter:
         OutputPortFactory(
             data_product=data_product, access_function=OutputPortAccessFunction.PRIVATE
         )
+        OutputPortFactory(
+            data_product=data_product,
+            name="Alpha",
+            access_function=OutputPortAccessFunction.UNRESTRICTED,
+        )
 
         response = client.get(ENDPOINT)
 
         assert response.status_code == 200, response.text
         [item] = response.json()["data_products"]
-        assert [op["id"] for op in item["output_ports"]] == [str(output_port.id)]
-        assert [mode["id"] for mode in item["output_ports"][0]["access_modes"]] == [
+        assert [op["name"] for op in item["output_ports"]] == ["Alpha", "Bravo"]
+        assert [mode["id"] for mode in item["output_ports"][1]["access_modes"]] == [
             str(access_mode.id)
         ]
 
