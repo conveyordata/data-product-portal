@@ -17,6 +17,7 @@ from app.data_products.output_ports.data_quality.model import (
 from app.data_products.output_ports.model import OutputPort
 from app.data_products.output_ports.status import OutputPortStatus
 from app.database.database import UNFILTERED
+from app.shared.model import naive_utc_now
 from app.shared.schema import ApiDateTime
 
 
@@ -39,6 +40,7 @@ class CheckResult(BaseModel):
 
 class Assessment(BaseModel):
     data_product_id: UUID
+    observed_at: ApiDateTime
     score: float
     checks: list[CheckResult]
 
@@ -109,6 +111,7 @@ class GovernanceAssessmentService:
         self.db = db
 
     def assess(self, data_product_id: UUID) -> Assessment:
+        observed_at = naive_utc_now()
         product = ensure_data_product_exists(
             data_product_id, self.db, execution_options=UNFILTERED
         )
@@ -131,6 +134,7 @@ class GovernanceAssessmentService:
         ]
         return Assessment(
             data_product_id=data_product_id,
+            observed_at=observed_at,
             score=100 * sum(fractions) / len(fractions),
             checks=checks,
         )

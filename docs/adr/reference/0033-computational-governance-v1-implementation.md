@@ -44,6 +44,9 @@ Log evaluation errors without blocking other products. Retain the last completed
 
 Use structured columns and tables for runs, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
+The initial three-check persistence stores completed evaluations only. Run lifecycle,
+failed attempts and upstream observations are deferred to later work.
+
 ```text
 governance_runs
   id PK, started_at, completed_at, status
