@@ -24,7 +24,7 @@ describe('SharingSettings', () => {
         mockIdentityConsumptionEnabled(false);
         renderWithProviders(<SharingSettings />);
 
-        await user.click(await screen.findByLabelText('Who may consume S3'));
+        await user.click(await screen.findByLabelText('S3 shareable with'));
 
         expect(await screen.findByText('None', OPTION)).toBeInTheDocument();
         expect(screen.getByText('Only Data Products and Explorations', OPTION)).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('SharingSettings', () => {
         mockIdentityConsumptionEnabled(true);
         renderWithProviders(<SharingSettings />);
 
-        await user.click(await screen.findByLabelText('Who may consume S3'));
+        await user.click(await screen.findByLabelText('S3 shareable with'));
 
         expect(await screen.findByText('Only identities', OPTION)).toBeInTheDocument();
         expect(screen.getByText('All', OPTION)).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('SharingSettings', () => {
         );
         renderWithProviders(<SharingSettings />);
 
-        await user.click(await screen.findByLabelText('Who may consume S3'));
+        await user.click(await screen.findByLabelText('S3 shareable with'));
         await user.click(await screen.findByText('None', OPTION));
 
         await waitFor(() =>
