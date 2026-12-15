@@ -59,7 +59,7 @@ if [[ -n $compare ]]; then
     git archive "$ref" frontend | tar -x -C "$src"
     ln -s "$(local_file node_modules)" "$src/frontend/node_modules"
     cp "$(local_file public/config.js)" "$src/frontend/public/"
-    (cd "$src/frontend" && exec npx vite --port 3001 --strictPort --open false) >"$src/vite.log" 2>&1 &
+    (cd "$src/frontend" && BROWSER=none exec npx vite --port 3001 --strictPort) >"$src/vite.log" 2>&1 &
     vite=$!
     trap 'kill $vite 2>/dev/null || true' EXIT
     until curl -sf -o /dev/null http://localhost:3001; do

@@ -9,7 +9,7 @@ Describe the change for a reviewer who has not seen the code. Stay at the big pi
 
 ## Gather
 
-1. `git log main..HEAD` and `git diff main...HEAD --stat` to see what the branch does.
+1. Find the base: `gh pr view --json baseRefName` if the PR exists, otherwise the parent branch of a stacked branch, otherwise `main`. Then `git log <base>..HEAD` and `git diff <base>...HEAD --stat` to see what the branch does.
 2. Read the diff only as far as needed to understand the functional change.
 3. Look for a linked issue or the notion page provided, you can ask the user for that or ADR (`docs/adr/`) for the context.
 
@@ -45,7 +45,7 @@ Follow the formats in `.claude/skills/show-me/SKILL.md` and pick the single smal
 
 ## Screenshots
 
-If the PR touches `frontend/` in a way the user can see, add screenshots, ideally before (on `main`) and after (on the branch) side by side:
+If the PR touches `frontend/` in a way the user can see, add screenshots, ideally before (on the base) and after (on the branch) side by side:
 
 ```markdown
 | Before | After |
@@ -53,4 +53,6 @@ If the PR touches `frontend/` in a way the user can see, add screenshots, ideall
 | <screenshot> | <screenshot> |
 ```
 
-If you can run the app, capture them with the `screenshot` skill (`--compare main`). Otherwise leave `<!-- TODO: screenshot of ... -->` placeholders naming the exact page and state to capture, and tell the author they still need to add them (images are uploaded through the GitHub web UI).
+If you can run the app, capture them with the `screenshot` skill (`--compare <base>`). Otherwise leave `<!-- TODO: screenshot of ... -->` placeholders naming the exact page and state to capture, and tell the author they still need to add them.
+
+Once the PR exists, upload them with `gh pr edit <n> --body-file body.md --attach ./before.png --attach ./after.png` (gh 2.106 or later): write `![alt](./before.png)` in `body.md`, with paths relative to that file, and gh replaces each with the uploaded image's URL.
