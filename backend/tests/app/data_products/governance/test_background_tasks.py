@@ -60,8 +60,9 @@ def test_daily_run__another_worker_holds_lock(session):
 
 
 def test_daily_run__failure_preserves_previous_score_and_continues(session):
-    failed = DataProductFactory()
-    successful = DataProductFactory()
+    failed, successful = sorted(
+        [DataProductFactory(), DataProductFactory()], key=lambda product: product.id
+    )
     run_daily_assessments(TODAY, Event())
     original = GovernanceAssessmentService.save
 
