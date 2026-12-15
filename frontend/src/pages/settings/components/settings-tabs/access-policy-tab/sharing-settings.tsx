@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { SettingsSectionHeader } from '@/pages/settings/components/settings-tabs/components/settings-section-header/settings-section-header.component.tsx';
 import {
     TechnicalAssetSharing,
-    useIsIdentityConsumptionEnabledQuery,
     useUpdateTechnicalAssetSharingMutation,
 } from '@/store/api/services/generated/configurationTechnicalAssetSharingApi.ts';
 import { type UiElementMetadataResponse, useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi.ts';
@@ -12,21 +11,17 @@ import { dispatchMessage } from '@/utils/feedback.ts';
 export default function SharingSettings() {
     const { t } = useTranslation();
     const { data: { plugins = [] } = {}, isLoading } = useGetPluginsQuery();
-    const { data: identityConsumption } = useIsIdentityConsumptionEnabledQuery();
     const [updateSharing, { isLoading: isSaving }] = useUpdateTechnicalAssetSharingMutation();
 
     const options = [
-        ...(identityConsumption?.enabled ? [{ label: t('All'), value: TechnicalAssetSharing.All }] : []),
         { label: t('None'), value: TechnicalAssetSharing.None },
-        ...(identityConsumption?.enabled
-            ? [{ label: t('Only identities'), value: TechnicalAssetSharing.Identities }]
-            : []),
-        { label: t('Only Data Products and Explorations'), value: TechnicalAssetSharing.DataProductsAndExplorations },
+        { label: t('Data Products and Explorations'), value: TechnicalAssetSharing.DataProductsAndExplorations },
     ];
 
     const save = async (technicalAssetType: string, sharing: TechnicalAssetSharing) => {
         try {
             await updateSharing({ technicalAssetType, technicalAssetSharingUpdate: { sharing } }).unwrap();
+            dispatchMessage({ content: t('Sharing setting saved'), type: 'success' });
         } catch {
             dispatchMessage({ content: t('Failed to update the sharing setting'), type: 'error' });
         }
