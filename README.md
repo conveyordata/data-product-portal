@@ -205,7 +205,6 @@ Write the release notes under `## Unreleased` in the [Changelog](docs/user-facin
 
 - On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
 - It opens one `release/x.y.z` PR that sets the version everywhere, moves the unreleased release notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
-- A minor or major release also regenerates the docs screenshots with `task docs:screenshots`, which needs Docker and port 5050 free. Check the new images in the PR diff.
 - Merge the PR once CI is green, then push the tag with the command `task release` printed. It tags the release PR's merge commit and refuses to tag anything while the PR is not merged. The tag starts the release workflow, which runs the end-to-end tests and then publishes.
 - If main moves while the release PR is open, update the branch, move any new notes from `## Unreleased` under the new version and copy the docs again (`rsync -a --delete docs/user-facing/docs/ docs/user-facing/versioned_docs/version-x.y.x/`).
 - If the release workflow fails before publishing (in the end-to-end tests), delete the tag (`git push origin --delete vx.y.z && git tag -d vx.y.z`), fix main and tag again. Once something is published, the version is taken: release the fix as a new patch.

@@ -1,5 +1,3 @@
-import { renameSync } from 'node:fs';
-import { join } from 'node:path';
 import { defineConfig } from 'cypress';
 
 export default defineConfig({
@@ -12,13 +10,5 @@ export default defineConfig({
         supportFile: 'cypress/support/e2e.ts',
         specPattern: 'cypress/e2e/**/*.cy.ts',
         defaultCommandTimeout: 10000,
-        setupNodeEvents(on, config) {
-            on('after:screenshot', (details) => {
-                if (!/^(docs|images)\//.test(details.name ?? '')) return;
-                const path = join(config.projectRoot, '..', `${details.name}.png`);
-                renameSync(details.path, path);
-                return { path };
-            });
-        },
     },
 });

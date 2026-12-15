@@ -16,22 +16,6 @@ tasks:
     cmds:
       - ./scripts/release.sh {{.CLI_ARGS}}
 
-  docs:screenshots:
-    desc: "Regenerate the docs screenshots from docker compose with the sample data"
-    env:
-      COMPOSE_PROJECT_NAME: portal-docs-screenshots
-      POSTGRES_PORT: "5439"
-    preconditions:
-      - sh: '! lsof -nP -iTCP:5050 -sTCP:LISTEN'
-        msg: "Port 5050 is in use. Stop the app running there first."
-    cmds:
-      - defer: docker compose down -v
-      - docker compose up -d --wait postgresql
-      - docker compose up -d --build --no-deps portal
-      - curl -sf --retry 180 --retry-delay 5 --retry-all-errors -o /dev/null http://localhost:5050
-      - cd frontend && npm ci --legacy-peer-deps --no-audit --progress=false
-      - cd frontend && npx cypress run --config 'baseUrl=http://localhost:5050,specPattern=cypress/docs/**/*.cy.ts'
-
   test:backend:
     desc: "Run the tests for the backend"
     dir: backend
