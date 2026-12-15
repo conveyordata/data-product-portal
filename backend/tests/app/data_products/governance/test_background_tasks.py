@@ -63,14 +63,15 @@ def test_daily_run__failure_preserves_previous_score_and_continues(session):
     failed = DataProductFactory()
     successful = DataProductFactory()
     run_daily_assessments(TODAY, Event())
-    original = GovernanceAssessmentService.assess
+    original = GovernanceAssessmentService.save
 
-    def assess(service, product_id):
-        if product_id == failed.id:
+    def save(service, run_id, assessment):
+        result = original(service, run_id, assessment)
+        if assessment.data_product_id == failed.id:
             raise ValueError("failure")
-        return original(service, product_id)
+        return result
 
-    with patch.object(GovernanceAssessmentService, "assess", assess):
+    with patch.object(GovernanceAssessmentService, "save", save):
         run_daily_assessments(TODAY + timedelta(days=1), Event())
     session.expire_all()
     runs = session.scalars(

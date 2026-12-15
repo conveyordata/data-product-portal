@@ -138,7 +138,12 @@ def run_daily_assessments(scheduled_for: date, stop: Event) -> None:
             _run_with_lock(connection, scheduled_for, stop)
         finally:
             if not connection.invalidated and not connection.closed:
-                connection.execute(select(func.pg_advisory_unlock(LOCK_KEY, 0)))
+                try:
+                    connection.rollback()
+                    connection.execute(select(func.pg_advisory_unlock(LOCK_KEY, 0)))
+                except Exception:
+                    connection.invalidate()
+                    raise
 
 
 async def daily_assessments_task() -> None:
