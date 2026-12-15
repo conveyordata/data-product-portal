@@ -2,7 +2,7 @@ import asyncio
 from datetime import date
 from threading import Event
 
-from sqlalchemy import column, func, select, table, update
+from sqlalchemy import func, select, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
@@ -19,49 +19,10 @@ from app.shared.model import naive_utc_now, utc_today
 LOCK_KEY = 5187
 CHECK_INTERVAL_SECONDS = 300
 
-pg_locks = table(
-    "pg_locks",
-    column("locktype"),
-    column("pid"),
-    column("classid"),
-    column("objid"),
-    column("objsubid"),
-    column("granted"),
-)
-
-
-class GovernanceLockLost(RuntimeError):
-    pass
-
-
-def _ensure_lock(db: Session, backend_pid: int) -> None:
-    held = db.scalar(
-        select(
-            select(pg_locks.c.pid)
-            .where(
-                pg_locks.c.locktype == "advisory",
-                pg_locks.c.pid == func.pg_backend_pid(),
-                pg_locks.c.pid == backend_pid,
-                pg_locks.c.classid == LOCK_KEY,
-                pg_locks.c.objid == 0,
-                pg_locks.c.objsubid == 2,
-                pg_locks.c.granted.is_(True),
-            )
-            .exists()
-        )
-    )
-    if not held:
-        raise GovernanceLockLost("Governance worker lost its advisory lock")
-
 
 def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> None:
-    backend_pid = connection.scalar(select(func.pg_backend_pid()))
-    if backend_pid is None:
-        raise GovernanceLockLost("Could not identify governance lock connection")
-    connection.commit()
     with Session(bind=connection, expire_on_commit=False) as db:
         with db.begin():
-            _ensure_lock(db, backend_pid)
             db.execute(
                 update(GovernanceRun)
                 .where(GovernanceRun.status == "running")
@@ -89,20 +50,17 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
                 break
             try:
                 with db.begin():
-                    _ensure_lock(db, backend_pid)
                     service = GovernanceAssessmentService(db)
                     assessment = service.assess(product_id)
                     service.save(run_id, assessment)
-                    _ensure_lock(db, backend_pid)
-            except GovernanceLockLost:
-                raise
             except Exception as exc:
+                if connection.invalidated or connection.closed:
+                    raise
                 had_errors = True
                 logger.exception(
                     "Governance evaluation failed for Data Product %s", product_id
                 )
                 with db.begin():
-                    _ensure_lock(db, backend_pid)
                     exists = db.scalar(
                         select(DataProduct.id)
                         .where(DataProduct.id == product_id)
@@ -119,7 +77,6 @@ def _run_with_lock(connection: Connection, scheduled_for: date, stop: Event) -> 
                         )
 
         with db.begin():
-            _ensure_lock(db, backend_pid)
             if stop.is_set():
                 run.status = "interrupted"
             elif had_errors:

@@ -5,11 +5,11 @@ from unittest.mock import patch
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import DBAPIError
 
 from app.data_products.governance import background_tasks
 from app.data_products.governance.background_tasks import (
     LOCK_KEY,
-    GovernanceLockLost,
     run_daily_assessments,
 )
 from app.data_products.governance.model import (
@@ -132,22 +132,36 @@ def test_daily_run__interrupted_run_is_not_repeated_until_next_day(session):
     ) == {product.id for product in products}
 
 
-def test_daily_run__lost_lock_rolls_back_product_and_stops(session):
-    DataProductFactory()
-    original = GovernanceAssessmentService.assess
+def test_daily_run__lost_connection_rolls_back_product_and_stops(session):
+    products = sorted(
+        [DataProductFactory(), DataProductFactory(), DataProductFactory()],
+        key=lambda product: product.id,
+    )
+    assessed = []
+    original = GovernanceAssessmentService.save
 
-    def assess(service, product_id):
-        result = original(service, product_id)
-        service.db.execute(select(func.pg_advisory_unlock(LOCK_KEY, 0)))
+    def save(service, run_id, assessment):
+        result = original(service, run_id, assessment)
+        assessed.append(assessment.data_product_id)
+        if assessment.data_product_id == products[1].id:
+            pid = service.db.scalar(select(func.pg_backend_pid()))
+            assert other.scalar(select(func.pg_terminate_backend(pid, 5000)))
+            assert other.scalar(select(func.pg_try_advisory_xact_lock(LOCK_KEY, 0)))
         return result
 
     with (
-        patch.object(GovernanceAssessmentService, "assess", assess),
-        pytest.raises(GovernanceLockLost),
+        engine.begin() as other,
+        patch.object(GovernanceAssessmentService, "save", save),
+        pytest.raises(DBAPIError) as error,
     ):
         run_daily_assessments(TODAY, Event())
+    assert error.value.connection_invalidated
     session.expire_all()
-    assert session.scalars(select(GovernanceEvaluation)).all() == []
+    assert assessed == [products[0].id, products[1].id]
+    assert session.scalars(select(GovernanceEvaluation.data_product_id)).all() == [
+        products[0].id
+    ]
+    assert session.scalars(select(GovernanceEvaluationFailure)).all() == []
     assert session.scalar(select(GovernanceRun.status)) == "running"
     run_daily_assessments(TODAY, Event())
     run_daily_assessments(TODAY + timedelta(days=1), Event())
@@ -156,7 +170,7 @@ def test_daily_run__lost_lock_rolls_back_product_and_stops(session):
         select(GovernanceRun).order_by(GovernanceRun.scheduled_for)
     ).all()
     assert [run.status for run in runs] == ["interrupted", "completed"]
-    assert len(session.scalars(select(GovernanceEvaluation)).all()) == 1
+    assert len(session.scalars(select(GovernanceEvaluation)).all()) == 4
 
 
 def test_daily_task__runs_on_startup_off_event_loop_and_stops_on_cancel():
