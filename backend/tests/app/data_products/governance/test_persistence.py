@@ -7,7 +7,7 @@ from app.data_products.governance.enums import CheckKey, CheckReason, ResourceKi
 from app.data_products.governance.model import (
     GovernanceCheckResult,
     GovernanceEvaluation,
-    GovernancePortObservation,
+    GovernanceOutputPortObservation,
     GovernanceResourceReference,
 )
 from app.data_products.governance.service import (
@@ -49,15 +49,12 @@ class TestGovernanceAssessmentService:
         stored = session.get(GovernanceEvaluation, evaluation_id)
         assert stored.score == pytest.approx(100 * 2.5 / 3)
         assert stored.assessment_revision == ASSESSMENT_REVISION
-        assert {
-            definition.key
-            for definition in ASSESSMENT_DEFINITIONS[stored.assessment_revision]
-        } == set(CheckKey)
+        assert set(ASSESSMENT_DEFINITIONS[stored.assessment_revision]) == set(CheckKey)
         observations = {
             item.output_port_id: item
             for item in session.scalars(
-                select(GovernancePortObservation).where(
-                    GovernancePortObservation.evaluation_id == evaluation_id
+                select(GovernanceOutputPortObservation).where(
+                    GovernanceOutputPortObservation.evaluation_id == evaluation_id
                 )
             )
         }
@@ -151,7 +148,7 @@ class TestGovernanceAssessmentService:
         session.flush()
         session.expire_all()
         observation = session.get(
-            GovernancePortObservation,
+            GovernanceOutputPortObservation,
             (evaluation_id, CheckKey.REPORTED_QUALITY, port_id),
         )
         assert observation.summary_id == report_id
@@ -227,7 +224,9 @@ class TestGovernanceAssessmentService:
             session.scalar(select(func.count()).select_from(GovernanceCheckResult)) == 0
         )
         assert (
-            session.scalar(select(func.count()).select_from(GovernancePortObservation))
+            session.scalar(
+                select(func.count()).select_from(GovernanceOutputPortObservation)
+            )
             == 0
         )
         assert (
