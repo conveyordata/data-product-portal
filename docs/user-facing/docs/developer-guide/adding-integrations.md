@@ -142,11 +142,11 @@ _platform_metadata = PlatformMetadata(
 
 Admins still fill in, with SQL for now, the settings only they know: for example which S3 buckets the form offers (`["datalake", "ingress"]`), or which AWS account and region each environment uses. The portal never overwrites these:
 
-| Table | What goes in it | Needed for a plugin with a form |
-|---|---|---|
-| `platform_service_configs` | The list of options, such as `["datalake", "ingress"]` | The portal starts it as `'[]'` |
-| `env_platform_configs` | Platform settings per environment | Only if your plugin uses environment settings |
-| `env_platform_service_configs` | Platform service settings per environment | Only if your plugin uses environment settings |
+| Table                          | What goes in it                                        | Needed for a plugin with a form               |
+|--------------------------------|--------------------------------------------------------|-----------------------------------------------|
+| `platform_service_configs`     | The list of options, such as `["datalake", "ingress"]` | The portal starts it as `'[]'`                |
+| `env_platform_configs`         | Platform settings per environment                      | Only if your plugin uses environment settings |
+| `env_platform_service_configs` | Platform service settings per environment              | Only if your plugin uses environment settings |
 
 The demo seed file [`demo/basic/portal_seed.sql`](https://github.com/conveyordata/data-product-portal/blob/main/demo/basic/portal_seed.sql) has complete examples, including the settings per environment.
 
@@ -269,11 +269,11 @@ Create the table in a migration like any other plugin table, see [Migrations](#m
 
 Each setting is one field on the schema, declared with `env_field`. What you declare decides what the user sees in the Environment Settings table:
 
-| The user should... | Field type | `type=` | Also give |
-| --- | --- | --- | --- |
-| pick from a list | an `Enum` | `UIElementType.Select` (dropdown) or `UIElementType.Radio` | `options`: one `SelectOption` per `Enum` member |
-| tick a box | `bool` | `UIElementType.Checkbox` | |
-| type a value | `str`, `int`, ... | `UIElementType.String` | |
+| The user should... | Field type        | `type=`                                                    | Also give                                       |
+|--------------------|-------------------|------------------------------------------------------------|-------------------------------------------------|
+| pick from a list   | an `Enum`         | `UIElementType.Select` (dropdown) or `UIElementType.Radio` | `options`: one `SelectOption` per `Enum` member |
+| tick a box         | `bool`            | `UIElementType.Checkbox`                                   |                                                 |
+| type a value       | `str`, `int`, ... | `UIElementType.String`                                     |                                                 |
 
 The `label` of a `SelectOption` is what the user reads, and its `value` is what gets stored. Pass `tooltip=` to show a help icon next to the setting's name. Every per-environment field needs a value in every Environment: `Optional[...]` isn't supported yet. If a field doesn't match a row of this table, for example a dropdown without options, the portal won't start and the error names the field.
 

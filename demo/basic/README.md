@@ -101,12 +101,12 @@ Our first goal is to make the raw operational data available as trusted, documen
 
 **Table: `sales_erp.orders`**
 
-| Column | Type | Description |
-| --- | --- | --- |
-| `order_id` | `INTEGER` | Unique identifier for the order. |
-| `customer_id` | `INTEGER` | Foreign key to `sales_crm.customers.id`. |
-| `order_date` | `TIMESTAMP` | The date and time the order was placed. |
-| `total_amount` | `DECIMAL(10, 2)` | The total value of the order. |
+| Column         | Type             | Description                              |
+|----------------|------------------|------------------------------------------|
+| `order_id`     | `INTEGER`        | Unique identifier for the order.         |
+| `customer_id`  | `INTEGER`        | Foreign key to `sales_crm.customers.id`. |
+| `order_date`   | `TIMESTAMP`      | The date and time the order was placed.  |
+| `total_amount` | `DECIMAL(10, 2)` | The total value of the order.            |
 
 #### Data Product 3: `Logistics WMS Shipments`
 

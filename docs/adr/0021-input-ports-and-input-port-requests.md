@@ -72,55 +72,55 @@ The background task is retained but simplified: a **daily** job (also run on app
 
 Keep:
 
-| Column | Meaning |
-| --- | --- |
-| `id` | PK |
-| `dataset_id` → datasets | the output port |
-| `consuming_abstract_data_product_id` → abstract_data_products | the consuming data product / exploration |
-| `status` | `PENDING / APPROVED / DENIED / EXPIRED / REVOKED / CANCELLED` — the current access state (see Link status). Reused from today; the daily job maintains `EXPIRED`, and `recompute_status` maintains `REVOKED` / `CANCELLED` after a revoke or cancel. |
-| `created_by` | the consumer-side owner to notify for renewals |
-| `created_on`, `updated_on` | audit |
+| Column                                                        | Meaning                                                                                                                                                                                                                                              |
+|---------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                                                          | PK                                                                                                                                                                                                                                                   |
+| `dataset_id` → datasets                                       | the output port                                                                                                                                                                                                                                      |
+| `consuming_abstract_data_product_id` → abstract_data_products | the consuming data product / exploration                                                                                                                                                                                                             |
+| `status`                                                      | `PENDING / APPROVED / DENIED / EXPIRED / REVOKED / CANCELLED` — the current access state (see Link status). Reused from today; the daily job maintains `EXPIRED`, and `recompute_status` maintains `REVOKED` / `CANCELLED` after a revoke or cancel. |
+| `created_by`                                                  | the consumer-side owner to notify for renewals                                                                                                                                                                                                       |
+| `created_on`, `updated_on`                                    | audit                                                                                                                                                                                                                                                |
 
 Add:
 
-| Add | Meaning |
-| --- | --- |
+| Add                 | Meaning                                                                                                                              |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | `expiry_event_sent` | marks that the access-ended event has been dispatched to the provisioner, so the daily job / startup can re-send it if it was missed |
 
 Remove (moved to `input_port_requests`, or dropped):
 
-| Removed column | What happens to it |
-| --- | --- |
-| `justification` | moved to the request, can be copied over for renewals (each request has its own reason; also allows a denial justification later) |
-| `requested_on`, `requested_by_id` | moved to the request |
-| `approved_on`, `approved_by_id` | moved to the request as `decided_on` / `decided_by_id` |
-| `denied_on`, `denied_by_id` | moved to the request as `decided_on` / `decided_by_id` |
-| `renewed_on`, `renewed_by_id` | dropped — a renewal is its own request; its `decided_on` / `decided_by` is the "renewed by/on" |
-| `is_renewing` | dropped — a renewal in flight is a PENDING request on the link |
-| `expired_on` | dropped — the grant's end is the request's `valid_until`; the link's `EXPIRED` status marks it |
-| `expires_on` | moved to the request as `valid_until` |
-| `total_range_start` | moved to the request as `valid_from` |
-| `total_range_end` | dropped — same value as `valid_until`; the overall span is derived from the request history |
-| `requested_duration_days` | moved to the request |
+| Removed column                    | What happens to it                                                                                                                |
+|-----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `justification`                   | moved to the request, can be copied over for renewals (each request has its own reason; also allows a denial justification later) |
+| `requested_on`, `requested_by_id` | moved to the request                                                                                                              |
+| `approved_on`, `approved_by_id`   | moved to the request as `decided_on` / `decided_by_id`                                                                            |
+| `denied_on`, `denied_by_id`       | moved to the request as `decided_on` / `decided_by_id`                                                                            |
+| `renewed_on`, `renewed_by_id`     | dropped — a renewal is its own request; its `decided_on` / `decided_by` is the "renewed by/on"                                    |
+| `is_renewing`                     | dropped — a renewal in flight is a PENDING request on the link                                                                    |
+| `expired_on`                      | dropped — the grant's end is the request's `valid_until`; the link's `EXPIRED` status marks it                                    |
+| `expires_on`                      | moved to the request as `valid_until`                                                                                             |
+| `total_range_start`               | moved to the request as `valid_from`                                                                                              |
+| `total_range_end`                 | dropped — same value as `valid_until`; the overall span is derived from the request history                                       |
+| `requested_duration_days`         | moved to the request                                                                                                              |
 
 ### `input_port_requests` — the new table (one row per request)
 
 Requests reference the link one-directionally via `input_port_id`; the link holds no request list. The UI never deletes a request or its link — see Ending access.
 
-| Column | Meaning |
-| --- | --- |
-| `id` | PK |
-| `input_port_id` → input_ports | the link this request belongs to |
-| `decision` | `PENDING / APPROVED / DENIED / CANCELLED` — its own `InputPortRequestDecision` enum, kept separate from the shared `DecisionStatus` used by other approval flows |
-| `justification` | the consumer's reason for this request; on a renewal the previous request's justification is reused |
-| `access_duration_type` | `PERMANENT` or `TIME_BOUND` — stored on the request (also derivable from `valid_until` / `requested_duration_days`, but kept for clarity) |
-| `requested_duration_days` (nullable) | requested window length; NULL = permanent |
-| `requested_on`, `requested_by_id` → users | when / who requested |
-| `decided_on` (nullable), `decided_by_id` (nullable) → users | when / who approved, denied or cancelled (which one is told by `decision`) |
-| `revoked_at` (nullable), `revoked_by_id` (nullable) → users | when / who revoked an approved grant; only ever set on a request whose `decision` is `APPROVED` |
-| `valid_from` (nullable, date) | start of the granted window (set at approval) |
-| `valid_until` (nullable, date) | last day of the granted window, **inclusive**; NULL = permanent |
-| `created_on`, `updated_on` | audit |
+| Column                                                      | Meaning                                                                                                                                                          |
+|-------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                                                        | PK                                                                                                                                                               |
+| `input_port_id` → input_ports                               | the link this request belongs to                                                                                                                                 |
+| `decision`                                                  | `PENDING / APPROVED / DENIED / CANCELLED` — its own `InputPortRequestDecision` enum, kept separate from the shared `DecisionStatus` used by other approval flows |
+| `justification`                                             | the consumer's reason for this request; on a renewal the previous request's justification is reused                                                              |
+| `access_duration_type`                                      | `PERMANENT` or `TIME_BOUND` — stored on the request (also derivable from `valid_until` / `requested_duration_days`, but kept for clarity)                        |
+| `requested_duration_days` (nullable)                        | requested window length; NULL = permanent                                                                                                                        |
+| `requested_on`, `requested_by_id` → users                   | when / who requested                                                                                                                                             |
+| `decided_on` (nullable), `decided_by_id` (nullable) → users | when / who approved, denied or cancelled (which one is told by `decision`)                                                                                       |
+| `revoked_at` (nullable), `revoked_by_id` (nullable) → users | when / who revoked an approved grant; only ever set on a request whose `decision` is `APPROVED`                                                                  |
+| `valid_from` (nullable, date)                               | start of the granted window (set at approval)                                                                                                                    |
+| `valid_until` (nullable, date)                              | last day of the granted window, **inclusive**; NULL = permanent                                                                                                  |
+| `created_on`, `updated_on`                                  | audit                                                                                                                                                            |
 
 `valid_from` / `valid_until` are dates (day granularity, no time-of-day); `valid_until` is inclusive — access is valid through that day.
 
@@ -202,25 +202,25 @@ The UI never deletes an input port or a request. Revoke and cancel (see Revoking
 
 ### Edge cases and outcomes
 
-| # | Scenario | Outcome |
-| --- | --- | --- |
-| 1 | Unrestricted OP, permanent | Request auto-approved, `valid_until=NULL` → link APPROVED, no expiry |
-| 2 | Unrestricted OP, time-bound | Auto-approved, `valid_from=today`, `valid_until=today+days` → APPROVED until the window passes |
-| 3 | Restricted OP, time-bound, request | Request PENDING (`requested_duration_days` set) → link PENDING; on approve → `valid_from/until` set, link APPROVED |
-| 4 | Restricted OP request denied | Request DENIED; link stays, shown as DENIED |
-| 5 | Re-request after denial | New request on the same link — no duplicate link |
-| 6 | Active grant + renewal denied | Link stays APPROVED; the denied renewal is visible in the request history |
-| 7 | Active grant + renewal approved | New approved request with a later `valid_until`; the earlier grant becomes historical |
-| 8 | Renewal after expiry | Grant lapsed → daily job emits access-ended event and sets link EXPIRED; renewal request → link PENDING; approve → APPROVED + event |
-| 9 | Expiring soon | Backend computes `is_expiring_soon` from `valid_until`; UI shows renew button + warning; no state change |
-| 10 | Permanent grant | `valid_until=NULL` → APPROVED, no expiry, no extend |
-| 11 | Producer extend | Producer adds a new approved request (`decided_by` = producer) |
-| 12 | Second request while one pending | Blocked (one pending per link) → 400; DB partial-unique-index backstop |
-| 12b | New request while the current grant is permanent | Blocked → 400; permanent access has nothing to renew. To re-scope it to time-bound, revoke it first, then request or renew |
-| 13 | Consumer gives up an active grant | Consumer revokes → request `decision` stays APPROVED, `revoked_at` / `revoked_by_id` set → link REVOKED |
-| 13b | Producer pulls a consumer's active grant | Producer revokes → same as above; either side can end an active grant |
-| 13c | Consumer withdraws a pending request | Consumer cancels → request `decision` → CANCELLED, `decided_by/on` set → link CANCELLED; a new request can be made immediately |
-| 14 | Grant lapses while renewal still pending | Daily job emits the access-ended event (infra revoked); link `status` is PENDING until re-approval |
+| #   | Scenario                                         | Outcome                                                                                                                             |
+|-----|--------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| 1   | Unrestricted OP, permanent                       | Request auto-approved, `valid_until=NULL` → link APPROVED, no expiry                                                                |
+| 2   | Unrestricted OP, time-bound                      | Auto-approved, `valid_from=today`, `valid_until=today+days` → APPROVED until the window passes                                      |
+| 3   | Restricted OP, time-bound, request               | Request PENDING (`requested_duration_days` set) → link PENDING; on approve → `valid_from/until` set, link APPROVED                  |
+| 4   | Restricted OP request denied                     | Request DENIED; link stays, shown as DENIED                                                                                         |
+| 5   | Re-request after denial                          | New request on the same link — no duplicate link                                                                                    |
+| 6   | Active grant + renewal denied                    | Link stays APPROVED; the denied renewal is visible in the request history                                                           |
+| 7   | Active grant + renewal approved                  | New approved request with a later `valid_until`; the earlier grant becomes historical                                               |
+| 8   | Renewal after expiry                             | Grant lapsed → daily job emits access-ended event and sets link EXPIRED; renewal request → link PENDING; approve → APPROVED + event |
+| 9   | Expiring soon                                    | Backend computes `is_expiring_soon` from `valid_until`; UI shows renew button + warning; no state change                            |
+| 10  | Permanent grant                                  | `valid_until=NULL` → APPROVED, no expiry, no extend                                                                                 |
+| 11  | Producer extend                                  | Producer adds a new approved request (`decided_by` = producer)                                                                      |
+| 12  | Second request while one pending                 | Blocked (one pending per link) → 400; DB partial-unique-index backstop                                                              |
+| 12b | New request while the current grant is permanent | Blocked → 400; permanent access has nothing to renew. To re-scope it to time-bound, revoke it first, then request or renew          |
+| 13  | Consumer gives up an active grant                | Consumer revokes → request `decision` stays APPROVED, `revoked_at` / `revoked_by_id` set → link REVOKED                             |
+| 13b | Producer pulls a consumer's active grant         | Producer revokes → same as above; either side can end an active grant                                                               |
+| 13c | Consumer withdraws a pending request             | Consumer cancels → request `decision` → CANCELLED, `decided_by/on` set → link CANCELLED; a new request can be made immediately      |
+| 14  | Grant lapses while renewal still pending         | Daily job emits the access-ended event (infra revoked); link `status` is PENDING until re-approval                                  |
 
 ### Backward compatibility
 

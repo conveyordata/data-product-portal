@@ -14,11 +14,11 @@ Anyone who may update the Output Port can post an Announcement and delete one. D
 
 Every Announcement has a title, a plain-text message and one of three types, shown as a coloured icon before the title:
 
-| Type | Meaning |
-| --- | --- |
-| Action needed | Consumers must change something: a deprecation, retirement or breaking change. |
-| Warning | Something is wrong or will be: late or incomplete data, an incident or planned maintenance. |
-| Info | News that needs no action, such as a new version. |
+| Type          | Meaning                                                                                     |
+|---------------|---------------------------------------------------------------------------------------------|
+| Action needed | Consumers must change something: a deprecation, retirement or breaking change.              |
+| Warning       | Something is wrong or will be: late or incomplete data, an incident or planned maintenance. |
+| Info          | News that needs no action, such as a new version.                                           |
 
 Links in the message that start with `http://` or `https://` become clickable.
 
