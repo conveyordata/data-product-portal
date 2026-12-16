@@ -215,7 +215,7 @@ class GovernanceAssessmentService:
         return evaluation
 
     def current(self, data_product_id: UUID) -> GovernanceCurrentResponse:
-        ensure_data_product_exists(data_product_id, self.db)
+        product = ensure_data_product_exists(data_product_id, self.db)
         evaluation = self.db.scalar(
             self._evaluations(data_product_id)
             .order_by(
@@ -238,17 +238,18 @@ class GovernanceAssessmentService:
             and (not evaluation or failure.failed_at > evaluation.evaluated_at)
             else None
         )
-        interrupted = bool(
-            evaluation
-            and self.db.scalar(
-                select(GovernanceRun.id)
-                .where(
-                    GovernanceRun.status == "interrupted",
-                    GovernanceRun.started_at > evaluation.evaluated_at,
-                )
-                .limit(1)
-            )
+        interrupted_runs = select(GovernanceRun.id).where(
+            GovernanceRun.status == "interrupted"
         )
+        if evaluation:
+            interrupted_runs = interrupted_runs.where(
+                GovernanceRun.started_at > evaluation.evaluated_at
+            )
+        elif product.created_on:
+            interrupted_runs = interrupted_runs.where(
+                GovernanceRun.started_at >= product.created_on
+            )
+        interrupted = bool(self.db.scalar(interrupted_runs.limit(1)))
         assessment = self._serialize([evaluation])[0] if evaluation else None
         return GovernanceCurrentResponse(
             assessment=assessment,

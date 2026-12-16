@@ -145,6 +145,9 @@ The history endpoint accepts inclusive UTC `since` and `until` dates. Without
 `since`, it starts 180 days before `until`, or before today if `until` is absent.
 The current endpoint reports later failures and interrupted runs separately from
 the latest completed assessment. A failed first attempt has no assessment.
+Without an assessment, an interrupted run is reported if it started on or after
+the Data Product's creation; if the creation time is missing, it is reported
+conservatively.
 
 Use existing Data Product read authorization and reauthorize each check's resource-reference rows through existing resource/Input Port visibility rules before serializing evidence. Inaccessible or deleted resources redact the whole check, not the shared aggregate. Omit fractions, counts, contributions, resource IDs and links from its API response, and disable opening those check details in the UI. Apply the same rule to history and any cross-product filters; hiding UI details alone is insufficient. Aggregate-inference prevention is outside v1. Show age, errors and revision markers as specified by the ADR; no settings or refresh API is needed.
 
