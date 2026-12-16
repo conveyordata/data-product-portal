@@ -85,6 +85,8 @@ const (
 	GetExplorationOperation                                    OperationName = "GetExploration"
 	GetExplorationInputPortsOperation                          OperationName = "GetExplorationInputPorts"
 	GetExplorationsOperation                                   OperationName = "GetExplorations"
+	GetGovernanceOperation                                     OperationName = "GetGovernance"
+	GetGovernanceHistoryOperation                              OperationName = "GetGovernanceHistory"
 	GetGroupOperation                                          OperationName = "GetGroup"
 	GetGroupMembersOperation                                   OperationName = "GetGroupMembers"
 	GetGroupsOperation                                         OperationName = "GetGroups"
