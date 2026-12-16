@@ -38,7 +38,7 @@ def _checks(assessment):
 @pytest.mark.parametrize("suffix", ["", "/history"])
 def test_get_governance__hidden_data_product_is_denied(client, suffix):
     product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance{suffix}")
     assert response.status_code == 403
 
 
@@ -54,13 +54,13 @@ def test_get_governance__hidden_data_product_is_visible_to_member(
         data_product_id=product.id, role_id=role.id, identity_id=user.id
     )
     commit(session)
-    response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance{suffix}")
     assert response.status_code == 200, response.text
 
 
 def test_get_governance__no_assessment_or_failure(client):
     product = DataProductFactory()
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.status_code == 200
     assert response.json() == {
         "assessment": None,
@@ -81,7 +81,7 @@ def test_get_governance__zero_score_and_inapplicable_check_are_returned(client):
         observed_count=0,
         eligible_count=0,
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.status_code == 200
     assessment = response.json()["assessment"]
     assert assessment["score"] == 0
@@ -127,7 +127,9 @@ def test_get_governance__redacts_private_evidence_in_current_and_history(client)
         overall_status=report.overall_status,
     )
     for suffix in ("", "/history"):
-        response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+        response = client.get(
+            f"{ENDPOINT}/{product.id}/computational_governance{suffix}"
+        )
         assert response.status_code == 200, response.text
         body = response.json()
         assessment = body["assessment"] if not suffix else body["assessments"][0]
@@ -174,7 +176,7 @@ def test_get_governance__member_can_view_evidence(client, session, suffix):
         data_product_id=product.id, role_id=role.id, identity_id=user.id
     )
     commit(session)
-    response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance{suffix}")
     assert response.status_code == 200, response.text
     body = response.json()
     checks = _checks(body["assessment"] if not suffix else body["assessments"][0])
@@ -201,7 +203,7 @@ def test_get_governance__deleted_output_port_redacts_check(client, session, suff
     session.delete(port)
     AuthorizationSync(session).invalidate(port)
     commit(session)
-    response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance{suffix}")
     assert response.status_code == 200, response.text
     body = response.json()
     assessment = body["assessment"] if not suffix else body["assessments"][0]
@@ -222,7 +224,7 @@ def test_get_governance__unknown_resource_kind_is_redacted(client, suffix):
         kind="unknown",
         resource_id=uuid4(),
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance{suffix}")
     assert response.status_code == 200
     body = response.json()
     checks = _checks(body["assessment"] if not suffix else body["assessments"][0])
@@ -242,7 +244,7 @@ def test_get_governance__unreferenced_observation_is_redacted(client, suffix):
     GovernanceOutputPortObservationFactory(
         evaluation_id=evaluation.id, output_port_id=uuid4()
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance{suffix}")
     assert response.status_code == 200
     body = response.json()
     checks = _checks(body["assessment"] if not suffix else body["assessments"][0])
@@ -265,18 +267,18 @@ def test_get_governance__history_uses_recorded_revisions_and_date_window(client)
         evaluated_at=now - timedelta(days=1),
         assessment_revision=2,
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.status_code == 200
     assert (
         response.json()["assessment"]["assessment_revision"]
         == latest.assessment_revision
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance/history")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance/history")
     assert [item["assessment_revision"] for item in response.json()["assessments"]] == [
         2
     ]
     response = client.get(
-        f"{ENDPOINT}/{product.id}/governance/history",
+        f"{ENDPOINT}/{product.id}/computational_governance/history",
         params={
             "since": old.evaluated_at.date().isoformat(),
             "until": old.evaluated_at.date().isoformat(),
@@ -286,7 +288,7 @@ def test_get_governance__history_uses_recorded_revisions_and_date_window(client)
         1
     ]
     response = client.get(
-        f"{ENDPOINT}/{product.id}/governance/history",
+        f"{ENDPOINT}/{product.id}/computational_governance/history",
         params={
             "since": now.date().isoformat(),
             "until": old.evaluated_at.date().isoformat(),
@@ -303,7 +305,7 @@ def test_get_governance__failure_marks_last_result_stale(client):
     GovernanceEvaluationFailureFactory(
         data_product_id=product.id, error_type="SensitiveError"
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.status_code == 200
     assert response.json()["stale"] is True
     assert response.json()["last_failure_at"] is not None
@@ -312,7 +314,7 @@ def test_get_governance__failure_marks_last_result_stale(client):
     GovernanceEvaluationFactory(
         data_product_id=product.id, evaluated_at=naive_utc_now() + timedelta(seconds=1)
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.json()["stale"] is False
     assert response.json()["last_failure_at"] is None
 
@@ -322,7 +324,7 @@ def test_get_governance__failure_without_assessment(client):
     GovernanceEvaluationFailureFactory(
         data_product_id=product.id, error_type="SensitiveError"
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.status_code == 200
     assert response.json()["assessment"] is None
     assert response.json()["stale"] is True
@@ -336,7 +338,7 @@ def test_get_governance__interrupted_run_marks_prior_result_stale(client):
         data_product_id=product.id, evaluated_at=naive_utc_now() - timedelta(days=1)
     )
     GovernanceRunFactory(status="interrupted", started_at=naive_utc_now())
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.status_code == 200
     assert response.json()["stale"] is True
     assert response.json()["interrupted"] is True
@@ -347,7 +349,7 @@ def test_get_governance__interrupted_run_without_assessment(client):
     product = DataProductFactory(created_on=now - timedelta(days=1))
     GovernanceRunFactory(status="interrupted", started_at=now)
 
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -360,7 +362,7 @@ def test_get_governance__interrupted_run_without_assessment(client):
     GovernanceEvaluationFactory(
         data_product_id=product.id, evaluated_at=now + timedelta(seconds=1)
     )
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
     assert response.json()["stale"] is False
     assert response.json()["interrupted"] is False
 
@@ -370,7 +372,7 @@ def test_get_governance__interrupted_run_before_product_is_not_stale(client):
     GovernanceRunFactory(status="interrupted", started_at=now - timedelta(days=1))
     product = DataProductFactory(created_on=now)
 
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
 
     assert response.status_code == 200
     assert response.json()["assessment"] is None
@@ -386,7 +388,7 @@ def test_get_governance__interrupted_run_without_product_creation_time(client, s
         status="interrupted", started_at=naive_utc_now() - timedelta(days=1)
     )
 
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
 
     assert response.status_code == 200
     assert response.json()["assessment"] is None
@@ -395,7 +397,7 @@ def test_get_governance__interrupted_run_without_product_creation_time(client, s
 
 
 def test_get_governance__unknown_product_is_not_exposed(client):
-    response = client.get(f"{ENDPOINT}/{uuid4()}/governance")
+    response = client.get(f"{ENDPOINT}/{uuid4()}/computational_governance")
     assert response.status_code == 403
 
 
@@ -408,7 +410,7 @@ def test_get_governance__reads_saved_assessment(client, session):
     service = GovernanceAssessmentService(session)
     evaluation = service.save(GovernanceRunFactory().id, service.assess(product.id))
 
-    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    response = client.get(f"{ENDPOINT}/{product.id}/computational_governance")
 
     assert response.status_code == 200
     assessment = response.json()["assessment"]
