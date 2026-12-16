@@ -13,6 +13,7 @@ import { Link } from 'react-router';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys.ts';
+import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type GovernanceCheckResponse,
     type GovernanceQualityObservation,
@@ -22,8 +23,10 @@ import {
     DataQualityStatus,
     useGetDataProductOutputPortsQuery,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
-import { createOutputPortPath } from '@/types/navigation';
+import { AuthorizationAction } from '@/types/authorization/rbac-actions';
+import { ApplicationPaths, createOutputPortPath, DynamicPathParams } from '@/types/navigation';
 import { formatDateToNowFromISOString } from '@/utils/date.helper';
+import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
 type Props = {
     dataProductId: string;
@@ -35,6 +38,11 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { token } = theme.useToken();
     const [filter, setFilter] = useState<'all' | 'attention'>('all');
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
+    const { data: editAccess } = useCheckAccessQuery(
+        { resource: dataProductId, action: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES },
+        { skip: !dataProductId },
+    );
+    const canEdit = editAccess?.allowed ?? false;
 
     if (isAwaitingData(query)) return <LoadingSpinner />;
     if (hasFailed(query) || !query.currentData) {
@@ -52,7 +60,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             icon: <FileSearchOutlined />,
             title: t('Description'),
             description: t('The Data Product has a non-empty description.'),
-            destination: TabKeys.About,
+            destination: ApplicationPaths.DataProductEdit,
         },
         {
             key: 'published_output_port',
@@ -350,21 +358,35 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                                                                             }
                                                                                         />
                                                                                     )}
-                                                                                <div>
-                                                                                    <Button
-                                                                                        type="link"
-                                                                                        onClick={() =>
-                                                                                            onNavigate(
-                                                                                                definition.destination,
-                                                                                            )
-                                                                                        }
-                                                                                    >
-                                                                                        {definition.destination ===
-                                                                                        TabKeys.About
-                                                                                            ? t('Go to About')
-                                                                                            : t('Go to Output Ports')}
-                                                                                    </Button>
-                                                                                </div>
+                                                                                {definition.destination ===
+                                                                                ApplicationPaths.DataProductEdit ? (
+                                                                                    canEdit && (
+                                                                                        <div>
+                                                                                            <Link
+                                                                                                to={getDynamicRoutePath(
+                                                                                                    definition.destination,
+                                                                                                    DynamicPathParams.DataProductId,
+                                                                                                    dataProductId,
+                                                                                                )}
+                                                                                            >
+                                                                                                {t('Edit Data Product')}
+                                                                                            </Link>
+                                                                                        </div>
+                                                                                    )
+                                                                                ) : (
+                                                                                    <div>
+                                                                                        <Button
+                                                                                            type="link"
+                                                                                            onClick={() =>
+                                                                                                onNavigate(
+                                                                                                    definition.destination,
+                                                                                                )
+                                                                                            }
+                                                                                        >
+                                                                                            {t('Go to Output Ports')}
+                                                                                        </Button>
+                                                                                    </div>
+                                                                                )}
                                                                             </Flex>
                                                                         ),
                                                                     },
