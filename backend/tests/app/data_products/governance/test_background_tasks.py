@@ -184,7 +184,9 @@ def test_daily_task__runs_on_startup_off_event_loop_and_stops_on_cancel():
 
     async def exercise():
         with patch.object(background_tasks, "run_daily_assessments", run):
-            task = asyncio.create_task(background_tasks.daily_assessments_task())
+            task = asyncio.create_task(
+                background_tasks.daily_governance_assessments_task()
+            )
             assert await asyncio.to_thread(started.wait, 2)
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
