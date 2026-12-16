@@ -93,7 +93,7 @@ class PluginService:
                 result_tooltip=platform_meta.result_tooltip,
                 detailed_name=platform_meta.detailed_name,
                 show_in_form=platform_meta.show_in_form,
-                sharing=sharing,
+                shareable_with=sharing,
                 namespace_max_length=platform_meta.namespace_max_length,
             )
         except NotImplementedError:
@@ -107,7 +107,7 @@ class PluginService:
                 icon_name=platform_meta.icon_name,
                 parent_platform=platform_meta.parent_platform,
                 show_in_form=platform_meta.show_in_form,
-                sharing=sharing,
+                shareable_with=sharing,
                 namespace_max_length=platform_meta.namespace_max_length,
                 result_label=platform_meta.result_label,
                 result_tooltip=platform_meta.result_tooltip,

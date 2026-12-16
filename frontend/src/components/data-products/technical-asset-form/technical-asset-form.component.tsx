@@ -532,7 +532,7 @@ export function TechnicalAssetForm({ mode, dataProductId, onCreated, onCancel, d
                 </Form.Item>
                 {currentDataProduct && pluginMetadata && (
                     <>
-                        {pluginMetadata.sharing === TechnicalAssetSharing.None && (
+                        {pluginMetadata.shareable_with === TechnicalAssetSharing.None && (
                             <Form.Item>
                                 <Alert
                                     type="warning"

@@ -28,7 +28,7 @@ class UIElementMetadataResponse:
         platform (str):
         display_name (str):
         icon_name (str):
-        sharing (TechnicalAssetSharing):
+        shareable_with (TechnicalAssetSharing):
         detailed_name (str):
         not_configured (bool | Unset):  Default: False.
         environment_ui_metadata (list[EnvironmentUIMetadata] | Unset):
@@ -47,7 +47,7 @@ class UIElementMetadataResponse:
     platform: str
     display_name: str
     icon_name: str
-    sharing: TechnicalAssetSharing
+    shareable_with: TechnicalAssetSharing
     detailed_name: str
     not_configured: bool | Unset = False
     environment_ui_metadata: list[EnvironmentUIMetadata] | Unset = UNSET
@@ -78,7 +78,7 @@ class UIElementMetadataResponse:
 
         icon_name = self.icon_name
 
-        sharing = self.sharing.value
+        shareable_with = self.shareable_with.value
 
         detailed_name = self.detailed_name
 
@@ -131,7 +131,7 @@ class UIElementMetadataResponse:
                 "platform": platform,
                 "display_name": display_name,
                 "icon_name": icon_name,
-                "sharing": sharing,
+                "shareable_with": shareable_with,
                 "detailed_name": detailed_name,
             }
         )
@@ -182,7 +182,7 @@ class UIElementMetadataResponse:
 
         icon_name = d.pop("icon_name")
 
-        sharing = TechnicalAssetSharing(d.pop("sharing"))
+        shareable_with = TechnicalAssetSharing(d.pop("shareable_with"))
 
         detailed_name = d.pop("detailed_name")
 
@@ -249,7 +249,7 @@ class UIElementMetadataResponse:
             platform=platform,
             display_name=display_name,
             icon_name=icon_name,
-            sharing=sharing,
+            shareable_with=shareable_with,
             detailed_name=detailed_name,
             not_configured=not_configured,
             environment_ui_metadata=environment_ui_metadata,

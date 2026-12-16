@@ -9,4 +9,4 @@ class TechnicalAssetTypeSharingFactory(factory.alchemy.SQLAlchemyModelFactory):
         model = TechnicalAssetTypeSharing
 
     technical_asset_type = "FakeTechnicalAssetConfiguration"
-    sharing = TechnicalAssetSharing.NONE
+    shareable_with = TechnicalAssetSharing.NONE

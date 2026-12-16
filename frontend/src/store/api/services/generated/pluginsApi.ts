@@ -139,7 +139,7 @@ export type UiElementMetadataResponse = {
   parent_platform?: string | null;
   platform_tile?: PlatformTile | null;
   show_in_form?: boolean;
-  sharing: TechnicalAssetSharing;
+  shareable_with: TechnicalAssetSharing;
   namespace_max_length?: number;
   detailed_name: string;
 };

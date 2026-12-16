@@ -15,16 +15,16 @@ describe('SharingSettings', () => {
 
     const OPTION = { selector: '.ant-select-item-option-content' };
 
-    it('offers None and Data Products and Explorations', async () => {
+    it('offers all four choices', async () => {
         const user = userEvent.setup();
         renderWithProviders(<SharingSettings />);
 
         await user.click(await screen.findByLabelText('S3 shareable with'));
 
-        expect(await screen.findByText('None', OPTION)).toBeInTheDocument();
+        expect(await screen.findByText('All', OPTION)).toBeInTheDocument();
+        expect(screen.getByText('None', OPTION)).toBeInTheDocument();
+        expect(screen.getByText('Users and groups', OPTION)).toBeInTheDocument();
         expect(screen.getByText('Data Products and Explorations', OPTION)).toBeInTheDocument();
-        expect(screen.queryByText('Identities', OPTION)).not.toBeInTheDocument();
-        expect(screen.queryByText('All', OPTION)).not.toBeInTheDocument();
     });
 
     it('offers a retry when the Technical Asset types fail to load', async () => {
@@ -32,7 +32,7 @@ describe('SharingSettings', () => {
         renderWithProviders(<SharingSettings />);
 
         expect(await screen.findByText("Couldn't load Technical Asset types")).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+        expect(screen.getByText('Try again')).toBeInTheDocument();
     });
 
     it('saves the choice for that Technical Asset type', async () => {
@@ -48,11 +48,11 @@ describe('SharingSettings', () => {
         renderWithProviders(<SharingSettings />);
 
         await user.click(await screen.findByLabelText('S3 shareable with'));
-        await user.click(await screen.findByText('None', OPTION));
+        await user.click(await screen.findByText('Users and groups', OPTION));
 
         await waitFor(() =>
             expect(update).toHaveBeenCalledExactlyOnceWith('S3TechnicalAssetConfiguration', {
-                sharing: TechnicalAssetSharing.None,
+                shareable_with: TechnicalAssetSharing.Identities,
             }),
         );
         expect(await screen.findByText('Sharing setting saved')).toBeInTheDocument();

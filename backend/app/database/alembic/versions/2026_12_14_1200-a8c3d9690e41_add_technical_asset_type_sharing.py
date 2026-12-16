@@ -22,7 +22,7 @@ def upgrade() -> None:
     sharing = op.create_table(
         "technical_asset_type_sharing",
         sa.Column("technical_asset_type", sa.String, primary_key=True),
-        sa.Column("sharing", sa.String, nullable=False),
+        sa.Column("shareable_with", sa.String, nullable=False),
         sa.Column("created_on", sa.DateTime(timezone=False), server_default=utcnow()),
         sa.Column("updated_on", sa.DateTime(timezone=False), onupdate=utcnow()),
     )
@@ -31,7 +31,7 @@ def upgrade() -> None:
         [
             {
                 "technical_asset_type": "ParameterStoreTechnicalAssetConfiguration",
-                "sharing": "none",
+                "shareable_with": "none",
             }
         ],
     )

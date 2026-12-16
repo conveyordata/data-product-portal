@@ -24790,102 +24790,6 @@ func (s *IdentityBatchDeleteRequest) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode implements json.Marshaler.
-func (s *IdentityConsumptionEnabledResponse) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *IdentityConsumptionEnabledResponse) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("enabled")
-		e.Bool(s.Enabled)
-	}
-}
-
-var jsonFieldsNameOfIdentityConsumptionEnabledResponse = [1]string{
-	0: "enabled",
-}
-
-// Decode decodes IdentityConsumptionEnabledResponse from json.
-func (s *IdentityConsumptionEnabledResponse) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode IdentityConsumptionEnabledResponse to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "enabled":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Bool()
-				s.Enabled = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"enabled\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode IdentityConsumptionEnabledResponse")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfIdentityConsumptionEnabledResponse) {
-					name = jsonFieldsNameOfIdentityConsumptionEnabledResponse[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *IdentityConsumptionEnabledResponse) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *IdentityConsumptionEnabledResponse) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes IdentityGet as json.
 func (s IdentityGet) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -43645,13 +43549,13 @@ func (s *TechnicalAssetSharingUpdate) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *TechnicalAssetSharingUpdate) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("sharing")
-		s.Sharing.Encode(e)
+		e.FieldStart("shareable_with")
+		s.ShareableWith.Encode(e)
 	}
 }
 
 var jsonFieldsNameOfTechnicalAssetSharingUpdate = [1]string{
-	0: "sharing",
+	0: "shareable_with",
 }
 
 // Decode decodes TechnicalAssetSharingUpdate from json.
@@ -43663,15 +43567,15 @@ func (s *TechnicalAssetSharingUpdate) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "sharing":
+		case "shareable_with":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				if err := s.Sharing.Decode(d); err != nil {
+				if err := s.ShareableWith.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"sharing\"")
+				return errors.Wrap(err, "decode field \"shareable_with\"")
 			}
 		default:
 			return d.Skip()
@@ -43879,14 +43783,14 @@ func (s *TechnicalAssetTypeSharing) encodeFields(e *jx.Encoder) {
 		e.Str(s.TechnicalAssetType)
 	}
 	{
-		e.FieldStart("sharing")
-		s.Sharing.Encode(e)
+		e.FieldStart("shareable_with")
+		s.ShareableWith.Encode(e)
 	}
 }
 
 var jsonFieldsNameOfTechnicalAssetTypeSharing = [2]string{
 	0: "technical_asset_type",
-	1: "sharing",
+	1: "shareable_with",
 }
 
 // Decode decodes TechnicalAssetTypeSharing from json.
@@ -43910,15 +43814,15 @@ func (s *TechnicalAssetTypeSharing) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"technical_asset_type\"")
 			}
-		case "sharing":
+		case "shareable_with":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Sharing.Decode(d); err != nil {
+				if err := s.ShareableWith.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"sharing\"")
+				return errors.Wrap(err, "decode field \"shareable_with\"")
 			}
 		default:
 			return d.Skip()
@@ -44930,8 +44834,8 @@ func (s *UIElementMetadataResponse) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		e.FieldStart("sharing")
-		s.Sharing.Encode(e)
+		e.FieldStart("shareable_with")
+		s.ShareableWith.Encode(e)
 	}
 	{
 		if s.NamespaceMaxLength.Set {
@@ -44960,7 +44864,7 @@ var jsonFieldsNameOfUIElementMetadataResponse = [17]string{
 	11: "parent_platform",
 	12: "platform_tile",
 	13: "show_in_form",
-	14: "sharing",
+	14: "shareable_with",
 	15: "namespace_max_length",
 	16: "detailed_name",
 }
@@ -45140,15 +45044,15 @@ func (s *UIElementMetadataResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"show_in_form\"")
 			}
-		case "sharing":
+		case "shareable_with":
 			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
-				if err := s.Sharing.Decode(d); err != nil {
+				if err := s.ShareableWith.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"sharing\"")
+				return errors.Wrap(err, "decode field \"shareable_with\"")
 			}
 		case "namespace_max_length":
 			if err := func() error {
@@ -47835,48 +47739,6 @@ func (s *UpdateTechnicalAssetResponse) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *UpdateTechnicalAssetResponse) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes UpdateTechnicalAssetSharingBadRequestApplicationJSON as json.
-func (s UpdateTechnicalAssetSharingBadRequestApplicationJSON) Encode(e *jx.Encoder) {
-	unwrapped := jx.Raw(s)
-
-	if len(unwrapped) != 0 {
-		e.Raw(unwrapped)
-	}
-}
-
-// Decode decodes UpdateTechnicalAssetSharingBadRequestApplicationJSON from json.
-func (s *UpdateTechnicalAssetSharingBadRequestApplicationJSON) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode UpdateTechnicalAssetSharingBadRequestApplicationJSON to nil")
-	}
-	var unwrapped jx.Raw
-	if err := func() error {
-		v, err := d.RawAppend(nil)
-		unwrapped = jx.Raw(v)
-		if err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		return errors.Wrap(err, "alias")
-	}
-	*s = UpdateTechnicalAssetSharingBadRequestApplicationJSON(unwrapped)
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s UpdateTechnicalAssetSharingBadRequestApplicationJSON) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *UpdateTechnicalAssetSharingBadRequestApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

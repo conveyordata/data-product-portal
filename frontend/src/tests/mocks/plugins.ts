@@ -89,7 +89,7 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         parent_platform: 'aws',
         platform_tile: null,
         show_in_form: true,
-        sharing: TechnicalAssetSharing.DataProductsAndExplorations,
+        shareable_with: TechnicalAssetSharing.DataProductsAndExplorations,
         detailed_name: 'Path',
     },
     {
@@ -123,7 +123,7 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         parent_platform: null,
         platform_tile: null,
         show_in_form: true,
-        sharing: TechnicalAssetSharing.DataProductsAndExplorations,
+        shareable_with: TechnicalAssetSharing.DataProductsAndExplorations,
         detailed_name: 'Repository',
     },
 ];

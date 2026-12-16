@@ -19,7 +19,7 @@ function plugin(overrides: Partial<UiElementMetadataResponse> = {}): UiElementMe
         has_environments: false,
         detailed_name: 'Some platform',
         ui_metadata: [],
-        sharing: TechnicalAssetSharing.DataProductsAndExplorations,
+        shareable_with: TechnicalAssetSharing.DataProductsAndExplorations,
         ...overrides,
     } as UiElementMetadataResponse;
 }
@@ -87,11 +87,15 @@ describe('isTechnicalAssetShareable', () => {
     });
 
     it('is not shareable when its type is shared with none', () => {
-        expect(isTechnicalAssetShareable('SomePlugin', [plugin({ sharing: TechnicalAssetSharing.None })])).toBe(false);
+        expect(isTechnicalAssetShareable('SomePlugin', [plugin({ shareable_with: TechnicalAssetSharing.None })])).toBe(
+            false,
+        );
     });
 
     it('is shareable for an unknown plugin or before plugins load', () => {
-        expect(isTechnicalAssetShareable('NoSuchPlugin', [plugin({ sharing: TechnicalAssetSharing.None })])).toBe(true);
+        expect(
+            isTechnicalAssetShareable('NoSuchPlugin', [plugin({ shareable_with: TechnicalAssetSharing.None })]),
+        ).toBe(true);
         expect(isTechnicalAssetShareable('SomePlugin', undefined)).toBe(true);
     });
 });

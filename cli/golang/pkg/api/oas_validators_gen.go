@@ -6849,13 +6849,13 @@ func (s *TechnicalAssetSharingUpdate) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := s.Sharing.Validate(); err != nil {
+		if err := s.ShareableWith.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "sharing",
+			Name:  "shareable_with",
 			Error: err,
 		})
 	}
@@ -6908,13 +6908,13 @@ func (s *TechnicalAssetTypeSharing) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := s.Sharing.Validate(); err != nil {
+		if err := s.ShareableWith.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "sharing",
+			Name:  "shareable_with",
 			Error: err,
 		})
 	}
@@ -7095,13 +7095,13 @@ func (s *UIElementMetadataResponse) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Sharing.Validate(); err != nil {
+		if err := s.ShareableWith.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "sharing",
+			Name:  "shareable_with",
 			Error: err,
 		})
 	}
