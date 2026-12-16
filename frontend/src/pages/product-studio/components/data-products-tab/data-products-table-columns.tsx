@@ -1,8 +1,9 @@
 import { TeamOutlined } from '@ant-design/icons';
-import { Badge, Popover, type TableColumnsType, Tag } from 'antd';
+import { Badge, Popover, type TableColumnsType, Tag, Tooltip } from 'antd';
 import type { TFunction } from 'i18next';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
+import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import type {
     AbstractDataProductStatus,
     DataProductLifeCycle,
@@ -59,7 +60,7 @@ export const getDataProductTableColumns = ({
             },
             sorter: sorter.stringSorter((dp) => dp.name),
             defaultSortOrder: 'ascend',
-            width: '25%',
+            width: import.meta.env.DEV ? '19%' : '25%',
         },
         {
             title: t('Status'),
@@ -76,7 +77,7 @@ export const getDataProductTableColumns = ({
             },
             ...new FilterSettings(data, (dp) => (dp.lifecycle !== null ? dp.lifecycle.name : '')),
             sorter: sorter.stringSorter((dp) => (dp.lifecycle !== null ? dp.lifecycle.name : '')),
-            width: '10%',
+            width: import.meta.env.DEV ? '11.5%' : '10%',
         },
         {
             title: t('Domain'),
@@ -121,5 +122,17 @@ export const getDataProductTableColumns = ({
                 return <TableCellItem text={t('{{count}} Technical Assets', { count: technicalAssetCount })} />;
             },
         },
+        ...(import.meta.env.DEV
+            ? [
+                  {
+                      title: <Tooltip title={t('Governance score')}>{t('Score')}</Tooltip>,
+                      key: 'governance',
+                      width: 85,
+                      render: (_: unknown, dataProduct: GetDataProductsResponseItem) => (
+                          <GovernanceScore dataProductId={dataProduct.id} />
+                      ),
+                  },
+              ]
+            : []),
     ];
 };

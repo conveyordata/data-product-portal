@@ -1,0 +1,254 @@
+import { delay, HttpResponse, http } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
+import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
+import { Scorecard } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard.tsx';
+import type { GovernanceCurrentResponse } from '@/store/api/services/generated/dataProductsApi.ts';
+import { server } from '@/tests/mocks/server.ts';
+import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
+
+const assessment = {
+    assessment: {
+        evaluated_at: '2026-12-15T12:00:00Z',
+        score: 83.3,
+        assessment_revision: 1,
+        checks: [
+            { key: 'description', redacted: false, earned_fraction: 1 },
+            { key: 'published_output_port', redacted: false, earned_fraction: 1 },
+            {
+                key: 'reported_quality',
+                redacted: false,
+                earned_fraction: 0.5,
+                observed_count: 1,
+                eligible_count: 2,
+                quality_observations: [
+                    {
+                        output_port_id: 'port-1',
+                        summary_id: 'report-1',
+                        reported_at: '2026-12-15T10:00:00Z',
+                        overall_status: 'success',
+                    },
+                    { output_port_id: 'port-2', summary_id: null, reported_at: null, overall_status: null },
+                ],
+            },
+        ],
+    },
+    stale: false,
+    last_failure_at: null,
+    interrupted: false,
+} satisfies GovernanceCurrentResponse;
+
+function renderScorecard(response: GovernanceCurrentResponse) {
+    server.use(http.get('*/api/v2/data_products/:id/governance', () => HttpResponse.json(response)));
+    return renderWithProviders(<Scorecard dataProductId="product-1" onNavigate={vi.fn()} />, {
+        routerProps: { initialEntries: ['/'] },
+    });
+}
+
+describe('Governance score indicator', () => {
+    it.each([
+        [49.9, 'error'],
+        [50, 'warning'],
+        [79.9, 'warning'],
+        [80, 'success'],
+    ])('colours a %s%% score as %s', async (score, color) => {
+        server.use(
+            http.get('*/api/v2/data_products/:id/governance', () =>
+                HttpResponse.json({ ...assessment, assessment: { ...assessment.assessment, score } }),
+            ),
+        );
+        renderWithProviders(<GovernanceScore dataProductId="product-1" />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+        expect(await screen.findByText(`${score.toFixed(1)}%`)).toHaveClass(`ant-tag-${color}`);
+    });
+
+    it('does not show a previous Data Product score while a new one loads', async () => {
+        server.use(
+            http.get('*/api/v2/data_products/:id/governance', async ({ params }) => {
+                if (params.id === 'product-1') return HttpResponse.json(assessment);
+                await delay('infinite');
+                return HttpResponse.json(assessment);
+            }),
+        );
+        const { rerender } = renderWithProviders(<GovernanceScore dataProductId="product-1" />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+        expect(await screen.findByText('83.3%')).toBeInTheDocument();
+        rerender(<GovernanceScore dataProductId="product-2" />);
+        expect(screen.getByText('Loading score')).toBeInTheDocument();
+        expect(screen.queryByText('83.3%')).not.toBeInTheDocument();
+    });
+
+    it.each([null, { detail: 'Failure' }])('distinguishes a failed request from a missing assessment', async (body) => {
+        server.use(
+            http.get('*/api/v2/data_products/:id/governance', () =>
+                body ? HttpResponse.json(body, { status: 500 }) : new HttpResponse(null, { status: 500 }),
+            ),
+        );
+        renderWithProviders(<GovernanceScore dataProductId="product-1" />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+        expect(await screen.findByText('Score unavailable')).toBeInTheDocument();
+        expect(screen.queryByText('Not assessed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Please try again later')).not.toBeInTheDocument();
+    });
+});
+
+describe('Governance scorecard', () => {
+    it('shows the recorded score and quality evidence for visible Output Ports', async () => {
+        server.use(
+            http.get('*/api/v2/data_products/:id/output_ports', () =>
+                HttpResponse.json({
+                    output_ports: [
+                        { id: 'port-1', name: 'Orders' },
+                        { id: 'port-2', name: 'Events' },
+                    ],
+                }),
+            ),
+        );
+        renderScorecard(assessment);
+
+        expect(await screen.findByText('83.3%')).toBeInTheDocument();
+        await userEvent.click(screen.getByText('Reliability'));
+        await userEvent.click(screen.getByText('Reported quality'));
+        expect(await screen.findByText('Orders')).toBeInTheDocument();
+        expect(screen.getByText('1 of 2 Output Ports have passing reports.')).toBeInTheDocument();
+        expect(screen.getByText('Success')).toBeInTheDocument();
+        expect(screen.getByText('Events')).toBeInTheDocument();
+        expect(screen.getByText('No report')).toBeInTheDocument();
+    });
+
+    it('does not expose restricted check details', async () => {
+        renderScorecard({
+            ...assessment,
+            assessment: {
+                ...assessment.assessment,
+                checks: [
+                    { key: 'description', redacted: false, earned_fraction: 1 },
+                    {
+                        ...assessment.assessment.checks[2],
+                        key: 'reported_quality',
+                        redacted: true,
+                    },
+                ],
+            },
+        });
+
+        expect(await screen.findByText('83.3%')).toBeInTheDocument();
+        await userEvent.click(screen.getByText('Reliability'));
+        expect(screen.getByText('Restricted')).toBeInTheDocument();
+        await userEvent.click(screen.getByText('Reported quality'));
+        expect(screen.queryByText('Latest reports by Output Port')).not.toBeInTheDocument();
+        expect(screen.queryByText(/50%/)).not.toBeInTheDocument();
+    });
+
+    it('uses checkmarks for binary checks and progress for partially achievable checks', async () => {
+        renderScorecard({
+            ...assessment,
+            assessment: {
+                ...assessment.assessment,
+                checks: [
+                    { key: 'description', redacted: false, earned_fraction: 1 },
+                    { key: 'published_output_port', redacted: false, earned_fraction: 0 },
+                    assessment.assessment.checks[2],
+                ],
+            },
+        });
+
+        const passed = (await screen.findByText('Discoverability')).closest('.ant-card') as HTMLElement;
+        const failed = screen.getByText('Interoperability').closest('.ant-card') as HTMLElement;
+        const partial = screen.getByText('Reliability').closest('.ant-card') as HTMLElement;
+        expect(within(passed).getByText('Passed')).toBeInTheDocument();
+        expect(within(failed).getByText('Failed')).toBeInTheDocument();
+        expect(passed.querySelector('.anticon-check-circle')).toBeInTheDocument();
+        expect(failed.querySelector('.anticon-close-circle')).toBeInTheDocument();
+        expect(passed.querySelector('.ant-progress')).not.toBeInTheDocument();
+        expect(failed.querySelector('.ant-progress')).not.toBeInTheDocument();
+        expect(partial.querySelector('.ant-progress')).toBeInTheDocument();
+    });
+
+    it('only shows areas with visible failing checks in the not-passing filter', async () => {
+        renderScorecard(assessment);
+        expect(await screen.findByText('Discoverability')).toBeInTheDocument();
+        await userEvent.click(screen.getByText('Not passing'));
+        expect(screen.queryByText('Discoverability')).not.toBeInTheDocument();
+        expect(screen.queryByText('Interoperability')).not.toBeInTheDocument();
+        expect(screen.getByText('Reliability')).toBeInTheDocument();
+    });
+
+    it('does not infer restricted, unavailable or inapplicable checks are failing', async () => {
+        renderScorecard({
+            ...assessment,
+            assessment: {
+                ...assessment.assessment,
+                checks: [
+                    { key: 'description', redacted: true },
+                    { key: 'published_output_port', redacted: false, earned_fraction: null },
+                    { key: 'reported_quality', redacted: false, earned_fraction: null, reason: 'inapplicable' },
+                ],
+            },
+        });
+        expect(await screen.findByText('Discoverability')).toBeInTheDocument();
+        await userEvent.click(screen.getByText('Not passing'));
+        expect(screen.queryByText('Discoverability')).not.toBeInTheDocument();
+        expect(screen.queryByText('Interoperability')).not.toBeInTheDocument();
+        expect(screen.queryByText('Reliability')).not.toBeInTheDocument();
+        expect(screen.getByText('No visible checks need attention.')).toBeInTheDocument();
+        expect(screen.getByText('Restricted checks are not included in this filter.')).toBeInTheDocument();
+    });
+
+    it('distinguishes a first interrupted run from an unavailable score', async () => {
+        const { unmount } = renderScorecard({
+            assessment: null,
+            stale: true,
+            interrupted: true,
+            last_failure_at: null,
+        });
+        expect(await screen.findByText('The daily assessment was interrupted.')).toBeInTheDocument();
+        expect(screen.getByText('No assessment yet')).toBeInTheDocument();
+        unmount();
+
+        renderScorecard({
+            ...assessment,
+            assessment: {
+                ...assessment.assessment,
+                score: null,
+                checks: [{ key: 'reported_quality', redacted: false, earned_fraction: null, reason: 'inapplicable' }],
+            },
+        });
+        expect(await screen.findByText('Score unavailable')).toBeInTheDocument();
+        await userEvent.click(screen.getByText('Reliability'));
+        expect(screen.getByText('Not applicable')).toBeInTheDocument();
+    });
+
+    it('shows stale results and does not interpret unsupported revisions', async () => {
+        renderScorecard({
+            ...assessment,
+            stale: true,
+            last_failure_at: '2026-12-16T12:00:00Z',
+            assessment: { ...assessment.assessment, assessment_revision: 2 },
+        });
+        expect(await screen.findByText('The latest assessment failed.')).toBeInTheDocument();
+        expect(screen.getByText('83.3%')).toBeInTheDocument();
+        expect(screen.getByText('Check details are unavailable for this assessment revision.')).toBeInTheDocument();
+        expect(screen.queryByText('Reported quality')).not.toBeInTheDocument();
+    });
+
+    it('shows a real zero score instead of treating it as unavailable', async () => {
+        renderScorecard({
+            ...assessment,
+            assessment: { ...assessment.assessment, score: 0, checks: [] },
+        });
+        expect(await screen.findByText('0.0%')).toBeInTheDocument();
+        expect(screen.queryByText('Score unavailable')).not.toBeInTheDocument();
+    });
+
+    it('reports a failed request instead of showing an empty score', async () => {
+        server.use(http.get('*/api/v2/data_products/:id/governance', () => new HttpResponse(null, { status: 500 })));
+        renderWithProviders(<Scorecard dataProductId="product-1" onNavigate={vi.fn()} />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+        await waitFor(() => expect(screen.getByText("Couldn't load this section")).toBeInTheDocument());
+        expect(screen.queryByText('No assessment yet')).not.toBeInTheDocument();
+    });
+});

@@ -1,4 +1,4 @@
-import Icon, { BarChartOutlined, ShareAltOutlined } from '@ant-design/icons';
+import Icon, { BarChartOutlined, CheckCircleOutlined, ShareAltOutlined } from '@ant-design/icons';
 import {
     Button,
     type ButtonProps,
@@ -19,6 +19,7 @@ import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import { OutputPortOutlined } from '@/components/icons';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
+import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { useAppDispatch } from '@/store';
 import type {
     SearchDataProductsOutputPort,
@@ -106,6 +107,20 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
                 </Typography.Text>
             ),
         },
+        ...(import.meta.env.DEV
+            ? [
+                  {
+                      key: 'governance',
+                      label: (
+                          <Space>
+                              <CheckCircleOutlined />
+                              {t('Governance score')}
+                          </Space>
+                      ),
+                      children: <GovernanceScore dataProductId={dataProduct.id} />,
+                  },
+              ]
+            : []),
     ];
 
     const outputPortCount = (

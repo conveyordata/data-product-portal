@@ -1,4 +1,11 @@
-import { CompassOutlined, HistoryOutlined, InfoCircleOutlined, SettingOutlined, TeamOutlined } from '@ant-design/icons';
+import {
+    CheckCircleOutlined,
+    CompassOutlined,
+    HistoryOutlined,
+    InfoCircleOutlined,
+    SettingOutlined,
+    TeamOutlined,
+} from '@ant-design/icons';
 import { usePostHog } from '@posthog/react';
 import type { TourProps } from 'antd';
 import { Tabs, Tour, Typography } from 'antd';
@@ -13,6 +20,7 @@ import { useTabParam } from '@/hooks/use-tab-param.tsx';
 import { AboutTab } from '@/pages/data-product/components/data-product-tabs/about-tab/about-tab.tsx';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys.ts';
 import { DataProductInputPorts } from '@/pages/data-product/components/data-product-tabs/input-ports/input-port-tab.tsx';
+import { Scorecard } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard.tsx';
 import { TeamTab } from '@/pages/data-product/components/data-product-tabs/team-tab/team-tab.tsx';
 import { TechnicalAssetTab } from '@/pages/data-product/components/data-product-tabs/technical-asset-tab/technical-asset-tab.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
@@ -66,7 +74,10 @@ export function DataProductTabs({ dataProductId }: Props) {
     const historyQuery = useGetDataProductEventHistoryQuery(dataProductId, { skip: !dataProductId });
     const { data: { events: dataProductHistoryData = [] } = {} } = historyQuery;
 
-    const { activeTab, onTabChange } = useTabParam(TabKeys.About, Object.values(TabKeys));
+    const { activeTab, onTabChange } = useTabParam(
+        TabKeys.About,
+        Object.values(TabKeys).filter((key) => import.meta.env.DEV || key !== TabKeys.Scorecard),
+    );
 
     useEffect(() => {
         posthog.capture(PosthogEvents.DATA_PRODUCTS_TAB_CLICKED, {
@@ -106,6 +117,16 @@ export function DataProductTabs({ dataProductId }: Props) {
                 icon: <TeamOutlined />,
                 children: <TeamTab dataProductId={dataProductId} />,
             },
+            ...(import.meta.env.DEV
+                ? [
+                      {
+                          label: t('Governance score'),
+                          key: TabKeys.Scorecard,
+                          icon: <CheckCircleOutlined />,
+                          children: <Scorecard dataProductId={dataProductId} onNavigate={onTabChange} />,
+                      },
+                  ]
+                : []),
             {
                 label: t('Settings'),
                 key: TabKeys.Settings,
@@ -126,7 +147,7 @@ export function DataProductTabs({ dataProductId }: Props) {
                 ),
             },
         ];
-    }, [dataProductId, t, dataProductHistoryData, historyQuery]);
+    }, [dataProductId, t, dataProductHistoryData, historyQuery, onTabChange]);
 
     const steps: TourProps['steps'] = useMemo(() => {
         return [

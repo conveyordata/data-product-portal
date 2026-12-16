@@ -37,6 +37,9 @@ function setupDefaultMocks() {
     mockDataProductDetailCalls();
     mockUserCalls();
     server.use(
+        http.get('*/api/v2/data_products/:id/governance', () =>
+            HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
+        ),
         http.get('*/api/v2/configuration/environments', () => {
             return HttpResponse.json({ environment_configs: [] });
         }),
@@ -116,6 +119,19 @@ describe('DataProduct Page', () => {
         expect(screen.getByText('Sales-domain')).toBeInTheDocument();
         expect(screen.getByText('Reporting')).toBeInTheDocument();
         expect(screen.getByText('analytics-tag')).toBeInTheDocument();
+    });
+
+    it('opens the development-only governance scorecard', async () => {
+        setupDefaultMocks();
+        server.use(
+            http.get('*/api/v2/data_products/:id/governance', () =>
+                HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
+            ),
+        );
+        renderDataProductPage();
+
+        await userEvent.click(await screen.findByText('Not assessed'));
+        expect(await screen.findByText('No assessment yet')).toBeInTheDocument();
     });
 
     it('shows edit button when user has edit access', async () => {
