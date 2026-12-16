@@ -209,7 +209,7 @@ const injectedRtkApi = api.injectEndpoints({
     }),
     getGovernance: build.query<GetGovernanceApiResponse, GetGovernanceApiArg>({
       query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg}/governance`,
+        url: `/api/v2/data_products/${queryArg}/computational_governance`,
       }),
     }),
     getGovernanceHistory: build.query<
@@ -217,7 +217,7 @@ const injectedRtkApi = api.injectEndpoints({
       GetGovernanceHistoryApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg.id}/governance/history`,
+        url: `/api/v2/data_products/${queryArg.id}/computational_governance/history`,
         params: {
           since: queryArg.since,
           until: queryArg.until,
