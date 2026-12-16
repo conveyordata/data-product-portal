@@ -12,7 +12,7 @@ from app.data_products.governance.service import GovernanceAssessmentService
 from app.database.deps import DbSession
 
 router = APIRouter(
-    prefix="/v2/data_products/{id}/governance",
+    prefix="/v2/data_products/{id}/computational_governance",
     tags=["Data Products"],
     dependencies=[
         Depends(
@@ -26,7 +26,7 @@ router = APIRouter(
 
 @router.get("", response_model_exclude_unset=True)
 def get_governance(id: UUID, db: DbSession) -> GovernanceCurrentResponse:
-    return GovernanceAssessmentService(db).current_assessment(id)
+    return GovernanceAssessmentService(db).latest_assessment(id)
 
 
 @router.get("/history", response_model_exclude_unset=True)
