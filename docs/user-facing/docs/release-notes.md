@@ -8,12 +8,12 @@ sidebar_position: 200
 
 ### breaking changes
 
-- **[Plugins]**: Plugins no longer decide whether their Technical Asset type is shareable: `shareable` is removed from `PlatformMetadata`, and a plugin that still sets it is ignored. An admin now chooses it per type under **Settings → Access Policy → Sharing settings**. The upgrade keeps the Parameter Store type not shareable; every other type, including a third-party type that set `shareable=False`, can be linked to Output Ports. Make such a type not shareable in the Sharing settings after upgrading. See [Adding integrations](./developer-guide/adding-integrations.md).
-- **[API/SDK]**: `GET /api/v2/plugins` returns `sharing` (`none`, `data_products_and_explorations`, `identities` or `all`) for each plugin instead of `shareable`.
+- **[Plugins]**: Plugins no longer decide whether their Technical Asset type is shareable: `shareable` is removed from `PlatformMetadata`, and a plugin that still sets it is ignored. An admin now chooses it per type under **Settings → Access Policy → Sharing settings**. The upgrade sets the Parameter Store type to None (not shareable) and every other type to All, including a type from your own plugin that set `shareable=False`: set such a type to None in the Sharing settings after upgrading. Types from plugins added later also start on All. See [Adding integrations](./developer-guide/adding-integrations.md).
+- **[API/SDK]**: `GET /api/v2/plugins` returns `shareable_with` (`none`, `data_products_and_explorations`, `identities` or `all`) for each plugin instead of `shareable`.
 
 ### features
 
-- **[API/UI]**: Admins choose per Technical Asset type whether its Technical Assets can be linked to an Output Port, under **Settings → Access Policy → Sharing settings** or with `PUT /api/v2/configuration/technical_asset_sharing/{technical_asset_type}`, which needs the Manage configuration permission.
+- **[API/UI]**: Admins choose per Technical Asset type who may consume its Technical Assets: All, None, Users and groups, or Data Products and Explorations, under **Settings → Access Policy → Sharing settings** or with `PUT /api/v2/configuration/technical_asset_sharing/{technical_asset_type}`, which needs the Manage configuration permission. For now only None has an effect: Technical Assets of a type set to None can't be linked to an Output Port. Users and groups takes effect in a later release.
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
 

@@ -323,5 +323,5 @@ def capture_events() -> Iterator["CapturedEventsMock"]:
 def unshareable_fake_plugin():
     TechnicalAssetTypeSharingFactory(
         technical_asset_type=FakeTechnicalAssetConfiguration.name,
-        sharing=TechnicalAssetSharing.NONE,
+        shareable_with=TechnicalAssetSharing.NONE,
     )

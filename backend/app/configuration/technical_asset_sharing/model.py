@@ -9,4 +9,4 @@ class TechnicalAssetTypeSharing(Base, BaseORM):
     __tablename__ = "technical_asset_type_sharing"
 
     technical_asset_type: Mapped[str] = mapped_column(String, primary_key=True)
-    sharing: Mapped[str] = mapped_column(String, nullable=False)
+    shareable_with: Mapped[str] = mapped_column(String, nullable=False)

@@ -16,24 +16,24 @@ class TechnicalAssetTypeSharing:
     """
     Attributes:
         technical_asset_type (str):
-        sharing (TechnicalAssetSharing):
+        shareable_with (TechnicalAssetSharing):
     """
 
     technical_asset_type: str
-    sharing: TechnicalAssetSharing
+    shareable_with: TechnicalAssetSharing
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         technical_asset_type = self.technical_asset_type
 
-        sharing = self.sharing.value
+        shareable_with = self.shareable_with.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "technical_asset_type": technical_asset_type,
-                "sharing": sharing,
+                "shareable_with": shareable_with,
             }
         )
 
@@ -44,11 +44,11 @@ class TechnicalAssetTypeSharing:
         d = dict(src_dict)
         technical_asset_type = d.pop("technical_asset_type")
 
-        sharing = TechnicalAssetSharing(d.pop("sharing"))
+        shareable_with = TechnicalAssetSharing(d.pop("shareable_with"))
 
         technical_asset_type_sharing = cls(
             technical_asset_type=technical_asset_type,
-            sharing=sharing,
+            shareable_with=shareable_with,
         )
 
         technical_asset_type_sharing.additional_properties = d

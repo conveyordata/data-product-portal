@@ -4,8 +4,4 @@ from app.shared.schema import ORMModel
 
 class TechnicalAssetTypeSharing(ORMModel):
     technical_asset_type: str
-    sharing: TechnicalAssetSharing
-
-
-class IdentityConsumptionEnabledResponse(ORMModel):
-    enabled: bool
+    shareable_with: TechnicalAssetSharing

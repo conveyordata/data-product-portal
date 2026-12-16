@@ -3,4 +3,4 @@ from app.shared.schema import ORMModel
 
 
 class TechnicalAssetSharingUpdate(ORMModel):
-    sharing: TechnicalAssetSharing
+    shareable_with: TechnicalAssetSharing

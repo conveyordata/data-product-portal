@@ -109,7 +109,7 @@ The sections below go through this outline one part at a time, in the order you'
 - `has_environments` decides what happens when someone clicks the tile on the data product page. When it's on, they first pick an environment, such as development or production, and `get_url` receives it. When it's off, the tile opens the link straight away. It's on by default.
 - `show_in_form` decides whether the plugin appears in the form for creating a technical asset. It's on by default.
 
-Whether technical assets of your type can be linked to an Output Port isn't up to the plugin: an admin chooses it per type under **Settings → Access Policy → Sharing settings**. A new type can be linked to Output Ports that Data Products and Explorations consume. When an admin makes a type not shareable, the portal refuses new links and approvals of pending ones, and producers see that the type isn't shareable. Links that already exist stay.
+Whether technical assets of your type can be linked to an Output Port isn't up to the plugin: an admin chooses it per type under **Settings → Access Policy → Sharing settings**. A new type starts on All, so its technical assets can be linked to Output Ports. When an admin sets a type to None, the portal refuses new links and approvals of pending ones, and producers see that the type isn't shareable. Links that already exist stay.
 
 If you override `get_url`, the tile opens a link, for example to the resource in its own tool.
 
