@@ -45,10 +45,8 @@ Log evaluation errors without blocking other products. Retain the last completed
 Use structured columns and tables for runs, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
 The initial three-check implementation stores completed evaluations and separate
-failed attempts. This keeps evaluation rows as completed snapshots, so latest
-and history reads do not need to filter failed rows. A failed attempt is recorded
-after the product transaction rolls back. Run status and the UTC schedule record
-completed, failed and interrupted runs; upstream observations are deferred to later work.
+failed attempts. Run status and the UTC schedule record completed, failed and
+interrupted runs; upstream observations are deferred to later work.
 
 ```text
 governance_runs
