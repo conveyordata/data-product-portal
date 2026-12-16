@@ -5,12 +5,7 @@ import pytest
 
 from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
-from app.data_products.governance.enums import CheckKey
-from app.data_products.governance.model import (
-    GovernanceEvaluationFailure,
-    GovernanceOutputPortObservation,
-    GovernanceResourceReference,
-)
+from app.data_products.governance.enums import CheckKey, CheckReason
 from app.data_products.governance.service import GovernanceAssessmentService
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
@@ -21,6 +16,11 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DataQualitySummaryFactory,
+    GovernanceCheckResultFactory,
+    GovernanceEvaluationFactory,
+    GovernanceEvaluationFailureFactory,
+    GovernanceOutputPortObservationFactory,
+    GovernanceResourceReferenceFactory,
     GovernanceRunFactory,
     OutputPortFactory,
     RoleFactory,
@@ -29,16 +29,6 @@ from tests.factories import (
 from tests.session_util import commit
 
 ENDPOINT = "/api/v2/data_products"
-
-
-def _save(session, product, *, evaluated_at=None, revision=1):
-    service = GovernanceAssessmentService(session)
-    evaluation = service.save(GovernanceRunFactory().id, service.assess(product.id))
-    if evaluated_at is not None:
-        evaluation.evaluated_at = evaluated_at
-    evaluation.assessment_revision = revision
-    session.flush()
-    return evaluation
 
 
 def _checks(assessment):
@@ -57,7 +47,7 @@ def test_get_governance__hidden_data_product_is_visible_to_member(
     client, session, suffix
 ):
     product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
-    _save(session, product)
+    GovernanceEvaluationFactory(data_product_id=product.id)
     user = UserFactory(external_id=settings.DEFAULT_USERNAME)
     role = RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[])
     DataProductRoleAssignmentFactory(
@@ -80,11 +70,17 @@ def test_get_governance__no_assessment_or_failure(client):
     }
 
 
-def test_get_governance__zero_score_and_inapplicable_check_are_returned(
-    client, session
-):
-    product = DataProductFactory(description="")
-    _save(session, product)
+def test_get_governance__zero_score_and_inapplicable_check_are_returned(client):
+    product = DataProductFactory()
+    evaluation = GovernanceEvaluationFactory(data_product_id=product.id, score=0)
+    GovernanceCheckResultFactory(
+        evaluation_id=evaluation.id,
+        check_key=CheckKey.REPORTED_QUALITY,
+        earned_fraction=None,
+        reason=CheckReason.INAPPLICABLE,
+        observed_count=0,
+        eligible_count=0,
+    )
     response = client.get(f"{ENDPOINT}/{product.id}/governance")
     assert response.status_code == 200
     assessment = response.json()["assessment"]
@@ -94,18 +90,42 @@ def test_get_governance__zero_score_and_inapplicable_check_are_returned(
     assert quality["reason"] == "inapplicable"
 
 
-def test_get_governance__redacts_private_evidence_in_current_and_history(
-    client, session
-):
+def test_get_governance__redacts_private_evidence_in_current_and_history(client):
     product = DataProductFactory(description="Documented")
     public = OutputPortFactory(data_product=product)
     private = OutputPortFactory(
         data_product=product, access_function=OutputPortAccessFunction.PRIVATE
     )
-    DataQualitySummaryFactory(
+    report = DataQualitySummaryFactory(
         output_port_id=private.id, overall_status=DataQualityStatus.SUCCESS
     )
-    evaluation = _save(session, product)
+    evaluation = GovernanceEvaluationFactory(
+        data_product_id=product.id, score=100 * 2.5 / 3
+    )
+    GovernanceCheckResultFactory(evaluation_id=evaluation.id)
+    for key in (CheckKey.PUBLISHED_OUTPUT_PORT, CheckKey.REPORTED_QUALITY):
+        quality = key == CheckKey.REPORTED_QUALITY
+        GovernanceCheckResultFactory(
+            evaluation_id=evaluation.id,
+            check_key=key,
+            earned_fraction=0.5 if quality else 1,
+            observed_count=1 if quality else 2,
+            eligible_count=2,
+        )
+        for port in (public, private):
+            GovernanceResourceReferenceFactory(
+                evaluation_id=evaluation.id, check_key=key, resource_id=port.id
+            )
+    GovernanceOutputPortObservationFactory(
+        evaluation_id=evaluation.id, output_port_id=public.id
+    )
+    GovernanceOutputPortObservationFactory(
+        evaluation_id=evaluation.id,
+        output_port_id=private.id,
+        summary_id=report.id,
+        reported_at=report.created_at,
+        overall_status=report.overall_status,
+    )
     for suffix in ("", "/history"):
         response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
         assert response.status_code == 200, response.text
@@ -135,7 +155,19 @@ def test_get_governance__member_can_view_evidence(client, session, suffix):
     report = DataQualitySummaryFactory(
         output_port_id=port.id, overall_status=DataQualityStatus.SUCCESS
     )
-    _save(session, product)
+    evaluation = GovernanceEvaluationFactory(data_product_id=product.id)
+    for key in (CheckKey.PUBLISHED_OUTPUT_PORT, CheckKey.REPORTED_QUALITY):
+        GovernanceCheckResultFactory(evaluation_id=evaluation.id, check_key=key)
+        GovernanceResourceReferenceFactory(
+            evaluation_id=evaluation.id, check_key=key, resource_id=port.id
+        )
+    GovernanceOutputPortObservationFactory(
+        evaluation_id=evaluation.id,
+        output_port_id=port.id,
+        summary_id=report.id,
+        reported_at=report.created_at,
+        overall_status=report.overall_status,
+    )
     user = UserFactory(external_id=settings.DEFAULT_USERNAME)
     role = RoleFactory(scope=Scope.DATA_PRODUCT, permissions=[])
     DataProductRoleAssignmentFactory(
@@ -156,7 +188,15 @@ def test_get_governance__member_can_view_evidence(client, session, suffix):
 def test_get_governance__deleted_output_port_redacts_check(client, session, suffix):
     port = OutputPortFactory()
     product = port.data_product
-    _save(session, product)
+    evaluation = GovernanceEvaluationFactory(data_product_id=product.id)
+    for key in (CheckKey.PUBLISHED_OUTPUT_PORT, CheckKey.REPORTED_QUALITY):
+        GovernanceCheckResultFactory(evaluation_id=evaluation.id, check_key=key)
+        GovernanceResourceReferenceFactory(
+            evaluation_id=evaluation.id, check_key=key, resource_id=port.id
+        )
+    GovernanceOutputPortObservationFactory(
+        evaluation_id=evaluation.id, output_port_id=port.id
+    )
     port_id = port.id
     session.delete(port)
     AuthorizationSync(session).invalidate(port)
@@ -172,18 +212,16 @@ def test_get_governance__deleted_output_port_redacts_check(client, session, suff
 
 
 @pytest.mark.parametrize("suffix", ["", "/history"])
-def test_get_governance__unknown_resource_kind_is_redacted(client, session, suffix):
+def test_get_governance__unknown_resource_kind_is_redacted(client, suffix):
     product = DataProductFactory()
-    evaluation = _save(session, product)
-    session.add(
-        GovernanceResourceReference(
-            evaluation_id=evaluation.id,
-            check_key=CheckKey.DESCRIPTION,
-            kind="unknown",
-            resource_id=uuid4(),
-        )
+    evaluation = GovernanceEvaluationFactory(data_product_id=product.id)
+    GovernanceCheckResultFactory(evaluation_id=evaluation.id)
+    GovernanceResourceReferenceFactory(
+        evaluation_id=evaluation.id,
+        check_key=CheckKey.DESCRIPTION,
+        kind="unknown",
+        resource_id=uuid4(),
     )
-    session.flush()
     response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
     assert response.status_code == 200
     body = response.json()
@@ -195,17 +233,15 @@ def test_get_governance__unknown_resource_kind_is_redacted(client, session, suff
 
 
 @pytest.mark.parametrize("suffix", ["", "/history"])
-def test_get_governance__unreferenced_observation_is_redacted(client, session, suffix):
+def test_get_governance__unreferenced_observation_is_redacted(client, suffix):
     product = DataProductFactory()
-    evaluation = _save(session, product)
-    session.add(
-        GovernanceOutputPortObservation(
-            evaluation_id=evaluation.id,
-            check_key=CheckKey.REPORTED_QUALITY,
-            output_port_id=uuid4(),
-        )
+    evaluation = GovernanceEvaluationFactory(data_product_id=product.id)
+    GovernanceCheckResultFactory(
+        evaluation_id=evaluation.id, check_key=CheckKey.REPORTED_QUALITY
     )
-    session.flush()
+    GovernanceOutputPortObservationFactory(
+        evaluation_id=evaluation.id, output_port_id=uuid4()
+    )
     response = client.get(f"{ENDPOINT}/{product.id}/governance{suffix}")
     assert response.status_code == 200
     body = response.json()
@@ -216,13 +252,19 @@ def test_get_governance__unreferenced_observation_is_redacted(client, session, s
     }
 
 
-def test_get_governance__history_uses_recorded_revisions_and_date_window(
-    client, session
-):
+def test_get_governance__history_uses_recorded_revisions_and_date_window(client):
     product = DataProductFactory()
     now = naive_utc_now()
-    old = _save(session, product, evaluated_at=now - timedelta(days=200), revision=1)
-    latest = _save(session, product, evaluated_at=now - timedelta(days=1), revision=2)
+    old = GovernanceEvaluationFactory(
+        data_product_id=product.id,
+        evaluated_at=now - timedelta(days=200),
+        assessment_revision=1,
+    )
+    latest = GovernanceEvaluationFactory(
+        data_product_id=product.id,
+        evaluated_at=now - timedelta(days=1),
+        assessment_revision=2,
+    )
     response = client.get(f"{ENDPOINT}/{product.id}/governance")
     assert response.status_code == 200
     assert (
@@ -253,39 +295,33 @@ def test_get_governance__history_uses_recorded_revisions_and_date_window(
     assert response.status_code == 400
 
 
-def test_get_governance__failure_marks_last_result_stale(client, session):
+def test_get_governance__failure_marks_last_result_stale(client):
     product = DataProductFactory()
-    evaluation = _save(
-        session, product, evaluated_at=naive_utc_now() - timedelta(days=1)
+    evaluation = GovernanceEvaluationFactory(
+        data_product_id=product.id, evaluated_at=naive_utc_now() - timedelta(days=1)
     )
-    run = GovernanceRunFactory(status="failed")
-    session.add(
-        GovernanceEvaluationFailure(
-            run_id=run.id, data_product_id=product.id, error_type="SensitiveError"
-        )
+    GovernanceEvaluationFailureFactory(
+        data_product_id=product.id, error_type="SensitiveError"
     )
-    session.flush()
     response = client.get(f"{ENDPOINT}/{product.id}/governance")
     assert response.status_code == 200
     assert response.json()["stale"] is True
     assert response.json()["last_failure_at"] is not None
     assert response.json()["assessment"]["score"] == evaluation.score
     assert "SensitiveError" not in response.text
-    _save(session, product, evaluated_at=naive_utc_now() + timedelta(seconds=1))
+    GovernanceEvaluationFactory(
+        data_product_id=product.id, evaluated_at=naive_utc_now() + timedelta(seconds=1)
+    )
     response = client.get(f"{ENDPOINT}/{product.id}/governance")
     assert response.json()["stale"] is False
     assert response.json()["last_failure_at"] is None
 
 
-def test_get_governance__failure_without_assessment(client, session):
+def test_get_governance__failure_without_assessment(client):
     product = DataProductFactory()
-    run = GovernanceRunFactory(status="failed")
-    session.add(
-        GovernanceEvaluationFailure(
-            run_id=run.id, data_product_id=product.id, error_type="SensitiveError"
-        )
+    GovernanceEvaluationFailureFactory(
+        data_product_id=product.id, error_type="SensitiveError"
     )
-    session.flush()
     response = client.get(f"{ENDPOINT}/{product.id}/governance")
     assert response.status_code == 200
     assert response.json()["assessment"] is None
@@ -294,9 +330,11 @@ def test_get_governance__failure_without_assessment(client, session):
     assert "SensitiveError" not in response.text
 
 
-def test_get_governance__interrupted_run_marks_prior_result_stale(client, session):
+def test_get_governance__interrupted_run_marks_prior_result_stale(client):
     product = DataProductFactory()
-    _save(session, product, evaluated_at=naive_utc_now() - timedelta(days=1))
+    GovernanceEvaluationFactory(
+        data_product_id=product.id, evaluated_at=naive_utc_now() - timedelta(days=1)
+    )
     GovernanceRunFactory(status="interrupted", started_at=naive_utc_now())
     response = client.get(f"{ENDPOINT}/{product.id}/governance")
     assert response.status_code == 200
@@ -307,3 +345,24 @@ def test_get_governance__interrupted_run_marks_prior_result_stale(client, sessio
 def test_get_governance__unknown_product_is_not_exposed(client):
     response = client.get(f"{ENDPOINT}/{uuid4()}/governance")
     assert response.status_code == 403
+
+
+def test_get_governance__reads_saved_assessment(client, session):
+    product = DataProductFactory(description="Documented")
+    port = OutputPortFactory(data_product=product)
+    report = DataQualitySummaryFactory(
+        output_port_id=port.id, overall_status=DataQualityStatus.SUCCESS
+    )
+    service = GovernanceAssessmentService(session)
+    evaluation = service.save(GovernanceRunFactory().id, service.assess(product.id))
+
+    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+
+    assert response.status_code == 200
+    assessment = response.json()["assessment"]
+    assert assessment["score"] == evaluation.score
+    checks = _checks(assessment)
+    assert checks[CheckKey.PUBLISHED_OUTPUT_PORT]["output_port_ids"] == [str(port.id)]
+    assert checks[CheckKey.REPORTED_QUALITY]["quality_observations"][0][
+        "summary_id"
+    ] == str(report.id)
