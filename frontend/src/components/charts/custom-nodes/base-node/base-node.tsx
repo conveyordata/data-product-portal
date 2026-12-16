@@ -62,7 +62,7 @@ export function BaseNode<T extends BaseNodeProps>({
                         hasRoundBorder={borderType === 'round'}
                         hasSquareBorder={borderType === 'square'}
                         size="large"
-                        inverted={isMainNode && borderType === 'round'}
+                        inverted={isMainNode && borderType !== 'none'}
                         color={isActive ? 'primary' : 'light'}
                     />
                 </Flex>
@@ -80,7 +80,12 @@ export function BaseNode<T extends BaseNodeProps>({
                 />
                 {nodeToolbarActions && <NodeToolbar position={Position.Bottom}>{nodeToolbarActions}</NodeToolbar>}
             </Flex>
-            <Typography.Paragraph onClick={onClick} ellipsis={{ tooltip: name, rows: 2 }} className={styles.nodeLabel}>
+            <Typography.Paragraph
+                onClick={onClick}
+                ellipsis={{ tooltip: name, rows: 2 }}
+                strong={isMainNode}
+                className={styles.nodeLabel}
+            >
                 {name}
             </Typography.Paragraph>
         </>
