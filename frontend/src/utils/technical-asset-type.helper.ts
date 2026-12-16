@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-
+import { getCubeIcon } from '@/components/icons/technical-asset-icon.tsx';
 import type { PlatformTile, UiElementMetadataResponse } from '@/store/api/services/generated/pluginsApi';
 import { getIcon, getIconFromDataUri } from './icon-loader';
 
@@ -13,11 +13,7 @@ export function getTechnicalAssetIcon(name: string | undefined, plugins?: UiElem
         return undefined;
     }
 
-    if (plugin.icon_data_uri) {
-        return getIconFromDataUri(plugin.icon_data_uri);
-    }
-
-    return getIcon(plugin.icon_name);
+    return getCubeIcon(plugin.display_name);
 }
 
 export function getTechnicalAssetType(

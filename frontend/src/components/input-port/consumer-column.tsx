@@ -1,16 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
 import explorationOutlineIcon from '@/assets/icons/outline-icons/exploration-outline-icon.svg?react';
 import BlurredText from '@/components/blurred/blurred-text.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
-import { useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import {
     type AbstractDataProductInfo,
     AbstractDataProductType,
     type User,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { createAbstractDataProductIdPath } from '@/types/navigation.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 
 type Props = {
     requestedBy: User;
@@ -35,15 +34,10 @@ export function ConsumerColumn({ consumingAbstractDataProduct, consumingAbstract
                 return undefined;
         }
     })();
-    const { data: dataProduct } = useGetDataProductQuery(consumingAbstractDataProductId, {
-        skip:
-            consumingAbstractDataProduct.abstract_data_product_type !== AbstractDataProductType.DataProducts ||
-            consumingAbstractDataProduct.is_redacted,
-    });
     const icon = (() => {
         switch (consumingAbstractDataProduct.abstract_data_product_type) {
             case AbstractDataProductType.DataProducts:
-                return getDataProductTypeIcon(dataProduct?.type?.icon_key);
+                return dataProductOutlineIcon;
             case AbstractDataProductType.Explorations:
                 return explorationOutlineIcon;
             default:

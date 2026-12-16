@@ -1,12 +1,10 @@
 import { Badge, Flex, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 
-import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { InputPortActionButton } from '@/components/abstract-data-products/input-port-tab/components/input-port-table/input-port-action-button.component.tsx';
 import AccessMode from '@/components/access-modes/access-mode.component.tsx';
 import { NewAnnouncementsTag } from '@/components/announcements/new-announcements-tag.tsx';
 import EllipsisParagraph from '@/components/ellipsis-paragraph/ellipsis-paragraph.component.tsx';
-import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { ExpiryDate, IsExpiringSoonTag, RenewalTag } from '@/components/input-port/access-status.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import { OutputPortPopoverTitle } from '@/components/output-ports/output-port-popover-title/output-port-popover-title.tsx';
@@ -65,7 +63,6 @@ export const getDataProductDatasetsColumns = ({
                         <TableCellAvatar
                             popover={{ title: popoverTitle, content: output_port.description }}
                             linkTo={createMarketplaceOutputPortPath(output_port.id, output_port.data_product_id)}
-                            icon={<CustomSvgIconLoader iconComponent={outputPortOutlineIcon} />}
                             title={<OutputPortTitle name={output_port.name} accessType={output_port.access_type} />}
                         />
                         {isDatasetRequestApproved && (

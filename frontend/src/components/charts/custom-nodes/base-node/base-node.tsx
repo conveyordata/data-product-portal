@@ -16,7 +16,7 @@ export type BaseNodeProps = Node<{
         | ComponentType<CustomIconComponentProps | SVGProps<SVGSVGElement>>
         | ForwardRefExoticComponent<CustomIconComponentProps>
         | undefined;
-    borderType?: 'square' | 'round';
+    borderType?: 'square' | 'round' | 'none';
     isMainNode?: boolean;
     nodeToolbarActions?: ReactNode;
     targetHandlePosition?: Position;
@@ -62,7 +62,7 @@ export function BaseNode<T extends BaseNodeProps>({
                         hasRoundBorder={borderType === 'round'}
                         hasSquareBorder={borderType === 'square'}
                         size="large"
-                        inverted={isMainNode}
+                        inverted={isMainNode && borderType === 'round'}
                         color={isActive ? 'primary' : 'light'}
                     />
                 </Flex>

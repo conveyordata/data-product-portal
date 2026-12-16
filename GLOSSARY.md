@@ -110,23 +110,24 @@ A name a Provisioner registers on a Data Product, Exploration or Domain to block
 
 One icon per concept. The entity icons are the portal's own, drawn on a 24 grid with a 2-unit stroke, exported from `frontend/src/components/icons/`; the rest come from `@ant-design/icons`.
 
-| Concept | Icon |
-| --- | --- |
-| Data Product | `DataProductOutlined`: a ball with a horizontal line below the middle and two short vertical lines above it |
-| Output Port | `OutputPortOutlined`: a quarter-circle slice with an arc around it and an arrow pointing out, top right |
-| Input Port | `InputPortOutlined`: the Output Port mirrored, the arrow pointing in from the top left |
-| Technical Asset | `TechnicalAssetOutlined`: a cube |
-| Exploration | `ExplorationOutlined`: a trapezoid with a line through it |
-| Consumers | `InputPortOutlined` |
-| Explorer | `CompassOutlined` |
-| About | `InfoCircleOutlined` |
-| Data Model | `FileTextOutlined` |
-| Metadata | `FileTextOutlined` |
-| Technical information | `ControlOutlined` |
-| Roles | `IdcardOutlined` |
-| Access Mode | `SafetyCertificateOutlined` |
-| Access duration | `ClockCircleOutlined` |
-| Pending access | `HourglassOutlined` |
-| Lifecycle | `SyncOutlined` |
-| My Requests | `CarryOutOutlined` |
-| Pending Requests | `AuditOutlined` |
+| Concept               | Icon                                                                                                        |
+|-----------------------|-------------------------------------------------------------------------------------------------------------|
+| Data Product          | `DataProductOutlined`: a ball with a horizontal line below the middle and two short vertical lines above it |
+| Output Port           | `OutputPortOutlined`: a quarter-circle slice with an arc around it and an arrow pointing out, top right     |
+| Input Port            | `InputPortOutlined`: the Output Port mirrored, the arrow pointing in from the top left                      |
+| Domain                | `DomainOutlined`: a rounded square holding three circles, the left one linked to the two on the right       |
+| Technical Asset       | `TechnicalAssetOutlined`: a cube, with the Technical Asset type as its tooltip                              |
+| Exploration           | `ExplorationOutlined`: a trapezoid with a line through it                                                   |
+| Consumers             | `InputPortOutlined`                                                                                         |
+| Explorer              | `CompassOutlined`                                                                                           |
+| About                 | `InfoCircleOutlined`                                                                                        |
+| Data Model            | `FileTextOutlined`                                                                                          |
+| Metadata              | `FileTextOutlined`                                                                                          |
+| Technical information | `ControlOutlined`                                                                                           |
+| Roles                 | `IdcardOutlined`                                                                                            |
+| Access Mode           | `SafetyCertificateOutlined`                                                                                 |
+| Access duration       | `ClockCircleOutlined`                                                                                       |
+| Pending access        | `HourglassOutlined`                                                                                         |
+| Lifecycle             | `SyncOutlined`                                                                                              |
+| My Requests           | `CarryOutOutlined`                                                                                          |
+| Pending Requests      | `InboxOutlined`                                                                                             |

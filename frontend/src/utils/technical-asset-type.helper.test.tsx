@@ -36,17 +36,11 @@ function renderIcon(Icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>) {
 }
 
 describe('getTechnicalAssetIcon', () => {
-    it('uses the icon a plugin bundles in its own package', () => {
+    it('shows a cube named after the Technical Asset type, not the plugin logo', () => {
         const icon = renderIcon(getTechnicalAssetIcon('SomePlugin', [plugin({ icon_data_uri: DATA_URI })]));
 
-        // An <svg>, so the `svg { width; height }` rule every caller relies on sizes it.
         expect(icon?.tagName.toLowerCase()).toBe('svg');
-        expect(icon?.querySelector('image')?.getAttribute('href')).toBe(DATA_URI);
-    });
-
-    it('falls back to the bundled frontend asset when the plugin ships no icon', () => {
-        const icon = renderIcon(getTechnicalAssetIcon('SomePlugin', [plugin()]));
-
+        expect(icon?.querySelector('title')?.textContent).toBe('Some platform');
         expect(icon?.querySelector('image')).toBeNull();
     });
 

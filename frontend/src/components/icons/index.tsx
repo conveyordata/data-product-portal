@@ -2,6 +2,7 @@ import Icon from '@ant-design/icons';
 import type { ComponentProps } from 'react';
 import ProductLogoIcon from '@/assets/icons/logo.svg?react';
 import DataProductOutlinedIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
+import DomainOutlinedIcon from '@/assets/icons/outline-icons/domain-outline-icon.svg?react';
 import ExplorationOutlinedIcon from '@/assets/icons/outline-icons/exploration-outline-icon.svg?react';
 import InputPortOutlinedIcon from '@/assets/icons/outline-icons/input-port-outline-icon.svg?react';
 import OutputPortOutlinedIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
@@ -16,6 +17,10 @@ export function ProductLogo(props: IconProps) {
 
 export function DataProductOutlined(props: IconProps) {
     return <Icon component={DataProductOutlinedIcon} {...props} />;
+}
+
+export function DomainOutlined(props: IconProps) {
+    return <Icon component={DomainOutlinedIcon} {...props} />;
 }
 
 export function ExplorationOutlined(props: IconProps) {

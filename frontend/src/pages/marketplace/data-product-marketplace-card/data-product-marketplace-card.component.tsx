@@ -1,4 +1,4 @@
-import Icon, { BarChartOutlined, ShareAltOutlined } from '@ant-design/icons';
+import { BarChartOutlined } from '@ant-design/icons';
 import {
     Button,
     type ButtonProps,
@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
-import { OutputPortOutlined } from '@/components/icons';
+import { DomainOutlined, OutputPortOutlined } from '@/components/icons';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
 import { useAppDispatch } from '@/store';
 import type {
@@ -30,7 +30,6 @@ import {
     selectCartOutputPortIds,
 } from '@/store/features/cart/cart-slice.ts';
 import { createDataProductIdPath, createMarketplaceOutputPortPath } from '@/types/navigation.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import styles from './data-product-marketplace-card-layout.module.scss';
 import { SelectOutputPortsModal } from './select-output-ports-modal.component';
 
@@ -76,7 +75,7 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
             key: 'domain',
             label: (
                 <Space>
-                    <ShareAltOutlined />
+                    <DomainOutlined />
                     {t('Domain')}
                 </Space>
             ),
@@ -84,12 +83,7 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
         },
         {
             key: 'type',
-            label: (
-                <Space>
-                    <Icon component={getDataProductTypeIcon(dataProduct.type.icon_key)} />
-                    {t('Type')}
-                </Space>
-            ),
+            label: t('Type'),
             children: <Typography.Text ellipsis={{ tooltip: true }}>{dataProduct.type.name}</Typography.Text>,
         },
         {

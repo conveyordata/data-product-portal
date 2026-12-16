@@ -1,4 +1,4 @@
-import { AuditOutlined } from '@ant-design/icons';
+import { InboxOutlined } from '@ant-design/icons';
 import { Flex, Input } from 'antd';
 import { parseAsString, useQueryState } from 'nuqs';
 import { useMemo, useState } from 'react';
@@ -51,7 +51,7 @@ export function PendingAccessRequestsTab() {
                 columns={columns}
                 subject={t('pending requests')}
                 emptyState={{
-                    icon: <AuditOutlined />,
+                    icon: <InboxOutlined />,
                     title: t('Nothing to review'),
                     description: t(
                         'When someone requests access to a Data Product or Output Port you own, it appears here for you to approve or deny.',
