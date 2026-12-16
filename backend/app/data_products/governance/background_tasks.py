@@ -104,7 +104,7 @@ def run_daily_assessments(scheduled_for: date, stop: Event) -> None:
                     raise
 
 
-async def daily_assessments_task() -> None:
+async def daily_governance_assessments_task() -> None:
     while True:
         stop = Event()
         worker = asyncio.create_task(
