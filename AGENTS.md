@@ -14,7 +14,7 @@ It consists of a 3-tier web architecture.
 *   `cli/golang`: CLI in Go
 *   `plugins/`: The technical asset plugins the portal ships, published as `data-product-portal-plugins` and found through entry points. No plugin code lives in `backend/`.
 *   `demo/`: Demo setups.
-*   `docs/`: `user-facing/` is the published Docusaurus site (do not edit versioned docs), `adr/` holds the Architecture Decision Records, `agents/` the configuration agent skills read.
+*   `docs/`: `user-facing/` is the published Docusaurus site (do not edit versioned docs), `adr/` holds the Architecture Decision Records, `vision/` where features such as plugins should go, `agents/` the configuration agent skills read.
 *   `integrations/`: Platform-specific integration logic (Terraform, BitOL, data quality).
 *   `helm/`: Kubernetes deployment charts.
 *   `scripts/`: Build and utility scripts.
