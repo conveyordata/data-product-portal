@@ -1,6 +1,7 @@
 from uuid import UUID
 
 import pytest
+from sqlalchemy import select
 
 from app.authorization.roles.schema import Scope
 from app.core.authz import Action
@@ -9,6 +10,7 @@ from app.data_products.output_port_technical_assets_link.model import (
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
+from app.users.notifications.model import Notification
 from tests.conftest import (
     webhook_v2_input_port_events_from_technical_asset_output_port_link,
 )
@@ -44,6 +46,11 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         DataProductRoleAssignmentFactory(
             identity_id=user.id, role_id=role.id, data_product_id=data_product.id
         )
+        DataProductRoleAssignmentFactory(
+            identity_id=UserFactory().id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
 
         technical_asset = TechnicalAssetFactory(owner=data_product)
         ds = OutputPortFactory(data_product=data_product)
@@ -59,6 +66,7 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
             technical_asset.id,
             ds.id,
         )
+        assert session.scalars(select(Notification)).all() == []
 
     def test_request_technical_asset_link_generates_webhook_v2_event(
         self, client, session, capture_events

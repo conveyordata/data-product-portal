@@ -71,7 +71,7 @@ def link_output_port_to_technical_asset(
         data_product_id, link_request.technical_asset_id, output_port_id
     )
 
-    event_id = EventService(db).create_event(
+    EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_OUTPUT_DATASET_LINK_ADDED,
             subject_id=link_request.technical_asset_id,
@@ -80,9 +80,6 @@ def link_output_port_to_technical_asset(
             target_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
-    )
-    NotificationService(db).create_data_product_notifications(
-        data_product_id=data_product_id, event_id=event_id
     )
     return LinkTechnicalAssetsToOutputPortResponse(link_id=output_port_link.id)
 

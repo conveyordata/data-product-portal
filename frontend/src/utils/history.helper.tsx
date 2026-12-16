@@ -473,7 +473,6 @@ export function getNotificationDisplayName(
         case EventType.DATA_OUTPUT_DATASET_LINK_REQUESTED:
         case EventType.DATA_PRODUCT_DATASET_LINK_REQUESTED:
             return;
-        case EventType.DATA_OUTPUT_DATASET_LINK_ADDED:
         case EventType.DATA_OUTPUT_DATASET_LINK_APPROVED:
         case EventType.DATA_PRODUCT_DATASET_LINK_APPROVED:
             return (
