@@ -37,7 +37,7 @@ function setupDefaultMocks() {
     mockDataProductDetailCalls();
     mockUserCalls();
     server.use(
-        http.get('*/api/v2/data_products/:id/governance', () =>
+        http.get('*/api/v2/data_products/:id/computational_governance', () =>
             HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
         ),
         http.get('*/api/v2/configuration/environments', () => {
@@ -124,7 +124,7 @@ describe('DataProduct Page', () => {
     it('opens the development-only governance scorecard', async () => {
         setupDefaultMocks();
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', () =>
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
                 HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
             ),
         );
