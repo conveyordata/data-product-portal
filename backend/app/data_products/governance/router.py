@@ -26,7 +26,7 @@ router = APIRouter(
 
 @router.get("", response_model_exclude_unset=True)
 def get_governance(id: UUID, db: DbSession) -> GovernanceCurrentResponse:
-    return GovernanceAssessmentService(db).current(id)
+    return GovernanceAssessmentService(db).current_assessment(id)
 
 
 @router.get("/history", response_model_exclude_unset=True)

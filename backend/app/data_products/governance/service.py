@@ -214,7 +214,7 @@ class GovernanceAssessmentService:
         self.db.flush()
         return evaluation
 
-    def current(self, data_product_id: UUID) -> GovernanceCurrentResponse:
+    def current_assessment(self, data_product_id: UUID) -> GovernanceCurrentResponse:
         product = ensure_data_product_exists(data_product_id, self.db)
         evaluation = self.db.scalar(
             self._evaluations(data_product_id)
