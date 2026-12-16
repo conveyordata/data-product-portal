@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw';
+import { Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { DataProductsTab } from '@/pages/product-studio/components/data-products-tab/data-products-tab.component.tsx';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
@@ -6,14 +7,24 @@ import { mock_domains, mockGetDomains } from '@/tests/mocks/configurationDomains
 import { mockDataProducts, mockDataProductsHttp } from '@/tests/mocks/dataProducts.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { mockUsers } from '@/tests/mocks/users.ts';
-import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
 
 const currentUser = mockUsers[0];
+
+function Location() {
+    const location = useLocation();
+    return <div>{location.pathname + location.search}</div>;
+}
 
 function setupMocks(dataProducts = mockDataProducts) {
     allowAllAuth();
     mockDataProductsHttp(dataProducts);
     mockGetDomains();
+    server.use(
+        http.get('*/api/v2/data_products/:id/governance', () =>
+            HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
+        ),
+    );
 }
 
 describe('DataProductsTab', () => {
@@ -45,6 +56,39 @@ describe('DataProductsTab', () => {
             expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
         });
         expect(screen.getByText('Customer Insights')).toBeInTheDocument();
+    });
+
+    it('shows each Data Product score and opens its scorecard instead of the row default', async () => {
+        setupMocks();
+        server.use(
+            http.get('*/api/v2/data_products/:id/governance', ({ params }) =>
+                HttpResponse.json({
+                    assessment: {
+                        score: params.id === 'dp-1' ? 25 : 80,
+                        evaluated_at: '2026-12-15T12:00:00Z',
+                        assessment_revision: 1,
+                        checks: [],
+                    },
+                    stale: false,
+                    interrupted: false,
+                    last_failure_at: null,
+                }),
+            ),
+        );
+        renderWithProviders(
+            <Routes>
+                <Route path="/studio" element={<DataProductsTab />} />
+                <Route path="/studio/:id" element={<Location />} />
+            </Routes>,
+            { routerProps: { initialEntries: ['/studio'] }, currentUser },
+        );
+
+        const firstRow = (await screen.findByText('Sales Analytics')).closest('tr') as HTMLElement;
+        const secondRow = screen.getByText('Customer Insights').closest('tr') as HTMLElement;
+        expect(await within(firstRow).findByText('25.0%')).toBeInTheDocument();
+        expect(await within(secondRow).findByText('80.0%')).toBeInTheDocument();
+        await userEvent.click(within(secondRow).getByText('80.0%'));
+        expect(await screen.findByText('/studio/dp-2?tab=scorecard')).toBeInTheDocument();
     });
 
     it('shows the "yet" empty state for an empty default "My Data Products" view', async () => {
