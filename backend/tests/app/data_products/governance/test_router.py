@@ -342,6 +342,58 @@ def test_get_governance__interrupted_run_marks_prior_result_stale(client):
     assert response.json()["interrupted"] is True
 
 
+def test_get_governance__interrupted_run_without_assessment(client):
+    now = naive_utc_now()
+    product = DataProductFactory(created_on=now - timedelta(days=1))
+    GovernanceRunFactory(status="interrupted", started_at=now)
+
+    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "assessment": None,
+        "stale": True,
+        "last_failure_at": None,
+        "interrupted": True,
+    }
+
+    GovernanceEvaluationFactory(
+        data_product_id=product.id, evaluated_at=now + timedelta(seconds=1)
+    )
+    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+    assert response.json()["stale"] is False
+    assert response.json()["interrupted"] is False
+
+
+def test_get_governance__interrupted_run_before_product_is_not_stale(client):
+    now = naive_utc_now()
+    GovernanceRunFactory(status="interrupted", started_at=now - timedelta(days=1))
+    product = DataProductFactory(created_on=now)
+
+    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+
+    assert response.status_code == 200
+    assert response.json()["assessment"] is None
+    assert response.json()["stale"] is False
+    assert response.json()["interrupted"] is False
+
+
+def test_get_governance__interrupted_run_without_product_creation_time(client, session):
+    product = DataProductFactory()
+    product.created_on = None
+    session.flush()
+    GovernanceRunFactory(
+        status="interrupted", started_at=naive_utc_now() - timedelta(days=1)
+    )
+
+    response = client.get(f"{ENDPOINT}/{product.id}/governance")
+
+    assert response.status_code == 200
+    assert response.json()["assessment"] is None
+    assert response.json()["stale"] is True
+    assert response.json()["interrupted"] is True
+
+
 def test_get_governance__unknown_product_is_not_exposed(client):
     response = client.get(f"{ENDPOINT}/{uuid4()}/governance")
     assert response.status_code == 403
