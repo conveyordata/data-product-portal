@@ -231,6 +231,11 @@ from .get_user_notifications_response import GetUserNotificationsResponse
 from .get_user_notifications_response_item import GetUserNotificationsResponseItem
 from .get_users_response import GetUsersResponse
 from .global_role_assignment_response import GlobalRoleAssignmentResponse
+from .governance_assessment_response import GovernanceAssessmentResponse
+from .governance_check_response import GovernanceCheckResponse
+from .governance_current_response import GovernanceCurrentResponse
+from .governance_history_response import GovernanceHistoryResponse
+from .governance_quality_observation import GovernanceQualityObservation
 from .grant_output_port_access_request import GrantOutputPortAccessRequest
 from .graph import Graph
 from .group_create import GroupCreate
@@ -666,6 +671,11 @@ __all__ = (
     "GetUserNotificationsResponseItem",
     "GetUsersResponse",
     "GlobalRoleAssignmentResponse",
+    "GovernanceAssessmentResponse",
+    "GovernanceCheckResponse",
+    "GovernanceCurrentResponse",
+    "GovernanceHistoryResponse",
+    "GovernanceQualityObservation",
     "GrantOutputPortAccessRequest",
     "Graph",
     "GroupCreate",
