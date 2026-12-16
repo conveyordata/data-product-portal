@@ -2999,7 +2999,7 @@
         }
       }
     },
-    "/api/v2/data_products/{id}/governance": {
+    "/api/v2/data_products/{id}/computational_governance": {
       "get": {
         "tags": [
           "Data Products"
@@ -3042,7 +3042,7 @@
         }
       }
     },
-    "/api/v2/data_products/{id}/governance/history": {
+    "/api/v2/data_products/{id}/computational_governance/history": {
       "get": {
         "tags": [
           "Data Products"

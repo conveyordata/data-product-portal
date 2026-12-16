@@ -502,13 +502,13 @@ type Invoker interface {
 	//
 	// Get Governance.
 	//
-	// GET /api/v2/data_products/{id}/governance
+	// GET /api/v2/data_products/{id}/computational_governance
 	GetGovernance(ctx context.Context, params GetGovernanceParams) (GetGovernanceRes, error)
 	// GetGovernanceHistory invokes get_governance_history operation.
 	//
 	// Get Governance History.
 	//
-	// GET /api/v2/data_products/{id}/governance/history
+	// GET /api/v2/data_products/{id}/computational_governance/history
 	GetGovernanceHistory(ctx context.Context, params GetGovernanceHistoryParams) (GetGovernanceHistoryRes, error)
 	// GetGroup invokes get_group operation.
 	//
@@ -5887,7 +5887,7 @@ func (c *Client) sendGetExplorations(ctx context.Context, params GetExplorations
 //
 // Get Governance.
 //
-// GET /api/v2/data_products/{id}/governance
+// GET /api/v2/data_products/{id}/computational_governance
 func (c *Client) GetGovernance(ctx context.Context, params GetGovernanceParams) (GetGovernanceRes, error) {
 	res, err := c.sendGetGovernance(ctx, params)
 	return res, err
@@ -5916,7 +5916,7 @@ func (c *Client) sendGetGovernance(ctx context.Context, params GetGovernancePara
 		}
 		pathParts[1] = encoded
 	}
-	pathParts[2] = "/governance"
+	pathParts[2] = "/computational_governance"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	r, err := ht.NewRequest(ctx, "GET", u)
@@ -5949,7 +5949,7 @@ func (c *Client) sendGetGovernance(ctx context.Context, params GetGovernancePara
 //
 // Get Governance History.
 //
-// GET /api/v2/data_products/{id}/governance/history
+// GET /api/v2/data_products/{id}/computational_governance/history
 func (c *Client) GetGovernanceHistory(ctx context.Context, params GetGovernanceHistoryParams) (GetGovernanceHistoryRes, error) {
 	res, err := c.sendGetGovernanceHistory(ctx, params)
 	return res, err
@@ -5978,7 +5978,7 @@ func (c *Client) sendGetGovernanceHistory(ctx context.Context, params GetGoverna
 		}
 		pathParts[1] = encoded
 	}
-	pathParts[2] = "/governance/history"
+	pathParts[2] = "/computational_governance/history"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	q := uri.NewQueryEncoder()

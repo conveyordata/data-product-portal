@@ -138,8 +138,8 @@ Evaluate products outside a cycle after their upstreams in the same daily run. I
 
 ## Read API and UI
 
-* `GET /v2/data_products/{id}/governance`: latest assessment, evaluation age and errors.
-* `GET /v2/data_products/{id}/governance/history`: completed assessments for the selected time window.
+* `GET /v2/data_products/{id}/computational_governance`: latest assessment, evaluation age and errors.
+* `GET /v2/data_products/{id}/computational_governance/history`: completed assessments for the selected time window.
 
 Select the latest completed assessment by evaluation time, with ID as a tie-breaker; show subsequent errors separately without exposing raw exceptions. Keep completed assessments for the product's lifetime, initially showing six months. Each completed daily evaluation produces a history entry.
 
