@@ -967,7 +967,6 @@ const (
 	AuthorizationAction406 AuthorizationAction = 406
 	AuthorizationAction407 AuthorizationAction = 407
 	AuthorizationAction408 AuthorizationAction = 408
-	AuthorizationAction409 AuthorizationAction = 409
 	AuthorizationAction410 AuthorizationAction = 410
 	AuthorizationAction411 AuthorizationAction = 411
 	AuthorizationAction412 AuthorizationAction = 412
@@ -1025,7 +1024,6 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction406,
 		AuthorizationAction407,
 		AuthorizationAction408,
-		AuthorizationAction409,
 		AuthorizationAction410,
 		AuthorizationAction411,
 		AuthorizationAction412,

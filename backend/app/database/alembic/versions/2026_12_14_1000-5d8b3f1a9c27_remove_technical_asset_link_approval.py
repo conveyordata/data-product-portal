@@ -16,8 +16,6 @@ down_revision: Union[str, None] = "7a2e4c9d1f38"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-DECISION_COLUMNS = ("requested", "approved", "denied")
-
 
 def upgrade() -> None:
     op.execute(
@@ -39,9 +37,12 @@ def upgrade() -> None:
         """
     )
     op.drop_column("data_outputs_datasets", "status")
-    for decision in DECISION_COLUMNS:
-        op.drop_column("data_outputs_datasets", f"{decision}_on")
-        op.drop_column("data_outputs_datasets", f"{decision}_by_id")
+    op.drop_column("data_outputs_datasets", "requested_on")
+    op.drop_column("data_outputs_datasets", "requested_by_id")
+    op.drop_column("data_outputs_datasets", "approved_on")
+    op.drop_column("data_outputs_datasets", "approved_by_id")
+    op.drop_column("data_outputs_datasets", "denied_on")
+    op.drop_column("data_outputs_datasets", "denied_by_id")
     op.create_unique_constraint(
         "uq_data_outputs_datasets_link",
         "data_outputs_datasets",
@@ -69,15 +70,30 @@ def downgrade() -> None:
     op.drop_constraint(
         "uq_data_outputs_datasets_link", "data_outputs_datasets", type_="unique"
     )
-    for decision in DECISION_COLUMNS:
-        op.add_column(
-            "data_outputs_datasets",
-            sa.Column(f"{decision}_on", sa.DateTime(timezone=False)),
-        )
-        op.add_column(
-            "data_outputs_datasets",
-            sa.Column(f"{decision}_by_id", sa.UUID, sa.ForeignKey("users.id")),
-        )
+    op.add_column(
+        "data_outputs_datasets",
+        sa.Column("requested_on", sa.DateTime(timezone=False)),
+    )
+    op.add_column(
+        "data_outputs_datasets",
+        sa.Column("requested_by_id", sa.UUID, sa.ForeignKey("users.id")),
+    )
+    op.add_column(
+        "data_outputs_datasets",
+        sa.Column("approved_on", sa.DateTime(timezone=False)),
+    )
+    op.add_column(
+        "data_outputs_datasets",
+        sa.Column("approved_by_id", sa.UUID, sa.ForeignKey("users.id")),
+    )
+    op.add_column(
+        "data_outputs_datasets",
+        sa.Column("denied_on", sa.DateTime(timezone=False)),
+    )
+    op.add_column(
+        "data_outputs_datasets",
+        sa.Column("denied_by_id", sa.UUID, sa.ForeignKey("users.id")),
+    )
     op.add_column(
         "data_outputs_datasets",
         sa.Column("status", PG_ENUM(name="decisionstatus", create_type=False)),

@@ -294,7 +294,7 @@ _PROTOTYPE_ROLES = [
             int(Action.OUTPUT_PORT__UPDATE_USER),
             int(Action.OUTPUT_PORT__DELETE_USER),
             int(Action.OUTPUT_PORT__APPROVE_USER_REQUEST),
-            int(Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST),
+            409,
             int(Action.OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK),
             int(Action.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST),
             int(Action.OUTPUT_PORT__REVOKE_DATAPRODUCT_ACCESS),
