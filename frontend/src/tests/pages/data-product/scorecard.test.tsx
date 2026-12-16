@@ -38,7 +38,7 @@ const assessment = {
 } satisfies GovernanceCurrentResponse;
 
 function renderScorecard(response: GovernanceCurrentResponse) {
-    server.use(http.get('*/api/v2/data_products/:id/governance', () => HttpResponse.json(response)));
+    server.use(http.get('*/api/v2/data_products/:id/computational_governance', () => HttpResponse.json(response)));
     return renderWithProviders(<Scorecard dataProductId="product-1" onNavigate={vi.fn()} />, {
         routerProps: { initialEntries: ['/'] },
     });
@@ -52,7 +52,7 @@ describe('Governance score indicator', () => {
         [80, 'success'],
     ])('colours a %s%% score as %s', async (score, color) => {
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', () =>
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
                 HttpResponse.json({ ...assessment, assessment: { ...assessment.assessment, score } }),
             ),
         );
@@ -64,7 +64,7 @@ describe('Governance score indicator', () => {
 
     it('does not show a previous Data Product score while a new one loads', async () => {
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', async ({ params }) => {
+            http.get('*/api/v2/data_products/:id/computational_governance', async ({ params }) => {
                 if (params.id === 'product-1') return HttpResponse.json(assessment);
                 await delay('infinite');
                 return HttpResponse.json(assessment);
@@ -81,7 +81,7 @@ describe('Governance score indicator', () => {
 
     it.each([null, { detail: 'Failure' }])('distinguishes a failed request from a missing assessment', async (body) => {
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', () =>
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
                 body ? HttpResponse.json(body, { status: 500 }) : new HttpResponse(null, { status: 500 }),
             ),
         );
@@ -244,7 +244,12 @@ describe('Governance scorecard', () => {
     });
 
     it('reports a failed request instead of showing an empty score', async () => {
-        server.use(http.get('*/api/v2/data_products/:id/governance', () => new HttpResponse(null, { status: 500 })));
+        server.use(
+            http.get(
+                '*/api/v2/data_products/:id/computational_governance',
+                () => new HttpResponse(null, { status: 500 }),
+            ),
+        );
         renderWithProviders(<Scorecard dataProductId="product-1" onNavigate={vi.fn()} />, {
             routerProps: { initialEntries: ['/'] },
         });

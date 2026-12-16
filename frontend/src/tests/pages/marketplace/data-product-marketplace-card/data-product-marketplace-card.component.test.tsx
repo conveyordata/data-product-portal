@@ -44,7 +44,7 @@ describe('DataProductMarketplaceCard', () => {
     beforeEach(() => {
         localStorage.clear();
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', () =>
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
                 HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
             ),
         );
@@ -52,7 +52,7 @@ describe('DataProductMarketplaceCard', () => {
 
     it('shows the recorded score and links to the scorecard', async () => {
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', () =>
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
                 HttpResponse.json({
                     assessment: { score: 65, evaluated_at: '2026-12-15T12:00:00Z', assessment_revision: 1, checks: [] },
                     stale: true,

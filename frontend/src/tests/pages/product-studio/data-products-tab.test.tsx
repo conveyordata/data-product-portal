@@ -21,7 +21,7 @@ function setupMocks(dataProducts = mockDataProducts) {
     mockDataProductsHttp(dataProducts);
     mockGetDomains();
     server.use(
-        http.get('*/api/v2/data_products/:id/governance', () =>
+        http.get('*/api/v2/data_products/:id/computational_governance', () =>
             HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
         ),
     );
@@ -61,7 +61,7 @@ describe('DataProductsTab', () => {
     it('shows each Data Product score and opens its scorecard instead of the row default', async () => {
         setupMocks();
         server.use(
-            http.get('*/api/v2/data_products/:id/governance', ({ params }) =>
+            http.get('*/api/v2/data_products/:id/computational_governance', ({ params }) =>
                 HttpResponse.json({
                     assessment: {
                         score: params.id === 'dp-1' ? 25 : 80,
