@@ -7,19 +7,18 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
-    from ..models.technical_asset_environment_configuration_update_environment_values_additional_property import (
-        TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty,
+    from ..models.new_technical_asset_configuration_validation_environment_values_additional_property import (
+        NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty,
     )
 
 
-T = TypeVar("T", bound="TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues")
+T = TypeVar("T", bound="NewTechnicalAssetConfigurationValidationEnvironmentValues")
 
 
 @_attrs_define
-class TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues:
+class NewTechnicalAssetConfigurationValidationEnvironmentValues:
     additional_properties: dict[
-        str,
-        TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty,
+        str, NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty
     ] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -32,23 +31,23 @@ class TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.technical_asset_environment_configuration_update_environment_values_additional_property import (
-            TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty,  # noqa: PLC0415
+        from ..models.new_technical_asset_configuration_validation_environment_values_additional_property import (
+            NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty,  # noqa: PLC0415
         )
 
         d = dict(src_dict)
-        technical_asset_environment_configuration_update_environment_values = cls()
+        new_technical_asset_configuration_validation_environment_values = cls()
 
         additional_properties = {}
         for prop_name, prop_dict in d.items():
-            additional_property = TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty.from_dict(
+            additional_property = NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty.from_dict(
                 prop_dict
             )
 
             additional_properties[prop_name] = additional_property
 
-        technical_asset_environment_configuration_update_environment_values.additional_properties = additional_properties
-        return technical_asset_environment_configuration_update_environment_values
+        new_technical_asset_configuration_validation_environment_values.additional_properties = additional_properties
+        return new_technical_asset_configuration_validation_environment_values
 
     @property
     def additional_keys(self) -> list[str]:
@@ -56,15 +55,13 @@ class TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues:
 
     def __getitem__(
         self, key: str
-    ) -> (
-        TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty
-    ):
+    ) -> NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty:
         return self.additional_properties[key]
 
     def __setitem__(
         self,
         key: str,
-        value: TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty,
+        value: NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty,
     ) -> None:
         self.additional_properties[key] = value
 

@@ -6,47 +6,27 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-T = TypeVar(
-    "T", bound="NewTechnicalAssetEnvironmentConfigurationValidationConfiguration"
-)
+T = TypeVar("T", bound="TechnicalAssetConfigurationUpdateConfigurationType0")
 
 
 @_attrs_define
-class NewTechnicalAssetEnvironmentConfigurationValidationConfiguration:
-    """Configuration of the technical asset. The available fields depend on `name`; retrieve them from
-    /v2/plugins/{name}/form.
-
-        Attributes:
-            name (str):
-    """
-
-    name: str
+class TechnicalAssetConfigurationUpdateConfigurationType0:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        name = self.name
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update(
-            {
-                "name": name,
-            }
-        )
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        name = d.pop("name")
+        technical_asset_configuration_update_configuration_type_0 = cls()
 
-        new_technical_asset_environment_configuration_validation_configuration = cls(
-            name=name,
-        )
-
-        new_technical_asset_environment_configuration_validation_configuration.additional_properties = d
-        return new_technical_asset_environment_configuration_validation_configuration
+        technical_asset_configuration_update_configuration_type_0.additional_properties = d
+        return technical_asset_configuration_update_configuration_type_0
 
     @property
     def additional_keys(self) -> list[str]:

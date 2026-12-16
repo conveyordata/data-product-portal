@@ -8,12 +8,12 @@ from attrs import field as _attrs_field
 
 T = TypeVar(
     "T",
-    bound="NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditionalProperty",
+    bound="TechnicalAssetConfigurationUpdateEnvironmentValuesType0AdditionalProperty",
 )
 
 
 @_attrs_define
-class NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditionalProperty:
+class TechnicalAssetConfigurationUpdateEnvironmentValuesType0AdditionalProperty:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -26,10 +26,10 @@ class NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditi
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        new_technical_asset_environment_configuration_validation_environment_values_additional_property = cls()
+        technical_asset_configuration_update_environment_values_type_0_additional_property = cls()
 
-        new_technical_asset_environment_configuration_validation_environment_values_additional_property.additional_properties = d
-        return new_technical_asset_environment_configuration_validation_environment_values_additional_property
+        technical_asset_configuration_update_environment_values_type_0_additional_property.additional_properties = d
+        return technical_asset_configuration_update_environment_values_type_0_additional_property
 
     @property
     def additional_keys(self) -> list[str]:

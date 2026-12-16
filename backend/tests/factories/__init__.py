@@ -42,6 +42,7 @@ from .tags import TagFactory
 from .technical_asset import TechnicalAssetFactory
 from .technical_asset_access_mode import TechnicalAssetAccessModeFactory
 from .technical_asset_configuration import (
+    EditableTechnicalAssetConfigurationFactory,
     SizingConfigurationFactory,
     SizingTechnicalAssetConfigurationFactory,
     TechnicalAssetConfigurationFactory,
@@ -102,6 +103,7 @@ factories = [
     PlatformServiceFactory,
     PlatformServiceConfigFactory,
     RoleFactory,
+    EditableTechnicalAssetConfigurationFactory,
     TechnicalAssetConfigurationFactory,
     SizingTechnicalAssetConfigurationFactory,
     SizingConfigurationFactory,

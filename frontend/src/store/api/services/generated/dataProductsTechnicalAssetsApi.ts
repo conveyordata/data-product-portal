@@ -94,24 +94,24 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/history`,
       }),
     }),
-    updateTechnicalAssetEnvironmentConfiguration: build.mutation<
-      UpdateTechnicalAssetEnvironmentConfigurationApiResponse,
-      UpdateTechnicalAssetEnvironmentConfigurationApiArg
+    updateTechnicalAssetConfiguration: build.mutation<
+      UpdateTechnicalAssetConfigurationApiResponse,
+      UpdateTechnicalAssetConfigurationApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/environment_configuration`,
+        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/configuration`,
         method: "PUT",
-        body: queryArg.technicalAssetEnvironmentConfigurationUpdate,
+        body: queryArg.technicalAssetConfigurationUpdate,
       }),
     }),
-    validateTechnicalAssetEnvironmentConfiguration: build.mutation<
-      ValidateTechnicalAssetEnvironmentConfigurationApiResponse,
-      ValidateTechnicalAssetEnvironmentConfigurationApiArg
+    validateTechnicalAssetConfiguration: build.mutation<
+      ValidateTechnicalAssetConfigurationApiResponse,
+      ValidateTechnicalAssetConfigurationApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/environment_configuration/validate`,
+        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/${queryArg.id}/configuration/validate`,
         method: "POST",
-        body: queryArg.technicalAssetEnvironmentConfigurationUpdate,
+        body: queryArg.technicalAssetConfigurationUpdate,
       }),
     }),
     updateTechnicalAssetStatus: build.mutation<
@@ -135,14 +135,14 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    validateNewTechnicalAssetEnvironmentConfiguration: build.mutation<
-      ValidateNewTechnicalAssetEnvironmentConfigurationApiResponse,
-      ValidateNewTechnicalAssetEnvironmentConfigurationApiArg
+    validateNewTechnicalAssetConfiguration: build.mutation<
+      ValidateNewTechnicalAssetConfigurationApiResponse,
+      ValidateNewTechnicalAssetConfigurationApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/environment_configuration/validate`,
+        url: `/api/v2/data_products/${queryArg.dataProductId}/technical_assets/configuration/validate`,
         method: "POST",
-        body: queryArg.newTechnicalAssetEnvironmentConfigurationValidation,
+        body: queryArg.newTechnicalAssetConfigurationValidation,
       }),
     }),
   }),
@@ -211,19 +211,19 @@ export type GetTechnicalAssetEventHistoryApiArg = {
   dataProductId: string;
   id: string;
 };
-export type UpdateTechnicalAssetEnvironmentConfigurationApiResponse =
+export type UpdateTechnicalAssetConfigurationApiResponse =
   /** status 200 Successful Response */ UpdateTechnicalAssetResponse;
-export type UpdateTechnicalAssetEnvironmentConfigurationApiArg = {
+export type UpdateTechnicalAssetConfigurationApiArg = {
   dataProductId: string;
   id: string;
-  technicalAssetEnvironmentConfigurationUpdate: TechnicalAssetEnvironmentConfigurationUpdate;
+  technicalAssetConfigurationUpdate: TechnicalAssetConfigurationUpdate;
 };
-export type ValidateTechnicalAssetEnvironmentConfigurationApiResponse =
+export type ValidateTechnicalAssetConfigurationApiResponse =
   /** status 200 Successful Response */ any;
-export type ValidateTechnicalAssetEnvironmentConfigurationApiArg = {
+export type ValidateTechnicalAssetConfigurationApiArg = {
   dataProductId: string;
   id: string;
-  technicalAssetEnvironmentConfigurationUpdate: TechnicalAssetEnvironmentConfigurationUpdate;
+  technicalAssetConfigurationUpdate: TechnicalAssetConfigurationUpdate;
 };
 export type UpdateTechnicalAssetStatusApiResponse =
   /** status 200 Successful Response */ any;
@@ -239,11 +239,11 @@ export type GetTechnicalAssetGraphDataApiArg = {
   id: string;
   level?: number;
 };
-export type ValidateNewTechnicalAssetEnvironmentConfigurationApiResponse =
+export type ValidateNewTechnicalAssetConfigurationApiResponse =
   /** status 200 Successful Response */ any;
-export type ValidateNewTechnicalAssetEnvironmentConfigurationApiArg = {
+export type ValidateNewTechnicalAssetConfigurationApiArg = {
   dataProductId: string;
-  newTechnicalAssetEnvironmentConfigurationValidation: NewTechnicalAssetEnvironmentConfigurationValidation;
+  newTechnicalAssetConfigurationValidation: NewTechnicalAssetConfigurationValidation;
 };
 export type ValidationError = {
   loc: (string | number)[];
@@ -539,12 +539,23 @@ export type GetEventHistoryResponseItem = {
 export type GetEventHistoryResponse = {
   events: GetEventHistoryResponseItem[];
 };
-export type TechnicalAssetEnvironmentConfigurationUpdate = {
-  environment_values: {
+export type ConfigurationFieldError = {
+  environment_id?: string | null;
+  field?: string | null;
+  message: string;
+};
+export type InvalidConfigurationResponse = {
+  detail: string | ConfigurationFieldError[];
+};
+export type TechnicalAssetConfigurationUpdate = {
+  configuration?: {
+    [key: string]: any;
+  } | null;
+  environment_values?: {
     [key: string]: {
       [key: string]: any;
     };
-  };
+  } | null;
 };
 export type TechnicalAssetStatusUpdate = {
   status: TechnicalAssetStatus;
@@ -576,7 +587,7 @@ export type Graph = {
   edges: Edge[];
   nodes: Node[];
 };
-export type NewTechnicalAssetEnvironmentConfigurationValidation = {
+export type NewTechnicalAssetConfigurationValidation = {
   namespace: string;
   /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
   configuration: {
@@ -663,10 +674,10 @@ export const {
   useUpdateTechnicalAssetMutation,
   useGetTechnicalAssetEventHistoryQuery,
   useLazyGetTechnicalAssetEventHistoryQuery,
-  useUpdateTechnicalAssetEnvironmentConfigurationMutation,
-  useValidateTechnicalAssetEnvironmentConfigurationMutation,
+  useUpdateTechnicalAssetConfigurationMutation,
+  useValidateTechnicalAssetConfigurationMutation,
   useUpdateTechnicalAssetStatusMutation,
   useGetTechnicalAssetGraphDataQuery,
   useLazyGetTechnicalAssetGraphDataQuery,
-  useValidateNewTechnicalAssetEnvironmentConfigurationMutation,
+  useValidateNewTechnicalAssetConfigurationMutation,
 } = injectedRtkApi;

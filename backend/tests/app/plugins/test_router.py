@@ -32,7 +32,7 @@ class TestPluginEndpoints:
 
         assert "plugins" in data
         assert isinstance(data["plugins"], list)
-        assert len(data["plugins"]) == 3
+        assert len(data["plugins"]) == 4
 
         for plugin in data["plugins"]:
             assert "plugin" in plugin
@@ -55,6 +55,7 @@ class TestPluginEndpoints:
             "FakeTechnicalAssetConfiguration": False,
             "FakeLinkPlugin": True,
             "SizingTechnicalAssetConfiguration": True,
+            "EditableTechnicalAssetConfiguration": True,
         }
 
     def test_list_plugins__exposes_namespace_length_override(self, client, monkeypatch):
@@ -76,6 +77,7 @@ class TestPluginEndpoints:
             "FakeTechnicalAssetConfiguration": 24,
             "FakeLinkPlugin": settings.NAMESPACE_MAX_LENGTH,
             "SizingTechnicalAssetConfiguration": settings.NAMESPACE_MAX_LENGTH,
+            "EditableTechnicalAssetConfiguration": settings.NAMESPACE_MAX_LENGTH,
         }
 
     def test_list_plugins_includes_expected_platforms(self, client: TestClient):
@@ -90,7 +92,32 @@ class TestPluginEndpoints:
             "FakeTechnicalAssetConfiguration",
             "FakeLinkPlugin",
             "SizingTechnicalAssetConfiguration",
+            "EditableTechnicalAssetConfiguration",
         }
+
+    def test_get_plugin_form__derives_editable_from_model_annotations(
+        self, client: TestClient
+    ):
+        response = client.get(f"{ENDPOINT}/EditableTechnicalAssetConfiguration/form")
+
+        assert response.status_code == 200
+        editable_by_field = {
+            field["name"]: field["editable"] for field in response.json()["ui_metadata"]
+        }
+        assert editable_by_field == {
+            "path": False,
+            "zone": False,
+            "feature_enabled": True,
+            "feature_note": True,
+            "max_requests": True,
+            "hidden_marker": False,
+        }
+
+        fake_response = client.get(f"{ENDPOINT}/FakeTechnicalAssetConfiguration/form")
+        assert fake_response.status_code == 200
+        assert all(
+            field["editable"] is False for field in fake_response.json()["ui_metadata"]
+        )
 
     def test_get_plugin_form_by_name_returns_correct_plugin(self, client: TestClient):
         """Test GET /v2/plugins/{plugin_name}/form returns specific plugin"""

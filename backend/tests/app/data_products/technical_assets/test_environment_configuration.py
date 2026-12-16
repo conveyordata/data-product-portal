@@ -123,21 +123,21 @@ def create(client, data_product, **extra):
 
 def put_values(client, asset, values):
     return client.put(
-        f"{ENDPOINT.format(asset.owner_id)}/{asset.id}/environment_configuration",
+        f"{ENDPOINT.format(asset.owner_id)}/{asset.id}/configuration",
         json={"environment_values": values},
     )
 
 
 def validate_values(client, asset, values):
     return client.post(
-        f"{ENDPOINT.format(asset.owner_id)}/{asset.id}/environment_configuration/validate",
+        f"{ENDPOINT.format(asset.owner_id)}/{asset.id}/configuration/validate",
         json={"environment_values": values},
     )
 
 
 def validate_new_values(client, data_product, values):
     return client.post(
-        f"{ENDPOINT.format(data_product.id)}/environment_configuration/validate",
+        f"{ENDPOINT.format(data_product.id)}/configuration/validate",
         json={
             "namespace": "asset-ns",
             "technical_mapping": "custom",
@@ -503,7 +503,7 @@ class TestUpdateEnvironmentConfiguration:
         self, client, member, data_product
     ):
         response = client.put(
-            f"{ENDPOINT.format(data_product.id)}/{uuid.uuid4()}/environment_configuration",
+            f"{ENDPOINT.format(data_product.id)}/{uuid.uuid4()}/configuration",
             json={"environment_values": {}},
         )
 

@@ -761,8 +761,8 @@ type UpdateTagRes interface {
 	updateTagRes()
 }
 
-type UpdateTechnicalAssetEnvironmentConfigurationRes interface {
-	updateTechnicalAssetEnvironmentConfigurationRes()
+type UpdateTechnicalAssetConfigurationRes interface {
+	updateTechnicalAssetConfigurationRes()
 }
 
 type UpdateTechnicalAssetRes interface {
@@ -777,14 +777,14 @@ type UpdateThemeSettingsRes interface {
 	updateThemeSettingsRes()
 }
 
-type ValidateNewTechnicalAssetEnvironmentConfigurationRes interface {
-	validateNewTechnicalAssetEnvironmentConfigurationRes()
+type ValidateNewTechnicalAssetConfigurationRes interface {
+	validateNewTechnicalAssetConfigurationRes()
 }
 
 type ValidateResourceNameRes interface {
 	validateResourceNameRes()
 }
 
-type ValidateTechnicalAssetEnvironmentConfigurationRes interface {
-	validateTechnicalAssetEnvironmentConfigurationRes()
+type ValidateTechnicalAssetConfigurationRes interface {
+	validateTechnicalAssetConfigurationRes()
 }

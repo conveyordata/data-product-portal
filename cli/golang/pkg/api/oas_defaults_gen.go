@@ -139,7 +139,7 @@ func (s *EnvironmentGetItem) setDefaults() {
 }
 
 // setDefaults set default value of fields.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) setDefaults() {
+func (s *NewTechnicalAssetConfigurationValidation) setDefaults() {
 	{
 		val := TechnicalMapping("default")
 		s.TechnicalMapping.SetTo(val)
@@ -247,6 +247,14 @@ func (s *SchemaPropertyResponse) setDefaults() {
 	{
 		val := bool(false)
 		s.Partitioned.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *UIElementMetadata) setDefaults() {
+	{
+		val := bool(false)
+		s.Editable.SetTo(val)
 	}
 }
 

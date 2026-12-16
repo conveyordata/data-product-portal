@@ -10,33 +10,33 @@ from ..models.technical_mapping import TechnicalMapping
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.new_technical_asset_environment_configuration_validation_configuration import (
-        NewTechnicalAssetEnvironmentConfigurationValidationConfiguration,
+    from ..models.new_technical_asset_configuration_validation_configuration import (
+        NewTechnicalAssetConfigurationValidationConfiguration,
     )
-    from ..models.new_technical_asset_environment_configuration_validation_environment_values import (
-        NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues,
+    from ..models.new_technical_asset_configuration_validation_environment_values import (
+        NewTechnicalAssetConfigurationValidationEnvironmentValues,
     )
 
 
-T = TypeVar("T", bound="NewTechnicalAssetEnvironmentConfigurationValidation")
+T = TypeVar("T", bound="NewTechnicalAssetConfigurationValidation")
 
 
 @_attrs_define
-class NewTechnicalAssetEnvironmentConfigurationValidation:
+class NewTechnicalAssetConfigurationValidation:
     """
     Attributes:
         namespace (str):
-        configuration (NewTechnicalAssetEnvironmentConfigurationValidationConfiguration): Configuration of the technical
-            asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form.
+        configuration (NewTechnicalAssetConfigurationValidationConfiguration): Configuration of the technical asset. The
+            available fields depend on `name`; retrieve them from /v2/plugins/{name}/form.
         technical_mapping (TechnicalMapping | Unset):
-        environment_values (NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues | Unset):
+        environment_values (NewTechnicalAssetConfigurationValidationEnvironmentValues | Unset):
     """
 
     namespace: str
-    configuration: NewTechnicalAssetEnvironmentConfigurationValidationConfiguration
+    configuration: NewTechnicalAssetConfigurationValidationConfiguration
     technical_mapping: TechnicalMapping | Unset = UNSET
     environment_values: (
-        NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues | Unset
+        NewTechnicalAssetConfigurationValidationEnvironmentValues | Unset
     ) = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -70,20 +70,18 @@ class NewTechnicalAssetEnvironmentConfigurationValidation:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.new_technical_asset_environment_configuration_validation_configuration import (
-            NewTechnicalAssetEnvironmentConfigurationValidationConfiguration,  # noqa: PLC0415
+        from ..models.new_technical_asset_configuration_validation_configuration import (
+            NewTechnicalAssetConfigurationValidationConfiguration,  # noqa: PLC0415
         )
-        from ..models.new_technical_asset_environment_configuration_validation_environment_values import (
-            NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues,  # noqa: PLC0415
+        from ..models.new_technical_asset_configuration_validation_environment_values import (
+            NewTechnicalAssetConfigurationValidationEnvironmentValues,  # noqa: PLC0415
         )
 
         d = dict(src_dict)
         namespace = d.pop("namespace")
 
-        configuration = (
-            NewTechnicalAssetEnvironmentConfigurationValidationConfiguration.from_dict(
-                d.pop("configuration")
-            )
+        configuration = NewTechnicalAssetConfigurationValidationConfiguration.from_dict(
+            d.pop("configuration")
         )
 
         _technical_mapping = d.pop("technical_mapping", UNSET)
@@ -95,24 +93,26 @@ class NewTechnicalAssetEnvironmentConfigurationValidation:
 
         _environment_values = d.pop("environment_values", UNSET)
         environment_values: (
-            NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues | Unset
+            NewTechnicalAssetConfigurationValidationEnvironmentValues | Unset
         )
         if isinstance(_environment_values, Unset):
             environment_values = UNSET
         else:
-            environment_values = NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues.from_dict(
-                _environment_values
+            environment_values = (
+                NewTechnicalAssetConfigurationValidationEnvironmentValues.from_dict(
+                    _environment_values
+                )
             )
 
-        new_technical_asset_environment_configuration_validation = cls(
+        new_technical_asset_configuration_validation = cls(
             namespace=namespace,
             configuration=configuration,
             technical_mapping=technical_mapping,
             environment_values=environment_values,
         )
 
-        new_technical_asset_environment_configuration_validation.additional_properties = d
-        return new_technical_asset_environment_configuration_validation
+        new_technical_asset_configuration_validation.additional_properties = d
+        return new_technical_asset_configuration_validation
 
     @property
     def additional_keys(self) -> list[str]:

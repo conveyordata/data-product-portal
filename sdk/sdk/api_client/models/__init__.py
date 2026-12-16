@@ -64,6 +64,7 @@ from .cloud_event_output_port_technical_asset_link_event import (
     CloudEventOutputPortTechnicalAssetLinkEvent,
 )
 from .cloud_event_technical_asset_event import CloudEventTechnicalAssetEvent
+from .configuration_field_error import ConfigurationFieldError
 from .create_announcement import CreateAnnouncement
 from .create_announcement_response import CreateAnnouncementResponse
 from .create_data_product_life_cycle_response import CreateDataProductLifeCycleResponse
@@ -275,6 +276,7 @@ from .input_port_request import InputPortRequest
 from .input_port_request_base import InputPortRequestBase
 from .input_port_request_decision import InputPortRequestDecision
 from .input_port_status import InputPortStatus
+from .invalid_configuration_response import InvalidConfigurationResponse
 from .invalid_environment_configuration_response import (
     InvalidEnvironmentConfigurationResponse,
 )
@@ -304,17 +306,17 @@ from .modify_domain_role_assignment import ModifyDomainRoleAssignment
 from .modify_global_role_assignment import ModifyGlobalRoleAssignment
 from .modify_output_port_role_assignment import ModifyOutputPortRoleAssignment
 from .my_requests_response import MyRequestsResponse
-from .new_technical_asset_environment_configuration_validation import (
-    NewTechnicalAssetEnvironmentConfigurationValidation,
+from .new_technical_asset_configuration_validation import (
+    NewTechnicalAssetConfigurationValidation,
 )
-from .new_technical_asset_environment_configuration_validation_configuration import (
-    NewTechnicalAssetEnvironmentConfigurationValidationConfiguration,
+from .new_technical_asset_configuration_validation_configuration import (
+    NewTechnicalAssetConfigurationValidationConfiguration,
 )
-from .new_technical_asset_environment_configuration_validation_environment_values import (
-    NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues,
+from .new_technical_asset_configuration_validation_environment_values import (
+    NewTechnicalAssetConfigurationValidationEnvironmentValues,
 )
-from .new_technical_asset_environment_configuration_validation_environment_values_additional_property import (
-    NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditionalProperty,
+from .new_technical_asset_configuration_validation_environment_values_additional_property import (
+    NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty,
 )
 from .node import Node
 from .node_data import NodeData
@@ -434,14 +436,15 @@ from .tags_get import TagsGet
 from .tags_get_item import TagsGetItem
 from .technical_asset import TechnicalAsset
 from .technical_asset_configuration import TechnicalAssetConfiguration
-from .technical_asset_environment_configuration_update import (
-    TechnicalAssetEnvironmentConfigurationUpdate,
+from .technical_asset_configuration_update import TechnicalAssetConfigurationUpdate
+from .technical_asset_configuration_update_configuration_type_0 import (
+    TechnicalAssetConfigurationUpdateConfigurationType0,
 )
-from .technical_asset_environment_configuration_update_environment_values import (
-    TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues,
+from .technical_asset_configuration_update_environment_values_type_0 import (
+    TechnicalAssetConfigurationUpdateEnvironmentValuesType0,
 )
-from .technical_asset_environment_configuration_update_environment_values_additional_property import (
-    TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty,
+from .technical_asset_configuration_update_environment_values_type_0_additional_property import (
+    TechnicalAssetConfigurationUpdateEnvironmentValuesType0AdditionalProperty,
 )
 from .technical_asset_event import TechnicalAssetEvent
 from .technical_asset_link import TechnicalAssetLink
@@ -529,6 +532,7 @@ __all__ = (
     "CloudEventOutputPortRoleAssignmentEvent",
     "CloudEventOutputPortTechnicalAssetLinkEvent",
     "CloudEventTechnicalAssetEvent",
+    "ConfigurationFieldError",
     "CreateAnnouncement",
     "CreateAnnouncementResponse",
     "CreateDataProductLifeCycleResponse",
@@ -698,6 +702,7 @@ __all__ = (
     "InputPortRequestBase",
     "InputPortRequestDecision",
     "InputPortStatus",
+    "InvalidConfigurationResponse",
     "InvalidEnvironmentConfigurationResponse",
     "LinkTechnicalAssetsToOutputPortResponse",
     "LinkTechnicalAssetToOutputPortRequest",
@@ -717,10 +722,10 @@ __all__ = (
     "ModifyGlobalRoleAssignment",
     "ModifyOutputPortRoleAssignment",
     "MyRequestsResponse",
-    "NewTechnicalAssetEnvironmentConfigurationValidation",
-    "NewTechnicalAssetEnvironmentConfigurationValidationConfiguration",
-    "NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues",
-    "NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesAdditionalProperty",
+    "NewTechnicalAssetConfigurationValidation",
+    "NewTechnicalAssetConfigurationValidationConfiguration",
+    "NewTechnicalAssetConfigurationValidationEnvironmentValues",
+    "NewTechnicalAssetConfigurationValidationEnvironmentValuesAdditionalProperty",
     "Node",
     "NodeData",
     "NodeType",
@@ -809,9 +814,10 @@ __all__ = (
     "TagUpdate",
     "TechnicalAsset",
     "TechnicalAssetConfiguration",
-    "TechnicalAssetEnvironmentConfigurationUpdate",
-    "TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues",
-    "TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty",
+    "TechnicalAssetConfigurationUpdate",
+    "TechnicalAssetConfigurationUpdateConfigurationType0",
+    "TechnicalAssetConfigurationUpdateEnvironmentValuesType0",
+    "TechnicalAssetConfigurationUpdateEnvironmentValuesType0AdditionalProperty",
     "TechnicalAssetEvent",
     "TechnicalAssetLink",
     "TechnicalAssetOutputPortRequest",

@@ -5086,13 +5086,13 @@
         }
       }
     },
-    "/api/v2/data_products/{data_product_id}/technical_assets/{id}/environment_configuration": {
+    "/api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration": {
       "put": {
         "tags": [
           "Data Products - Technical assets"
         ],
-        "summary": "Update Technical Asset Environment Configuration",
-        "operationId": "update_technical_asset_environment_configuration",
+        "summary": "Update Technical Asset Configuration",
+        "operationId": "update_technical_asset_configuration",
         "parameters": [
           {
             "name": "data_product_id",
@@ -5120,7 +5120,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TechnicalAssetEnvironmentConfigurationUpdate"
+                "$ref": "#/components/schemas/TechnicalAssetConfigurationUpdate"
               }
             }
           }
@@ -5147,7 +5147,7 @@
             }
           },
           "400": {
-            "description": "Invalid environment configuration",
+            "description": "Invalid configuration",
             "content": {
               "application/json": {
                 "example": {
@@ -5160,7 +5160,7 @@
                   ]
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                  "$ref": "#/components/schemas/InvalidConfigurationResponse"
                 }
               }
             }
@@ -5178,13 +5178,13 @@
         }
       }
     },
-    "/api/v2/data_products/{data_product_id}/technical_assets/{id}/environment_configuration/validate": {
+    "/api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration/validate": {
       "post": {
         "tags": [
           "Data Products - Technical assets"
         ],
-        "summary": "Validate Technical Asset Environment Configuration",
-        "operationId": "validate_technical_asset_environment_configuration",
+        "summary": "Validate Technical Asset Configuration",
+        "operationId": "validate_technical_asset_configuration",
         "parameters": [
           {
             "name": "data_product_id",
@@ -5212,7 +5212,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TechnicalAssetEnvironmentConfigurationUpdate"
+                "$ref": "#/components/schemas/TechnicalAssetConfigurationUpdate"
               }
             }
           }
@@ -5237,7 +5237,7 @@
             }
           },
           "400": {
-            "description": "Invalid environment configuration",
+            "description": "Invalid configuration",
             "content": {
               "application/json": {
                 "example": {
@@ -5250,7 +5250,7 @@
                   ]
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                  "$ref": "#/components/schemas/InvalidConfigurationResponse"
                 }
               }
             }
@@ -5402,13 +5402,13 @@
         }
       }
     },
-    "/api/v2/data_products/{data_product_id}/technical_assets/environment_configuration/validate": {
+    "/api/v2/data_products/{data_product_id}/technical_assets/configuration/validate": {
       "post": {
         "tags": [
           "Data Products - Technical assets"
         ],
-        "summary": "Validate New Technical Asset Environment Configuration",
-        "operationId": "validate_new_technical_asset_environment_configuration",
+        "summary": "Validate New Technical Asset Configuration",
+        "operationId": "validate_new_technical_asset_configuration",
         "parameters": [
           {
             "name": "data_product_id",
@@ -5426,7 +5426,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewTechnicalAssetEnvironmentConfigurationValidation"
+                "$ref": "#/components/schemas/NewTechnicalAssetConfigurationValidation"
               }
             }
           }
@@ -5451,7 +5451,7 @@
             }
           },
           "400": {
-            "description": "Invalid environment configuration",
+            "description": "Invalid configuration",
             "content": {
               "application/json": {
                 "example": {
@@ -5464,7 +5464,7 @@
                   ]
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/InvalidEnvironmentConfigurationResponse"
+                  "$ref": "#/components/schemas/InvalidConfigurationResponse"
                 }
               }
             }
@@ -12182,6 +12182,42 @@
         ],
         "title": "CloudEvent_TechnicalAssetEvent"
       },
+      "ConfigurationFieldError": {
+        "properties": {
+          "environment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Id"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ConfigurationFieldError"
+      },
       "CreateAnnouncement": {
         "properties": {
           "type": {
@@ -17218,6 +17254,29 @@
         ],
         "title": "InputPortStatus"
       },
+      "InvalidConfigurationResponse": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ConfigurationFieldError"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "InvalidConfigurationResponse"
+      },
       "InvalidEnvironmentConfigurationResponse": {
         "properties": {
           "detail": {
@@ -17542,7 +17601,7 @@
         ],
         "title": "MyRequestsResponse"
       },
-      "NewTechnicalAssetEnvironmentConfigurationValidation": {
+      "NewTechnicalAssetConfigurationValidation": {
         "properties": {
           "namespace": {
             "type": "string",
@@ -17584,7 +17643,7 @@
           "namespace",
           "configuration"
         ],
-        "title": "NewTechnicalAssetEnvironmentConfigurationValidation"
+        "title": "NewTechnicalAssetConfigurationValidation"
       },
       "Node": {
         "properties": {
@@ -20187,25 +20246,41 @@
         ],
         "title": "TechnicalAsset"
       },
-      "TechnicalAssetEnvironmentConfigurationUpdate": {
+      "TechnicalAssetConfigurationUpdate": {
         "properties": {
+          "configuration": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration"
+          },
           "environment_values": {
-            "additionalProperties": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "propertyNames": {
-              "format": "uuid"
-            },
-            "type": "object",
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "propertyNames": {
+                  "format": "uuid"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Environment Values"
           }
         },
         "type": "object",
-        "required": [
-          "environment_values"
-        ],
-        "title": "TechnicalAssetEnvironmentConfigurationUpdate"
+        "title": "TechnicalAssetConfigurationUpdate"
       },
       "TechnicalAssetEvent": {
         "properties": {
@@ -20596,6 +20671,11 @@
               }
             ],
             "title": "Disabled"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable",
+            "default": false
           },
           "use_namespace_when_not_source_aligned": {
             "anyOf": [

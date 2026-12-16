@@ -1,9 +1,10 @@
 import copy
 from datetime import datetime, timezone
-from typing import Sequence
+from typing import Any, Optional, Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import any_, exists, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -32,8 +33,8 @@ from app.data_products.technical_assets.model import (
 )
 from app.data_products.technical_assets.schema_request import (
     CreateTechnicalAssetRequest,
-    NewTechnicalAssetEnvironmentConfigurationValidation,
-    TechnicalAssetEnvironmentConfigurationUpdate,
+    NewTechnicalAssetConfigurationValidation,
+    TechnicalAssetConfigurationUpdate,
     TechnicalAssetStatusUpdate,
     TechnicalAssetUpdate,
 )
@@ -44,7 +45,11 @@ from app.data_products.technical_assets.status import TechnicalAssetStatus
 from app.graph.graph import Graph
 from app.plugins.registry import plugin_registry
 from app.resource_names.validator import NamespaceValidator
-from app.technical_asset_configuration.base_schema import PluginContext
+from app.technical_asset_configuration.base_schema import (
+    ConfigurationFieldError,
+    PluginContext,
+    TechnicalAssetPlugin,
+)
 from app.users.model import User as UserModel
 
 TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR = HTTPException(
@@ -250,40 +255,193 @@ class TechnicalAssetService:
         )
         return technical_asset
 
-    def update_technical_asset_environment_configuration(
+    def update_technical_asset_configuration(
         self,
         data_product_id: UUID,
         id: UUID,
-        update: TechnicalAssetEnvironmentConfigurationUpdate,
+        update: TechnicalAssetConfigurationUpdate,
     ) -> UpdateTechnicalAssetResponse:
-        technical_asset = self.get_technical_asset(data_product_id, id)
-        TechnicalAssetEnvironmentConfigurationService(self.db).replace(
-            technical_asset, update.environment_values
+        self.db.execute(
+            select(TechnicalAssetModel.id)
+            .where(
+                TechnicalAssetModel.id == id,
+                TechnicalAssetModel.owner_id == data_product_id,
+            )
+            .with_for_update()
         )
+        technical_asset = self.get_technical_asset(data_product_id, id)
+        validated_configuration, prepared_environment = (
+            self._prepare_configuration_update(technical_asset, update)
+        )
+        if validated_configuration is not None:
+            validated_values = validated_configuration.model_dump()
+            for field_name in type(validated_configuration).editable_fields():
+                setattr(
+                    technical_asset.configuration,
+                    field_name,
+                    validated_values[field_name],
+                )
+        if prepared_environment is not None:
+            plugin, rows, values = prepared_environment
+            TechnicalAssetEnvironmentConfigurationService(self.db).apply_replace(
+                technical_asset, plugin, rows, values
+            )
+        else:
+            self.db.flush()
         queue_event(technical_asset.to_event())
+        if validated_configuration is not None:
+            DataProductService(self.db).recalculate_search(data_product_id)
         return UpdateTechnicalAssetResponse(id=technical_asset.id)
 
-    def validate_new_technical_asset_environment_configuration(
+    def validate_new_technical_asset_configuration(
         self,
         data_product_id: UUID,
-        validation: NewTechnicalAssetEnvironmentConfigurationValidation,
+        validation: NewTechnicalAssetConfigurationValidation,
     ) -> None:
+        context = self._new_asset_context(
+            data_product_id, validation.namespace, validation.technical_mapping
+        )
+        if validation.technical_mapping == TechnicalMapping.Default:
+            validation.configuration.validate_configuration(context, self.db)
         TechnicalAssetEnvironmentConfigurationService(self.db).prepare_create(
             validation.configuration,
-            self._new_asset_context(
-                data_product_id, validation.namespace, validation.technical_mapping
-            ),
+            context,
             validation.environment_values,
         )
 
-    def validate_technical_asset_environment_configuration(
+    def validate_technical_asset_configuration(
         self,
         data_product_id: UUID,
         id: UUID,
-        update: TechnicalAssetEnvironmentConfigurationUpdate,
+        update: TechnicalAssetConfigurationUpdate,
     ) -> None:
-        TechnicalAssetEnvironmentConfigurationService(self.db).validate(
-            self.get_technical_asset(data_product_id, id), update.environment_values
+        technical_asset = self.get_technical_asset(data_product_id, id)
+        self._prepare_configuration_update(technical_asset, update)
+
+    def _prepare_configuration_update(
+        self,
+        technical_asset: TechnicalAssetModel,
+        update: TechnicalAssetConfigurationUpdate,
+    ) -> tuple[
+        Optional[TechnicalAssetPlugin],
+        Optional[
+            tuple[
+                type[TechnicalAssetPlugin], dict[UUID, Any], dict[UUID, dict[str, Any]]
+            ]
+        ],
+    ]:
+        if update.configuration is None and update.environment_values is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="At least one of 'configuration' or 'environment_values' must be provided",
+            )
+        if update.configuration == {} and update.environment_values is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Configuration update cannot be empty",
+            )
+        validated_configuration: Optional[TechnicalAssetPlugin] = None
+        if update.configuration is not None:
+            validated_configuration = self._validate_shared_configuration_update(
+                technical_asset, update.configuration
+            )
+        prepared_environment = None
+        if update.environment_values is not None:
+            prepared_environment = TechnicalAssetEnvironmentConfigurationService(
+                self.db
+            ).prepare_replace(
+                technical_asset,
+                update.environment_values,
+                configuration=validated_configuration,
+            )
+        elif (
+            validated_configuration is not None
+            and type(validated_configuration).environment_configuration is not None
+        ):
+            environment_service = TechnicalAssetEnvironmentConfigurationService(self.db)
+            environment_service.validate(
+                technical_asset,
+                environment_service.get_values(technical_asset),
+                configuration=validated_configuration,
+            )
+        return validated_configuration, prepared_environment
+
+    def _validate_shared_configuration_update(
+        self,
+        technical_asset: TechnicalAssetModel,
+        submitted: dict[str, Any],
+    ) -> TechnicalAssetPlugin:
+        plugin = plugin_registry.get(technical_asset.configuration.configuration_type)
+        editable_fields = plugin.editable_fields()
+        if not editable_fields:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This technical asset has no editable configuration fields",
+            )
+
+        current_model = plugin.model_validate(technical_asset.configuration)
+        current_values = current_model.model_dump()
+        current_json = current_model.model_dump(mode="json")
+
+        errors: list[ConfigurationFieldError] = []
+        if "name" in submitted and submitted["name"] != plugin.name:
+            errors.append(
+                ConfigurationFieldError(
+                    field="name",
+                    message=f"Plugin configuration type cannot be changed from '{plugin.name}'",
+                )
+            )
+
+        for key, value in submitted.items():
+            if key == "name":
+                continue
+            if key not in plugin.model_fields:
+                errors.append(
+                    ConfigurationFieldError(
+                        field=key, message="Unknown configuration field"
+                    )
+                )
+            elif key not in editable_fields and not (
+                self._same_config_value(value, current_json[key])
+                or self._same_config_value(value, current_values[key])
+            ):
+                errors.append(
+                    ConfigurationFieldError(field=key, message="Field is not editable")
+                )
+
+        if errors:
+            raise self._configuration_http_error(errors)
+
+        merged = {
+            **current_values,
+            **{
+                key: value for key, value in submitted.items() if key in editable_fields
+            },
+        }
+        try:
+            return plugin.model_validate(merged)
+        except ValidationError as error:
+            raise self._configuration_http_error(
+                [
+                    ConfigurationFieldError(
+                        field=str(item["loc"][0]) if item["loc"] else None,
+                        message=str(item.get("ctx", {}).get("error", item["msg"])),
+                    )
+                    for item in error.errors()
+                ]
+            ) from error
+
+    @staticmethod
+    def _same_config_value(left: Any, right: Any) -> bool:
+        return (type(left) is bool) == (type(right) is bool) and left == right
+
+    @staticmethod
+    def _configuration_http_error(
+        errors: list[ConfigurationFieldError],
+    ) -> HTTPException:
+        return HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=[error.model_dump(mode="json") for error in errors],
         )
 
     def _new_asset_context(

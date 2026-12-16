@@ -185,6 +185,20 @@ The Glue plugin also uses a text field, radio buttons and a field that only appe
 
 `validate_configuration` runs when a technical asset with the default technical mapping is created. Raise an error there when the input isn't acceptable. It's optional: by default it accepts everything. Its `context` holds the technical asset (`id`, `namespace` and `technical_mapping`), the data product (`id`, `name`, `namespace`, `description`, `type`, `status`) and its `domain` (`id`, `name`, `namespace`, `description`). The technical asset's `id` is empty here and in the form preview, because the technical asset doesn't exist yet. Glue, for example, only accepts databases that start with `context.data_product.namespace`. You can also override `render_template` if the name built from `result_string_template` needs some cleaning up. It gets the same context as the keyword argument `plugin_context`, so pass it on to `super().render_template`.
 
+By default, shared plugin fields are fixed after creation. To let owners change a field later, annotate it with `Editable` from `app.technical_asset_configuration.base_schema`:
+
+```python
+from typing import Annotated
+
+from app.technical_asset_configuration.base_schema import Editable
+
+class MyPlugin(TechnicalAssetPlugin):
+    path: str
+    feature_enabled: Annotated[bool, Editable] = False
+```
+
+The portal enforces editability from the model annotation and sets `editable` in the plugin's UI metadata automatically. Editable shared fields appear together with per-environment settings on the technical asset's Settings tab and edit form, backed by `PUT /api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration` and `POST /api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration/validate`. Non-editable fields stay disabled in the UI and cannot be changed through the API. Normal Pydantic validators on the plugin class run on every update, while `validate_configuration` runs on create only; only fields annotated with `Editable` are written back to the database on update.
+
 ### The database table
 
 The values an owner fills in are stored in a table that belongs to your plugin. You describe it as a SQLAlchemy model in `model.py`, with one column per field, and point to it from `Meta.orm_model` in your plugin class. The model extends `BaseTechnicalAssetConfiguration`, which links each row to the portal's own record of the technical asset. Set `polymorphic_identity` to the plugin's `name`, so the portal knows which plugin a row belongs to:

@@ -118,6 +118,7 @@ export type UiElementMetadata = {
   radio?: UiElementRadio | null;
   depends_on?: FieldDependency[] | null;
   disabled?: boolean | null;
+  editable?: boolean;
   use_namespace_when_not_source_aligned?: boolean | null;
 };
 export type EnvironmentUiMetadata = {
