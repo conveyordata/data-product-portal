@@ -8,6 +8,7 @@ import {
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { ResourceNameValidityType } from '@/store/api/services/generated/resourceNamesApi.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
+import { mockAccessModes, mockAccessModesHttp } from '@/tests/mocks/configurationAccessModes.ts';
 import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
 import { mockGetDataProductTypes } from '@/tests/mocks/configurationDataProductTypes.ts';
 import { mockGetDomains } from '@/tests/mocks/configurationDomains.ts';
@@ -15,7 +16,7 @@ import { mockGetEnvironments } from '@/tests/mocks/configurationEnvironments.ts'
 import { mockDataProductOutputPorts } from '@/tests/mocks/dataProductOutputPorts.ts';
 import { mockDataProductInputPorts, mockDataProducts, mockDataProductsHttp } from '@/tests/mocks/dataProducts.ts';
 import { mockExplorationInputPorts, mockExplorations, mockExplorationsHttp } from '@/tests/mocks/explorations.ts';
-import { mockGetOutputPorts } from '@/tests/mocks/outputPorts.ts';
+import { mockGetOutputPorts, mockOutputPorts } from '@/tests/mocks/outputPorts.ts';
 import {
     mockGetResourceNamesConstraints,
     mockResourceNamesSanitize,
@@ -679,6 +680,46 @@ describe('Cart', () => {
 
             await screen.findByText('Owner');
             expect(screen.queryByText('Access mode')).not.toBeInTheDocument();
+        });
+    });
+    describe('Cart should only offer the access modes of the output port', () => {
+        it('should not offer access modes the output port does not define', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+
+            mockAccessModesHttp([
+                ...mockAccessModes,
+                {
+                    id: '3',
+                    name: 'Admin',
+                    description: 'Admin access to data',
+                    technical_asset_types: ['S3TechnicalAssetConfiguration'],
+                    default_for_technical_asset_types: [],
+                    in_use_technical_asset_types: [],
+                },
+            ]);
+            mockGetOutputPorts([
+                {
+                    ...mockOutputPorts[0],
+                    access_modes: mockAccessModes.map(({ id, name, description }) => ({ id, name, description })),
+                },
+            ]);
+            mockDataProductsHttp();
+            mockDataProductInputPorts(mockDataProducts[0].id, []);
+            mockDataProductOutputPorts(mockDataProducts[0].id, []);
+
+            renderWithProviders(<Cart />, {
+                routerProps: { initialEntries: ['/cart'] },
+                preloadedState: { cart: { DatasetIds: ['op-1'] } },
+                currentUser: mockUsers[0],
+            });
+
+            await selectDataProducts(user);
+            await user.click(await screen.findByText('op1'));
+            await user.click(await screen.findByText('Select access mode'));
+
+            await screen.findByText('Read Write');
+            expect(screen.queryByText('Admin')).not.toBeInTheDocument();
         });
     });
 });
