@@ -241,6 +241,18 @@ type GetExplorationsParams struct {
 	FilterToUserWithAssigment OptUUID `json:",omitempty,omitzero"`
 }
 
+// GetGovernanceParams is parameters of get_governance operation.
+type GetGovernanceParams struct {
+	ID uuid.UUID
+}
+
+// GetGovernanceHistoryParams is parameters of get_governance_history operation.
+type GetGovernanceHistoryParams struct {
+	ID    uuid.UUID
+	Since OptNilDate `json:",omitempty,omitzero"`
+	Until OptNilDate `json:",omitempty,omitzero"`
+}
+
 // GetGroupParams is parameters of get_group operation.
 type GetGroupParams struct {
 	ID uuid.UUID
