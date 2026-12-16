@@ -42,7 +42,7 @@ class UIElementMetadataResponse(ORMModel):
     parent_platform: Optional[str] = None
     platform_tile: Optional[PlatformTile] = None
     show_in_form: bool = True
-    sharing: TechnicalAssetSharing
+    shareable_with: TechnicalAssetSharing
     namespace_max_length: int = settings.NAMESPACE_MAX_LENGTH
     detailed_name: str
 

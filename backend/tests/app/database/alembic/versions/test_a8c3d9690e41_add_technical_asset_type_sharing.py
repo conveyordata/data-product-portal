@@ -16,7 +16,7 @@ def test_upgrade__parameter_store_stays_unshareable():
     sharing = table(
         "technical_asset_type_sharing",
         column("technical_asset_type"),
-        column("sharing"),
+        column("shareable_with"),
     )
     with engine.begin() as connection:
         rows = dict(connection.execute(select(sharing)).all())

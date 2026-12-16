@@ -8398,21 +8398,6 @@ func (s *IdentityBatchDeleteRequest) SetIds(val []uuid.UUID) {
 	s.Ids = val
 }
 
-// Ref: #/components/schemas/IdentityConsumptionEnabledResponse
-type IdentityConsumptionEnabledResponse struct {
-	Enabled bool `json:"enabled"`
-}
-
-// GetEnabled returns the value of Enabled.
-func (s *IdentityConsumptionEnabledResponse) GetEnabled() bool {
-	return s.Enabled
-}
-
-// SetEnabled sets the value of Enabled.
-func (s *IdentityConsumptionEnabledResponse) SetEnabled(val bool) {
-	s.Enabled = val
-}
-
 // Ref: #/components/schemas/IdentityGet
 // IdentityGet represents sum type.
 type IdentityGet struct {
@@ -16785,17 +16770,17 @@ func (s *TechnicalAssetSharing) UnmarshalText(data []byte) error {
 
 // Ref: #/components/schemas/TechnicalAssetSharingUpdate
 type TechnicalAssetSharingUpdate struct {
-	Sharing TechnicalAssetSharing `json:"sharing"`
+	ShareableWith TechnicalAssetSharing `json:"shareable_with"`
 }
 
-// GetSharing returns the value of Sharing.
-func (s *TechnicalAssetSharingUpdate) GetSharing() TechnicalAssetSharing {
-	return s.Sharing
+// GetShareableWith returns the value of ShareableWith.
+func (s *TechnicalAssetSharingUpdate) GetShareableWith() TechnicalAssetSharing {
+	return s.ShareableWith
 }
 
-// SetSharing sets the value of Sharing.
-func (s *TechnicalAssetSharingUpdate) SetSharing(val TechnicalAssetSharing) {
-	s.Sharing = val
+// SetShareableWith sets the value of ShareableWith.
+func (s *TechnicalAssetSharingUpdate) SetShareableWith(val TechnicalAssetSharing) {
+	s.ShareableWith = val
 }
 
 // Ref: #/components/schemas/TechnicalAssetStatus
@@ -16865,7 +16850,7 @@ func (s *TechnicalAssetStatusUpdate) SetStatus(val TechnicalAssetStatus) {
 // Ref: #/components/schemas/TechnicalAssetTypeSharing
 type TechnicalAssetTypeSharing struct {
 	TechnicalAssetType string                `json:"technical_asset_type"`
-	Sharing            TechnicalAssetSharing `json:"sharing"`
+	ShareableWith      TechnicalAssetSharing `json:"shareable_with"`
 }
 
 // GetTechnicalAssetType returns the value of TechnicalAssetType.
@@ -16873,9 +16858,9 @@ func (s *TechnicalAssetTypeSharing) GetTechnicalAssetType() string {
 	return s.TechnicalAssetType
 }
 
-// GetSharing returns the value of Sharing.
-func (s *TechnicalAssetTypeSharing) GetSharing() TechnicalAssetSharing {
-	return s.Sharing
+// GetShareableWith returns the value of ShareableWith.
+func (s *TechnicalAssetTypeSharing) GetShareableWith() TechnicalAssetSharing {
+	return s.ShareableWith
 }
 
 // SetTechnicalAssetType sets the value of TechnicalAssetType.
@@ -16883,9 +16868,9 @@ func (s *TechnicalAssetTypeSharing) SetTechnicalAssetType(val string) {
 	s.TechnicalAssetType = val
 }
 
-// SetSharing sets the value of Sharing.
-func (s *TechnicalAssetTypeSharing) SetSharing(val TechnicalAssetSharing) {
-	s.Sharing = val
+// SetShareableWith sets the value of ShareableWith.
+func (s *TechnicalAssetTypeSharing) SetShareableWith(val TechnicalAssetSharing) {
+	s.ShareableWith = val
 }
 
 func (*TechnicalAssetTypeSharing) updateTechnicalAssetSharingRes() {}
@@ -17216,7 +17201,7 @@ type UIElementMetadataResponse struct {
 	ParentPlatform        OptNilString            `json:"parent_platform"`
 	PlatformTile          OptNilPlatformTile      `json:"platform_tile"`
 	ShowInForm            OptBool                 `json:"show_in_form"`
-	Sharing               TechnicalAssetSharing   `json:"sharing"`
+	ShareableWith         TechnicalAssetSharing   `json:"shareable_with"`
 	NamespaceMaxLength    OptInt                  `json:"namespace_max_length"`
 	DetailedName          string                  `json:"detailed_name"`
 }
@@ -17291,9 +17276,9 @@ func (s *UIElementMetadataResponse) GetShowInForm() OptBool {
 	return s.ShowInForm
 }
 
-// GetSharing returns the value of Sharing.
-func (s *UIElementMetadataResponse) GetSharing() TechnicalAssetSharing {
-	return s.Sharing
+// GetShareableWith returns the value of ShareableWith.
+func (s *UIElementMetadataResponse) GetShareableWith() TechnicalAssetSharing {
+	return s.ShareableWith
 }
 
 // GetNamespaceMaxLength returns the value of NamespaceMaxLength.
@@ -17376,9 +17361,9 @@ func (s *UIElementMetadataResponse) SetShowInForm(val OptBool) {
 	s.ShowInForm = val
 }
 
-// SetSharing sets the value of Sharing.
-func (s *UIElementMetadataResponse) SetSharing(val TechnicalAssetSharing) {
-	s.Sharing = val
+// SetShareableWith sets the value of ShareableWith.
+func (s *UIElementMetadataResponse) SetShareableWith(val TechnicalAssetSharing) {
+	s.ShareableWith = val
 }
 
 // SetNamespaceMaxLength sets the value of NamespaceMaxLength.
@@ -17895,10 +17880,6 @@ func (s *UpdateTechnicalAssetResponse) SetID(val uuid.UUID) {
 
 func (*UpdateTechnicalAssetResponse) updateTechnicalAssetEnvironmentConfigurationRes() {}
 func (*UpdateTechnicalAssetResponse) updateTechnicalAssetRes()                         {}
-
-type UpdateTechnicalAssetSharingBadRequestApplicationJSON jx.Raw
-
-func (*UpdateTechnicalAssetSharingBadRequestApplicationJSON) updateTechnicalAssetSharingRes() {}
 
 type UpdateTechnicalAssetSharingNotFoundApplicationJSON jx.Raw
 

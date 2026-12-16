@@ -46,5 +46,5 @@ export function getPlatformTileIcon(tile: PlatformTile) {
 }
 
 export function isTechnicalAssetShareable(name: string | undefined, plugins: UiElementMetadataResponse[] | undefined) {
-    return plugins?.find((p) => p.plugin === name)?.sharing !== TechnicalAssetSharing.None;
+    return plugins?.find((p) => p.plugin === name)?.shareable_with !== TechnicalAssetSharing.None;
 }

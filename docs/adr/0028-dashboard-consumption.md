@@ -123,7 +123,7 @@ Datasets, dashboards and APIs stay one concept, every reader justifies their own
 
 * A person can hold an Input Port: an Input Port is held by a Data Product or an identity, which changes the data model and the rules that build on it.
 * Provisioners learn about grants to identities through their own event, so a Provisioner that does not handle identities keeps working.
-* The plugin flag that says whether a type can be linked to an Output Port moves out of the plugin into a Portal setting per type. This is a breaking change for plugin authors. Existing types keep their behaviour: a shareable type becomes only Data Products and Explorations, any other type none.
+* The plugin flag that says whether a type can be linked to an Output Port moves out of the plugin into a Portal setting per type. This is a breaking change for plugin authors. Every type starts on all, also types from plugins added later, except Parameter Store, which starts on none. A custom plugin that was not shareable starts on all too, so its admins set it after upgrading.
 * Who may consume an Output Port can change when its Technical Assets change, so the owner sees the restriction on the Output Port and on each Technical Asset before linking it.
 * A team that only builds a dashboard on other teams' data creates a Data Product for it.
 * A large audience means many requests, unless Groups request or the Access Type approves automatically.

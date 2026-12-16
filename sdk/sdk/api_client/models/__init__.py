@@ -273,7 +273,6 @@ from .identity_batch_create_request_user_create_user_create import (
 )
 from .identity_batch_create_response import IdentityBatchCreateResponse
 from .identity_batch_delete_request import IdentityBatchDeleteRequest
-from .identity_consumption_enabled_response import IdentityConsumptionEnabledResponse
 from .identity_type import IdentityType
 from .ingest_output_port_contract_yaml_body import IngestOutputPortContractYamlBody
 from .input_port_event import InputPortEvent
@@ -705,7 +704,6 @@ __all__ = (
     "IdentityBatchCreateRequestUserCreateUserCreate",
     "IdentityBatchCreateResponse",
     "IdentityBatchDeleteRequest",
-    "IdentityConsumptionEnabledResponse",
     "IdentityType",
     "IngestOutputPortContractYamlBody",
     "InputPortEvent",

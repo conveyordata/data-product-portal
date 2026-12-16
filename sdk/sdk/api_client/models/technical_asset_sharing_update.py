@@ -15,20 +15,20 @@ T = TypeVar("T", bound="TechnicalAssetSharingUpdate")
 class TechnicalAssetSharingUpdate:
     """
     Attributes:
-        sharing (TechnicalAssetSharing):
+        shareable_with (TechnicalAssetSharing):
     """
 
-    sharing: TechnicalAssetSharing
+    shareable_with: TechnicalAssetSharing
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        sharing = self.sharing.value
+        shareable_with = self.shareable_with.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "sharing": sharing,
+                "shareable_with": shareable_with,
             }
         )
 
@@ -37,10 +37,10 @@ class TechnicalAssetSharingUpdate:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        sharing = TechnicalAssetSharing(d.pop("sharing"))
+        shareable_with = TechnicalAssetSharing(d.pop("shareable_with"))
 
         technical_asset_sharing_update = cls(
-            sharing=sharing,
+            shareable_with=shareable_with,
         )
 
         technical_asset_sharing_update.additional_properties = d

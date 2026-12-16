@@ -17,13 +17,18 @@ export default function SharingSettings() {
     const [updateSharing, { isLoading: isSaving }] = useUpdateTechnicalAssetSharingMutation();
 
     const options = [
+        { label: t('All'), value: TechnicalAssetSharing.All },
         { label: t('None'), value: TechnicalAssetSharing.None },
+        { label: t('Users and groups'), value: TechnicalAssetSharing.Identities },
         { label: t('Data Products and Explorations'), value: TechnicalAssetSharing.DataProductsAndExplorations },
     ];
 
     const save = async (technicalAssetType: string, sharing: TechnicalAssetSharing) => {
         try {
-            await updateSharing({ technicalAssetType, technicalAssetSharingUpdate: { sharing } }).unwrap();
+            await updateSharing({
+                technicalAssetType,
+                technicalAssetSharingUpdate: { shareable_with: sharing },
+            }).unwrap();
             dispatchMessage({ content: t('Sharing setting saved'), type: 'success' });
         } catch {
             dispatchMessage({ content: t('Failed to update the sharing setting'), type: 'error' });
@@ -55,12 +60,12 @@ export default function SharingSettings() {
                     },
                     {
                         title: t('Shareable with'),
-                        key: 'sharing',
-                        render: ({ plugin, display_name, sharing }: UiElementMetadataResponse) => (
+                        key: 'shareable_with',
+                        render: ({ plugin, display_name, shareable_with }: UiElementMetadataResponse) => (
                             <Select
                                 aria-label={t('{{type}} shareable with', { type: display_name })}
                                 options={options}
-                                value={sharing}
+                                value={shareable_with}
                                 disabled={isSaving}
                                 onChange={(value) => save(plugin, value)}
                                 style={{ width: '100%' }}

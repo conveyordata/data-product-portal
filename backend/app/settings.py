@@ -116,8 +116,6 @@ class Settings(BaseSettings):
     TIME_BOUND_ACCESS_ENABLED: bool = True
     EXPIRING_SOON_THRESHOLD_DAYS: int = 14
 
-    IDENTITY_CONSUMPTION_ENABLED: bool = False
-
     MAX_ITEMS_PER_BATCH_REQUEST: int = 50
 
     @model_validator(mode="after")
