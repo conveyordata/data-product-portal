@@ -10,8 +10,14 @@ sidebar_position: 200
 
 - **[API/SDK/UI]**: Linking a Technical Asset to an Output Port of the same Data Product no longer needs approval. Anyone with the Link Technical Asset permission (`DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK`, formerly Request Technical Asset Link) links it at once. The `approve_link_request` and `deny_link_request` endpoints, their SDK and CLI functions, and the Accept Technical Asset link permission (`OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST`) are removed; the upgrade takes that permission out of every role. The `add` response only carries `link_id`, links no longer have a `status`, and Technical Asset links no longer appear in pending actions or my requests. The upgrade deletes links that were still pending or denied, and keeps one link per Technical Asset and Output Port.
 
+### features
+
+- **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
+- **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
+
 ### bugfixes
 
+- **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
 
 ## 0.9.0

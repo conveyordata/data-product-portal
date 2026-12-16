@@ -12,7 +12,7 @@ If you do not know what a Data Product is, take a look at the page describing [D
 ## How to Create a Data Product
 
 1. **Log in to the Portal**: First, make sure you have the necessary permissions to create a data product. If you’re unsure, ask your admin for access.
-2. **Navigate to the 'Data Products' Page**: In the portal’s navigation, click on **Create Data Product**.
+2. **Navigate to the Product Studio**: In the portal’s navigation, click on **Product Studio**, then on **Create Data Product**.
 3. **Fill in the Details**: You’ll be asked to enter:
    - **Product Name**
    - **Namespace**: This generated field must be unique within your portal installation. It can not be changed after creation.
@@ -55,15 +55,15 @@ Technical assets are linked to and owned by a single **Data Product**.
    - **Technical Mapping** Choose between *Default* and *Custom* (see [Technical mapping](#technical-mapping) below).
    - **Technical Asset Type** Choose from one of the enabled technologies within your organization.
    - **Technology specific information** Add some technical information such as database name and schema, prefix paths, ... This depends on the chosen technology.
-   - **Environment Settings** Only for technologies that have settings per Environment, see [Settings per Environment](#settings-per-environment).
-5. **Save Your Data Output**: Click **Create** to add the data output to your product.
+   - **Environment Settings** Only for technologies that have settings per Environment, see [Settings per environment](../developer-guide/adding-integrations.md#settings-per-environment).
+5. **Save Your Technical Asset**: Click **Create** to add the technical asset to your product.
 
-![Data Output Creation](./img/technical-asset-modal.png)
+![Technical Asset Creation](./img/technical-asset-modal.png)
 
 
 ### Technical mapping
 
-*Default* is the **recommended option for most users**. Default mapping uses the platform's standard provisioning conventions, automatically generating technical identifiers (paths, table names, schemas, etc.) based on your Data Product's namespace and configuration. More information can be found in [Technical assets - Technical mapping](../concepts/technical-assets.md#%EF%B8%8F-technical-mapping)
+*Default* is the **recommended option for most users**. Default mapping uses the platform's standard provisioning conventions, automatically generating technical identifiers (paths, table names, schemas, etc.) based on your Data Product's namespace and configuration. More information can be found in [Technical assets - Technical mapping](../concepts/technical-assets.md#technical-mapping)
 
 ## Creating an output port for your product
 
@@ -82,7 +82,7 @@ For more information about output ports, take a look at the concept page describ
    - **Status**: Identifying the lifecycle stage of this output port.
    - **Access Type**: Identifying who can see and request access to this Output Port (see [Access Types](#access-types) below).
    - **Description**
-4. **Submit**: Once your Output Port is configured, click **Create Output Port**.
+4. **Submit**: Once your Output Port is configured, click **Create**.
 
 ### Access Types
 
@@ -118,7 +118,7 @@ For more information about input ports, take a look at the concept page describi
 
 1. **Navigate to the Data Product that will consume data**.
 2. **Go to the Input Ports Section**.
-3. **Click the 'Link Output Port' button**.
+3. **Click the 'Shop for new data' button**: This opens the Marketplace.
 4. **Request access to the Output Ports that you need**.
    You can only use them after your request has been approved by the owners of the Output Port.
 
@@ -130,7 +130,7 @@ Once an Input Port is approved, access may be **permanent** or **time-bound**, d
 
 - **Expiring soon**: When a time-bound grant is nearing its end, the Input Port shows an **Expiring soon** tag and a **Renew Access** button. Renewing submits a fresh request without losing the history of the current grant.
 - **Cancel Request**: Withdraws a request you made that is still pending a decision.
-- **Revoke Access**: Ends an active grant immediately. Either you (the consumer) or the Output Port owner can revoke access at any time.
+- **Cancel Access**: Ends an active grant immediately. The Output Port owner can also revoke access at any time.
 
 If a time-bound grant lapses without being renewed, access ends automatically and you'll need to request or renew it to continue consuming the data.
 

@@ -3,8 +3,6 @@ import os
 import requests
 from fastapi import HTTPException, status
 
-from app.core.auth.oidc import OIDCConfiguration
-
 conveyor_timeout = 5
 
 
@@ -14,30 +12,22 @@ class NotebookBuilderConveyor:
         self.api_secret = os.getenv("CONVEYOR_SECRET")
         self.conveyor_api = "https://app.conveyordata.com/api/v2"
 
-        self.oidc = OIDCConfiguration(
-            oidc_enabled=False,
-            authority="https://auth.dataminded.cloud/oauth2",
-            client_id=self.api_key,
-            client_secret=self.api_secret,
-            redirect_uri="https://app.conveyordata.com",
-        )
         self.token = ""
 
     def authenticate(self) -> str:
-        try:
-            session = requests.Session()
-            session.auth = (self.oidc.client_id, self.oidc.client_secret)
-        except AttributeError as err:
+        if not self.api_key or not self.api_secret:
             raise HTTPException(
                 status_code=status.HTTP_501_NOT_IMPLEMENTED,
                 detail="Please contact us on how to integrate with Conveyor",
-            ) from err
+            )
+        session = requests.Session()
+        session.auth = (self.api_key, self.api_secret)
         result = session.post(
             "https://auth.dataminded.cloud/oauth2/token",
             data={
                 "grant_type": "client_credentials",
-                "client_id": self.oidc.client_id,
-                "client_secret": self.oidc.client_secret,
+                "client_id": self.api_key,
+                "client_secret": self.api_secret,
             },
         )
         return result.json().get("access_token")

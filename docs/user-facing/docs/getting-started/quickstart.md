@@ -45,7 +45,7 @@ This will start:
 - **Portal**
 - A **PostgreSQL** database
 - A **mailhog** local mail server
-- A **nginx** server to direct backend and frontend traffic
+- A **Jaeger** server to collect traces
 
 Wait until the backend service is fully ready before accessing the app. The logs should display
 ```

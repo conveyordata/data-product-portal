@@ -84,12 +84,12 @@ describe('Marketplace', () => {
         renderMarketplace();
         await screen.findByText('Data Product 1');
 
-        act(() => reportWidth(1600));
+        act(() => reportWidth(2000));
         await user.click(screen.getByLabelText('Page 3'));
 
         expect(await screen.findByText('Data Product 25')).toBeInTheDocument();
 
-        act(() => reportWidth(900));
+        act(() => reportWidth(1100));
 
         expect(await screen.findByText('Data Product 25')).toBeInTheDocument();
         expect(screen.queryByText('Data Product 24')).not.toBeInTheDocument();
@@ -108,12 +108,12 @@ describe('Marketplace', () => {
         renderMarketplace();
         await screen.findByText('Data Product 1');
 
-        act(() => reportWidth(900));
+        act(() => reportWidth(1100));
         await user.click(screen.getByLabelText('Page 4'));
 
         expect(await screen.findByText('Data Product 19')).toBeInTheDocument();
 
-        act(() => reportWidth(1600));
+        act(() => reportWidth(2000));
 
         expect(await screen.findByText('Data Product 19')).toBeInTheDocument();
         expect(screen.queryByText('Data Product 25')).not.toBeInTheDocument();

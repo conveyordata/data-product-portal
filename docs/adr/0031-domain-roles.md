@@ -129,14 +129,14 @@ For example, an admin defines three roles and links them:
 
 Alice holds Domain Lead on the Finance Domain. Finance has the Data Products Invoices (Discoverable) and Payroll (Hidden); Invoices has the Output Port "Paid invoices". Marketing has the Data Product Campaigns.
 
-| Alice wants to                                       | Result  | Why                                                                         |
-|------------------------------------------------------|---------|-----------------------------------------------------------------------------|
-| Edit the description of Invoices                     | Allowed | Domain Lead on Finance implies Domain Steward on Invoices                   |
-| See Payroll in the product list                      | Allowed | A linked domain role counts as membership                                   |
-| Approve a Data Product's request for "Paid invoices" | Allowed | Domain Steward on Invoices implies Port Steward on its Output Ports         |
-| Edit a product created in Finance next week          | Allowed | Links apply to every product in the Domain, including later ones            |
-| Edit Campaigns                                       | Denied  | Her role is held on Finance only                                            |
-| Add an Owner to Invoices                             | Denied  | Domain Steward holds no user actions, and ownership is never inherited      |
+| Alice wants to                                       | Result  | Why                                                                    |
+|------------------------------------------------------|---------|------------------------------------------------------------------------|
+| Edit the description of Invoices                     | Allowed | Domain Lead on Finance implies Domain Steward on Invoices              |
+| See Payroll in the product list                      | Allowed | A linked domain role counts as membership                              |
+| Approve a Data Product's request for "Paid invoices" | Allowed | Domain Steward on Invoices implies Port Steward on its Output Ports    |
+| Edit a product created in Finance next week          | Allowed | Links apply to every product in the Domain, including later ones       |
+| Edit Campaigns                                       | Denied  | Her role is held on Finance only                                       |
+| Add an Owner to Invoices                             | Denied  | Domain Steward holds no user actions, and ownership is never inherited |
 
 When an admin unlinks Domain Steward from Port Steward, Alice can no longer approve requests on "Paid invoices" and needs no other change. When Invoices moves to Marketing, she can no longer edit Invoices or approve requests on "Paid invoices".
 

@@ -18,7 +18,7 @@ This portal integrates with those platforms to streamline development workflows 
 
 ## Overview
 
-This section describes how to integrate the portal with your platform of choice. The [`integrations`](./integrations) folder provides **sample implementations** that translate portal configurations into:
+This section describes how to integrate the portal with your platform of choice. The [`integrations`](https://github.com/conveyordata/data-product-portal/tree/main/integrations) folder provides **sample implementations** that translate portal configurations into:
 
 - Data access configuration
 - Platform tooling setup
@@ -52,17 +52,17 @@ Here's how the core concepts of the Data Product Portal map to AWS resources:
 |-----------------------|------------------------------------------------------------------------|
 | **Data Environments** | S3 buckets, Glue databases/tables                                      |
 | **Data Products**     | IAM roles/policies granting scoped access to S3 and Glue               |
-| **Datasets**          | Groups of S3 paths and Glue tables                                     |
-| **Data Outputs**      | Shareable outputs: S3 paths, Glue tables, Athena queries               |
+| **Output Ports**      | Groups of S3 paths and Glue tables                                     |
+| **Technical Assets**  | Shareable outputs: S3 paths, Glue tables, Athena queries               |
 | **Users**             | Access is managed via IAM roles and policies provisioned by the portal |
 
 
 ## Conveyor Mapping
 
-| Portal Concept        | Conveyor Resource                                       |
-|-----------------------|---------------------------------------------------------|
-| **Data Environments** | Conveyor environments (execution isolation)             |
-| **Data Products**     | Conveyor projects (build, deploy, run workflows)        |
-| **Users**             | Portal-managed access to Conveyor projects and datasets |
+| Portal Concept        | Conveyor Resource                                           |
+|-----------------------|-------------------------------------------------------------|
+| **Data Environments** | Conveyor environments (execution isolation)                 |
+| **Data Products**     | Conveyor projects (build, deploy, run workflows)            |
+| **Users**             | Portal-managed access to Conveyor projects and output ports |
 
 The portal manages the mapping of users to Conveyor roles through its UI and API.

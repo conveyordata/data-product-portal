@@ -50,7 +50,7 @@ but here is a brief overview of the main concepts:
 ### Data Products
 
 A data product is a scoped data initiative with a clear goal, led by a data product owner. The owner manages the team,
-requests access to datasets, and follows a governed, standardized, and compliant process tailored to the organization’s
+requests access to output ports, and follows a governed, standardized, and compliant process tailored to the organization’s
 needs. All access, tooling, and interactions are configured at the data product level, ensuring safe and isolated
 development.
 
@@ -70,7 +70,7 @@ data products rather than users, guaranteeing that data is used only for the app
 ### Technical Assets
 
 Technical assets are the physical outputs of a data product, such as files, tables, or topics. They are associated with a data product
-that has full read and write permissions. Technical assets are never directly shared unless they are part of a dataset,
+that has full read and write permissions. Technical assets are never directly shared unless they are part of an output port,
 allowing safe development until they are ready for organizational sharing.
 
 ## Benefits
@@ -137,19 +137,18 @@ It contains more detailed information about concepts, how-to guides, installatio
   ```sh
   docker compose up --build
   ```
-- Now visit http://localhost:8080 to check it out!
+- Now visit http://localhost:5050 to check it out!
 
 ### Sample Data
 
 While running in sandbox mode, the Portal will be automatically seeded with sample data (incl. users, data products,
-datasets, ...). The source of this data can be found in the [sample_data.sql](./backend/sample_data.sql) file.
+output ports, ...). The source of this data can be found in the [sample_data.sql](./backend/sample_data.sql) file.
 If you want to see different data in the sandbox mode, you can either modify this file or create your custom data file
-and reference that one in the [compose.yaml](compose.yaml) instead of the 'sample_data.sql' file. See the comments to learn how
-to pass a local file to that container.
+and reference that one in the [compose.yaml](compose.yaml) instead of the 'sample_data.sql' file.
 
 ### Limitations
 
-The default local sandbox is [configured](.env.docker) to *disable OAuth* and to *disable AWS calls*. This allows for a
+The default local sandbox is [configured](.env.docker) to *disable OAuth*. This allows for a
 very easy first-time setup that will give you a quick overview of the functionality the Data Product Portal provides. If
 you want to explore additional technical integrations, more setup is required (see below).
 
@@ -183,14 +182,16 @@ you can translate the data product portal configuration to a practical implement
 
 ![Integrating portal with your data platform](images/img.png)
 
-Right now we support the following integrations:
-- **AWS**: S3, Glue, Athena, (Redshift serverless coming soon)
+Right now we support the following integrations (see the [plugins](plugins/) folder):
+- **AWS**: S3, Glue, Athena, Redshift, Parameter Store
+- **Azure**: Blob Storage
+- **Databricks**, **Snowflake** and **PostgreSQL**
 - **Conveyor**: A data product workflow manager that helps you build data products in a self-service manner
 
 A more detailed explanation of how to integrate the data product portal with your data platform can be found in our
 [platform integration blogpost](https://www.dataminded.com/resources/the-data-product-portal-integrates-with-your-preferred-data-platform?utm_source=github-portal-readme&utm_medium=referral).
 
-We are currently working on Databricks and Snowflake integrations and more are to come soon. If you have a specific
+More integrations are to come. If you have a specific
 request for a technology integration, please don't hesitate to reach out to us. Even better would be to create a pull
 request with the integration you would like to see in the data product portal.
 
@@ -200,18 +201,13 @@ Please find the relevant info in [Getting Started](docs/user-facing/docs/getting
 
 # Release Process
 
-To prepare a new release follow these steps, use the next minor or patch version (in this example 0.3.6):
-- Create a new branch from main called `chore/version_bump_036`
-- If you do a patch version bump: run `task bump-version -- 0.3.6` in root.
-- If you do a minor / major version bump:
-    - Run (where Y is minor version e.g. if updating to v0.5.0 run this for 0.5.x) `task bump-docs -- 0.Y.x` in root. *DO NOT REPLACE x in this case.*
+Write the release notes under `## Unreleased` in the [Changelog](docs/user-facing/docs/release-notes.md) as changes land on main.
 
-- PRs will be created automatically, add important changes manually to the [Changelog](docs/user-facing/docs/release-notes.md).
-- Merge the version bump (and optional doc) PRs to main when approved.
-- Test out the current version of main locally
-- To actually execute the release: checkout main branch (and pull), run `git tag v0.3.6` and `git push --tags`.
-
-Congratulations, the release will be happening automatically.
+- On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
+- It opens one `release/x.y.z` PR that sets the version everywhere, moves the unreleased release notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
+- Merge the PR once CI is green, then push the tag with the command `task release` printed. It tags the release PR's merge commit and refuses to tag anything while the PR is not merged. The tag starts the release workflow, which runs the end-to-end tests and then publishes.
+- If main moves while the release PR is open, update the branch, move any new notes from `## Unreleased` under the new version and copy the docs again (`rsync -a --delete docs/user-facing/docs/ docs/user-facing/versioned_docs/version-x.y.x/`).
+- If the release workflow fails before publishing (in the end-to-end tests), delete the tag (`git push origin --delete vx.y.z && git tag -d vx.y.z`), fix main and tag again. Once something is published, the version is taken: release the fix as a new patch.
 
 # Contributing
 

@@ -307,6 +307,7 @@ jobs:
 
   release-docs:
     runs-on: ubuntu-24.04
+    needs: ["prep-version", "e2e-tests"]
     permissions:
       id-token: write
       contents: read

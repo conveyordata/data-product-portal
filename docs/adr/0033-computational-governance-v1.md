@@ -55,19 +55,19 @@ Each check has a stable key and an implementation in Portal code, without an ind
 
 Only active Output Ports are included. An active consumer or upstream relationship has a currently valid, non-revoked approved grant; pending requests alone do not count. Consumption counts distinct other Data Products, not Explorations or individual users.
 
-| Area | Check | Full pass and partial credit |
-|---|---|---|
-| Documentation | Description | Non-empty Data Product description; otherwise 0 |
-| Documentation | About | Non-empty readable About content; otherwise 0 |
-| Documentation | Usage instructions | Non-empty readable Data Product usage instructions; otherwise 0 |
-| Interoperability | Published Output Port | At least one active Output Port; otherwise 0 |
-| Interoperability | Configured resources | Share of active Output Ports with an approved link to at least one active, configured Technical Asset |
-| Interoperability | Schema present | Share of active Output Ports with a schema containing at least one property |
-| Interoperability | Property types | Share of schema properties with a declared logical or physical type, including nested properties |
-| Interoperability | Property descriptions | Share of schema properties with a non-empty description, including nested properties |
-| Reliability | Reported quality | Share of active Output Ports whose latest overall quality status is `success`; an Output Port without a report does not pass |
-| Reliability | Upstream stability | Share of distinct upstream Data Products whose latest available score is greater than 75% |
-| Reuse | Active consumption | At least one active Consuming Data Product; otherwise 0 |
+| Area             | Check                 | Full pass and partial credit                                                                                                 |
+|------------------|-----------------------|------------------------------------------------------------------------------------------------------------------------------|
+| Documentation    | Description           | Non-empty Data Product description; otherwise 0                                                                              |
+| Documentation    | About                 | Non-empty readable About content; otherwise 0                                                                                |
+| Documentation    | Usage instructions    | Non-empty readable Data Product usage instructions; otherwise 0                                                              |
+| Interoperability | Published Output Port | At least one active Output Port; otherwise 0                                                                                 |
+| Interoperability | Configured resources  | Share of active Output Ports with an approved link to at least one active, configured Technical Asset                        |
+| Interoperability | Schema present        | Share of active Output Ports with a schema containing at least one property                                                  |
+| Interoperability | Property types        | Share of schema properties with a declared logical or physical type, including nested properties                             |
+| Interoperability | Property descriptions | Share of schema properties with a non-empty description, including nested properties                                         |
+| Reliability      | Reported quality      | Share of active Output Ports whose latest overall quality status is `success`; an Output Port without a report does not pass |
+| Reliability      | Upstream stability    | Share of distinct upstream Data Products whose latest available score is greater than 75%                                    |
+| Reuse            | Active consumption    | At least one active Consuming Data Product; otherwise 0                                                                      |
 
 Active consumption is binary: one or more distinct active Consuming Data Products passes; zero fails. There is no reuse-count target or partial credit for consumption. V1 does not introduce different scoring policies for source-aligned and consumer-aligned products, so reuse is an indicator rather than a universal measure of product value.
 
@@ -87,13 +87,13 @@ For example, with all 11 checks applicable, 10 passing and no Consuming Data Pro
 
 Evaluate all Data Products once a day, processing upstream products before their consumers. Changes in the Portal appear after a later successful evaluation, generally the next daily run. V1 has no public refresh endpoint; whether input-driven invalidation is needed remains open.
 
-| Situation | Result |
-|---|---|
+| Situation                                                       | Result                                                                                    |
+|-----------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | An upstream has no completed evaluation or an unavailable score | Upstream stability and the dependent score are unavailable; this can propagate downstream |
-| A dependency cycle exists | Upstream stability fails for the products in the cycle; Input Port creation is unaffected |
-| An evaluation fails | Keep the last completed result as stale and show its age |
-| Expected information is missing | Fail the relevant check; do not treat it as an evaluation error |
-| Evidence contradicts or cannot justify a result | Report an evaluation error without publishing a new score |
+| A dependency cycle exists                                       | Upstream stability fails for the products in the cycle; Input Port creation is unaffected |
+| An evaluation fails                                             | Keep the last completed result as stale and show its age                                  |
+| Expected information is missing                                 | Fail the relevant check; do not treat it as an evaluation error                           |
+| Evidence contradicts or cannot justify a result                 | Report an evaluation error without publishing a new score                                 |
 
 ### History and evidence
 

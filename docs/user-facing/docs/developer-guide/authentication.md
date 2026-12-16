@@ -83,12 +83,12 @@ sequenceDiagram
 The backend needs to know who is calling: a stable user id, an email and a name.
 It reads them from one of two sources, set with `OIDC_IDENTITY_SOURCE`.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `OIDC_IDENTITY_SOURCE` | `userinfo` | `userinfo` asks the provider's userinfo endpoint, using the access token. `access_token` reads the claims of the access token itself and never calls userinfo. |
-| `OIDC_USER_ID_CLAIM` | `sub` | The access token claim that identifies a user. |
-| `OIDC_EMAIL_CLAIM` | `email` | The access token claim that holds the email address. Only used with `access_token`. |
-| `OIDC_TRUST_UNVERIFIED_EMAIL` | `false` | Treat every email from the provider as verified. See [Linking to an existing user](#linking-to-an-existing-user). |
+| Setting                       | Default    | Meaning                                                                                                                                                        |
+|-------------------------------|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `OIDC_IDENTITY_SOURCE`        | `userinfo` | `userinfo` asks the provider's userinfo endpoint, using the access token. `access_token` reads the claims of the access token itself and never calls userinfo. |
+| `OIDC_USER_ID_CLAIM`          | `sub`      | The access token claim that identifies a user.                                                                                                                 |
+| `OIDC_EMAIL_CLAIM`            | `email`    | The access token claim that holds the email address. Only used with `access_token`.                                                                            |
+| `OIDC_TRUST_UNVERIFIED_EMAIL` | `false`    | Treat every email from the provider as verified. See [Linking to an existing user](#linking-to-an-existing-user).                                              |
 
 :::warning
 The user id claim is stored as the user's external id, so don't change it once users have signed in.
@@ -98,10 +98,10 @@ Never pick `email` or `preferred_username`: whoever can change that value can ta
 
 Which source to pick:
 
-| Provider | Source | Why |
-|---|---|---|
-| AWS Cognito | `userinfo` | Its access tokens carry no email. |
-| Keycloak | either | It puts email and names in both. |
+| Provider           | Source         | Why                                                             |
+|--------------------|----------------|-----------------------------------------------------------------|
+| AWS Cognito        | `userinfo`     | Its access tokens carry no email.                               |
+| Keycloak           | either         | It puts email and names in both.                                |
 | Microsoft Entra ID | `access_token` | Its userinfo endpoint doesn't accept the portal's access token. |
 
 ### Required claims

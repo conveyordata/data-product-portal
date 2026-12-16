@@ -91,6 +91,16 @@ describe('SelectOutputPortsModal', () => {
         expect(screen.getByText('Add 1 to cart').closest('button')).toBeEnabled();
     });
 
+    it('checks the preselected Output Port', () => {
+        renderWithProviders(
+            <SelectOutputPortsModal dataProduct={dataProduct} preselectedOutputPortId="op-2" onClose={vi.fn()} />,
+            { routerProps: { initialEntries: ['/marketplace'] } },
+        );
+
+        expect(screen.getByLabelText('Ad Spend vs ROI')).toBeChecked();
+        expect(screen.getByLabelText('Campaign Performance Summary')).not.toBeChecked();
+    });
+
     it('disables adding when nothing is checked', () => {
         renderWithProviders(<SelectOutputPortsModal dataProduct={dataProduct} onClose={vi.fn()} />, {
             routerProps: { initialEntries: ['/marketplace'] },

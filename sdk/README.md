@@ -36,15 +36,15 @@ result = get_data_products_v2_data_products_get.sync(client=client)
 
 ### Environment variables
 
-| Variable | Description |
-|---|---|
-| `PORTAL_BASE_URL` | Base URL of your portal (e.g. `https://portal.example.com/api/`) |
-| `PORTAL_CLIENT_ID` | OAuth client ID |
-| `PORTAL_CLIENT_SECRET` | OAuth client secret |
-| `PORTAL_TOKEN_URL` | Cognito token endpoint (`https://<domain>.amazoncognito.com/oauth2/token`) |
-| `PORTAL_AUTH_MODE` | `""` for device flow (default) or `"client_credentials"` |
-| `PORTAL_SCOPE` | OAuth scope (default: `"openid"`) |
-| `PORTAL_DEV_MODE` | Set to `"true"` to skip auth entirely (returns empty token) |
+| Variable               | Description                                                                |
+|------------------------|----------------------------------------------------------------------------|
+| `PORTAL_BASE_URL`      | Base URL of your portal (e.g. `https://portal.example.com/api/`)           |
+| `PORTAL_CLIENT_ID`     | OAuth client ID                                                            |
+| `PORTAL_CLIENT_SECRET` | OAuth client secret                                                        |
+| `PORTAL_TOKEN_URL`     | Cognito token endpoint (`https://<domain>.amazoncognito.com/oauth2/token`) |
+| `PORTAL_AUTH_MODE`     | `""` for device flow (default) or `"client_credentials"`                   |
+| `PORTAL_SCOPE`         | OAuth scope (default: `"openid"`)                                          |
+| `PORTAL_DEV_MODE`      | Set to `"true"` to skip auth entirely (returns empty token)                |
 
 ### Example
 

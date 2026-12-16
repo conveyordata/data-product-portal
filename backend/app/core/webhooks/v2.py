@@ -29,9 +29,23 @@ async def call_v2_webhook(event_type: str, data: dict) -> None:
         "time": datetime.now(timezone.utc).isoformat(),
         "data": data,
     }
+    host = None
+    status_code = None
     try:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(url, json=body, timeout=5.0)
+        destination = httpx.URL(url)
+        host = destination.raw_host.decode("ascii") or None
+        username, password = destination.username, destination.password
+        auth = httpx.BasicAuth(username, password) if username or password else None
+        async with httpx.AsyncClient(auth=auth) as client:
+            resp = await client.post(
+                destination.copy_with(userinfo=b""), json=body, timeout=5.0
+            )
+            status_code = resp.status_code
             resp.raise_for_status()
-    except Exception as e:
-        logger.warning("v2 webhook failed: %s", e)
+    except Exception as exc:
+        logger.warning(
+            "v2 webhook failed: host=%s status=%s error_type=%s",
+            host,
+            status_code,
+            type(exc).__name__,
+        )
