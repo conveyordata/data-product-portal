@@ -1,4 +1,5 @@
 import { ProductOutlined } from '@ant-design/icons';
+import { Flex } from 'antd';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -12,6 +13,7 @@ import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spi
 import { DataProductActions } from '@/pages/data-product/components/data-product-actions/data-product-actions.component.tsx';
 import { DataProductDescription } from '@/pages/data-product/components/data-product-description/data-product-description.tsx';
 import { DataProductTabs } from '@/pages/data-product/components/data-product-tabs/data-product-tabs.tsx';
+import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useGetDataProductQuery,
@@ -74,6 +76,18 @@ export function DataProduct() {
         return null;
     }
 
+    const description = (
+        <DataProductDescription
+            lifecycle={dataProduct.lifecycle}
+            type={dataProduct.type.name}
+            description={dataProduct.description}
+            domain={dataProduct.domain.name}
+            namespace={dataProduct.namespace}
+            environments={dataProduct.environments}
+            tags={[...dataProduct.tags, ...rolledUpTags.map((tag) => ({ rolled_up: true, ...tag }))]}
+        />
+    );
+
     return (
         <DetailPageLayout
             icon={<CustomSvgIconLoader iconComponent={dataProductTypeIcon} hasRoundBorder />}
@@ -98,15 +112,14 @@ export function DataProduct() {
                 </>
             }
         >
-            <DataProductDescription
-                lifecycle={dataProduct.lifecycle}
-                type={dataProduct.type.name}
-                description={dataProduct.description}
-                domain={dataProduct.domain.name}
-                namespace={dataProduct.namespace}
-                environments={dataProduct.environments}
-                tags={[...dataProduct.tags, ...rolledUpTags.map((tag) => ({ rolled_up: true, ...tag }))]}
-            />
+            {import.meta.env.DEV ? (
+                <Flex justify="space-between" align="start" gap="large" wrap="wrap">
+                    <div style={{ flex: '1 1 400px', minWidth: 0 }}>{description}</div>
+                    <GovernanceScore dataProductId={dataProduct.id} prominent />
+                </Flex>
+            ) : (
+                description
+            )}
             <DataProductTabs dataProductId={dataProduct.id} />
         </DetailPageLayout>
     );

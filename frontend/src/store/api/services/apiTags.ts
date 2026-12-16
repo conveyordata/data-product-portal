@@ -19,6 +19,9 @@ api.enhanceEndpoints({
     addTagTypes: Object.values(TagTypes),
 
     endpoints: {
+        getGovernance: {
+            extraOptions: { suppressErrorToast: true },
+        },
         checkAccess: {
             providesTags: [TagTypes.Access],
         },

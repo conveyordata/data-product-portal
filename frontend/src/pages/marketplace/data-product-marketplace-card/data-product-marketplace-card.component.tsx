@@ -1,4 +1,4 @@
-import Icon, { BarChartOutlined, InfoCircleOutlined, ShareAltOutlined } from '@ant-design/icons';
+import Icon, { BarChartOutlined, CheckCircleOutlined, InfoCircleOutlined, ShareAltOutlined } from '@ant-design/icons';
 import {
     Button,
     Card,
@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import { OutputPortOutlined } from '@/components/icons';
+import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { useAppDispatch } from '@/store';
 import type { SearchDataProductsResponseItem } from '@/store/api/services/generated/dataProductsSearchApi.ts';
 import {
@@ -136,6 +137,20 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
                 </Typography.Text>
             ),
         },
+        ...(import.meta.env.DEV
+            ? [
+                  {
+                      key: 'governance',
+                      label: (
+                          <Space>
+                              <CheckCircleOutlined />
+                              {t('Governance score')}
+                          </Space>
+                      ),
+                      children: <GovernanceScore dataProductId={dataProduct.id} />,
+                  },
+              ]
+            : []),
     ];
 
     return (
