@@ -1,8 +1,8 @@
-import factory
-
 from app.data_products.governance.model import GovernanceRun
 
+from .model_factory import ModelFactory
 
-class GovernanceRunFactory(factory.alchemy.SQLAlchemyModelFactory):
+
+class GovernanceRunFactory(ModelFactory[GovernanceRun]):
     class Meta:
         model = GovernanceRun
