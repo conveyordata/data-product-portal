@@ -62,7 +62,7 @@ export function BaseNode<T extends BaseNodeProps>({
                         hasRoundBorder={borderType === 'round'}
                         hasSquareBorder={borderType === 'square'}
                         size="large"
-                        inverted={isMainNode && borderType !== 'none'}
+                        inverted={isMainNode && borderType === 'round'}
                         color={isActive ? 'primary' : 'light'}
                     />
                 </Flex>
