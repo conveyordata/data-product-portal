@@ -49,5 +49,5 @@ jobs:
       - name: Deploy
         id: deploy
         run: |
-          gcloud run services update "$PORTAL_SERVICE" --region "$GCP_REGION" --image "$IMAGE"
+          gcloud run services update "$PORTAL_SERVICE" --region "$GCP_REGION" --container portal --image "$IMAGE"
           echo "url=$(gcloud run services describe "$PORTAL_SERVICE" --region "$GCP_REGION" --format 'value(status.url)')" >> "$GITHUB_OUTPUT"
