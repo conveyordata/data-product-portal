@@ -42,7 +42,9 @@ export function ActionCard({ action }: { action: AssistantAction }) {
                         ? t('Open the cart')
                         : action.kind === Kind.ReviewRequest
                           ? t('Open the request')
-                          : t('Open the form')}
+                          : action.kind === Kind.JoinTeam
+                            ? t('Join Team')
+                            : t('Open the form')}
                 </Button>
             </Flex>
         </Card>

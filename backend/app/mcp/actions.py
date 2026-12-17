@@ -2,13 +2,20 @@ from typing import Any, Literal, Optional
 from uuid import UUID
 
 from fastmcp.dependencies import Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.authorization.role_assignments.data_product.model import (
+    DataProductRoleAssignment,
+)
+from app.authorization.role_assignments.enums import DecisionStatus
+from app.core.authz import Action
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.service import DataProductService
 from app.data_products.technical_assets.service import TechnicalAssetService
 from app.explorations.service import ExplorationService
 from app.mcp.deps import get_mcp_authenticated_user, get_user_db_session
+from app.mcp.help import _allowed, get_allowed_actions
 from app.settings import settings
 from app.users.model import User as UserModel
 from app.users.schema_response import InputPortRequest
@@ -74,11 +81,12 @@ Form = Literal[
     "edit_technical_asset",
     "link_technical_asset",
     "add_team_member",
+    "join_team",
     "post_announcement",
 ]
 
 
-def propose_form(
+async def propose_form(
     form: Form,
     data_product_id: Optional[str] = None,
     exploration_id: Optional[str] = None,
@@ -109,6 +117,10 @@ def propose_form(
         exploration = ExplorationService(db).get_exploration(UUID(exploration_id), user)
     if user_id:
         member = db.get(UserModel, UUID(user_id))
+    if product and form in ("add_team_member", "join_team"):
+        refusal = await _team_refusal(form, product.id, db, user)
+        if refusal:
+            return {"error": refusal}
     studio = f"/studio/{data_product_id}"
     port_page = f"{studio}/output-port/{output_port_id}"
 
@@ -150,6 +162,7 @@ def propose_form(
             (f"Add {_name(member)} to the team of {_name(port or product)}"),
             f"{port_page}?tab=team" if port else f"{studio}?tab=team",
         ),
+        "join_team": (product, f"Ask to join the team of {_name(product)}", studio),
         "post_announcement": (
             port,
             f"Post an announcement on {_name(port)}",
@@ -187,6 +200,39 @@ def propose_form(
         "empty and saves it themselves. In the portal's own assistant they get a button that "
         "opens the form; anywhere else, send them to the url.",
     }
+
+
+async def _team_refusal(
+    form: Form, data_product_id: UUID, db: Session, user: UserModel
+) -> Optional[str]:
+    if form == "add_team_member":
+        actions = await get_allowed_actions(
+            "data_product", data_product_id, db=db, user=user
+        )
+        if "CREATE_USER" not in actions["allowed"]:
+            return (
+                "Only team members whose role allows it can add people to this team. "
+                "To join it yourself, use join_team; otherwise ask the team's owner."
+            )
+        return None
+    assignment = db.scalar(
+        select(DataProductRoleAssignment).where(
+            DataProductRoleAssignment.data_product_id == data_product_id,
+            DataProductRoleAssignment.identity_id == user.id,
+            DataProductRoleAssignment.decision.in_(
+                [DecisionStatus.APPROVED, DecisionStatus.PENDING]
+            ),
+        )
+    )
+    if assignment:
+        return (
+            "The user is already on this team"
+            if assignment.decision == DecisionStatus.APPROVED
+            else "The user already asked to join this team; the team's owners decide"
+        )
+    if not _allowed(user, Action.GLOBAL__REQUEST_DATAPRODUCT_ACCESS):
+        return "This user may not ask to join teams; an admin can help"
+    return None
 
 
 def _name(item: Any) -> str:
@@ -245,7 +291,9 @@ def register_action_tools(mcp) -> None:
             (data_product_id), edit_output_port (output_port_id), create_technical_asset
             (data_product_id), edit_technical_asset (technical_asset_id), link_technical_asset
             (output_port_id and technical_asset_id), add_team_member (user_id and data_product_id
-            or output_port_id), post_announcement (output_port_id).
+            or output_port_id; only for someone whose role lets them add people), join_team
+            (data_product_id; the user asks to join the team themselves and its owners approve),
+            post_announcement (output_port_id).
         name: the name the user gave.
         description: the description the user gave.
         title: the announcement title the user gave.

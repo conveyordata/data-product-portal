@@ -26,6 +26,12 @@ def test_read_sections__links_to_the_heading_and_skips_code(tmp_path):
     assert "# not a heading" in sections[1].text
 
 
+def test_read_sections__skips_the_release_notes(tmp_path):
+    (tmp_path / "release-notes.md").write_text("# Release Notes\n## 0.9.0\nNew\n")
+
+    assert list(read_sections(tmp_path)) == []
+
+
 def test_search__without_docs():
     assert DocsIndex([]).search("anything", 5) == []
 

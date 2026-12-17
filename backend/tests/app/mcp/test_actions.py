@@ -6,6 +6,8 @@ from app.core.authz import Action
 from app.mcp.deps import mcp_acting_as
 from app.mcp.mcp import mcp
 from tests.factories import (
+    DataProductFactory,
+    DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
     ExplorationFactory,
     InputPortFactory,
@@ -85,9 +87,17 @@ def test_propose_form__opens_the_page_of_the_item(session):
     asset = TechnicalAssetFactory(owner=output_port.data_product, name="Orders")
     member = UserFactory(first_name="Jane", last_name="Doe")
     product = output_port.data_product_id
+    owner = UserFactory()
+    DataProductRoleAssignmentFactory(
+        identity_id=owner.id,
+        data_product_id=product,
+        role_id=RoleFactory(
+            scope=Scope.DATA_PRODUCT, permissions=[Action.DATA_PRODUCT__CREATE_USER]
+        ).id,
+    )
 
     def propose(**arguments):
-        return call_as(UserFactory(), "propose_form", **arguments)["action"]
+        return call_as(owner, "propose_form", **arguments)["action"]
 
     team = propose(
         form="add_team_member",
@@ -117,6 +127,44 @@ def test_propose_form__opens_the_page_of_the_item(session):
         f"/studio/{product}/output-port/{output_port.id}?tab=announcements"
     )
     assert note["prefill"] == {"message": "Down today"}
+
+
+def test_propose_form__sends_someone_who_cannot_add_members_to_join_team(session):
+    product = DataProductFactory()
+
+    result = call_as(
+        UserFactory(),
+        "propose_form",
+        form="add_team_member",
+        data_product_id=str(product.id),
+        user_id=str(UserFactory().id),
+    )
+
+    assert "join_team" in result["error"]
+
+
+def test_propose_form__asks_to_join_a_team_once(session):
+    user = UserFactory()
+    product = DataProductFactory(name="Churn")
+
+    def join() -> dict:
+        return call_as(
+            user, "propose_form", form="join_team", data_product_id=str(product.id)
+        )
+
+    first = join()["action"]
+    DataProductRoleAssignmentFactory(
+        identity_id=user.id,
+        data_product_id=product.id,
+        role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
+        decision=DecisionStatus.PENDING,
+    )
+
+    assert (first["title"], first["path"]) == (
+        "Ask to join the team of Churn",
+        f"/studio/{product.id}",
+    )
+    assert "already asked" in join()["error"]
 
 
 def test_propose_form__needs_the_item_the_form_belongs_to(session):

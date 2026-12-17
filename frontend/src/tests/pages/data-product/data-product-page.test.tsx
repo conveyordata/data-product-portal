@@ -43,14 +43,14 @@ function setupDefaultMocks() {
     );
 }
 
-function renderDataProductPage(dataProductId = 'dp-1') {
+function renderDataProductPage(dataProductId = 'dp-1', state?: unknown) {
     return renderWithProviders(
         <Routes>
             <Route path="/studio/:dataProductId" element={<DataProduct />} />
         </Routes>,
         {
             routerProps: {
-                initialEntries: [`/studio/${dataProductId}`],
+                initialEntries: [{ pathname: `/studio/${dataProductId}`, state }],
             },
             currentUser: mockUsers[0],
         },
@@ -157,6 +157,15 @@ describe('DataProduct Page', () => {
         await waitFor(() => {
             expect(within(container).getByText('Join Team')).toBeInTheDocument();
         });
+    });
+
+    it('opens join team from the assistant', async () => {
+        setupDefaultMocks();
+        renderDataProductPage('dp-1', {
+            assistant: { kind: 'join_team', title: 'Ask to join', path: '/studio/dp-1', prefill: {} },
+        });
+
+        expect(await screen.findByText('Add User')).toBeInTheDocument();
     });
 
     it('hides edit button when user lacks edit access', async () => {

@@ -6,9 +6,11 @@ const MARKDOWN = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g;
 
 export function SourceLink({ title, url }: { title: string; url: string }) {
     return url.startsWith('/') ? (
-        <Link to={url}>{title}</Link>
+        <Link to={url} style={{ fontWeight: 600 }}>
+            {title}
+        </Link>
     ) : (
-        <a href={url} target="_blank" rel="noopener noreferrer">
+        <a href={url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
             {title}
         </a>
     );

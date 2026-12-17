@@ -38,12 +38,9 @@ from app.core.webhooks.webhook import register_webhooks
 from app.database import database
 from app.mcp.mcp import mcp
 from app.mcp.middleware import LoggingMiddleware
-from app.settings import settings
+from app.settings import API_VERSION, settings
 from app.shared.router import router
 from app.shared.schema import ORMModel
-
-with open(Path(__file__).parent.parent / "VERSION", "r") as f:
-    API_VERSION = f.read().strip()
 
 TITLE = "Data product portal"
 

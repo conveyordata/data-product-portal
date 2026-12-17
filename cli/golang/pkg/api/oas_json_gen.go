@@ -3177,6 +3177,8 @@ func (s *AssistantActionKind) Decode(d *jx.Decoder) error {
 		*s = AssistantActionKindLinkTechnicalAsset
 	case AssistantActionKindAddTeamMember:
 		*s = AssistantActionKindAddTeamMember
+	case AssistantActionKindJoinTeam:
+		*s = AssistantActionKindJoinTeam
 	case AssistantActionKindPostAnnouncement:
 		*s = AssistantActionKindPostAnnouncement
 	default:

@@ -197,6 +197,7 @@ export enum Kind {
   EditTechnicalAsset = "edit_technical_asset",
   LinkTechnicalAsset = "link_technical_asset",
   AddTeamMember = "add_team_member",
+  JoinTeam = "join_team",
   PostAnnouncement = "post_announcement",
 }
 export enum AssistantRole {

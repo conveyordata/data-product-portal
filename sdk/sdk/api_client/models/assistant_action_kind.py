@@ -10,6 +10,7 @@ class AssistantActionKind(StrEnum):
     EDIT_EXPLORATION = "edit_exploration"
     EDIT_OUTPUT_PORT = "edit_output_port"
     EDIT_TECHNICAL_ASSET = "edit_technical_asset"
+    JOIN_TEAM = "join_team"
     LINK_TECHNICAL_ASSET = "link_technical_asset"
     POST_ANNOUNCEMENT = "post_announcement"
     REQUEST_ACCESS = "request_access"

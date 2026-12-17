@@ -896,6 +896,7 @@ def test_ask_assistant__gives_the_model_the_docs_for_the_question(client, model)
     system = sent[0]["content"]
     assert "Documentation that matches the question: " in system
     assert service.settings.DOCS_URL in system.split("Documentation that matches")[1]
+    assert f"This portal runs version {service.API_VERSION} " in system
 
 
 CHAT = {

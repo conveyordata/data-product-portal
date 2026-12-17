@@ -588,6 +588,8 @@ func (s AssistantActionKind) Validate() error {
 		return nil
 	case "add_team_member":
 		return nil
+	case "join_team":
+		return nil
 	case "post_announcement":
 		return nil
 	default:

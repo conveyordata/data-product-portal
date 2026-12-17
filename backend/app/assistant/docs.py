@@ -59,6 +59,8 @@ def _docs_index() -> DocsIndex:
 
 def read_sections(root: Path) -> Iterator[DocSection]:
     for path in sorted([*root.rglob("*.md"), *root.rglob("*.mdx")]):
+        if path.stem == "release-notes":
+            continue
         yield from _page_sections(path.read_text(encoding="utf-8"), _url(path, root))
 
 

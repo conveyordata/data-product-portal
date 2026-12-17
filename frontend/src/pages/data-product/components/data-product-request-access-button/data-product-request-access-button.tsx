@@ -3,7 +3,9 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { UserPopup } from '@/components/modal/user-popup/user-popup';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { useModal } from '@/hooks/use-modal';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useRequestDataProductRoleAssignmentMutation } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import { useGetRolesQuery } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { type UsersGet, useGetUsersQuery } from '@/store/api/services/generated/usersApi.ts';
@@ -18,6 +20,7 @@ type Props = {
 
 export const DataProductRequestAccessButton = ({ dataProductId, userId }: Props) => {
     const { isVisible, handleOpen, handleClose } = useModal();
+    useAssistantModal(Kind.JoinTeam, handleOpen);
     const { t } = useTranslation();
     const [requestAccessToDataProduct, { isLoading: isRequestingAccess }] =
         useRequestDataProductRoleAssignmentMutation();

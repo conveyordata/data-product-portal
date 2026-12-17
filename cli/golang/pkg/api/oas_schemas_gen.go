@@ -1078,6 +1078,7 @@ const (
 	AssistantActionKindEditTechnicalAsset   AssistantActionKind = "edit_technical_asset"
 	AssistantActionKindLinkTechnicalAsset   AssistantActionKind = "link_technical_asset"
 	AssistantActionKindAddTeamMember        AssistantActionKind = "add_team_member"
+	AssistantActionKindJoinTeam             AssistantActionKind = "join_team"
 	AssistantActionKindPostAnnouncement     AssistantActionKind = "post_announcement"
 )
 
@@ -1095,6 +1096,7 @@ func (AssistantActionKind) AllValues() []AssistantActionKind {
 		AssistantActionKindEditTechnicalAsset,
 		AssistantActionKindLinkTechnicalAsset,
 		AssistantActionKindAddTeamMember,
+		AssistantActionKindJoinTeam,
 		AssistantActionKindPostAnnouncement,
 	}
 }
@@ -1123,6 +1125,8 @@ func (s AssistantActionKind) MarshalText() ([]byte, error) {
 	case AssistantActionKindLinkTechnicalAsset:
 		return []byte(s), nil
 	case AssistantActionKindAddTeamMember:
+		return []byte(s), nil
+	case AssistantActionKindJoinTeam:
 		return []byte(s), nil
 	case AssistantActionKindPostAnnouncement:
 		return []byte(s), nil
@@ -1166,6 +1170,9 @@ func (s *AssistantActionKind) UnmarshalText(data []byte) error {
 		return nil
 	case AssistantActionKindAddTeamMember:
 		*s = AssistantActionKindAddTeamMember
+		return nil
+	case AssistantActionKindJoinTeam:
+		*s = AssistantActionKindJoinTeam
 		return nil
 	case AssistantActionKindPostAnnouncement:
 		*s = AssistantActionKindPostAnnouncement

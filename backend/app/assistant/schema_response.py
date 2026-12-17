@@ -31,6 +31,7 @@ class AssistantAction(ORMModel):
         "edit_technical_asset",
         "link_technical_asset",
         "add_team_member",
+        "join_team",
         "post_announcement",
     ]
     title: str
