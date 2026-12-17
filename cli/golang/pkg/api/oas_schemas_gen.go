@@ -983,41 +983,15 @@ func (s *AssignmentFilter) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/components/schemas/AssistantAccessMode
-type AssistantAccessMode struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
-}
-
-// GetID returns the value of ID.
-func (s *AssistantAccessMode) GetID() uuid.UUID {
-	return s.ID
-}
-
-// GetName returns the value of Name.
-func (s *AssistantAccessMode) GetName() string {
-	return s.Name
-}
-
-// SetID sets the value of ID.
-func (s *AssistantAccessMode) SetID(val uuid.UUID) {
-	s.ID = val
-}
-
-// SetName sets the value of Name.
-func (s *AssistantAccessMode) SetName(val string) {
-	s.Name = val
-}
-
 // Ref: #/components/schemas/AssistantAction
 type AssistantAction struct {
-	Kind              AssistantActionKind   `json:"kind"`
-	Title             string                `json:"title"`
-	OutputPortID      OptNilUUID            `json:"output_port_id"`
-	DataProductID     OptNilUUID            `json:"data_product_id"`
-	RequestID         OptNilUUID            `json:"request_id"`
-	AccessModes       []AssistantAccessMode `json:"access_modes"`
-	LinkedConsumerIds []uuid.UUID           `json:"linked_consumer_ids"`
+	Kind          AssistantActionKind       `json:"kind"`
+	Title         string                    `json:"title"`
+	Path          string                    `json:"path"`
+	Prefill       OptAssistantActionPrefill `json:"prefill"`
+	OutputPortID  OptNilUUID                `json:"output_port_id"`
+	DataProductID OptNilUUID                `json:"data_product_id"`
+	RequestID     OptNilUUID                `json:"request_id"`
 }
 
 // GetKind returns the value of Kind.
@@ -1028,6 +1002,16 @@ func (s *AssistantAction) GetKind() AssistantActionKind {
 // GetTitle returns the value of Title.
 func (s *AssistantAction) GetTitle() string {
 	return s.Title
+}
+
+// GetPath returns the value of Path.
+func (s *AssistantAction) GetPath() string {
+	return s.Path
+}
+
+// GetPrefill returns the value of Prefill.
+func (s *AssistantAction) GetPrefill() OptAssistantActionPrefill {
+	return s.Prefill
 }
 
 // GetOutputPortID returns the value of OutputPortID.
@@ -1045,16 +1029,6 @@ func (s *AssistantAction) GetRequestID() OptNilUUID {
 	return s.RequestID
 }
 
-// GetAccessModes returns the value of AccessModes.
-func (s *AssistantAction) GetAccessModes() []AssistantAccessMode {
-	return s.AccessModes
-}
-
-// GetLinkedConsumerIds returns the value of LinkedConsumerIds.
-func (s *AssistantAction) GetLinkedConsumerIds() []uuid.UUID {
-	return s.LinkedConsumerIds
-}
-
 // SetKind sets the value of Kind.
 func (s *AssistantAction) SetKind(val AssistantActionKind) {
 	s.Kind = val
@@ -1063,6 +1037,16 @@ func (s *AssistantAction) SetKind(val AssistantActionKind) {
 // SetTitle sets the value of Title.
 func (s *AssistantAction) SetTitle(val string) {
 	s.Title = val
+}
+
+// SetPath sets the value of Path.
+func (s *AssistantAction) SetPath(val string) {
+	s.Path = val
+}
+
+// SetPrefill sets the value of Prefill.
+func (s *AssistantAction) SetPrefill(val OptAssistantActionPrefill) {
+	s.Prefill = val
 }
 
 // SetOutputPortID sets the value of OutputPortID.
@@ -1080,21 +1064,21 @@ func (s *AssistantAction) SetRequestID(val OptNilUUID) {
 	s.RequestID = val
 }
 
-// SetAccessModes sets the value of AccessModes.
-func (s *AssistantAction) SetAccessModes(val []AssistantAccessMode) {
-	s.AccessModes = val
-}
-
-// SetLinkedConsumerIds sets the value of LinkedConsumerIds.
-func (s *AssistantAction) SetLinkedConsumerIds(val []uuid.UUID) {
-	s.LinkedConsumerIds = val
-}
-
 type AssistantActionKind string
 
 const (
-	AssistantActionKindRequestAccess AssistantActionKind = "request_access"
-	AssistantActionKindReviewRequest AssistantActionKind = "review_request"
+	AssistantActionKindRequestAccess        AssistantActionKind = "request_access"
+	AssistantActionKindReviewRequest        AssistantActionKind = "review_request"
+	AssistantActionKindCreateDataProduct    AssistantActionKind = "create_data_product"
+	AssistantActionKindEditDataProduct      AssistantActionKind = "edit_data_product"
+	AssistantActionKindEditExploration      AssistantActionKind = "edit_exploration"
+	AssistantActionKindCreateOutputPort     AssistantActionKind = "create_output_port"
+	AssistantActionKindEditOutputPort       AssistantActionKind = "edit_output_port"
+	AssistantActionKindCreateTechnicalAsset AssistantActionKind = "create_technical_asset"
+	AssistantActionKindEditTechnicalAsset   AssistantActionKind = "edit_technical_asset"
+	AssistantActionKindLinkTechnicalAsset   AssistantActionKind = "link_technical_asset"
+	AssistantActionKindAddTeamMember        AssistantActionKind = "add_team_member"
+	AssistantActionKindPostAnnouncement     AssistantActionKind = "post_announcement"
 )
 
 // AllValues returns all AssistantActionKind values.
@@ -1102,6 +1086,16 @@ func (AssistantActionKind) AllValues() []AssistantActionKind {
 	return []AssistantActionKind{
 		AssistantActionKindRequestAccess,
 		AssistantActionKindReviewRequest,
+		AssistantActionKindCreateDataProduct,
+		AssistantActionKindEditDataProduct,
+		AssistantActionKindEditExploration,
+		AssistantActionKindCreateOutputPort,
+		AssistantActionKindEditOutputPort,
+		AssistantActionKindCreateTechnicalAsset,
+		AssistantActionKindEditTechnicalAsset,
+		AssistantActionKindLinkTechnicalAsset,
+		AssistantActionKindAddTeamMember,
+		AssistantActionKindPostAnnouncement,
 	}
 }
 
@@ -1111,6 +1105,26 @@ func (s AssistantActionKind) MarshalText() ([]byte, error) {
 	case AssistantActionKindRequestAccess:
 		return []byte(s), nil
 	case AssistantActionKindReviewRequest:
+		return []byte(s), nil
+	case AssistantActionKindCreateDataProduct:
+		return []byte(s), nil
+	case AssistantActionKindEditDataProduct:
+		return []byte(s), nil
+	case AssistantActionKindEditExploration:
+		return []byte(s), nil
+	case AssistantActionKindCreateOutputPort:
+		return []byte(s), nil
+	case AssistantActionKindEditOutputPort:
+		return []byte(s), nil
+	case AssistantActionKindCreateTechnicalAsset:
+		return []byte(s), nil
+	case AssistantActionKindEditTechnicalAsset:
+		return []byte(s), nil
+	case AssistantActionKindLinkTechnicalAsset:
+		return []byte(s), nil
+	case AssistantActionKindAddTeamMember:
+		return []byte(s), nil
+	case AssistantActionKindPostAnnouncement:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -1126,10 +1140,225 @@ func (s *AssistantActionKind) UnmarshalText(data []byte) error {
 	case AssistantActionKindReviewRequest:
 		*s = AssistantActionKindReviewRequest
 		return nil
+	case AssistantActionKindCreateDataProduct:
+		*s = AssistantActionKindCreateDataProduct
+		return nil
+	case AssistantActionKindEditDataProduct:
+		*s = AssistantActionKindEditDataProduct
+		return nil
+	case AssistantActionKindEditExploration:
+		*s = AssistantActionKindEditExploration
+		return nil
+	case AssistantActionKindCreateOutputPort:
+		*s = AssistantActionKindCreateOutputPort
+		return nil
+	case AssistantActionKindEditOutputPort:
+		*s = AssistantActionKindEditOutputPort
+		return nil
+	case AssistantActionKindCreateTechnicalAsset:
+		*s = AssistantActionKindCreateTechnicalAsset
+		return nil
+	case AssistantActionKindEditTechnicalAsset:
+		*s = AssistantActionKindEditTechnicalAsset
+		return nil
+	case AssistantActionKindLinkTechnicalAsset:
+		*s = AssistantActionKindLinkTechnicalAsset
+		return nil
+	case AssistantActionKindAddTeamMember:
+		*s = AssistantActionKindAddTeamMember
+		return nil
+	case AssistantActionKindPostAnnouncement:
+		*s = AssistantActionKindPostAnnouncement
+		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+type AssistantActionPrefill map[string]string
+
+func (s *AssistantActionPrefill) init() AssistantActionPrefill {
+	m := *s
+	if m == nil {
+		m = map[string]string{}
+		*s = m
+	}
+	return m
+}
+
+// Ref: #/components/schemas/AssistantChat
+type AssistantChat struct {
+	ID        uuid.UUID              `json:"id"`
+	Title     string                 `json:"title"`
+	UpdatedAt time.Time              `json:"updated_at"`
+	Messages  []AssistantChatMessage `json:"messages"`
+}
+
+// GetID returns the value of ID.
+func (s *AssistantChat) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetTitle returns the value of Title.
+func (s *AssistantChat) GetTitle() string {
+	return s.Title
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *AssistantChat) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// GetMessages returns the value of Messages.
+func (s *AssistantChat) GetMessages() []AssistantChatMessage {
+	return s.Messages
+}
+
+// SetID sets the value of ID.
+func (s *AssistantChat) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetTitle sets the value of Title.
+func (s *AssistantChat) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *AssistantChat) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// SetMessages sets the value of Messages.
+func (s *AssistantChat) SetMessages(val []AssistantChatMessage) {
+	s.Messages = val
+}
+
+func (*AssistantChat) getAssistantChatRes() {}
+
+// Ref: #/components/schemas/AssistantChatMessage
+type AssistantChatMessage struct {
+	Role       AssistantRole     `json:"role"`
+	Content    string            `json:"content"`
+	QuestionID OptNilUUID        `json:"question_id"`
+	Links      []AssistantLink   `json:"links"`
+	Steps      []AssistantStep   `json:"steps"`
+	Actions    []AssistantAction `json:"actions"`
+}
+
+// GetRole returns the value of Role.
+func (s *AssistantChatMessage) GetRole() AssistantRole {
+	return s.Role
+}
+
+// GetContent returns the value of Content.
+func (s *AssistantChatMessage) GetContent() string {
+	return s.Content
+}
+
+// GetQuestionID returns the value of QuestionID.
+func (s *AssistantChatMessage) GetQuestionID() OptNilUUID {
+	return s.QuestionID
+}
+
+// GetLinks returns the value of Links.
+func (s *AssistantChatMessage) GetLinks() []AssistantLink {
+	return s.Links
+}
+
+// GetSteps returns the value of Steps.
+func (s *AssistantChatMessage) GetSteps() []AssistantStep {
+	return s.Steps
+}
+
+// GetActions returns the value of Actions.
+func (s *AssistantChatMessage) GetActions() []AssistantAction {
+	return s.Actions
+}
+
+// SetRole sets the value of Role.
+func (s *AssistantChatMessage) SetRole(val AssistantRole) {
+	s.Role = val
+}
+
+// SetContent sets the value of Content.
+func (s *AssistantChatMessage) SetContent(val string) {
+	s.Content = val
+}
+
+// SetQuestionID sets the value of QuestionID.
+func (s *AssistantChatMessage) SetQuestionID(val OptNilUUID) {
+	s.QuestionID = val
+}
+
+// SetLinks sets the value of Links.
+func (s *AssistantChatMessage) SetLinks(val []AssistantLink) {
+	s.Links = val
+}
+
+// SetSteps sets the value of Steps.
+func (s *AssistantChatMessage) SetSteps(val []AssistantStep) {
+	s.Steps = val
+}
+
+// SetActions sets the value of Actions.
+func (s *AssistantChatMessage) SetActions(val []AssistantAction) {
+	s.Actions = val
+}
+
+// Ref: #/components/schemas/AssistantChatSummary
+type AssistantChatSummary struct {
+	ID        uuid.UUID `json:"id"`
+	Title     string    `json:"title"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// GetID returns the value of ID.
+func (s *AssistantChatSummary) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetTitle returns the value of Title.
+func (s *AssistantChatSummary) GetTitle() string {
+	return s.Title
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *AssistantChatSummary) GetUpdatedAt() time.Time {
+	return s.UpdatedAt
+}
+
+// SetID sets the value of ID.
+func (s *AssistantChatSummary) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetTitle sets the value of Title.
+func (s *AssistantChatSummary) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *AssistantChatSummary) SetUpdatedAt(val time.Time) {
+	s.UpdatedAt = val
+}
+
+// Ref: #/components/schemas/AssistantChatsResponse
+type AssistantChatsResponse struct {
+	Chats []AssistantChatSummary `json:"chats"`
+}
+
+// GetChats returns the value of Chats.
+func (s *AssistantChatsResponse) GetChats() []AssistantChatSummary {
+	return s.Chats
+}
+
+// SetChats sets the value of Chats.
+func (s *AssistantChatsResponse) SetChats(val []AssistantChatSummary) {
+	s.Chats = val
+}
+
+func (*AssistantChatsResponse) getAssistantChatsRes() {}
 
 // Ref: #/components/schemas/AssistantLink
 type AssistantLink struct {
@@ -1181,6 +1410,69 @@ func (s *AssistantMessage) SetRole(val AssistantRole) {
 // SetContent sets the value of Content.
 func (s *AssistantMessage) SetContent(val string) {
 	s.Content = val
+}
+
+// Ref: #/components/schemas/AssistantRatingReason
+type AssistantRatingReason string
+
+const (
+	AssistantRatingReasonWrong    AssistantRatingReason = "wrong"
+	AssistantRatingReasonOffTopic AssistantRatingReason = "off_topic"
+	AssistantRatingReasonNoSource AssistantRatingReason = "no_source"
+	AssistantRatingReasonUnclear  AssistantRatingReason = "unclear"
+	AssistantRatingReasonOther    AssistantRatingReason = "other"
+)
+
+// AllValues returns all AssistantRatingReason values.
+func (AssistantRatingReason) AllValues() []AssistantRatingReason {
+	return []AssistantRatingReason{
+		AssistantRatingReasonWrong,
+		AssistantRatingReasonOffTopic,
+		AssistantRatingReasonNoSource,
+		AssistantRatingReasonUnclear,
+		AssistantRatingReasonOther,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AssistantRatingReason) MarshalText() ([]byte, error) {
+	switch s {
+	case AssistantRatingReasonWrong:
+		return []byte(s), nil
+	case AssistantRatingReasonOffTopic:
+		return []byte(s), nil
+	case AssistantRatingReasonNoSource:
+		return []byte(s), nil
+	case AssistantRatingReasonUnclear:
+		return []byte(s), nil
+	case AssistantRatingReasonOther:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AssistantRatingReason) UnmarshalText(data []byte) error {
+	switch AssistantRatingReason(data) {
+	case AssistantRatingReasonWrong:
+		*s = AssistantRatingReasonWrong
+		return nil
+	case AssistantRatingReasonOffTopic:
+		*s = AssistantRatingReasonOffTopic
+		return nil
+	case AssistantRatingReasonNoSource:
+		*s = AssistantRatingReasonNoSource
+		return nil
+	case AssistantRatingReasonUnclear:
+		*s = AssistantRatingReasonUnclear
+		return nil
+	case AssistantRatingReasonOther:
+		*s = AssistantRatingReasonOther
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/AssistantRole
@@ -7257,6 +7549,8 @@ func (*HTTPValidationError) getAccessModesRes()                           {}
 func (*HTTPValidationError) getAllAccessDurationsRes()                    {}
 func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
 func (*HTTPValidationError) getAllPlatformsRes()                          {}
+func (*HTTPValidationError) getAssistantChatRes()                         {}
+func (*HTTPValidationError) getAssistantChatsRes()                        {}
 func (*HTTPValidationError) getAssistantStatusRes()                       {}
 func (*HTTPValidationError) getCurrentUserGroupsRes()                     {}
 func (*HTTPValidationError) getCurrentUserRes()                           {}
@@ -7366,6 +7660,7 @@ func (*HTTPValidationError) revokeInputPortForDataProductRes()            {}
 func (*HTTPValidationError) revokeInputPortForExplorationRes()            {}
 func (*HTTPValidationError) revokeOutputPortAsInputPortRes()              {}
 func (*HTTPValidationError) sanitizeResourceNameRes()                     {}
+func (*HTTPValidationError) saveAssistantChatRes()                        {}
 func (*HTTPValidationError) searchOutputPortsRes()                        {}
 func (*HTTPValidationError) setCanBecomeAdminRes()                        {}
 func (*HTTPValidationError) setValueForDataProductRes()                   {}
@@ -8735,6 +9030,52 @@ func (o OptAssignmentFilter) Or(d AssignmentFilter) AssignmentFilter {
 	return d
 }
 
+// NewOptAssistantActionPrefill returns new OptAssistantActionPrefill with value set to v.
+func NewOptAssistantActionPrefill(v AssistantActionPrefill) OptAssistantActionPrefill {
+	return OptAssistantActionPrefill{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAssistantActionPrefill is optional AssistantActionPrefill.
+type OptAssistantActionPrefill struct {
+	Value AssistantActionPrefill
+	Set   bool
+}
+
+// IsSet returns true if OptAssistantActionPrefill was set.
+func (o OptAssistantActionPrefill) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAssistantActionPrefill) Reset() {
+	var v AssistantActionPrefill
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAssistantActionPrefill) SetTo(v AssistantActionPrefill) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAssistantActionPrefill) Get() (v AssistantActionPrefill, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAssistantActionPrefill) Or(d AssistantActionPrefill) AssistantActionPrefill {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
 	return OptBool{
@@ -9117,6 +9458,74 @@ func (o OptNilAnyArray) Get() (v []jx.Raw, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilAnyArray) Or(d []jx.Raw) []jx.Raw {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilAssistantRatingReason returns new OptNilAssistantRatingReason with value set to v.
+func NewOptNilAssistantRatingReason(v AssistantRatingReason) OptNilAssistantRatingReason {
+	return OptNilAssistantRatingReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilAssistantRatingReason is optional nullable AssistantRatingReason.
+type OptNilAssistantRatingReason struct {
+	Value AssistantRatingReason
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilAssistantRatingReason was set.
+func (o OptNilAssistantRatingReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilAssistantRatingReason) Reset() {
+	var v AssistantRatingReason
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilAssistantRatingReason) SetTo(v AssistantRatingReason) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilAssistantRatingReason) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilAssistantRatingReason) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v AssistantRatingReason
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilAssistantRatingReason) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilAssistantRatingReason) Get() (v AssistantRatingReason, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilAssistantRatingReason) Or(d AssistantRatingReason) AssistantRatingReason {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -12924,7 +13333,9 @@ func (*RateAssistantAnswerOKApplicationJSON) rateAssistantAnswerRes() {}
 
 // Ref: #/components/schemas/RateAssistantAnswerRequest
 type RateAssistantAnswerRequest struct {
-	Helpful bool `json:"helpful"`
+	Helpful bool                        `json:"helpful"`
+	Reason  OptNilAssistantRatingReason `json:"reason"`
+	Comment OptNilString                `json:"comment"`
 }
 
 // GetHelpful returns the value of Helpful.
@@ -12932,9 +13343,29 @@ func (s *RateAssistantAnswerRequest) GetHelpful() bool {
 	return s.Helpful
 }
 
+// GetReason returns the value of Reason.
+func (s *RateAssistantAnswerRequest) GetReason() OptNilAssistantRatingReason {
+	return s.Reason
+}
+
+// GetComment returns the value of Comment.
+func (s *RateAssistantAnswerRequest) GetComment() OptNilString {
+	return s.Comment
+}
+
 // SetHelpful sets the value of Helpful.
 func (s *RateAssistantAnswerRequest) SetHelpful(val bool) {
 	s.Helpful = val
+}
+
+// SetReason sets the value of Reason.
+func (s *RateAssistantAnswerRequest) SetReason(val OptNilAssistantRatingReason) {
+	s.Reason = val
+}
+
+// SetComment sets the value of Comment.
+func (s *RateAssistantAnswerRequest) SetComment(val OptNilString) {
+	s.Comment = val
 }
 
 type RemoveAllUserNotificationsOKApplicationJSON jx.Raw
@@ -13858,6 +14289,25 @@ func (s *Role) SetPrototype(val Prototype) {
 
 func (*Role) createRoleRes() {}
 func (*Role) updateRoleRes() {}
+
+type SaveAssistantChatOKApplicationJSON jx.Raw
+
+func (*SaveAssistantChatOKApplicationJSON) saveAssistantChatRes() {}
+
+// Ref: #/components/schemas/SaveAssistantChatRequest
+type SaveAssistantChatRequest struct {
+	Messages []AssistantChatMessage `json:"messages"`
+}
+
+// GetMessages returns the value of Messages.
+func (s *SaveAssistantChatRequest) GetMessages() []AssistantChatMessage {
+	return s.Messages
+}
+
+// SetMessages sets the value of Messages.
+func (s *SaveAssistantChatRequest) SetMessages(val []AssistantChatMessage) {
+	s.Messages = val
+}
 
 // Ref: #/components/schemas/SchemaObjectRequest
 type SchemaObjectRequest struct {

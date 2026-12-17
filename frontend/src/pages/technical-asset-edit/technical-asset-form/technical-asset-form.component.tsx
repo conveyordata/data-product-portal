@@ -2,7 +2,9 @@ import { Button, Form, type FormProps, Input, Popconfirm, Select, Skeleton, Spac
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ResourceNameFormItem } from '@/components/resource-name/resource-name-form-item.tsx';
+import { useAssistantPrefill } from '@/components/wizard/use-assistant-action.ts';
 import { FORM_GRID_WRAPPER_COLS, MAX_DESCRIPTION_INPUT_LENGTH } from '@/constants/form.constants.ts';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useGetTagsQuery } from '@/store/api/services/generated/configurationTagsApi.ts';
 import { useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
@@ -39,6 +41,7 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
     const [updateTechnicalAsset, { isLoading: isUpdating }] = useUpdateTechnicalAssetMutation();
     const [deleteTechnicalAsset, { isLoading: isArchiving }] = useRemoveTechnicalAssetMutation();
     const [form] = Form.useForm<TechnicalAssetsCreateForm>();
+    const prefill = useAssistantPrefill(Kind.EditTechnicalAsset);
 
     const { data: update_access } = useCheckAccessQuery(
         {
@@ -129,6 +132,7 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
         name: currentTechnicalAsset?.name,
         description: currentTechnicalAsset?.description,
         tag_ids: currentTechnicalAsset?.tags.map((tag) => tag.id),
+        ...prefill,
     };
 
     return (

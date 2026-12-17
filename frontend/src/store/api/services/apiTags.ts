@@ -347,6 +347,12 @@ api.enhanceEndpoints({
         askAssistant: {
             invalidatesTags: (_, error) => (error ? [TagTypes.Assistant] : []),
         },
+        getAssistantChats: {
+            providesTags: [TagTypes.AssistantChat],
+        },
+        saveAssistantChat: {
+            invalidatesTags: [TagTypes.AssistantChat],
+        },
 
         ...dataProductOutputPortTags,
         ...dataProductTechnicalAssetsTags,

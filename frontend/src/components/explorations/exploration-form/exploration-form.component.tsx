@@ -7,8 +7,10 @@ import { useNavigate } from 'react-router';
 import styles from '@/components/data-products/data-product-form/data-product-form.module.scss';
 import { ExplorationFormItems } from '@/components/explorations/exploration-form/exploration-form-items.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
+import { useAssistantPrefill } from '@/components/wizard/use-assistant-action.ts';
 import { FORM_GRID_WRAPPER_COLS } from '@/constants/form.constants.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import {
     type Exploration,
     useGetExplorationQuery,
@@ -50,6 +52,7 @@ export function ExplorationForm({ explorationId }: Props) {
     const canDelete = currentExploration?.owner.id === currentUser?.id;
 
     const [form] = Form.useForm<Exploration>();
+    const prefill = useAssistantPrefill(Kind.EditExploration);
 
     const onCancel = () => {
         form.resetFields();
@@ -84,6 +87,7 @@ export function ExplorationForm({ explorationId }: Props) {
         namespace: currentExploration.namespace,
         domain: currentExploration.domain.id,
         description: currentExploration.description,
+        ...prefill,
     };
 
     return (

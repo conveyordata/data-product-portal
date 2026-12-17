@@ -1,9 +1,10 @@
-import { ArrowUpOutlined } from '@ant-design/icons';
+import { ArrowUpOutlined, HistoryOutlined, PlusOutlined } from '@ant-design/icons';
 import {
     Alert,
     Button,
     Collapse,
     Drawer,
+    Dropdown,
     Flex,
     type GetRef,
     Input,
@@ -16,20 +17,16 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
-import { AccessRequestCard } from '@/components/wizard/access-request-card.tsx';
+import { ActionCard } from '@/components/wizard/action-card.tsx';
 import { AnswerRating } from '@/components/wizard/answer-rating.tsx';
 import { askAssistantStream } from '@/components/wizard/ask-assistant-stream.ts';
 import { AnswerText, SourceLink } from '@/components/wizard/assistant-link.tsx';
 import { AssistantSteps } from '@/components/wizard/assistant-steps.tsx';
+import { type ChatMessage, useChatHistory } from '@/components/wizard/chat-history.ts';
 import { PrivacyNotice } from '@/components/wizard/privacy-notice.tsx';
-import { ReviewRequestCard } from '@/components/wizard/review-request-card.tsx';
 import {
-    type AssistantAction,
-    type AssistantLink,
-    type AssistantMessage,
     AssistantRole,
     type AssistantStep,
-    Kind,
     useGetAssistantStatusQuery,
 } from '@/store/api/services/generated/assistantApi.ts';
 import { dispatchNotification } from '@/utils/feedback.ts';
@@ -38,13 +35,6 @@ const MAX_MESSAGES = 19;
 const MAX_MESSAGE_LENGTH = 4000;
 const DRAWER_WIDTH = 492;
 const MAX_QUESTION_LENGTH = 1000;
-
-type ChatMessage = AssistantMessage & {
-    id?: string;
-    links?: AssistantLink[];
-    steps?: AssistantStep[];
-    actions?: AssistantAction[];
-};
 
 type Props = {
     title: string;
@@ -56,13 +46,16 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const { pathname, search } = useLocation();
+    const [chatId, setChatId] = useState<string>();
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [question, setQuestion] = useState('');
     const [model, setModel] = useState<string>();
     const { data: status, isError, refetch } = useGetAssistantStatusQuery(undefined, { skip: !open });
     const [isLoading, setIsLoading] = useState(false);
     const [liveSteps, setLiveSteps] = useState<AssistantStep[]>([]);
+    const [draft, setDraft] = useState('');
     const isReady = status?.consent_given ?? false;
+    const { chats, save, open: openStoredChat } = useChatHistory(!open || !isReady);
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<GetRef<typeof Input.TextArea>>(null);
 
@@ -74,28 +67,55 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
         if (isReady) inputRef.current?.focus();
     }, [isReady]);
 
+    const openChat = async (id?: string) => {
+        if (isLoading) return;
+        setChatId(id ?? crypto.randomUUID());
+        setMessages(id ? await openStoredChat(id) : []);
+        setQuestion('');
+        inputRef.current?.focus();
+    };
+
+    useEffect(() => {
+        if (chatId !== undefined || !chats.length) return;
+        setChatId(chats[0].id);
+        openStoredChat(chats[0].id).then(setMessages);
+    }, [chatId, chats, openStoredChat]);
+
     const ask = async (content: string) => {
         if (!content.trim() || isLoading) return;
+        const id = chatId ?? crypto.randomUUID();
+        setChatId(id);
         const conversation: ChatMessage[] = [...messages, { role: AssistantRole.User, content: content.trim() }];
         setMessages(conversation);
         setQuestion('');
         setIsLoading(true);
         setLiveSteps([]);
+        setDraft('');
         try {
-            const { id, answer, links, steps, actions } = await askAssistantStream(
+            const {
+                id: questionId,
+                answer,
+                links,
+                steps,
+                actions,
+            } = await askAssistantStream(
                 {
                     messages: conversation
                         .slice(-MAX_MESSAGES)
                         .map(({ role, content }) => ({ role, content: content.slice(0, MAX_MESSAGE_LENGTH) })),
                     page: pathname + search,
                     model: model ?? status?.models?.[0],
+                    session_id: id,
                 },
                 (index, step) => setLiveSteps((current) => [...current.slice(0, index), step]),
+                setDraft,
             );
-            setMessages([
+            const answered = [
                 ...conversation,
-                { role: AssistantRole.Assistant, content: answer, id, links, steps, actions },
-            ]);
+                { role: AssistantRole.Assistant, content: answer, id: questionId, links, steps, actions },
+            ];
+            setMessages(answered);
+            save(id, answered);
         } catch (error) {
             refetch();
             dispatchNotification({
@@ -107,12 +127,41 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
         } finally {
             setIsLoading(false);
             setLiveSteps([]);
+            setDraft('');
         }
     };
 
     return (
         <Drawer
             title={title}
+            extra={
+                <Flex gap="small">
+                    <Tooltip title={t('New chat')}>
+                        <Button
+                            type="text"
+                            icon={<PlusOutlined />}
+                            aria-label={t('New chat')}
+                            disabled={isLoading || !messages.length}
+                            onClick={() => openChat()}
+                        />
+                    </Tooltip>
+                    <Dropdown
+                        disabled={isLoading || !chats.length}
+                        trigger={['click']}
+                        menu={{
+                            selectable: true,
+                            selectedKeys: chatId ? [chatId] : [],
+                            items: chats.map(({ id, title }) => ({ key: id, label: title })),
+                            onClick: ({ key }) => openChat(key),
+                            style: { maxHeight: 360, overflowY: 'auto', maxWidth: DRAWER_WIDTH - 48 },
+                        }}
+                    >
+                        <Tooltip title={t('Previous chats')}>
+                            <Button type="text" icon={<HistoryOutlined />} aria-label={t('Previous chats')} />
+                        </Tooltip>
+                    </Dropdown>
+                </Flex>
+            }
             open={open}
             onClose={onClose}
             mask={false}
@@ -236,16 +285,9 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                                 />
                             ) : null}
                             <AnswerText text={content} />
-                            {actions?.some(({ kind }) => kind === Kind.RequestAccess) ? (
-                                <AccessRequestCard
-                                    actions={actions.filter(({ kind }) => kind === Kind.RequestAccess)}
-                                />
-                            ) : null}
-                            {actions
-                                ?.filter(({ kind }) => kind === Kind.ReviewRequest)
-                                .map((action) => (
-                                    <ReviewRequestCard key={action.request_id} action={action} />
-                                ))}
+                            {actions?.map((action) => (
+                                <ActionCard key={`${action.kind}-${action.path}`} action={action} />
+                            ))}
                             {links?.length ? (
                                 <Flex vertical gap={token.marginXXS}>
                                     <Typography.Text type="secondary">{t('Sources')}</Typography.Text>
@@ -254,7 +296,7 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                                     ))}
                                 </Flex>
                             ) : null}
-                            {id && <AnswerRating id={id} />}
+                            {id && <AnswerRating id={id} model={model ?? status?.models?.[0]} />}
                         </Flex>
                     ),
                 )}
@@ -262,6 +304,7 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                     <Flex vertical gap="small">
                         <Typography.Text type="secondary">{t('Looking it up...')}</Typography.Text>
                         <AssistantSteps steps={liveSteps} />
+                        {draft && <AnswerText text={draft} />}
                     </Flex>
                 )}
                 <div ref={endRef} />

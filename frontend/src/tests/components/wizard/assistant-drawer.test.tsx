@@ -1,5 +1,6 @@
+import { cleanup } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssistantDrawer } from '@/components/wizard/assistant-drawer.tsx';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
@@ -39,6 +40,43 @@ function renderDrawer() {
 }
 
 describe('AssistantDrawer', () => {
+    beforeEach(() => {
+        const chats = new Map<string, { id: string; title: string; updated_at: string; messages: unknown[] }>();
+        server.use(
+            http.get(`${ENDPOINT}/chats`, () =>
+                HttpResponse.json({
+                    chats: [...chats.values()].map(({ messages: _, ...summary }) => summary).reverse(),
+                }),
+            ),
+            http.get(`${ENDPOINT}/chats/:id`, ({ params }) => HttpResponse.json(chats.get(String(params.id)))),
+            http.put(`${ENDPOINT}/chats/:id`, async ({ params, request }) => {
+                const { messages } = (await request.json()) as { messages: { content: string }[] };
+                const id = String(params.id);
+                chats.delete(id);
+                chats.set(id, { id, title: messages[0].content, updated_at: new Date().toISOString(), messages });
+                return HttpResponse.json(null);
+            }),
+        );
+    });
+
+    it('keeps chats after a reload and starts a new one with the plus button', async () => {
+        mockStatus(ready);
+        server.use(http.post(STREAM, () => sse(['answer', { id: 'question-1', answer: 'You have one Exploration.' }])));
+        renderDrawer();
+        await askQuestion('What do I have?');
+        expect(await screen.findByText('You have one Exploration.')).toBeInTheDocument();
+        cleanup();
+
+        renderDrawer();
+
+        expect(await screen.findByText('You have one Exploration.')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'New chat' }));
+        expect(screen.queryByText('You have one Exploration.')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Previous chats' }));
+        await userEvent.click(await screen.findByText('What do I have?'));
+        expect(await screen.findByText('You have one Exploration.')).toBeInTheDocument();
+    });
+
     it('sends the conversation and current page, and links to Portal and docs pages', async () => {
         const requests: unknown[] = [];
         mockStatus(ready);
@@ -76,7 +114,9 @@ describe('AssistantDrawer', () => {
                 { role: 'user', content: 'And?' },
             ],
             page: '/studio?tab=explorations',
+            session_id: (requests[0] as { session_id: string }).session_id,
         });
+        expect((requests[0] as { session_id: string }).session_id).toBeTruthy();
     });
 
     it('asks the model the user picked', async () => {
@@ -192,6 +232,44 @@ describe('AssistantDrawer', () => {
         expect(consent).toEqual({ recipient: 'some-model (model.example)' });
     });
 
+    it('shows the answer while it is written', async () => {
+        let finish: (() => void) | undefined;
+        const encoder = new TextEncoder();
+        mockStatus(ready);
+        server.use(
+            http.post(
+                STREAM,
+                () =>
+                    new HttpResponse(
+                        new ReadableStream({
+                            start(controller) {
+                                controller.enqueue(
+                                    encoder.encode('event: answer_delta\ndata: {"text": "Request it in"}\n\n'),
+                                );
+                                finish = () => {
+                                    controller.enqueue(
+                                        encoder.encode(
+                                            'event: answer\ndata: {"id": "q", "answer": "Request it in the Marketplace.", "links": []}\n\n',
+                                        ),
+                                    );
+                                    controller.close();
+                                };
+                            },
+                        }),
+                        { headers: { 'Content-Type': 'text/event-stream' } },
+                    ),
+            ),
+        );
+        renderDrawer();
+
+        await askQuestion('How do I get access?');
+
+        expect(await screen.findByText('Request it in')).toBeInTheDocument();
+        finish?.();
+        expect(await screen.findByText('Request it in the Marketplace.')).toBeInTheDocument();
+        expect(screen.queryByText('Request it in')).not.toBeInTheDocument();
+    });
+
     it('rates an answer', async () => {
         let rating: unknown;
         mockStatus(ready);
@@ -206,8 +284,15 @@ describe('AssistantDrawer', () => {
 
         await askQuestion('How many?');
         await userEvent.click(await screen.findByText('No'));
+        await userEvent.click(screen.getByText('Wrong or outdated'));
+        await userEvent.type(screen.getByLabelText('Anything else? (optional)'), 'There are three');
+        await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
 
         expect(await screen.findByText('Thanks for your feedback')).toBeInTheDocument();
-        expect(rating).toEqual({ helpful: false });
+        expect(rating).toEqual({
+            helpful: false,
+            reason: 'wrong',
+            comment: 'There are three',
+        });
     });
 });

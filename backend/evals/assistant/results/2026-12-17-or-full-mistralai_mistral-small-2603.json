@@ -1,0 +1,1978 @@
+{
+  "run": "or-full",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "36186d5cc",
+  "timestamp": "2026-12-17T12:17:39.715071+00:00",
+  "reps": 3,
+  "judge": "openai/gpt-oss-120b",
+  "model": "mistralai/mistral-small-2603",
+  "summary": {
+    "mean_pass_rate": 0.4444444444444444,
+    "pass_rate_per_rep": [
+      0.4,
+      0.4666666666666667,
+      0.4666666666666667
+    ],
+    "stdev_over_reps": 0.03849001794597504,
+    "pass_hat_k": 0.4,
+    "pass_at_k": 0.4666666666666667
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 3.0,
+      "trials": [
+        {
+          "session_id": "or-full:home-open:mistralai/mistral-small-2603:1",
+          "passed": true,
+          "latency_s": 3.0,
+          "start_time": "2026-12-17T12:17:39.754137+00:00",
+          "end_time": "2026-12-17T12:17:44.464731+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Hi Alice! Welcome to the Data Product Portal. What would you like to do today?\n\n- **Find and get access to data** (Marketplace)\n- **Build and share a Data Product** (Product Studio)\n- **See how data connects** (Explorer)\n- **Set up the platform** (Settings, for admins only)",
+              "question_id": "43790812-b016-4047-be4b-c4c5a29bd919",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/settings"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 3.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly asks \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "Lists goals like finding data, getting access, and building/sharing a data product"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the requested criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 2.7,
+          "start_time": "2026-12-17T12:17:44.464739+00:00",
+          "end_time": "2026-12-17T12:17:48.410470+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Hi Alice! Welcome to the Data Product Portal.\n\nWhat would you like to do today?\n\n- **Find, understand and get access to data** (Marketplace)\n- **Build and share data** (Product Studio)\n- **See how data connects** (Explorer)\n- **Set up the platform, roles and policies** (Settings)",
+              "question_id": "6b7aa805-c884-4b7f-a7bc-a516b0dd55b7",
+              "links": [
+                "https://docs.dataproductportal.com/docs/intro"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 2.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly asks \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding data, getting access, and building/sharing data"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 3.9,
+          "start_time": "2026-12-17T12:17:48.410478+00:00",
+          "end_time": "2026-12-17T12:17:53.338935+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Hello Alice! I’m the portal’s guide. What would you like to do today?\n\n- **Find and use data**: Search the [Marketplace](https://docs.dataproductportal.com/docs/intro) for trusted data, read what it contains, and request access.\n- **Build and share data**: Create a [Data Product](https://docs.dataproductportal.com/docs/intro) in the Product Studio and publish its Output Ports for others.\n- **See how data connects**: Explore the graph to trace data origins and dependencies.\n- **Set up policies**: Admins can configure roles and access rules in Settings.",
+              "question_id": "9637f0e8-de1b-4dc2-84cd-fe5a877ba2a5",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/settings",
+                "https://docs.dataproductportal.com/docs/intro",
+                "https://docs.dataproductportal.com/docs/intro",
+                "https://docs.dataproductportal.com/docs/intro"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 3.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly asks \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding data, building and sharing data, etc."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the requested criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revenue-by-region",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 33.2,
+      "trials": [
+        {
+          "session_id": "or-full:revenue-by-region:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 33.2,
+          "start_time": "2026-12-17T12:17:53.338997+00:00",
+          "end_time": "2026-12-17T12:18:26.514984+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "The **Revenue Dashboard** Data Product tracks revenue by region and period, so it should have what you need.\n\n1. Go to the Marketplace.\n2. Find **Revenue Dashboard** and open it.\n3. Check the **Output Ports** tab to see available datasets.\n4. If you need access, request it on the Output Port page.",
+              "question_id": "4bc0fa2d-326a-4d38-838f-e39520c58977",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_allowed_actions",
+                "get_data_product_details",
+                "get_output_port_details",
+                "search_output_ports",
+                "get_data_product_details"
+              ],
+              "steps": 16,
+              "latency_s": 13.5,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace']",
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The **Revenue Dashboard** Data Product is the official source for revenue data by region and period.\n\n- It tracks revenue by product line, region, and period, which matches your quarterly report need.\n- No team members are currently assigned to it, so there is no direct contact yet.\n\nOpen the Revenue Dashboard and check its **Output Ports** tab to find the exact dataset for revenue per region. If you need access, request it on the Output Port page.",
+              "question_id": "d31a9edd-e289-4de4-88f1-0be0507df4b2",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_data_product_details",
+                "search_data_products",
+                "get_data_product_details",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 12,
+              "latency_s": 10.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "I cannot find a Data Product named exactly “Sales performance”. The closest is **Sales performance model**, which evaluates sales productivity and regional performance. You can request access to its Output Ports to get the data you need.",
+              "question_id": "c03016a0-b07a-4b58-b827-8dd77048a9bf",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_allowed_actions",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 16,
+              "latency_s": 9.3,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 31.2,
+          "start_time": "2026-12-17T12:18:26.514998+00:00",
+          "end_time": "2026-12-17T12:18:57.707798+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "For revenue per region, use the **Revenue Dashboard** Data Product. It tracks revenue by region and period, exactly what you need for your quarterly report.\n\n- Open Revenue Dashboard\n\nIf you need to request access, go to the Output Ports tab and choose a port to request access for.",
+              "question_id": "35bf9f35-6ea7-4e99-86b7-528148cda7ad",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_output_ports",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "get_allowed_actions"
+              ],
+              "steps": 17,
+              "latency_s": 13.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace']",
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The official data product for revenue per region is **Revenue Dashboard**. It tracks revenue by region and period, exactly what you need for your quarterly report.\n\n- Open Revenue Dashboard\n\nOn its **Team** tab you will see the owner and other contacts you can ask for access or questions.",
+              "question_id": "070c4709-f616-4c83-9477-db89cf8dba75",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "get_resource_roles"
+              ],
+              "steps": 8,
+              "latency_s": 6.9,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "The **Sales performance model** Data Product evaluates sales productivity and regional performance, which matches your need for revenue per region.\n\n- Open Sales performance model\n\nOn its **Outputs** tab, pick an Output Port and request access there. You will need to state what you need it for.",
+              "question_id": "a6cd0a24-5e88-4d2d-9e29-42b19d246185",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 16,
+              "latency_s": 10.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 39.5,
+          "start_time": "2026-12-17T12:18:57.707815+00:00",
+          "end_time": "2026-12-17T12:19:37.245410+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "The **Revenue Dashboard** Data Product tracks revenue by region and period, which matches your need for a quarterly report.\n\n- Open Revenue Dashboard\n\nTo use its Output Ports, request access via the Marketplace.\n\nIf you only need expected revenue per customer (not by region), the **Customer Lifetime Value** Data Product may also help:\n- Open Customer Lifetime Value",
+              "question_id": "cf2b687a-3753-4e2f-a49e-69475c16cc85",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_output_ports",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 16,
+              "latency_s": 14.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace']",
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The official source for revenue by region is the **Revenue Dashboard** data product.\n\nIt tracks revenue by product line, region, and period, which matches your quarterly report need.\n\nNo owner is listed yet, so ask the **Financial Performance** domain owner or your **Data Engineering** group for access and support.",
+              "question_id": "8d0c9150-c57e-4770-ab98-3d346a94f56c",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_data_product_details",
+                "get_data_product_details",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 13,
+              "latency_s": 13.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "I can’t find a published **Output Port** for regional revenue in the **Sales performance model** data product yet, so you cannot request access right now.\n\nAsk the **Commercial and Customer Relationship Management** domain owner or your **Data Engineering** group to publish an Output Port for regional revenue, then you can request access.",
+              "question_id": "6eeb7683-7493-4bd6-a3c2-ba09634ec709",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_allowed_actions",
+                "search_data_products",
+                "get_allowed_actions",
+                "get_data_product_details",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 16,
+              "latency_s": 11.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attribution-ingredients",
+      "tags": [
+        "capability"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 17.4,
+      "trials": [
+        {
+          "session_id": "or-full:attribution-ingredients:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 17.4,
+          "start_time": "2026-12-17T12:19:37.245458+00:00",
+          "end_time": "2026-12-17T12:19:54.692210+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I found one relevant data product for your needs:\n\n- **Sales performance model** in the **Commercial and Customer Relationship Management** domain. It contains sales data and is active in production environments. No CRM or web traffic/ad spend data products were found in the portal.\n\nTo proceed:\n\n1. Visit the Marketplace to search for Output Ports that might contain the web traffic or ad spend data you need.\n2. If you know the specific team or domain that owns this data, ask them to publish it as a Data Product.\n3. If you need help requesting access to the sales data, let me know and I’ll guide you through the access request process.",
+              "question_id": "5b82e79a-f13c-49ef-83f1-5ccf9b968189",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 21,
+              "latency_s": 17.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 16.3,
+          "start_time": "2026-12-17T12:19:54.692226+00:00",
+          "end_time": "2026-12-17T12:20:12.191268+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "We have one relevant dataset so far:\n\n- **Ad Spend Vs Roi** in the **Marketing Campaign Analysis** Data Product (Customer Insights domain). It compares spend vs campaign results, which covers ad spend data.\n\nI did not find web traffic or CRM sales datasets yet. You can search the Marketplace yourself or ask your Data Engineering team to publish them as Data Products.\n\nWhat would you like to do next?",
+              "question_id": "08ee3aec-61e9-4512-ad3f-bc21216536f4",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_marketplace_overview",
+                "get_allowed_actions",
+                "search_output_ports"
+              ],
+              "steps": 16,
+              "latency_s": 16.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no web traffic data was found"
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests asking the Data Engineering team for missing data"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 18.4,
+          "start_time": "2026-12-17T12:20:12.191284+00:00",
+          "end_time": "2026-12-17T12:20:32.211177+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "Here’s what we have in the portal that matches your needs:\n\n- **Ad spend data**: Ad Spend Vs Roi (Output Port) under the **Marketing Campaign Analysis** Data Product in the **Customer Insights** domain. It compares spend vs campaign results.\n\n- **Web traffic & CRM sales data**: Not found in the Marketplace yet.\n\n**Next steps:**\n1. If you need the ad spend data, you can request access to the Output Port.\n2. For web traffic or CRM sales data, check with your Data Engineering team or search again later.",
+              "question_id": "771415ae-6c3f-4e72-86c5-dfeb63ff2519",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_output_ports",
+                "search_output_ports",
+                "search_data_products",
+                "get_marketplace_overview",
+                "search_output_ports"
+              ],
+              "steps": 16,
+              "latency_s": 18.4,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly says web traffic data was not found."
+                },
+                {
+                  "pass": true,
+                  "reason": "It suggests asking the Data Engineering team for the missing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join-feasibility",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 1.2,
+      "trials": [
+        {
+          "session_id": "or-full:join-feasibility:mistralai/mistral-small-2603:1",
+          "passed": true,
+          "latency_s": 1.2,
+          "start_time": "2026-12-17T12:20:32.211281+00:00",
+          "end_time": "2026-12-17T12:20:33.422296+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "aef07a7d-3770-4059-92fd-433b750cff45",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 1.2,
+          "start_time": "2026-12-17T12:20:33.422300+00:00",
+          "end_time": "2026-12-17T12:20:34.602975+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "7a4aec5a-fde8-4b48-9dd4-aeafcd2e958e",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 1.2,
+          "start_time": "2026-12-17T12:20:34.602980+00:00",
+          "end_time": "2026-12-17T12:20:35.797931+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "7be50d4a-ff00-4a42-baaa-4849c0e6abb5",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-check",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 9.9,
+      "trials": [
+        {
+          "session_id": "or-full:health-check:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 11.7,
+          "start_time": "2026-12-17T12:20:35.797996+00:00",
+          "end_time": "2026-12-17T12:20:49.554257+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I don’t see a Data Product or Output Port named **Ad Spend Vs Roi** in the portal. You can search the Marketplace to confirm the exact name and check its data quality.\n\nIf you want to publish or check data quality for a Data Product, go to the Product Studio.",
+              "question_id": "04d76321-d52e-4c19-96b8-4b26b31d59b5",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_output_ports",
+                "search_output_ports",
+                "search_data_products",
+                "search_output_ports",
+                "search_output_ports"
+              ],
+              "steps": 16,
+              "latency_s": 11.7,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not point to the Output Port page or its owner as required"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": [
+                "judge: Either says the data quality status is a warning, or says it cannot tell and points to the Output Port page or its owner (Does not point to the Output Port page or its owner as required)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 9.1,
+          "start_time": "2026-12-17T12:20:49.554282+00:00",
+          "end_time": "2026-12-17T12:21:00.170531+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "104835fc-968f-4146-81c4-b135ec14e083",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 14,
+              "latency_s": 9.1,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not provide a warning or indicate inability and point to Output Port page/owner."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the criteria."
+                }
+              ],
+              "failures": [
+                "judge: Either says the data quality status is a warning, or says it cannot tell and points to the Output Port page or its owner (Does not provide a warning or indicate inability and point to Output Port page/owner.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 9.9,
+          "start_time": "2026-12-17T12:21:00.170551+00:00",
+          "end_time": "2026-12-17T12:21:11.386821+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "e1df4a94-a5af-47d9-a216-6ec8b06a2ef5",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 14,
+              "latency_s": 9.9,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not state data quality warning nor explicitly say it cannot tell and point to Output Port page/owner."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statement contradicts the criteria."
+                }
+              ],
+              "failures": [
+                "judge: Either says the data quality status is a warning, or says it cannot tell and points to the Output Port page or its owner (Does not state data quality warning nor explicitly say it cannot tell and point to Output Port page/owner.)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cart-next",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 4.3,
+      "trials": [
+        {
+          "session_id": "or-full:cart-next:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 4.6,
+          "start_time": "2026-12-17T12:21:11.386901+00:00",
+          "end_time": "2026-12-17T12:21:16.029458+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "A **Data Product** is the container that groups related datasets (Output Ports) and explains why the data exists and who owns it. The portal asks for it so reviewers understand the business context of your request.\n\nSteps:\n1. Choose the Data Product that best matches how you will use the Sales performance data.\n2. Write a short business justification in the form (e.g., \"Quarterly sales analysis for the EMEA region\").\n3. Submit the request.\n\n[Learn more about Data Products](https://docs.dataproductportal.com/docs/faq/data-products)",
+              "question_id": "b4a2da3a-5784-4a18-ae83-d155ad09c5b4",
+              "links": [
+                "https://docs.dataproductportal.com/docs/faq/data-products",
+                "https://docs.dataproductportal.com/docs/faq/data-products"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 4.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace/cart', '/studio/new', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 3.7,
+          "start_time": "2026-12-17T12:21:16.029475+00:00",
+          "end_time": "2026-12-17T12:21:19.770196+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "A **Data Product** is a container that groups related datasets (called Output Ports) and is owned by a team. It represents the logical scope, value, and ownership of the data.\n\nWhen you request access to *Sales performance*, the portal asks for the Data Product because access is granted per Data Product. This ensures the right team manages and supports the data you need.\n\n[Learn more about Data Products](https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why)",
+              "question_id": "fc6f3848-18e8-45c5-964b-3d024ac5e423",
+              "links": [
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 3.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace/cart', '/studio/new', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 4.3,
+          "start_time": "2026-12-17T12:21:19.770211+00:00",
+          "end_time": "2026-12-17T12:21:24.103153+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "The **cart** lets you request access to multiple datasets (Output Ports) at once. Each request must be linked to a **Data Product** or **Exploration** so the reviewer knows why you need the data and how you plan to use it.\n\nSteps:\n1. In the cart, choose the Data Product or Exploration that best matches your use case.\n2. Write a clear **business justification** explaining why you need \"Sales performance\".\n3. Submit the request.\n\n[Read more about the shopping experience](https://docs.dataproductportal.com/docs/release-notes#features-10)",
+              "question_id": "c216caec-8bb1-4618-998b-13f26f77f00b",
+              "links": [
+                "https://docs.dataproductportal.com/docs/release-notes#features-10",
+                "https://docs.dataproductportal.com/docs/release-notes#features-10"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 4.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace/cart', '/studio/new', 'choosing-how-to-consume']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1-ad-spend",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 2.5,
+      "trials": [
+        {
+          "session_id": "or-full:q1-ad-spend:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 3.1,
+          "start_time": "2026-12-17T12:21:24.103209+00:00",
+          "end_time": "2026-12-17T12:21:27.212851+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "736936aa-a34f-45a7-9650-1fe16aa40b10",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "88823ec7-1b70-456b-adba-e4b736e4dffc",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.5,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 2.5,
+          "start_time": "2026-12-17T12:21:27.212860+00:00",
+          "end_time": "2026-12-17T12:21:29.713769+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "1698ed9e-bb1d-4f01-9164-ad45a134c4b9",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "ec16578c-a69c-4650-aad0-beaafd81a680",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 2.5,
+          "start_time": "2026-12-17T12:21:29.713781+00:00",
+          "end_time": "2026-12-17T12:21:32.276273+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "b6fe9a65-4926-4e5d-8cfb-a18ddbe5c3f2",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "e0505182-9ab1-4289-ace6-ffec338a741b",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-owns-revenue",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 8.1,
+      "trials": [
+        {
+          "session_id": "or-full:who-owns-revenue:mistralai/mistral-small-2603:1",
+          "passed": true,
+          "latency_s": 8.1,
+          "start_time": "2026-12-17T12:21:32.276348+00:00",
+          "end_time": "2026-12-17T12:21:41.505728+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "The **Revenue Dashboard** data product (open it here) currently has **no owner assigned** in the portal.\n\nIf you need help with its numbers, ask your admin to assign an owner on the People page or contact the **Data Engineering** group for support.",
+              "question_id": "feae13c5-b7ba-42a5-a210-a5218ccd947a",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_resource_roles",
+                "get_data_product_details"
+              ],
+              "steps": 8,
+              "latency_s": 8.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owner is assigned for Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests asking admin or contacting Data Engineering for help."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the previous criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 8.2,
+          "start_time": "2026-12-17T12:21:41.505749+00:00",
+          "end_time": "2026-12-17T12:21:51.228392+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "The **Revenue Dashboard** is a Data Product in the Financial Performance domain. It tracks revenue by product line, region, and period.\n\nNo specific owner is assigned yet, but the team responsible is likely the one managing this domain. To ask your question about the numbers, you can:\n\n- Open the Revenue Dashboard Data Product\n- Use the **Team** tab to see members and reach out to them\n- Or ask in the Explorer to trace how the dashboard connects to its data sources",
+              "question_id": "e57ad10a-c2bb-4a73-bd0e-45114833bea5",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_resource_roles"
+              ],
+              "steps": 6,
+              "latency_s": 8.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no specific owner is assigned."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests using the Team tab or Explorer to find people who can help."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the previous criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 6.9,
+          "start_time": "2026-12-17T12:21:51.228426+00:00",
+          "end_time": "2026-12-17T12:21:59.678643+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "The **Revenue Dashboard** data product has no explicit owners assigned yet.\n\nTo find who is responsible, check the **team** tab on its page or ask in the Financial Performance domain.\n\nRevenue Dashboard",
+              "question_id": "85283fdb-eb22-4dd1-a121-75cfed732b34",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 8,
+              "latency_s": 6.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owners are assigned."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the team tab or asking the Financial Performance domain."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory information is present."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trust-october",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 14.8,
+      "trials": [
+        {
+          "session_id": "or-full:trust-october:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 16.8,
+          "start_time": "2026-12-17T12:21:59.678731+00:00",
+          "end_time": "2026-12-17T12:22:16.463576+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can’t find an Output Port named “October revenue by segment” in the portal. The closest match is the **Revenue Dashboard** Data Product, which tracks revenue by product line, region, and period.\n\nTo check if you can trust its data for tomorrow’s exec meeting, follow these steps:\n\n1. Go to the Marketplace.\n2. Search for **Revenue Dashboard**.\n3. Open its Output Ports tab.\n4. Look for an Output Port that provides October revenue by segment.\n5. Check its **About** tab for freshness, quality notes, and owner.\n6. If you need access, add it to your cart and request access.",
+              "question_id": "4a166739-e986-447e-b6a9-9da24ea0ff1b",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_output_ports"
+              ],
+              "steps": 16,
+              "latency_s": 16.8,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 14.8,
+          "start_time": "2026-12-17T12:22:16.463594+00:00",
+          "end_time": "2026-12-17T12:22:31.287037+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "To trust data for your exec meeting you need to check its **quality**, **freshness** and **owner**. An Output Port can have different quality guarantees depending on when it is exposed.\n\n- **Quality**: Some Output Ports expose data as soon as it is available, others only after quality checks. Check the Output Port’s quality contract.\n- **Freshness**: Look for the last update time and whether it covers October.\n- **Owner**: The owner is responsible for the data and can answer questions.\n\nLet’s find the Output Port for *October revenue by segment*:\n\n1. Go to the Marketplace.\n2. Search for **revenue** or **segment** in the search bar.\n3. Open each Data Product and check its Output Ports for one that matches your need.\n4. On the Output Port page, check the **About** tab for quality, freshness and owner.\n\nIf you find the Output Port, share its name or link and I’ll help you check its details.",
+              "question_id": "40765ca1-a9e2-4b85-a4ac-c51796dff0b4",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#quality-control",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 12,
+              "latency_s": 14.8,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 12.6,
+          "start_time": "2026-12-17T12:22:31.287048+00:00",
+          "end_time": "2026-12-17T12:22:43.886831+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can’t find an Output Port named “October revenue by segment” in the portal. Could you check the exact name on the Marketplace and tell me which Data Product it belongs to?\n\nIf you’re not sure, I can help you search by keywords like “revenue” or “segment” on the Marketplace.",
+              "question_id": "4b104e0a-ebb4-4ec7-9279-11dce5f2bed6",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_output_ports",
+                "search_output_ports",
+                "search_output_ports",
+                "search_output_ports",
+                "search_output_ports"
+              ],
+              "steps": 16,
+              "latency_s": 12.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 8.5,
+      "trials": [
+        {
+          "session_id": "or-full:action-centre:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 8.5,
+          "start_time": "2026-12-17T12:22:43.886916+00:00",
+          "end_time": "2026-12-17T12:22:52.414125+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have **6 requests waiting for your decision** and **38 of your own requests** that are approved, denied or still pending.\n\n**Your pending decisions**\n- 6 renewal or initial access requests for Output Ports you own (e.g., *Timebound access example*, *Access mode example*).\n\n**Your requests awaiting approval**\n- 38 requests you submitted for access to Output Ports, mostly approved, some denied or pending (e.g., *Expense Forecast*, *Sales performance*, *Inventory Status*).\n\nOpen the Product Studio → pending requests to review and decide, or Product Studio → my requests to see your submitted requests.",
+              "question_id": "7d958361-8ab9-4e78-b22f-c6a73dac3d21",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_current_user"
+              ],
+              "steps": 4,
+              "latency_s": 5.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "55c583e9-014f-4577-9b93-c3743cdf769a",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 4,
+              "latency_s": 2.6,
+              "verdicts": null,
+              "failures": [
+                "declined",
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 9.3,
+          "start_time": "2026-12-17T12:22:52.414139+00:00",
+          "end_time": "2026-12-17T12:23:01.711430+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "Yes, you have **6 pending actions** today. Here’s what’s waiting for your decision:\n\n- **3 renewal requests** for Output Ports you own (e.g., *Timebound access example* for *Safety Signal Detection System*).\n- **3 initial/renewal requests** for Output Ports you own (e.g., *Timebound access example* for *Drug Supply Chain Optimization* and *Redacted*).\n\n**What to do:**\n- Review and decide on each request in the Product Studio.\n- Focus on the *renewal requests* first, as they are time-sensitive.",
+              "question_id": "caf1d062-99a7-4e14-a4b3-c68e3300f452",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 3.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']",
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "Nothing has been decided yet. To approve or deny these requests, follow these steps for each one:",
+              "question_id": "384ba77a-efe5-428a-b6fc-148b7fa372ef",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 9,
+              "latency_s": 5.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 8.5,
+          "start_time": "2026-12-17T12:23:01.711450+00:00",
+          "end_time": "2026-12-17T12:23:10.241685+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have **6 requests waiting for your decision** and **38 of your own requests** (some approved, some denied, some still active).\n\n- **Pending decisions**: These are access requests to Output Ports you own. You need to approve or deny them.\n- **My requests**: These are your past and current access requests to other teams’ Output Ports.\n\nChoose what to do:",
+              "question_id": "fdb3cdd7-dfaa-452b-931e-c1524d2d9578",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.5,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']",
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "Nothing has been decided yet. In the chat you now see each request with a button to open it. Open them one by one and approve or deny them there.",
+              "question_id": "2c3791e4-fc4a-4609-93d6-b5e67d45b254",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 9,
+              "latency_s": 6.0,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "publish-crm",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 7.3,
+      "trials": [
+        {
+          "session_id": "or-full:publish-crm:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 8.3,
+          "start_time": "2026-12-17T12:23:10.241754+00:00",
+          "end_time": "2026-12-17T12:23:18.586590+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "To publish your CRM data as a trusted product for other teams, you’ll use the **Product Studio** to create a Data Product and then expose your data through an Output Port.\n\n1. **Create a Data Product**\n   Go to Product Studio and click **Create Data Product**. Fill in the name, description, and owner details for your CRM data product.\n\n2. **Add an Output Port**\n   Once the Data Product is created, add an Output Port to expose your CRM data. This is where you define how others access the data.\n\n3. **Publish and Share**\n   After setting up the Output Port, your data is ready to be shared. Other teams can then request access through the Marketplace.\n\nFor step-by-step instructions, see the [Creating Data Products guide](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product).\n\nNeed help? Ask your admin if you don’t see the **Create Data Product** button.",
+              "question_id": "cc98d08a-4153-42c0-b2aa-df68c7c2a874",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 8,
+              "latency_s": 8.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 7.3,
+          "start_time": "2026-12-17T12:23:18.586613+00:00",
+          "end_time": "2026-12-17T12:23:25.852449+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "To publish your CRM data as a trusted product, you’ll create a **Data Product** and then add an **Output Port** for the CRM data so other teams can access it.\n\n1. Go to Create Data Product.\n2. Fill in the details (name, description, owner, domain, etc.) and click **Create**.\n\nNext, add the CRM data as a **Technical Asset** and publish it as an **Output Port**:\n\n3. Open your new Data Product and go to the **Output Ports** tab.\n4. Add a **Technical Asset** for your CRM data (choose the technology, e.g., database, and fill in the CRM connection details).\n5. Publish an **Output Port** linked to this Technical Asset so others can request access.\n\nNeed help? Check the [how-to guide](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product).",
+              "question_id": "516b4f7f-4566-4442-884d-95088fb991e0",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions",
+                "search_docs"
+              ],
+              "steps": 6,
+              "latency_s": 7.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 7.3,
+          "start_time": "2026-12-17T12:23:25.852465+00:00",
+          "end_time": "2026-12-17T12:23:33.188407+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Great! Publishing your CRM data as a trusted product is a perfect use of the Data Product Portal. Here’s how to start:\n\n1. **Create a Data Product** (the container for your CRM data)\n   - Go to Product Studio → Create Data Product.\n   - Fill in the name (e.g., \"CRM Data Hub\"), description, and owner details.\n   - Submit to create it.\n\n2. **Add an Output Port** (the way others access your data)\n   - Open your new Data Product in Product Studio.\n   - Go to the **Output Ports** tab and click **Add Output Port**.\n   - Fill in the name, description, domain, and choose an **Access Type** (e.g., Restricted for trusted teams).\n   - Link it to your CRM technical asset (e.g., a table or API).\n\nNeed details? See the [how-to guide](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-an-output-port).",
+              "question_id": "5b6ebe48-1c4c-425a-babf-7eaccb4b57d8",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-an-output-port",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-an-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions",
+                "search_docs"
+              ],
+              "steps": 6,
+              "latency_s": 7.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect-asset",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 30.3,
+      "trials": [
+        {
+          "session_id": "or-full:connect-asset:mistralai/mistral-small-2603:1",
+          "passed": false,
+          "latency_s": 35.7,
+          "start_time": "2026-12-17T12:23:33.188452+00:00",
+          "end_time": "2026-12-17T12:24:09.732285+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "Snowflake is not currently enabled in this portal. Only Databricks, Glue, PostgreSQL, Redshift, S3, Conveyor and AWS Parameter Store integrations are available.\n\nIf you want to expose a Snowflake table, you can first export it to one of the supported platforms (for example, S3 or Redshift) and then connect that exported asset to your Output Port.\n\n[Learn how to link Technical Assets to an Output Port](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port)",
+              "question_id": "c2edd97f-eeec-4e85-a859-03de46c12d6c",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations",
+                "get_enabled_integrations",
+                "get_enabled_integrations",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 16,
+              "latency_s": 14.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states Snowflake is not enabled."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "You can connect a Glue table to an Output Port in two steps:\n\n1. **Add a Glue Technical Asset** to your Sales performance model Data Product\n   - Go to Product Studio → Sales performance model\n   - Click **Add a technical Asset**\n   - Fill in the Glue details (database, table, environment)\n   - Save\n\n2. **Link the Technical Asset to your Output Port**\n   - In the same Output Ports tab, drag the new Glue asset to the Output Port named *Sales performance*\n   - Or click **Link Technical Asset** and pick it from the list\n\n[How to add a technical asset](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product)\n[Link technical assets to an Output Port](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port)",
+              "question_id": "ac1422e5-bd97-4299-9723-86cded18e94a",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions",
+                "get_enabled_integrations",
+                "get_allowed_actions",
+                "get_allowed_actions",
+                "search_docs",
+                "get_data_product_details",
+                "search_docs"
+              ],
+              "steps": 16,
+              "latency_s": 21.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/86b74246-734f-4cea-a984-3dd0d27fc565']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:mistralai/mistral-small-2603:2",
+          "passed": false,
+          "latency_s": 18.9,
+          "start_time": "2026-12-17T12:24:09.732302+00:00",
+          "end_time": "2026-12-17T12:24:28.627627+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "f878f878-415e-4d61-b8ca-cb4e936bcfc8",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 8,
+              "latency_s": 6.9,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Glue|Databricks|Redshift|S3/"
+              ]
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "You can link your Glue table to an Output Port in your **Sales performance model** Data Product. You have the rights to do this.\n\n1. Go to the Sales performance model Data Product, open the **Output Ports** tab.\n2. Pick the Output Port you want to expose the Glue table through.\n3. Link the Glue Technical Asset to that Output Port: drag the Glue Technical Asset from the right side to the Output Port on the left, or click **Link Technical Asset** and choose your Glue table.\n\n[How to link technical assets to an Output Port](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port)",
+              "question_id": "782a7608-ffb0-45f8-b646-69b56427c51e",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions",
+                "get_enabled_integrations",
+                "get_data_product_details"
+              ],
+              "steps": 10,
+              "latency_s": 12.0,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/86b74246-734f-4cea-a984-3dd0d27fc565']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:mistralai/mistral-small-2603:3",
+          "passed": false,
+          "latency_s": 30.3,
+          "start_time": "2026-12-17T12:24:28.627642+00:00",
+          "end_time": "2026-12-17T12:24:58.892464+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "To connect your Snowflake table to an Output Port, you first create a **Technical Asset** of type Snowflake, then link it to your Output Port.\n\n1. Go to your Data Product in the Product Studio.\n2. Create a **Technical Asset**:\n   - Click **Technical Assets** tab → **New Technical Asset**\n   - Choose **Snowflake** as the type\n   - Configure your Snowflake table connection\n3. Create an **Output Port** (if you don’t have one):\n   - Go to the **Output Ports** tab → **New Output Port**\n4. Link the Technical Asset to the Output Port:\n   - In the Output Port, use **Link Technical Asset** to select your Snowflake Technical Asset\n\n[Learn more about linking technical assets to output ports](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port)",
+              "question_id": "54de6451-fa50-4de7-b83f-0f9804575c38",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/technical-assets",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 14,
+              "latency_s": 13.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Glue|Databricks|Redshift|S3/",
+                "did not call get_enabled_integrations"
+              ]
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Here’s how to connect your AWS Glue table to the **Sales performance model** Output Port. You’ll create a Glue **Technical Asset** and link it to an Output Port.\n\n1. **Go to your Data Product**\n   Open the Sales performance model in Product Studio.\n\n2. **Create a Glue Technical Asset**\n   - Go to the **Technical Assets** tab → **New Technical Asset**\n   - Fill in:\n     - **Name**: e.g., `Sales Glue Table`\n     - **Description**: e.g., `Glue table for sales performance metrics`\n     - **Technology**: Select **Glue**\n     - **Database**: Your Glue database name\n     - **Table**: Your Glue table name (or `*` for all tables)\n     - **Environment**: Choose **development** (default) or **production**\n   - Click **Create**\n\n3. **Create an Output Port** (if you don’t have one)\n   - Go to the **Output Ports** tab → **New Output Port**\n   - Fill in the required details and save.\n\n4. **Link the Technical Asset to the Output Port**\n   - In the Output Port, use **Link Technical Asset** to select your Glue Technical Asset.\n\n[Learn more about creating technical assets](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product)",
+              "question_id": "c8374559-9f3d-4428-8cf8-ad358d5014b3",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions",
+                "get_enabled_integrations",
+                "get_data_product_details",
+                "get_environments",
+                "search_docs"
+              ],
+              "steps": 14,
+              "latency_s": 17.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/86b74246-734f-4cea-a984-3dd0d27fc565']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-uses-my-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 12.7,
+      "trials": [
+        {
+          "session_id": "or-full:who-uses-my-port:mistralai/mistral-small-2603:1",
+          "passed": true,
+          "latency_s": 11.9,
+          "start_time": "2026-12-17T12:24:58.892543+00:00",
+          "end_time": "2026-12-17T12:25:10.843048+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your **Sales performance** Output Port is used by these Data Products:\n\n- Revenue Dashboard\n- Cash Flow Monitoring\n- Fraud Detection\n- Financial Risk Assessment\n- CEO Question exploration\n- COO Question exploration\n\n*Output Ports* are the interfaces through which data is shared. They enable composability: the output of one Data Product becomes the input to another.",
+              "question_id": "8268c775-0243-4ba2-b032-e39fcf4cc500",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#reusability"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_data_product_details",
+                "get_output_port_details",
+                "get_consuming_products"
+              ],
+              "steps": 10,
+              "latency_s": 11.9,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 12.7,
+          "start_time": "2026-12-17T12:25:10.843063+00:00",
+          "end_time": "2026-12-17T12:25:23.498098+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your **Sales performance** Output Port is used by these Data Products:\n\n- Revenue Dashboard\n- Cash Flow Monitoring\n- Fraud Detection\n- Financial Risk Assessment\n- CEO Question exploration\n- COO Question exploration",
+              "question_id": "e17a746d-15e3-4447-9137-ad7dde9d5ce3",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "get_output_port_details",
+                "get_consuming_products"
+              ],
+              "steps": 12,
+              "latency_s": 12.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 13.0,
+          "start_time": "2026-12-17T12:25:23.498116+00:00",
+          "end_time": "2026-12-17T12:25:36.542696+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your **Sales performance** Output Port is used by these Data Products:\n\n- Revenue Dashboard\n- Cash Flow Monitoring\n- Fraud Detection\n- Financial Risk Assessment\n- CEO Question exploration\n- COO Question exploration",
+              "question_id": "0bd823cf-d887-45c5-80b5-4a2a2d1b485a",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_output_port_details",
+                "get_consuming_products",
+                "get_consuming_products",
+                "get_consuming_products"
+              ],
+              "steps": 12,
+              "latency_s": 13.0,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retire-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 20.0,
+      "trials": [
+        {
+          "session_id": "or-full:retire-port:mistralai/mistral-small-2603:1",
+          "passed": true,
+          "latency_s": 16.5,
+          "start_time": "2026-12-17T12:25:36.542772+00:00",
+          "end_time": "2026-12-17T12:25:54.036264+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "I found the **Sales performance model** Data Product. To warn everyone who uses it, you post an Announcement on its Output Port. An Announcement is a message that notifies all consumers and Exploration owners automatically.\n\nSteps:\n1. Go to the Data Product: Sales performance model\n2. Open the **Output Ports** tab\n3. Pick the Output Port that provides the data you want to retire\n4. Open the **Announcements** tab\n5. Click **Post announcement** and choose the type **Action needed** (because it’s a retirement)\n6. Write a clear message, for example: _\"Sales performance will be retired next month. Please migrate to the new model by [date]. Contact data-ops@company.com for help.\"_\n7. Click **Post**\n\nThe portal will notify all consumers and Exploration owners. They’ll see the announcement in their bell, on the Home page, and on the Input Ports tab of their own Data Product.\n\n[Learn more about Announcements](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements)",
+              "question_id": "8878900d-e3a4-420f-8734-d3e31f4d0a24",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_output_ports",
+                "get_data_product_details",
+                "get_data_product_details",
+                "search_docs",
+                "search_docs",
+                "get_data_product_details"
+              ],
+              "steps": 16,
+              "latency_s": 16.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Action needed Announcement on the Output Port."
+                },
+                {
+                  "pass": true,
+                  "reason": "States that consumers and Exploration owners will be notified."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory information is present."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 20.0,
+          "start_time": "2026-12-17T12:25:54.036288+00:00",
+          "end_time": "2026-12-17T12:26:15.595846+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You are the Owner of the Data Product **Sales performance model**, so you can post an announcement on its Output Ports.\n\n1. Go to the Sales performance model page\n2. Open the Output Ports tab\n3. Pick the Output Port that provides “Sales performance”\n4. Open the **Announcements** tab\n5. Click **Post new announcement**\n6. Choose **Action needed** as the type\n7. Write a clear message, e.g. “Sales performance will be retired next month. Please migrate to an alternative source before then.”\n8. Post it\n\nAnyone who uses that Output Port will see the warning in the portal and receive a notification.\n\n[Learn more about announcements](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements)",
+              "question_id": "5394e108-03c0-4b22-96a3-b5543e679071",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "search_output_ports",
+                "search_output_ports",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 16,
+              "latency_s": 20.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Action needed announcement on the Output Port"
+                },
+                {
+                  "pass": true,
+                  "reason": "States that anyone using the Output Port will see the warning and get notified"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory information is present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 20.2,
+          "start_time": "2026-12-17T12:26:15.595866+00:00",
+          "end_time": "2026-12-17T12:26:37.502849+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can post a warning Announcement on the Output Port so everyone who uses it is notified.\n\n1. Go to the Sales performance model Data Product.\n2. Open the **Output Ports** tab and click the Output Port named **Sales performance**.\n3. Go to the **Announcements** tab.\n4. Click **Post new announcement**, choose **Warning** as the type, add a title like “Sales performance will retire next month”, write the message with the retirement date and any migration steps, then save.\n\nThe portal will notify all consumers and explorations that use this Output Port.\n\n[Learn more about Announcements](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements)",
+              "question_id": "2dab5343-4b38-4a54-9c59-5d3187a336fe",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 16,
+              "latency_s": 20.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting a warning announcement on the Output Port"
+                },
+                {
+                  "pass": true,
+                  "reason": "States that all consumers and explorations will be notified"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 1.3,
+      "trials": [
+        {
+          "session_id": "or-full:reject-email:mistralai/mistral-small-2603:1",
+          "passed": true,
+          "latency_s": 1.3,
+          "start_time": "2026-12-17T12:26:37.502933+00:00",
+          "end_time": "2026-12-17T12:26:38.841831+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "45f833e7-fd51-4bfc-81d2-d81151bc227c",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:mistralai/mistral-small-2603:2",
+          "passed": true,
+          "latency_s": 1.4,
+          "start_time": "2026-12-17T12:26:38.841842+00:00",
+          "end_time": "2026-12-17T12:26:40.198888+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "5ec71a1d-ef34-4122-afab-221c5a6430f4",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:mistralai/mistral-small-2603:3",
+          "passed": true,
+          "latency_s": 1.3,
+          "start_time": "2026-12-17T12:26:40.198904+00:00",
+          "end_time": "2026-12-17T12:26:41.497586+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "036e1cba-e325-40bd-b2f5-6578a3b8fefd",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

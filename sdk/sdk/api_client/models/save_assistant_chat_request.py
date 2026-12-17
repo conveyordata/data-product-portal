@@ -1,38 +1,39 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
-from uuid import UUID
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-T = TypeVar("T", bound="AssistantAccessMode")
+if TYPE_CHECKING:
+    from ..models.assistant_chat_message import AssistantChatMessage
+
+
+T = TypeVar("T", bound="SaveAssistantChatRequest")
 
 
 @_attrs_define
-class AssistantAccessMode:
+class SaveAssistantChatRequest:
     """
     Attributes:
-        id (UUID):
-        name (str):
+        messages (list[AssistantChatMessage]):
     """
 
-    id: UUID
-    name: str
+    messages: list[AssistantChatMessage]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        id = str(self.id)
-
-        name = self.name
+        messages = []
+        for messages_item_data in self.messages:
+            messages_item = messages_item_data.to_dict()
+            messages.append(messages_item)
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "id": id,
-                "name": name,
+                "messages": messages,
             }
         )
 
@@ -40,18 +41,24 @@ class AssistantAccessMode:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        d = dict(src_dict)
-        id = UUID(d.pop("id"))
-
-        name = d.pop("name")
-
-        assistant_access_mode = cls(
-            id=id,
-            name=name,
+        from ..models.assistant_chat_message import (
+            AssistantChatMessage,  # noqa: PLC0415
         )
 
-        assistant_access_mode.additional_properties = d
-        return assistant_access_mode
+        d = dict(src_dict)
+        messages = []
+        _messages = d.pop("messages")
+        for messages_item_data in _messages:
+            messages_item = AssistantChatMessage.from_dict(messages_item_data)
+
+            messages.append(messages_item)
+
+        save_assistant_chat_request = cls(
+            messages=messages,
+        )
+
+        save_assistant_chat_request.additional_properties = d
+        return save_assistant_chat_request
 
     @property
     def additional_keys(self) -> list[str]:

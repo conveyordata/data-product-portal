@@ -1,6 +1,6 @@
 import { DeleteOutlined, NotificationOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Flex, Input, Popconfirm, type TableColumnsType, Typography } from 'antd';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ANNOUNCEMENT_URGENCY, AnnouncementTypeIcon } from '@/components/announcements/announcement-type.tsx';
@@ -12,9 +12,11 @@ import {
 } from '@/components/empty-state/empty-state.component.tsx';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { DEFAULT_TABLE_PAGINATION } from '@/constants/table.constants.ts';
 import { useTablePagination } from '@/hooks/use-table-pagination.tsx';
 import { TabKeys } from '@/pages/output-port/components/dataset-tabs/dataset-tabkeys';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type Announcement,
@@ -42,6 +44,10 @@ type Props = {
 export function AnnouncementsTab({ outputPortId, dataProductId }: Props) {
     const { t } = useTranslation();
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const assistant = useAssistantModal(
+        Kind.PostAnnouncement,
+        useCallback(() => setIsModalOpen(true), []),
+    );
     const [searchTerm, setSearchTerm] = useState('');
     const announcementsQuery = useGetOutputPortAnnouncementsQuery({ id: outputPortId, dataProductId });
     const { currentData: { announcements = [] } = {} } = announcementsQuery;
@@ -197,6 +203,7 @@ export function AnnouncementsTab({ outputPortId, dataProductId }: Props) {
                     outputPortId={outputPortId}
                     consumerCount={consumerCount}
                     onClose={() => setIsModalOpen(false)}
+                    prefill={assistant?.prefill}
                 />
             )}
         </Flex>

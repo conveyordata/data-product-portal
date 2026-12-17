@@ -1,4 +1,5 @@
 export enum PosthogEvents {
+    ASSISTANT_ANSWER_RATED = 'assistant_answer_rated',
     PATHNAME_CHANGED = 'pathname_changed',
     PATHNAME_CHANGED_HOMEPAGE = 'pathname_changed_homepage',
     PATHNAME_CHANGED_DATA_PRODUCTS = 'pathname_changed_data_products',

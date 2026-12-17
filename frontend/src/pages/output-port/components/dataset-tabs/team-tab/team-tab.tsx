@@ -5,8 +5,10 @@ import { useSelector } from 'react-redux';
 import { searchFilter } from '@/components/empty-state/empty-state.component.tsx';
 
 import { UserPopup } from '@/components/modal/user-popup/user-popup';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { useModal } from '@/hooks/use-modal';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type OutputPortRoleAssignmentResponse,
@@ -41,6 +43,7 @@ type Props = {
 export function TeamTab({ datasetId, dataProductId }: Props) {
     const { t } = useTranslation();
     const { isVisible, handleOpen, handleClose } = useModal();
+    const assistant = useAssistantModal(Kind.AddTeamMember, handleOpen);
     const user = useSelector(selectCurrentUser);
     const { data: dataset } = useGetOutputPortQuery({ id: datasetId, dataProductId });
     const roleAssignmentsQuery = useListOutputPortRoleAssignmentsQuery({
@@ -108,6 +111,7 @@ export function TeamTab({ datasetId, dataProductId }: Props) {
             {isVisible && (
                 <UserPopup
                     isOpen={isVisible}
+                    userId={assistant?.prefill?.user_id}
                     onClose={handleClose}
                     isLoading={isFetching || isAddingUser || isLoadingRoles}
                     userIdsToHide={datasetUserIds}

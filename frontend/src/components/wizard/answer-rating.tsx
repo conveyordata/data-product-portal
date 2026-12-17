@@ -1,20 +1,74 @@
-import { Button, Flex, Typography } from 'antd';
+import { usePostHog } from '@posthog/react';
+import { Button, Flex, Form, Input, Radio, Typography } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRateAssistantAnswerMutation } from '@/store/api/services/generated/assistantApi.ts';
+import { PosthogEvents } from '@/constants/posthog.constants.ts';
+import { AssistantRatingReason, useRateAssistantAnswerMutation } from '@/store/api/services/generated/assistantApi.ts';
 
 type Props = {
     id: string;
+    model?: string;
 };
 
-export function AnswerRating({ id }: Props) {
+type Feedback = {
+    reason: AssistantRatingReason;
+    comment?: string;
+};
+
+export function AnswerRating({ id, model }: Props) {
     const { t } = useTranslation();
+    const posthog = usePostHog();
     const [rateAnswer, { isLoading, isSuccess }] = useRateAssistantAnswerMutation();
+    const [askWhy, setAskWhy] = useState(false);
 
     if (isSuccess) {
         return <Typography.Text type="secondary">{t('Thanks for your feedback')}</Typography.Text>;
     }
 
-    const rate = (helpful: boolean) => rateAnswer({ id, rateAssistantAnswerRequest: { helpful } });
+    const rate = (helpful: boolean, feedback?: Feedback) => {
+        posthog.capture(PosthogEvents.ASSISTANT_ANSWER_RATED, {
+            helpful,
+            reason: feedback?.reason,
+            model,
+            questionId: id,
+        });
+        return rateAnswer({ id, rateAssistantAnswerRequest: { helpful, ...feedback } });
+    };
+
+    if (askWhy) {
+        return (
+            <Form<Feedback> layout="vertical" requiredMark={false} onFinish={(feedback) => rate(false, feedback)}>
+                <Form.Item
+                    name="reason"
+                    label={t('What was wrong?')}
+                    rules={[{ required: true, message: t('Choose what was wrong') }]}
+                >
+                    <Radio.Group
+                        optionType="button"
+                        options={[
+                            { value: AssistantRatingReason.Wrong, label: t('Wrong or outdated') },
+                            { value: AssistantRatingReason.OffTopic, label: t("Didn't answer my question") },
+                            { value: AssistantRatingReason.NoSource, label: t('No link or source') },
+                            { value: AssistantRatingReason.Unclear, label: t('Too long or unclear') },
+                            { value: AssistantRatingReason.Other, label: t('Other') },
+                        ]}
+                    />
+                </Form.Item>
+                <Form.Item name="comment" label={t('Anything else? (optional)')}>
+                    <Input.TextArea maxLength={1000} rows={3} />
+                </Form.Item>
+                <Typography.Paragraph type="secondary">
+                    {t('Your question and this answer are kept with your feedback to improve the assistant.')}
+                </Typography.Paragraph>
+                <Flex gap="small">
+                    <Button type="primary" htmlType="submit" loading={isLoading}>
+                        {t('Send feedback')}
+                    </Button>
+                    <Button onClick={() => setAskWhy(false)}>{t('Cancel')}</Button>
+                </Flex>
+            </Form>
+        );
+    }
 
     return (
         <Flex align="center">
@@ -22,7 +76,7 @@ export function AnswerRating({ id }: Props) {
             <Button type="link" size="small" disabled={isLoading} onClick={() => rate(true)}>
                 {t('Yes')}
             </Button>
-            <Button type="link" size="small" disabled={isLoading} onClick={() => rate(false)}>
+            <Button type="link" size="small" disabled={isLoading} onClick={() => setAskWhy(true)}>
                 {t('No')}
             </Button>
         </Flex>

@@ -43,6 +43,7 @@ type Props = {
     dataProductId: string;
     modalCallbackOnSubmit: () => void;
     debounce?: number;
+    prefill?: Record<string, string>;
 };
 
 type ServiceConfig = {
@@ -53,7 +54,14 @@ type ServiceConfig = {
 
 type AccessModeType = 'single' | 'multiple';
 
-export function TechnicalAssetForm({ mode, formRef, dataProductId, modalCallbackOnSubmit, debounce = 500 }: Props) {
+export function TechnicalAssetForm({
+    mode,
+    formRef,
+    dataProductId,
+    modalCallbackOnSubmit,
+    debounce = 500,
+    prefill,
+}: Props) {
     const { t } = useTranslation();
 
     const { data: { plugins: uiMetadataGroups } = {}, isLoading: isLoadingMetadata } = useGetPluginsQuery();
@@ -281,6 +289,7 @@ export function TechnicalAssetForm({ mode, formRef, dataProductId, modalCallback
             autoComplete="off"
             labelWrap
             disabled={isLoading}
+            initialValues={prefill}
         >
             <Form.Item<TechnicalAssetsCreateForm>
                 name="name"

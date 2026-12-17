@@ -14,13 +14,17 @@ from fastapi.concurrency import run_in_threadpool
 from fastmcp.exceptions import FastMCPError
 from opentelemetry.context import Context
 from pydantic import ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.assistant.enums import AssistantOutcome
-from app.assistant.model import AssistantConsent, AssistantQuestion
-from app.assistant.schema_request import AskAssistantRequest
+from app.assistant.enums import AssistantOutcome, AssistantRole
+from app.assistant.model import AssistantChat, AssistantConsent, AssistantQuestion
+from app.assistant.schema_request import (
+    AskAssistantRequest,
+    RateAssistantAnswerRequest,
+    SaveAssistantChatRequest,
+)
 from app.assistant.schema_response import (
     AskAssistantResponse,
     AssistantAction,
@@ -52,9 +56,12 @@ READ_ONLY_TOOLS = (
     "get_resource_roles",
     "propose_access_request",
     "propose_review",
+    "propose_form",
 )
 MAX_STEPS = 8
 THINKING = "Thinking"
+CHAT_TITLE_LENGTH = 80
+CHAT_RETENTION = timedelta(days=30)
 THOUGHT_CHUNK = 500
 MODELS_REFRESH_SECONDS = 3600
 MODELS_RETRY_SECONDS = 60
@@ -74,6 +81,7 @@ TOOL_LABELS = {
     "get_resource_roles": "Checked who owns it",
     "propose_access_request": "Prepared an access request",
     "propose_review": "Prepared a request for your review",
+    "propose_form": "Prepared a form",
     "get_user_roles": "Checked your roles",
 }
 MAX_TOOL_RESULT_LENGTH = 40_000
@@ -123,16 +131,23 @@ Rules:
   A greeting, or a question about what you can do, is fine.
 - Who the user is and what they have is given at the end of these instructions: use it so the answer fits
   them, and do not call get_current_user for it.
-- Look it up, never answer from memory: search_docs for concepts and how-to questions, the other
-  tools for what exists in this portal. Combine them when the question needs both.
+- Never answer from memory. Explain concepts and how-to questions from the documentation: the sections
+  that match the question are given at the end of these instructions; when they do not cover it, call
+  search_docs. Link the doc page you used. Use the other tools for what exists in this portal, and
+  combine them when the question needs both.
 - Whether this user can do or open something depends on their permissions: look it up with
   get_allowed_actions, then say whether it applies to them. If not, say who can help.
-- When the user wants access to an Output Port, call propose_access_request for it. That only shows
-  them a form in the chat: say they choose what it is for and write the business justification there.
-  Never say access was requested or granted.
+- When the user wants access to an Output Port, call propose_access_request for it. That shows a
+  button that puts it in their cart: say they choose an existing or new Data Product or Exploration and
+  write the business justification there. Never say access was requested or granted.
 - When the user wants to approve or deny a request waiting for their decision, call propose_review with
-  its id from the pending actions. That shows them the request with a button to review it: they decide
-  there. Never say it was approved or denied.
+  its id from the pending actions. That shows a button that opens the request: they decide there. Never
+  say it was approved or denied.
+- When the user wants to create or change a Data Product, Output Port or Technical Asset, link a
+  Technical Asset to an Output Port, add someone to a team or post an announcement, call propose_form.
+  It shows a button that opens the form on its page. Fill in only what the user said and the ids of the
+  items they mean; never guess or default a value. Say what is filled in and that they complete and
+  save the form themselves. Never say it was saved.
 - Take numbers from the count fields of the tools, never count a list yourself.
 - When the question compares options, say what each option does.
 - If the tools do not give the answer, say so and say who could help. Never guess.
@@ -217,6 +232,7 @@ class _Usage:
     trace: list[AssistantStep] = field(default_factory=list)
     actions: list[AssistantAction] = field(default_factory=list)
     on_step: Optional[StepHandler] = None
+    on_answer: Optional[Callable[[str], Awaitable[None]]] = None
     waiting: list[int] = field(default_factory=list)
     thought_sent: int = 0
 
@@ -305,7 +321,72 @@ class AssistantService:
             .on_conflict_do_nothing()
         )
 
-    def rate_answer(self, user_id: UUID, question_id: UUID, helpful: bool) -> None:
+    def save_chat(
+        self, user_id: UUID, chat_id: UUID, request: SaveAssistantChatRequest
+    ) -> None:
+        self._forget_old_chats()
+        chat = self.db.get(AssistantChat, chat_id)
+        if chat is not None and chat.user_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found"
+            )
+        messages = [message.model_dump(mode="json") for message in request.messages]
+        title = next(
+            (m.content for m in request.messages if m.role == AssistantRole.USER),
+            request.messages[0].content,
+        )[:CHAT_TITLE_LENGTH]
+        if chat is None:
+            self.db.add(
+                AssistantChat(
+                    id=chat_id, user_id=user_id, title=title, messages=messages
+                )
+            )
+        else:
+            chat.title, chat.messages, chat.updated_at = (
+                title,
+                messages,
+                naive_utc_now(),
+            )
+
+    def get_chats(self, user_id: UUID) -> Sequence[AssistantChat]:
+        self._forget_old_chats()
+        return self.db.scalars(
+            select(AssistantChat)
+            .where(AssistantChat.user_id == user_id)
+            .order_by(AssistantChat.updated_at.desc())
+        ).all()
+
+    def get_chat(self, user_id: UUID, chat_id: UUID) -> AssistantChat:
+        self._forget_old_chats()
+        chat = self.db.get(AssistantChat, chat_id)
+        if chat is None or chat.user_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found"
+            )
+        return chat
+
+    def _rated_exchange(
+        self, user_id: UUID, question_id: UUID
+    ) -> tuple[Optional[str], Optional[str]]:
+        for messages in self.db.scalars(
+            select(AssistantChat.messages).where(AssistantChat.user_id == user_id)
+        ):
+            for index, message in enumerate(messages):
+                if message.get("question_id") == str(question_id):
+                    asked = messages[index - 1]["content"] if index else None
+                    return asked, message["content"]
+        return None, None
+
+    def _forget_old_chats(self) -> None:
+        self.db.execute(
+            delete(AssistantChat).where(
+                AssistantChat.updated_at < naive_utc_now() - CHAT_RETENTION
+            )
+        )
+
+    def rate_answer(
+        self, user_id: UUID, question_id: UUID, rating: RateAssistantAnswerRequest
+    ) -> None:
         question = self.db.scalar(
             select(AssistantQuestion).where(
                 AssistantQuestion.id == question_id,
@@ -316,13 +397,17 @@ class AssistantService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Question not found"
             )
-        question.helpful = helpful
+        question.helpful = rating.helpful
+        question.reason = rating.reason
+        question.comment = rating.comment
+        question.question, question.answer = self._rated_exchange(user_id, question_id)
 
     async def ask(
         self,
         user_id: UUID,
         request: AskAssistantRequest,
         on_step: Optional[StepHandler] = None,
+        on_answer: Optional[Callable[[str], Awaitable[None]]] = None,
     ) -> AskAssistantResponse:
         await run_in_threadpool(_ensure_configured)
         models = await run_in_threadpool(_models)
@@ -337,6 +422,7 @@ class AssistantService:
             await run_in_threadpool(self._start_question, user_id, model),
             model,
             on_step=on_step,
+            on_answer=on_answer,
         )
         started = time.monotonic()
         try:
@@ -367,11 +453,16 @@ class AssistantService:
                     ) as span,
                 ):
                     user = await _run_tool("get_current_user", {})
+                    search = {"query": _topic(request), "limit": 3}
+                    index = await usage.step(_step_title("search_docs", search), "")
+                    docs = await _run_tool("search_docs", search)
+                    await usage.found(docs, index)
                     messages: list[dict[str, Any]] = [
                         {
                             "role": "system",
                             "content": f"{_instructions(request.page)}\n"
-                            f"Who the user is and what they have: {user}",
+                            f"Who the user is and what they have: {user}\n"
+                            f"Documentation that matches the question: {docs}",
                         },
                         *(
                             message.model_dump(mode="json")
@@ -379,7 +470,11 @@ class AssistantService:
                         ),
                     ]
                     response = await self._run(
-                        client, model, messages, f"{request.page or ''}{user}", usage
+                        client,
+                        model,
+                        messages,
+                        f"{request.page or ''}{user}{docs}",
+                        usage,
                     )
                     span.set_attributes(_content("output.value", response.answer))
                     return response
@@ -419,6 +514,7 @@ class AssistantService:
                 on_reasoning=usage.think,
                 on_context=usage.found,
                 on_step=usage.noted,
+                on_answer=usage.on_answer,
             )
             usage.input_tokens += tokens.get("prompt_tokens") or 0
             usage.output_tokens += tokens.get("completion_tokens") or 0
@@ -536,6 +632,11 @@ class AssistantService:
         )
 
 
+def _topic(request: AskAssistantRequest) -> str:
+    questions = [m.content for m in request.messages if m.role == AssistantRole.USER]
+    return " ".join(questions[-2:])
+
+
 def _is_configured() -> bool:
     return bool(settings.ASSISTANT_API_KEY and _models())
 
@@ -633,6 +734,7 @@ async def _complete(
     on_reasoning: Optional[Callable[[str], Awaitable[None]]] = None,
     on_context: Optional[Callable[[str], Awaitable[None]]] = None,
     on_step: Optional[Callable[[str], Awaitable[None]]] = None,
+    on_answer: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     body: dict[str, Any] = {
         "model": model,
@@ -658,7 +760,7 @@ async def _complete(
         async with client.stream("POST", "/chat/completions", json=body) as response:
             if "text/event-stream" in response.headers.get("content-type", ""):
                 message, usage = await _read_stream(
-                    response, on_reasoning, on_context, on_step
+                    response, on_reasoning, on_context, on_step, on_answer
                 )
             else:
                 await response.aread()
@@ -697,8 +799,10 @@ async def _read_stream(
     on_reasoning: Optional[Callable[[str], Awaitable[None]]],
     on_context: Optional[Callable[[str], Awaitable[None]]],
     on_step: Optional[Callable[[str], Awaitable[None]]] = None,
+    on_answer: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     content: list[str] = []
+    written = ""
     context: list[str] = []
     calls: dict[int, dict[str, Any]] = {}
     usage: dict[str, Any] = {}
@@ -732,6 +836,11 @@ async def _read_stream(
                 function = part.get("function") or {}
                 call["function"]["name"] += function.get("name") or ""
                 call["function"]["arguments"] += function.get("arguments") or ""
+                if on_answer and call["function"]["name"] == "answer":
+                    text = _partial_answer(call["function"]["arguments"])
+                    if text != written:
+                        await on_answer(text)
+                        written = text
     message: dict[str, Any] = {
         "role": "assistant",
         "content": "".join(content) or None,
@@ -740,6 +849,21 @@ async def _read_stream(
     if calls:
         message["tool_calls"] = [calls[i] for i in sorted(calls)]
     return message, usage
+
+
+def _partial_answer(arguments: str) -> str:
+    start = re.search(r'"answer"\s*:\s*"', arguments)
+    if not start:
+        return ""
+    text = arguments[start.end() :]
+    end = 0
+    while end < len(text) and text[end] != '"':
+        end += 2 if text[end] == "\\" else 1
+    body = text[: min(end, len(text))]
+    try:
+        return json.loads(f'"{body}"', strict=False)
+    except ValueError:
+        return json.loads(f'"{body[: body.rfind(chr(92))]}"', strict=False)
 
 
 def _error_message(response: httpx.Response) -> str:

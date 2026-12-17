@@ -11,7 +11,7 @@ from ..models.assistant_action_kind import AssistantActionKind
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.assistant_access_mode import AssistantAccessMode
+    from ..models.assistant_action_prefill import AssistantActionPrefill
 
 
 T = TypeVar("T", bound="AssistantAction")
@@ -23,26 +23,32 @@ class AssistantAction:
     Attributes:
         kind (AssistantActionKind):
         title (str):
+        path (str):
+        prefill (AssistantActionPrefill | Unset):
         output_port_id (None | Unset | UUID):
         data_product_id (None | Unset | UUID):
         request_id (None | Unset | UUID):
-        access_modes (list[AssistantAccessMode] | Unset):
-        linked_consumer_ids (list[UUID] | Unset):
     """
 
     kind: AssistantActionKind
     title: str
+    path: str
+    prefill: AssistantActionPrefill | Unset = UNSET
     output_port_id: None | Unset | UUID = UNSET
     data_product_id: None | Unset | UUID = UNSET
     request_id: None | Unset | UUID = UNSET
-    access_modes: list[AssistantAccessMode] | Unset = UNSET
-    linked_consumer_ids: list[UUID] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         kind = self.kind.value
 
         title = self.title
+
+        path = self.path
+
+        prefill: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.prefill, Unset):
+            prefill = self.prefill.to_dict()
 
         output_port_id: None | str | Unset
         if isinstance(self.output_port_id, Unset):
@@ -68,49 +74,45 @@ class AssistantAction:
         else:
             request_id = self.request_id
 
-        access_modes: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.access_modes, Unset):
-            access_modes = []
-            for access_modes_item_data in self.access_modes:
-                access_modes_item = access_modes_item_data.to_dict()
-                access_modes.append(access_modes_item)
-
-        linked_consumer_ids: list[str] | Unset = UNSET
-        if not isinstance(self.linked_consumer_ids, Unset):
-            linked_consumer_ids = []
-            for linked_consumer_ids_item_data in self.linked_consumer_ids:
-                linked_consumer_ids_item = str(linked_consumer_ids_item_data)
-                linked_consumer_ids.append(linked_consumer_ids_item)
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "kind": kind,
                 "title": title,
+                "path": path,
             }
         )
+        if prefill is not UNSET:
+            field_dict["prefill"] = prefill
         if output_port_id is not UNSET:
             field_dict["output_port_id"] = output_port_id
         if data_product_id is not UNSET:
             field_dict["data_product_id"] = data_product_id
         if request_id is not UNSET:
             field_dict["request_id"] = request_id
-        if access_modes is not UNSET:
-            field_dict["access_modes"] = access_modes
-        if linked_consumer_ids is not UNSET:
-            field_dict["linked_consumer_ids"] = linked_consumer_ids
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.assistant_access_mode import AssistantAccessMode  # noqa: PLC0415
+        from ..models.assistant_action_prefill import (
+            AssistantActionPrefill,  # noqa: PLC0415
+        )
 
         d = dict(src_dict)
         kind = AssistantActionKind(d.pop("kind"))
 
         title = d.pop("title")
+
+        path = d.pop("path")
+
+        _prefill = d.pop("prefill", UNSET)
+        prefill: AssistantActionPrefill | Unset
+        if isinstance(_prefill, Unset):
+            prefill = UNSET
+        else:
+            prefill = AssistantActionPrefill.from_dict(_prefill)
 
         def _parse_output_port_id(data: object) -> None | Unset | UUID:
             if data is None:
@@ -163,34 +165,14 @@ class AssistantAction:
 
         request_id = _parse_request_id(d.pop("request_id", UNSET))
 
-        _access_modes = d.pop("access_modes", UNSET)
-        access_modes: list[AssistantAccessMode] | Unset = UNSET
-        if _access_modes is not UNSET:
-            access_modes = []
-            for access_modes_item_data in _access_modes:
-                access_modes_item = AssistantAccessMode.from_dict(
-                    access_modes_item_data
-                )
-
-                access_modes.append(access_modes_item)
-
-        _linked_consumer_ids = d.pop("linked_consumer_ids", UNSET)
-        linked_consumer_ids: list[UUID] | Unset = UNSET
-        if _linked_consumer_ids is not UNSET:
-            linked_consumer_ids = []
-            for linked_consumer_ids_item_data in _linked_consumer_ids:
-                linked_consumer_ids_item = UUID(linked_consumer_ids_item_data)
-
-                linked_consumer_ids.append(linked_consumer_ids_item)
-
         assistant_action = cls(
             kind=kind,
             title=title,
+            path=path,
+            prefill=prefill,
             output_port_id=output_port_id,
             data_product_id=data_product_id,
             request_id=request_id,
-            access_modes=access_modes,
-            linked_consumer_ids=linked_consumer_ids,
         )
 
         assistant_action.additional_properties = d

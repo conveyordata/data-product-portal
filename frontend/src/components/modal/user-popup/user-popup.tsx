@@ -1,6 +1,6 @@
 import { TeamOutlined } from '@ant-design/icons';
 import { Input, List, Modal, Select, Typography } from 'antd';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, emptyStateQueryProps, searchFilter } from '@/components/empty-state/empty-state.component.tsx';
 
@@ -13,6 +13,7 @@ type Props = {
     isOpen: boolean;
     isLoading: boolean;
     userIdsToHide?: string[];
+    userId?: string;
     roles: Role[];
     item: {
         action: (user: UsersGet, role_id: string) => void;
@@ -29,12 +30,17 @@ const handleUserListFilter = (users: UsersGet[], searchTerm: string) => {
     });
 };
 
-export function UserPopup({ onClose, isOpen, roles, item, isLoading, userIdsToHide }: Props) {
+export function UserPopup({ onClose, isOpen, roles, item, isLoading, userIdsToHide, userId }: Props) {
     const { t } = useTranslation();
     const usersQuery = useGetUsersQuery();
     const { data: { users = [] } = {}, isFetching: isFetchingUsers } = usersQuery;
 
     const [searchTerm, setSearchTerm] = useState<string>('');
+    const preselected = users.find(({ id }) => id === userId)?.email;
+
+    useEffect(() => {
+        if (preselected) setSearchTerm(preselected);
+    }, [preselected]);
 
     const filteredUsers = useMemo(() => {
         const filteredOutHiddenUsers = users.filter((user) => !userIdsToHide?.includes(user.id)) ?? [];

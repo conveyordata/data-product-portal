@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { useModal } from '@/hooks/use-modal';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useGetOutputPortQuery,
@@ -35,6 +37,11 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
     const [dragOver, setDragOver] = useState(false);
     const [invalidDrop, setInvalidDrop] = useState(false);
     const { isVisible, handleOpen, handleClose } = useModal();
+    const assistant = useAssistantModal(
+        Kind.LinkTechnicalAsset,
+        handleOpen,
+        useCallback((action) => action.prefill?.output_port_id === outputPortId, [outputPortId]),
+    );
     const [isRemoved, setIsRemoved] = useState(false);
     const [incompatibleAccessModesTechnicalAssetId, setIncompatibleAccessModesTechnicalAssetId] = useState<
         string | null
@@ -330,6 +337,7 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
                     dataProductId={dataProductId}
                     datasetName={dataset.name}
                     existingLinks={dataset.technical_asset_links || []}
+                    selected={assistant?.prefill?.technical_asset_id}
                 />
             )}
             {incompatibleAccessModesTechnicalAssetId && (

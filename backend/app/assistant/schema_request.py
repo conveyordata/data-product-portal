@@ -3,12 +3,9 @@ from typing import Annotated, Optional
 
 from pydantic import Field
 
+from app.assistant.enums import AssistantRole
+from app.assistant.schema_response import AssistantChatMessage
 from app.shared.schema import ORMModel
-
-
-class AssistantRole(StrEnum):
-    USER = "user"
-    ASSISTANT = "assistant"
 
 
 class AssistantMessage(ORMModel):
@@ -27,5 +24,19 @@ class GiveAssistantConsentRequest(ORMModel):
     recipient: str
 
 
+class AssistantRatingReason(StrEnum):
+    WRONG = "wrong"
+    OFF_TOPIC = "off_topic"
+    NO_SOURCE = "no_source"
+    UNCLEAR = "unclear"
+    OTHER = "other"
+
+
 class RateAssistantAnswerRequest(ORMModel):
     helpful: bool
+    reason: Optional[AssistantRatingReason] = None
+    comment: Annotated[Optional[str], Field(max_length=1000)] = None
+
+
+class SaveAssistantChatRequest(ORMModel):
+    messages: Annotated[list[AssistantChatMessage], Field(min_length=1, max_length=200)]

@@ -10,15 +10,22 @@ type Props = {
     onClose: () => void;
     isOpen: boolean;
     dataProductId: string;
+    prefill?: Record<string, string>;
 };
 
-export function AddOutputPortPopup({ onClose, isOpen, dataProductId }: Props) {
+export function AddOutputPortPopup({ onClose, isOpen, dataProductId, prefill }: Props) {
     const { t } = useTranslation();
     const ref = useRef<FormInstance<CreateOutputPortRequest>>(null);
 
     return (
         <DataProductLinkPopup onClose={onClose} isOpen={isOpen} title={t('Add Output Port')} formRef={ref}>
-            <OutputPortForm formRef={ref} modalCallbackOnSubmit={onClose} mode="create" dataProductId={dataProductId} />
+            <OutputPortForm
+                formRef={ref}
+                modalCallbackOnSubmit={onClose}
+                mode="create"
+                dataProductId={dataProductId}
+                prefill={prefill}
+            />
         </DataProductLinkPopup>
     );
 }

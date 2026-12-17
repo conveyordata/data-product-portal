@@ -5,9 +5,11 @@ import { useSelector } from 'react-redux';
 import { searchFilter } from '@/components/empty-state/empty-state.component.tsx';
 
 import { UserPopup } from '@/components/modal/user-popup/user-popup.tsx';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { useModal } from '@/hooks/use-modal.tsx';
 import { TeamTable } from '@/pages/data-product/components/data-product-tabs/team-tab/components/team-table/team-table.component.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type DataProductRoleAssignmentResponse,
@@ -38,6 +40,7 @@ type Props = {
 export function TeamTab({ dataProductId }: Props) {
     const { t } = useTranslation();
     const { isVisible, handleOpen, handleClose } = useModal();
+    const assistant = useAssistantModal(Kind.AddTeamMember, handleOpen);
     const user = useSelector(selectCurrentUser);
     const { data: dataProduct } = useGetDataProductQuery(dataProductId);
     const roleAssignmentsQuery = useListDataProductRoleAssignmentsQuery({
@@ -106,6 +109,7 @@ export function TeamTab({ dataProductId }: Props) {
             {isVisible && (
                 <UserPopup
                     isOpen={isVisible}
+                    userId={assistant?.prefill?.user_id}
                     onClose={handleClose}
                     isLoading={isFetching || isAddingUser}
                     userIdsToHide={dataProductUserIds}

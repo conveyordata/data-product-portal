@@ -76,16 +76,17 @@ Check the judge against the answers people labelled in `evals/assistant/labels.j
 
 ## Move back to an official release
 
-This branch adds one database migration, `c5d7e1f3a924`, after the last migration of 0.8.1 (`c41e7a9d2b58`). Official releases don't know it, so a database that ran this branch fails to upgrade to them ("Can't locate revision c5d7e1f3a924"). Before you deploy an official release on that database:
+This branch adds two database migrations, `c5d7e1f3a924` and `d8e2f4a6b1c3`, after the last migration of 0.8.1 (`c41e7a9d2b58`). Official releases don't know them, so a database that ran this branch fails to upgrade to them ("Can't locate revision d8e2f4a6b1c3"). Before you deploy an official release on that database:
 
 1. Back up the database.
-2. Remove the assistant's tables, with the usage history and consents in them, and point the migration history back at 0.8.1:
+2. Remove the assistant's tables, with the chats, usage history and consents in them, and point the migration history back at 0.8.1:
 
    ```sql
    BEGIN;
+   DROP TABLE assistant_chats;
    DROP TABLE assistant_questions;
    DROP TABLE assistant_consents;
-   UPDATE alembic_version SET version_num = 'c41e7a9d2b58' WHERE version_num = 'c5d7e1f3a924';
+   UPDATE alembic_version SET version_num = 'c41e7a9d2b58' WHERE version_num = 'd8e2f4a6b1c3';
    COMMIT;
    ```
 

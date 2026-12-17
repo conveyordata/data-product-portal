@@ -28,9 +28,10 @@ type Props = {
     outputPortId: string;
     consumerCount: number;
     onClose: () => void;
+    prefill?: Record<string, string>;
 };
 
-export function NewAnnouncementModal({ dataProductId, outputPortId, consumerCount, onClose }: Props) {
+export function NewAnnouncementModal({ dataProductId, outputPortId, consumerCount, onClose, prefill }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const [form] = Form.useForm<CreateAnnouncement>();
@@ -65,7 +66,7 @@ export function NewAnnouncementModal({ dataProductId, outputPortId, consumerCoun
                 <Form<CreateAnnouncement>
                     form={form}
                     layout="vertical"
-                    initialValues={{ type: AnnouncementType.Info }}
+                    initialValues={{ type: AnnouncementType.Info, ...prefill }}
                     onFinish={onFinish}
                     disabled={isLoading}
                 >

@@ -19,14 +19,18 @@ func (s *AskAssistantResponse) setDefaults() {
 }
 
 // setDefaults set default value of fields.
-func (s *AssistantAction) setDefaults() {
+func (s *AssistantChatMessage) setDefaults() {
 	{
-		var defaultVal0 []AssistantAccessMode
-		s.AccessModes = defaultVal0
+		var defaultVal0 []AssistantLink
+		s.Links = defaultVal0
 	}
 	{
-		var defaultVal0 []uuid.UUID
-		s.LinkedConsumerIds = defaultVal0
+		var defaultVal0 []AssistantStep
+		s.Steps = defaultVal0
+	}
+	{
+		var defaultVal0 []AssistantAction
+		s.Actions = defaultVal0
 	}
 }
 

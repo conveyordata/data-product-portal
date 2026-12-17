@@ -4,6 +4,7 @@ from typing import Optional
 from uuid import uuid4
 
 from sqlalchemy import UUID, DateTime, ForeignKey, Index
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.database import Base
@@ -42,3 +43,24 @@ class AssistantQuestion(Base):
     output_tokens: Mapped[Optional[int]]
     duration_ms: Mapped[Optional[int]]
     helpful: Mapped[Optional[bool]]
+    reason: Mapped[Optional[str]]
+    comment: Mapped[Optional[str]]
+    question: Mapped[Optional[str]]
+    answer: Mapped[Optional[str]]
+
+
+class AssistantChat(Base):
+    __tablename__ = "assistant_chats"
+    __table_args__ = (
+        Index("ix_assistant_chats_user_id_updated_at", "user_id", "updated_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    title: Mapped[str]
+    messages: Mapped[list[dict]] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=False), server_default=utcnow()
+    )

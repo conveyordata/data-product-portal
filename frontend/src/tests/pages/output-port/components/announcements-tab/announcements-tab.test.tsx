@@ -31,7 +31,9 @@ describe('AnnouncementsTab', () => {
     it('shows announcements with their type and the links in their message', async () => {
         mockApi(false, [announcement]);
 
-        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />);
+        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />, {
+            routerProps: {},
+        });
 
         expect(await screen.findByText(announcement.title)).toBeInTheDocument();
         expect(screen.getByRole('img', { name: 'Action needed' })).toBeInTheDocument();
@@ -45,7 +47,9 @@ describe('AnnouncementsTab', () => {
         const user = userEvent.setup();
         mockApi(false, [announcement, { ...announcement, id: 'other', title: 'Margin column added', message: 'New.' }]);
 
-        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />);
+        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />, {
+            routerProps: {},
+        });
         await user.type(await screen.findByPlaceholderText('Search announcements by title or message'), 'december');
 
         expect(screen.getByText(announcement.title)).toBeInTheDocument();
@@ -62,7 +66,9 @@ describe('AnnouncementsTab', () => {
     ])('shows post and delete actions when update access is %s', async (allowed, visible) => {
         mockApi(allowed, [announcement]);
 
-        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />);
+        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />, {
+            routerProps: {},
+        });
 
         await screen.findByText(announcement.title);
         if (visible) {
@@ -77,7 +83,9 @@ describe('AnnouncementsTab', () => {
     it('shows the consumer empty state', async () => {
         mockApi(false, []);
 
-        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />);
+        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />, {
+            routerProps: {},
+        });
 
         expect(await screen.findByText('No announcements yet')).toBeInTheDocument();
         expect(screen.queryByText('New Announcement')).not.toBeInTheDocument();

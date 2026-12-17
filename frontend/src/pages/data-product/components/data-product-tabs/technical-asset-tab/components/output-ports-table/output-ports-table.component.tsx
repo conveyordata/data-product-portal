@@ -5,7 +5,9 @@ import { searchFilter } from '@/components/empty-state/empty-state.component.tsx
 import { OutputPortOutlined } from '@/components/icons';
 import { OutputPortCard } from '@/components/output-ports/output-port-card/output-port-card.component.tsx';
 import { QueryList } from '@/components/query-list/query-list.component.tsx';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { useModal } from '@/hooks/use-modal';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { useGetDataProductOutputPortsQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
@@ -22,6 +24,7 @@ export function OutputPortsTable({ dataProductId, draggedDataOutputId }: Props) 
     const outputPortsQuery = useGetDataProductOutputPortsQuery(dataProductId);
     const { data: { output_ports: outputPorts = [] } = {} } = outputPortsQuery;
     const { isVisible, handleOpen, handleClose } = useModal();
+    const assistant = useAssistantModal(Kind.CreateOutputPort, handleOpen);
     const { data: dataProduct, isLoading: isLoadingDataProduct } = useGetDataProductQuery(dataProductId);
 
     const { data: accessCreateOutputPort } = useCheckAccessQuery(
@@ -88,7 +91,14 @@ export function OutputPortsTable({ dataProductId, draggedDataOutputId }: Props) 
                 }}
                 filter={searchFilter(searchTerm, setSearchTerm)}
             />
-            {isVisible && <AddOutputPortPopup onClose={handleClose} isOpen={isVisible} dataProductId={dataProductId} />}
+            {isVisible && (
+                <AddOutputPortPopup
+                    onClose={handleClose}
+                    isOpen={isVisible}
+                    dataProductId={dataProductId}
+                    prefill={assistant?.prefill}
+                />
+            )}
         </Flex>
     );
 }

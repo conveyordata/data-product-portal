@@ -7,3 +7,8 @@ class AssistantOutcome(StrEnum):
     NO_ANSWER = "no_answer"
     TIMED_OUT = "timed_out"
     FAILED = "failed"
+
+
+class AssistantRole(StrEnum):
+    USER = "user"
+    ASSISTANT = "assistant"

@@ -5,8 +5,10 @@ import { searchFilter } from '@/components/empty-state/empty-state.component.tsx
 import { TechnicalAssetOutlined } from '@/components/icons';
 import { QueryList } from '@/components/query-list/query-list.component.tsx';
 import { TechnicalAssetCard } from '@/components/technical-assets/technical-asset-card/technical-asset-card.component.tsx';
+import { useAssistantModal } from '@/components/wizard/use-assistant-action.ts';
 import { useModal } from '@/hooks/use-modal.tsx';
 import { AddTechnicalAssetPopup } from '@/pages/data-product/components/data-product-tabs/technical-asset-tab/components/add-technical-asset-popup/add-technical-asset-popup.tsx';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { useGetDataProductTechnicalAssetsQuery } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
@@ -24,6 +26,7 @@ export function TechnicalAssetsTable({ dataProductId, onDragStart, onDragEnd }: 
     const { data: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
     const { data: dataProduct, isLoading: isLoadingDataProduct } = useGetDataProductQuery(dataProductId);
     const { isVisible, handleOpen, handleClose } = useModal();
+    const assistant = useAssistantModal(Kind.CreateTechnicalAsset, handleOpen);
     const { data: access } = useCheckAccessQuery(
         {
             resource: dataProductId,
@@ -102,7 +105,12 @@ export function TechnicalAssetsTable({ dataProductId, onDragStart, onDragEnd }: 
             />
 
             {isVisible && (
-                <AddTechnicalAssetPopup onClose={handleClose} isOpen={isVisible} dataProductId={dataProductId} />
+                <AddTechnicalAssetPopup
+                    onClose={handleClose}
+                    isOpen={isVisible}
+                    dataProductId={dataProductId}
+                    prefill={assistant?.prefill}
+                />
             )}
         </Flex>
     );

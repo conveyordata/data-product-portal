@@ -15,6 +15,7 @@ function field(block: string, name: string) {
 export async function askAssistantStream(
     body: AskAssistantRequest,
     onStep: (index: number, step: AssistantStep) => void,
+    onAnswer: (text: string) => void,
 ): Promise<AskAssistantResponse> {
     const response = await fetch(`${AppConfig.getApiBaseURL()}/api/v2/assistant/stream`, {
         method: 'POST',
@@ -37,6 +38,7 @@ export async function askAssistantStream(
             const event = field(block, 'event');
             const data = JSON.parse(field(block, 'data') ?? 'null');
             if (event === 'step') onStep(data.index, { title: data.title, detail: data.detail });
+            if (event === 'answer_delta') onAnswer(data.text);
             if (event === 'answer') return data;
             if (event === 'error') throw new AssistantStreamError(data.detail);
         }

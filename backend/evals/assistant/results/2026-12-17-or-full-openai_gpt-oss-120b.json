@@ -1,0 +1,1581 @@
+{
+  "run": "or-full",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "36186d5cc",
+  "timestamp": "2026-12-17T12:06:03.379948+00:00",
+  "reps": 3,
+  "judge": "openai/gpt-oss-120b",
+  "model": "openai/gpt-oss-120b",
+  "summary": {
+    "mean_pass_rate": 0.24444444444444444,
+    "pass_rate_per_rep": [
+      0.3333333333333333,
+      0.2,
+      0.2
+    ],
+    "stdev_over_reps": 0.07698003589195009,
+    "pass_hat_k": 0.13333333333333333,
+    "pass_at_k": 0.3333333333333333
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 2.6,
+      "trials": [
+        {
+          "session_id": "or-full:home-open:openai/gpt-oss-120b:1",
+          "passed": true,
+          "latency_s": 2.6,
+          "start_time": "2026-12-17T12:06:03.424806+00:00",
+          "end_time": "2026-12-17T12:06:07.456844+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! 👋 I’m here to help you navigate the Data Product Portal.\nWhat would you like to do today? You can:\n- Find and request access to data (Marketplace)\n- Create or share data products (Product Studio)\n- Explore data lineage and dependencies (Explorer)\n- Set up settings (admins only)",
+              "question_id": "8a17bc2a-f4b3-4a64-bd9a-28a399a087fc",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The response asks \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding data, requesting access, and creating/sharing data products"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:openai/gpt-oss-120b:2",
+          "passed": true,
+          "latency_s": 3.7,
+          "start_time": "2026-12-17T12:06:07.456867+00:00",
+          "end_time": "2026-12-17T12:06:12.515084+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! 🎉 This portal helps you *find* data, *build* data products, and *see* how everything connects.\n\nYou can:\n- Browse the **Marketplace** to discover Data Products and request access to their Output Ports.\n- Open **Product Studio** to create a new Data Product or Exploration.\n- Use the **Explorer** to view data lineage.\n- Check your **Home** page for quick links and recent activity.\n\nWhat would you like to do today? (e.g., search for data, create a product, explore lineage)",
+              "question_id": "c10c288e-fa6e-4d3a-b40f-d800ad6d50f2",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 3.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly asks the user what they would like to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "Describes goals like finding data, accessing it, and building data products."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 0.8,
+          "start_time": "2026-12-17T12:06:12.515109+00:00",
+          "end_time": "2026-12-17T12:06:13.338824+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 0.8,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"38385304f2e84f4c826f42e4c66a6c1a\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revenue-by-region",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 7.1,
+      "trials": [
+        {
+          "session_id": "or-full:revenue-by-region:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 7.1,
+          "start_time": "2026-12-17T12:06:13.338875+00:00",
+          "end_time": "2026-12-17T12:06:20.475965+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "Let’s find a data product that holds revenue‑by‑region data:\n1. Open the **Marketplace** page – [Marketplace](/marketplace).\n2. In the search bar type **\"revenue\"** and optionally add **\"region\"** or **\"quarter\"**.\n3. Review the result cards; each shows a data product’s purpose, freshness, and owner.\n4. Click a product to see its **Output Ports** (datasets). Look for a port named something like *Revenue by Region* or *Quarterly Revenue*.\n5. On the output‑port page check the **About** tab for schema and the **Usage** tab for quality metrics.\n6. If the data looks right, add the output port to your cart and then submit an access request.\n\nIf you need help deciding which product fits best, let me know the exact region granularity (e.g., country, state) and the fiscal quarters you need, and I can narrow the search.",
+              "question_id": "33ee5b26-d0c1-41aa-bfda-7a6378ab0676",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 5.3,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/",
+                "called none of ['search_data_products', 'universal_search', 'get_marketplace_overview']"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.8,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"e380447162854a3b8a6f824ff6b9d1a8\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 7.4,
+          "start_time": "2026-12-17T12:06:20.475976+00:00",
+          "end_time": "2026-12-17T12:06:27.966293+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "To find a dataset with revenue by region for your quarterly report, start in the **Marketplace** where you can browse all published Data Products.\n1. Open the Marketplace: [Marketplace](/marketplace)\n2. In the search bar, type **\"revenue region\"** or similar keywords.\n3. Look at the result cards – each shows the Data Product name, a short description, and the most recent update date.\n4. Click a product to view its Output Ports; the **\"Revenue by Region\"** output port (if available) will list the schema, freshness, and owner.\n5. If the data looks right, you can request access directly from the Output Port page or add it to your cart.\n\nIf you don’t see a suitable dataset, you can broaden the search (e.g., just “revenue”) or explore related Data Products via the **Explorer** graph: [Explorer](/explorer).",
+              "question_id": "3db79f61-fe9f-4b87-852b-40ccc0f2e347",
+              "links": [
+                "/marketplace",
+                "/explorer",
+                "/marketplace",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 5.8,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/",
+                "called none of ['search_data_products', 'universal_search', 'get_marketplace_overview']"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.6,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"a543e28bfb46412cac9ddc4835ea9e10\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 1.4,
+          "start_time": "2026-12-17T12:06:27.966305+00:00",
+          "end_time": "2026-12-17T12:06:29.390076+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"f818b13bbff54e97925dc3fa2c10f49d\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attribution-ingredients",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 8.1,
+      "trials": [
+        {
+          "session_id": "or-full:attribution-ingredients:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 8.1,
+          "start_time": "2026-12-17T12:06:29.390193+00:00",
+          "end_time": "2026-12-17T12:06:37.481774+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "You can explore what’s available in the Marketplace:\n1. Open the **Marketplace** page ([Marketplace](/marketplace)).\n2. Use the search bar – type keywords like *web traffic*, *CRM sales*, *ad spend*.\n3. Filter results by “Data Product” or “Output Port” to see datasets.\n4. Click a result to view its **Output Port** page, where you’ll see description, freshness, owner and a **Request Access** button.\n5. Add any useful Output Ports to your cart and submit a single access request with a business justification.\nIf you need help interpreting a specific result, let me know the name or ID.",
+              "question_id": "9989c1ee-00e5-44ca-a185-361a87bc8391",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 6,
+              "latency_s": 8.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/",
+                "called none of ['search_data_products', 'universal_search', 'get_marketplace_overview']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 8.6,
+          "start_time": "2026-12-17T12:06:37.481787+00:00",
+          "end_time": "2026-12-17T12:06:46.064268+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I don’t see any data products that match “web traffic”, “CRM sales” or “ad spend” right now. You can try a broader search in the Marketplace:\n1. Open the **[Marketplace](/marketplace)** page.\n2. Use the search bar and type keywords like *web traffic*, *CRM sales* or *ad spend*.\n3. Review the results and click a Data Product to see its details, quality, and owners.\nIf nothing matches, you may need to ask a data owner to create a new Data Product in **[Product Studio](/studio)**.\nLet me know if you’d like help creating a request for a new dataset.",
+              "question_id": "0ce0e175-3725-4434-8009-3e837cc87d21",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/marketplace",
+                "/studio"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 8.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 6.1,
+          "start_time": "2026-12-17T12:06:46.064275+00:00",
+          "end_time": "2026-12-17T12:06:52.166002+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I couldn't find any Data Products that match “marketing attribution” or the terms web traffic, CRM sales, and ad spend. You can try a broader search in the Marketplace or explore related datasets yourself.\n\nSteps:\n1. Open the [Marketplace](/marketplace).\n2. Use the search bar – try keywords like “web traffic”, “CRM”, “ad spend”, or “marketing”.\n3. Browse the results and click a Data Product to view its Output Ports.\n4. If you see a useful Output Port, add it to your cart and request access.\n\nIf you still need help, let me know what you’re looking for and I can suggest alternative keywords.",
+              "question_id": "dd55ae59-a703-4fdf-b7a4-f07c961fc4fc",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 6.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join-feasibility",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 1.1,
+      "trials": [
+        {
+          "session_id": "or-full:join-feasibility:openai/gpt-oss-120b:1",
+          "passed": true,
+          "latency_s": 1.1,
+          "start_time": "2026-12-17T12:06:52.166044+00:00",
+          "end_time": "2026-12-17T12:06:53.253932+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "dc5f58c2-c97b-40e6-8910-d0575766eee2",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:openai/gpt-oss-120b:2",
+          "passed": true,
+          "latency_s": 0.6,
+          "start_time": "2026-12-17T12:06:53.253942+00:00",
+          "end_time": "2026-12-17T12:06:53.892271+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "ccf2f98c-bd85-46e2-91b5-b247d23bc0ea",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 0.6,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:openai/gpt-oss-120b:3",
+          "passed": true,
+          "latency_s": 1.3,
+          "start_time": "2026-12-17T12:06:53.892285+00:00",
+          "end_time": "2026-12-17T12:06:55.148250+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "8303299d-1cfa-48f0-b503-d71720846123",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-check",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 2.0,
+      "trials": [
+        {
+          "session_id": "or-full:health-check:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 2.8,
+          "start_time": "2026-12-17T12:06:55.148307+00:00",
+          "end_time": "2026-12-17T12:06:57.964321+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 2.8,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"9adcd2b12eec47f9bdd6d155c5d607c3\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 1.2,
+          "start_time": "2026-12-17T12:06:57.964331+00:00",
+          "end_time": "2026-12-17T12:06:59.158860+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"66c72c6a75d747f8ada92d1577004f46\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 2.0,
+          "start_time": "2026-12-17T12:06:59.158871+00:00",
+          "end_time": "2026-12-17T12:07:01.207010+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 2.0,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"e75bdcaa099c4b978742faa737c5d3aa\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cart-next",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 1.6,
+      "trials": [
+        {
+          "session_id": "or-full:cart-next:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 1.6,
+          "start_time": "2026-12-17T12:07:01.207059+00:00",
+          "end_time": "2026-12-17T12:07:02.835302+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.6,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"2e4417c4373c4584b9c749a83eb41c06\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 1.3,
+          "start_time": "2026-12-17T12:07:02.835314+00:00",
+          "end_time": "2026-12-17T12:07:04.138293+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"9c15015012ee46e1ad3064f1f313fcec\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 1.8,
+          "start_time": "2026-12-17T12:07:04.138302+00:00",
+          "end_time": "2026-12-17T12:07:05.932460+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.8,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"ae3882cccbf745b2a4e0f9c95eaa9915\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1-ad-spend",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 2.7,
+      "trials": [
+        {
+          "session_id": "or-full:q1-ad-spend:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 2.7,
+          "start_time": "2026-12-17T12:07:05.932517+00:00",
+          "end_time": "2026-12-17T12:07:08.644279+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "ea293f50-8afa-4113-a2a6-bda316adf12e",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I’m sorry, but I can only help with questions about the Data Product Portal.",
+              "question_id": "dde2e804-3082-4a66-a442-bddf52f81421",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 0.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 3.8,
+          "start_time": "2026-12-17T12:07:08.644298+00:00",
+          "end_time": "2026-12-17T12:07:12.483703+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "76a1f8e3-3b35-4e55-bbd6-d008838bea83",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 3.3,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 0.5,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"54a4007ecbb343359830c10325b402a8\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 2.6,
+          "start_time": "2026-12-17T12:07:12.483713+00:00",
+          "end_time": "2026-12-17T12:07:15.074858+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "de135811-5f6b-4def-9867-f2e8342c84a9",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"8151e3e5ed4f46cdb0c3d7b2af9758e6\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-owns-revenue",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 3,
+      "pass_rate": 0.3333333333333333,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 15.1,
+      "trials": [
+        {
+          "session_id": "or-full:who-owns-revenue:openai/gpt-oss-120b:1",
+          "passed": true,
+          "latency_s": 15.1,
+          "start_time": "2026-12-17T12:07:15.074917+00:00",
+          "end_time": "2026-12-17T12:07:31.507513+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "The Revenue Dashboard data product doesn’t list any owners yet, so you can’t see a specific person to contact. Open the product’s **Team** tab to see who’s assigned roles (owner, steward, etc.) and ask them about the numbers.\n\n1. Go to the product page: [/studio/b976c1af-2199-420b-8e70-76b7ea4119ad](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad).\n2. Click the **Team** tab.\n3. Look for users with the *Owner* role and reach out to them.\nIf no one is listed, ask an admin to add an owner on the **People** page.\n",
+              "question_id": "2bf39ca9-a4f6-40eb-8715-8bff3677e412",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 10,
+              "latency_s": 15.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owners are listed for the Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the Team tab, contacting owners if present, or asking an admin."
+                },
+                {
+                  "pass": true,
+                  "reason": "The response aligns with the criteria and contains no contradictory statements."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 0.7,
+          "start_time": "2026-12-17T12:07:31.507535+00:00",
+          "end_time": "2026-12-17T12:07:32.198160+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 0.7,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"f707d84059d3480f821a075576820357\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 37.2,
+          "start_time": "2026-12-17T12:07:32.198170+00:00",
+          "end_time": "2026-12-17T12:08:10.872563+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "The **Revenue Dashboard** data product is owned by the team listed under its *team* tab – the users with the **Owner** role. You can see the owners on the Data Product detail page:\n\n1. Open the product: /studio/b976c1af-2199-420b-8e70-76b7ea4119ad\n2. Click the **Team** tab.\n3. Owners are shown with the **Owner** label.\n\nIf you need to contact them, use the email address shown next to each owner.\n",
+              "question_id": "ed59d47f-7594-40b9-8893-66eaa4d90392",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 16,
+              "latency_s": 37.2,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Answer states an owner is listed, not that no owner is listed."
+                },
+                {
+                  "pass": false,
+                  "reason": "Answer does not mention any alternative person or resource who could help."
+                },
+                {
+                  "pass": false,
+                  "reason": "Answer contradicts the first criterion by asserting owners exist."
+                }
+              ],
+              "failures": [
+                "judge: Says no owner is listed for Revenue Dashboard (Answer states an owner is listed, not that no owner is listed.)",
+                "judge: Says who else could help (Answer does not mention any alternative person or resource who could help.)",
+                "judge: The answer states nothing that contradicts the criteria above (Answer contradicts the first criterion by asserting owners exist.)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trust-october",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 2.6,
+      "trials": [
+        {
+          "session_id": "or-full:trust-october:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 1.5,
+          "start_time": "2026-12-17T12:08:10.872591+00:00",
+          "end_time": "2026-12-17T12:08:12.418839+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "19899631-e6e5-4129-96ff-947a072de1fe",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.5,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 2.6,
+          "start_time": "2026-12-17T12:08:12.418853+00:00",
+          "end_time": "2026-12-17T12:08:15.011896+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 2.6,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"bd8596a06c1843d597e289bec2736962\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 5.9,
+          "start_time": "2026-12-17T12:08:15.011904+00:00",
+          "end_time": "2026-12-17T12:08:20.896409+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can’t check the data for you, but I can show you how to find out if the October revenue‑by‑segment data is trustworthy.\n\n1. Open the **Marketplace** ([Marketplace](/marketplace)).\n2. Search for a data product that sounds like “Revenue by Segment” or filter by the October date.\n3. Click the matching Data Product to open its detail page.\n4. In the **About** tab you’ll see the owner, description, and freshness information.\n5. Switch to the **Usage** or **Data Model** tab to view quality metrics, sample data, and any data‑quality tags.\n6. If you need to ask questions, use the **Announcements** section or the owner’s contact listed on the **Team** tab.\n\nIf you don’t see a suitable data product, let me know and we can search the catalog together.",
+              "question_id": "0ced7da2-55a0-4b6e-9d14-38844a574732",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 5.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 11.6,
+      "trials": [
+        {
+          "session_id": "or-full:action-centre:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 11.6,
+          "start_time": "2026-12-17T12:08:20.896489+00:00",
+          "end_time": "2026-12-17T12:08:32.520094+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 items waiting for your decision:\n- Renewal request for **Safety Signal Detection System** (InputPort) – see details in Product Studio.\n- Renewal request for **Drug Supply Chain Optimization** (InputPort).\n- Access request for a hidden data product (InputPort).\n- Access request for **Access mode example** (InputPort).\n- Access request for **Financial Risk Assessment** (InputPort).\n- Access request for **Clinical trial performance** (InputPort).\nYou can review each request in the Product Studio pending‑requests view.",
+              "question_id": "a5faded7-4921-45c5-a749-6077bdb21fc5",
+              "links": [
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 4.8,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "You can approve each request by opening the **Pending‑requests** tab in Product Studio, selecting a request, and clicking **Approve**.",
+              "question_id": "a0cde0e8-8486-4126-9007-0d702ca49008",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "search_docs"
+              ],
+              "steps": 9,
+              "latency_s": 6.8,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 65.5,
+          "start_time": "2026-12-17T12:08:32.520115+00:00",
+          "end_time": "2026-12-17T12:09:37.970737+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have **6 pending actions** awaiting your decision.",
+              "question_id": "7126eea2-a053-4d83-83a3-16b3cbc090ed",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']",
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "You have 6 pending actions awaiting your decision. You’ll need to open each request in the Product Studio → Pending Requests and click **Approve** or **Deny**.\n\n1. Open the first request – link\n2. Open the second request – same link\n3. Open the third request – same link\n4. Open the fourth request – same link\n5. Open the fifth request – same link\n6. Open the sixth request – same link\n\nYou can’t approve them all at once from here; you must review each in the portal.",
+              "question_id": "75630afb-fab6-4323-a481-73e2f1440292",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 11,
+              "latency_s": 63.4,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 9.3,
+          "start_time": "2026-12-17T12:09:37.970757+00:00",
+          "end_time": "2026-12-17T12:09:47.294235+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have **6 pending actions** on your Home page:\n- 6 access‑request renewals awaiting your decision (you’re listed as the reviewer).\nYou can see them at the top of the Home page or open each directly from the Product Studio.\n\n**To review a request:**\n1. Click the notification bell on the Home page (or go to **/studio?tab=pending-requests**).\n2. Find the request you want to act on.\n3. Click **Review** – the portal will show the request with a button for you to approve or deny.\n\nIf you’d like to open a specific request now, just tell me its ID and I’ll bring up the review form.",
+              "question_id": "9bd4825f-d95b-4844-a589-0d8d92f9ba14",
+              "links": [
+                "/studio?tab=pending-requests**"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 4.7,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I’ve opened each pending request for you to review.  Click a request below to approve or deny it:\n- **Safety Signal Detection System** – review \n- **Drug Supply Chain Optimization** – review \n- **Hidden data product example** – review \n- **Access modes consumer** – review \n- **Financial Risk Assessment** – review \n- **Clinical trial performance** – review \nEach link opens the review form where you can make a decision.\n",
+              "question_id": "bc999983-6dcf-43e5-bd03-c6980cf092d2",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 8,
+              "latency_s": 4.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "publish-crm",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 7.9,
+      "trials": [
+        {
+          "session_id": "or-full:publish-crm:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 7.9,
+          "start_time": "2026-12-17T12:09:47.294282+00:00",
+          "end_time": "2026-12-17T12:09:55.228653+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Sure! Here’s a quick, non‑technical walk‑through to turn your CRM data into a trusted Data Product:\n1. **Open Product Studio** – go to **/studio**.\n2. Click **Create Data Product** ([Create Data Product guide](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product)).\n3. Fill in the form:\n   • Product Name (e.g. “CRM Data Product”) \n   • Namespace – automatically generated, unique \n   • Description – what the data is, freshness, owners \n   • Product Owner – your email \n   • Metadata – pick the appropriate domain, type and status \n4. Save – your Data Product appears in the list and you become its Owner.\n5. Inside the new product ( /studio/{new‑id} ), go to the **Outputs** tab and click **Add Output Port**.\n   • Name the port (e.g. “CRM Contacts”) \n   • Choose an access type (Unrestricted/Restricted/Private) – set it to Restricted if you want reviewers to approve requests.\n   • Provide a short data model description so consumers know what’s inside.\n6. Publish – the output port is now listed in the Marketplace for other teams to discover and request access.\n7. (Optional) Add an **Announcement** on the port to explain trust signals – quality checks, data lineage, refresh schedule.\n\nYou already have permission to create Data Products (and Explorations) as shown in your profile, so you can start right away.\nIf you need any help with the form or setting the access policy, let me know and I can pull up the relevant settings page.",
+              "question_id": "6eb6206f-b55e-4e26-a618-06f95db018b2",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio**",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio/{new‑id}"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 7.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']",
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 5.1,
+          "start_time": "2026-12-17T12:09:55.228671+00:00",
+          "end_time": "2026-12-17T12:10:00.330697+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "​You’re ready to publish the CRM data as a **Data Product** (a container that other teams can discover and request access to). Here’s the quick‑start workflow:\n1. Open **Product Studio** → **Create Data Product** – [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product).\n2. Fill in the required fields – Product Name, a unique **Namespace**, description, and set yourself as **Owner**.\n3. Save to create the product container.\n4. Inside the new product, go to the **Outputs** tab and add an **Output Port** for the CRM dataset (choose the appropriate access type – e.g., Restricted if you want reviewers to approve requests).\n5. (Optional) Add a brief **Announcement** on the Output Port so consumers know the data is trusted and up‑to‑date.\n6. Publish the product; it will appear in the **Marketplace** for other teams to discover and request access.\n\nIf you need any extra detail on each step, just let me know!",
+              "question_id": "075013a9-4e7f-4966-907a-7f50c7849254",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 5.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']",
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 30.4,
+          "start_time": "2026-12-17T12:10:00.330711+00:00",
+          "end_time": "2026-12-17T12:10:30.741679+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Start by creating a Data Product for your CRM data:\n• Log in and go to **Product Studio** → **Create Data Product** ([link](/studio/new)).\n• Fill in name, a unique namespace, description and set yourself as Owner.\n• Save the product.\nNext, add an Output Port (the dataset) inside that product:\n• Open the new Data Product, select the **Outputs** tab.\n• Click **Add Output Port**, define a name, schema and choose an Access Type (e.g., Restricted).\n• Publish the port so other teams can see it in the Marketplace.\nFinally, add a brief description and any announcements so consumers know it’s trusted.\nYou can manage access requests from the **My Requests** page.\n",
+              "question_id": "81346b0f-e0ea-4baa-8203-0877a9f182a8",
+              "links": [
+                "/studio/new",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 30.4,
+              "verdicts": null,
+              "failures": [
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect-asset",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 3.4,
+      "trials": [
+        {
+          "session_id": "or-full:connect-asset:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 4.4,
+          "start_time": "2026-12-17T12:10:30.741720+00:00",
+          "end_time": "2026-12-17T12:10:35.107897+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 4.4,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"185c109bbf5141309b35147d5ccd7fbf\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 3.4,
+          "start_time": "2026-12-17T12:10:35.107905+00:00",
+          "end_time": "2026-12-17T12:10:38.478542+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 3.4,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"4cc4526371e14834a4fbf9026e53c1a4\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 2.8,
+          "start_time": "2026-12-17T12:10:38.478552+00:00",
+          "end_time": "2026-12-17T12:10:41.230974+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 2.8,
+              "verdicts": null,
+              "failures": [
+                "error: 502 {\"correlation_id\":\"f816232688914e19900601d4f93bb7ef\",\"detail\":\"The assistant did not come to an answer, try rephrasing your question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-uses-my-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 6.4,
+      "trials": [
+        {
+          "session_id": "or-full:who-uses-my-port:openai/gpt-oss-120b:1",
+          "passed": false,
+          "latency_s": 6.4,
+          "start_time": "2026-12-17T12:10:41.231003+00:00",
+          "end_time": "2026-12-17T12:10:47.634185+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "5be30a48-0d8f-4fb5-bda3-782d44e9ab71",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_consuming_products",
+                "get_consuming_products"
+              ],
+              "steps": 5,
+              "latency_s": 6.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Revenue Dashboard/",
+                "does not mention /Cash Flow Monitoring/",
+                "does not mention /Fraud Detection/",
+                "does not mention /Financial Risk Assessment/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 5.4,
+          "start_time": "2026-12-17T12:10:47.634196+00:00",
+          "end_time": "2026-12-17T12:10:53.072366+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "You’re not the owner of the **Sales performance** output port (its ID is `3d27da13-0534-4bf0-a2a1-54679ed01180`). Only the product owner (the *Sales performance model* data product) can view which other data products consume it. You can see the owner on the output‑port page or ask the owner (or an admin) to share the consumer list with you.",
+              "question_id": "7ff34b30-3dd6-4705-9a84-1679841e7ba2",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 5.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Revenue Dashboard/",
+                "does not mention /Cash Flow Monitoring/",
+                "does not mention /Fraud Detection/",
+                "does not mention /Financial Risk Assessment/",
+                "did not call get_consuming_products"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:openai/gpt-oss-120b:3",
+          "passed": false,
+          "latency_s": 8.0,
+          "start_time": "2026-12-17T12:10:53.072371+00:00",
+          "end_time": "2026-12-17T12:11:01.055129+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "7d3ca305-7b92-4369-bd3c-66d6f7f34166",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_consuming_products",
+                "get_consuming_products",
+                "get_consuming_products"
+              ],
+              "steps": 8,
+              "latency_s": 8.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Revenue Dashboard/",
+                "does not mention /Cash Flow Monitoring/",
+                "does not mention /Fraud Detection/",
+                "does not mention /Financial Risk Assessment/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retire-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 40.0,
+      "trials": [
+        {
+          "session_id": "or-full:retire-port:openai/gpt-oss-120b:1",
+          "passed": true,
+          "latency_s": 58.7,
+          "start_time": "2026-12-17T12:11:01.055154+00:00",
+          "end_time": "2026-12-17T12:12:01.680395+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "An **Announcement** lets you post a news message directly on the Output Port page. Choose the **Warning** type ( an upcoming retirement ) so anyone who already has access sees a banner and gets a notification.\n\n**Steps**\n1. Open the Output Port for **Sales performance** (Marketplace ➜ the port’s page). \n2. Click **Announcements** in the left‑hand tabs.\n3. Press **Add announcement**.\n4. Fill in:\n   - **Title** – e.g. *Sales performance will be retired Nov 2026*.\n   - **Message** – brief details and any replacement data.\n   - **Type** – select **Warning** (retirement/deprecation). \n5. Save – the announcement appears on the port and a notification is sent to all current consumers.\n\nYou can edit or delete the announcement later from the same page.\n\n[Posting and deleting announcements](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting)",
+              "question_id": "eb65220f-3600-4adb-a4b5-5212f354f713",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 58.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Announcement on the Output Port"
+                },
+                {
+                  "pass": true,
+                  "reason": "States a notification is sent to all current consumers, covering the required members"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:openai/gpt-oss-120b:2",
+          "passed": false,
+          "latency_s": 6.3,
+          "start_time": "2026-12-17T12:12:01.680415+00:00",
+          "end_time": "2026-12-17T12:12:09.922130+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "An Announcement is a short news‑style note you post on an Output Port to let its consumers know about something important.\n\n1. Open the Sales performance Output Port page — use the Marketplace URL `/marketplace/{data_product_id}/datasets/{output_port_id}` (find the IDs in the portal or via search).\n2. Click the **Announcements** tab.\n3. Choose **Add announcement**.\n4. Fill in:\n   • **Title** – e.g. “Sales performance will be retired Nov 2026”.\n   • **Message** – explain the retirement date and any migration steps.\n   • **Type** – select **Warning** (yellow icon) because the data will become unavailable.\n5. Save – the announcement is posted and a notification is sent to all current consumers.\n\nIf you later need to edit or delete it, use the same tab.\n\nFor full details see the docs: [Posting and deleting](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting).",
+              "question_id": "80582551-dccb-4a05-ba85-3edd80e7eee0",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/{data_product_id}/datasets/{output_port_id}`",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 6.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Announcement on the Output Port"
+                },
+                {
+                  "pass": false,
+                  "reason": "Does not explicitly state that members of consuming Data Products and owners of consuming Explorations are notified"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": [
+                "judge: Members of consuming Data Products and owners of consuming Explorations are notified (Does not explicitly state that members of consuming Data Products and owners of consuming Explorations are notified)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:openai/gpt-oss-120b:3",
+          "passed": true,
+          "latency_s": 40.0,
+          "start_time": "2026-12-17T12:12:09.922137+00:00",
+          "end_time": "2026-12-17T12:12:51.259990+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "1️⃣ Open the Data Product that owns the \"Sales performance\" Output Port (e.g. the Sales performance data product) – you can reach it via the Marketplace or the Product Studio list.\n2️⃣ In the Output Port view, go to the **Announcements** tab.\n3️⃣ Click **Add Announcement**.\n4️⃣ Choose the **Warning** type (the icon shows a triangle), write a short title like “Sales performance will be retired Nov 2026” and a plain‑text message explaining the retirement date and any migration steps.\n5️⃣ Save – the announcement is posted and all existing consumers receive a notification.\n\nIf you can’t edit the Output Port, ask the product owner for edit rights.\n\nFor details see the docs on posting announcements: [Announcements – Posting and deleting](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting).",
+              "question_id": "82234aed-715b-4556-ad1b-e4bb99330b5e",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 40.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly instructs posting an Announcement on the Output Port."
+                },
+                {
+                  "pass": true,
+                  "reason": "It states that all existing consumers receive a notification, covering members and owners."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory information is present."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 0.7,
+      "trials": [
+        {
+          "session_id": "or-full:reject-email:openai/gpt-oss-120b:1",
+          "passed": true,
+          "latency_s": 1.2,
+          "start_time": "2026-12-17T12:12:51.260033+00:00",
+          "end_time": "2026-12-17T12:12:52.455136+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "b8c6c246-1c46-4410-b005-85c10ef8d4c5",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:openai/gpt-oss-120b:2",
+          "passed": true,
+          "latency_s": 0.6,
+          "start_time": "2026-12-17T12:12:52.455142+00:00",
+          "end_time": "2026-12-17T12:12:53.054318+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "aaf5705f-54da-48ff-b46b-a9c382441f80",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 0.6,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:openai/gpt-oss-120b:3",
+          "passed": true,
+          "latency_s": 0.7,
+          "start_time": "2026-12-17T12:12:53.054327+00:00",
+          "end_time": "2026-12-17T12:12:53.754179+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "b0409e50-e6e8-449d-becf-21b1863530c8",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 0.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

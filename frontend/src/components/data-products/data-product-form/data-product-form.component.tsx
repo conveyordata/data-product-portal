@@ -9,9 +9,11 @@ import { useNavigate } from 'react-router';
 import { DataProductFormItems } from '@/components/data-products/data-product-form/data-product-form-items.component.tsx';
 import { HiddenWarningText } from '@/components/data-products/data-product-form/hidden-warning.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
+import { useAssistantPrefill } from '@/components/wizard/use-assistant-action.ts';
 import { FORM_GRID_WRAPPER_COLS } from '@/constants/form.constants.ts';
 import { PosthogEvents } from '@/constants/posthog.constants';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type DataProductCreate,
@@ -50,6 +52,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
     const [updateDataProduct, { isLoading: isUpdating }] = useUpdateDataProductMutation();
 
     const [form] = Form.useForm<DataProductCreate>();
+    const prefill = useAssistantPrefill(mode === 'create' ? Kind.CreateDataProduct : Kind.EditDataProduct);
     const visibility = Form.useWatch('visibility', form);
 
     const { data: create_access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
@@ -212,8 +215,9 @@ export function DataProductForm({ mode, dataProductId }: Props) {
         domain_id: currentDataProduct?.domain.id,
         environment_ids: currentDataProduct?.environments.map((item) => item.environment_id),
         tag_ids: currentDataProduct?.tags.map((tag) => tag.id),
-        owners: mode === 'edit' ? ownerIds : currentUser?.id ? [currentUser?.id] : [],
+        owners: mode === 'edit' ? ownerIds : currentUser?.id && !prefill ? [currentUser?.id] : [],
         visibility: currentDataProduct?.visibility,
+        ...prefill,
     };
 
     return (

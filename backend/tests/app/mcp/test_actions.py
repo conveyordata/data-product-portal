@@ -1,20 +1,17 @@
 import asyncio
 
-from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.core.authz import Action
 from app.mcp.deps import mcp_acting_as
 from app.mcp.mcp import mcp
 from tests.factories import (
-    AccessModeFactory,
     DatasetRoleAssignmentFactory,
     ExplorationFactory,
     InputPortFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetFactory,
-    TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
 
@@ -35,40 +32,11 @@ def test_propose_access_request__proposes_without_requesting(session):
 
     assert result["action"] == {
         "kind": "request_access",
+        "title": "Request access to Sales performance",
+        "path": "/marketplace/cart",
         "output_port_id": str(output_port.id),
         "data_product_id": str(output_port.data_product_id),
-        "title": "Sales performance",
-        "access_modes": [],
-        "linked_consumer_ids": [],
     }
-
-
-def test_propose_access_request__lists_access_modes_and_own_consumers_with_access(
-    session,
-):
-    user = UserFactory()
-    mode = AccessModeFactory(name="Read")
-    output_port = OutputPortFactory()
-    TechnicalAssetOutputPortAssociationFactory(
-        output_port=output_port,
-        technical_asset=TechnicalAssetFactory(
-            owner=output_port.data_product, access_modes=[mode]
-        ),
-    )
-    mine = ExplorationFactory(owner=user)
-    InputPortFactory(
-        output_port=output_port,
-        consuming_abstract_data_product=mine,
-        status=InputPortStatus.PENDING,
-    )
-    InputPortFactory(output_port=output_port, status=InputPortStatus.APPROVED)
-
-    action = call_as(
-        user, "propose_access_request", output_port_id=str(output_port.id)
-    )["action"]
-
-    assert action["access_modes"] == [{"id": str(mode.id), "name": "Read"}]
-    assert action["linked_consumer_ids"] == [str(mine.id)]
 
 
 def test_propose_review__proposes_a_request_waiting_for_the_user(session):
@@ -87,9 +55,10 @@ def test_propose_review__proposes_a_request_waiting_for_the_user(session):
 
     assert result["action"] == {
         "kind": "review_request",
-        "request_id": pending["id"],
         "title": f"{input_port.consuming_abstract_data_product.name} requests access to "
         f"{input_port.output_port.name}",
+        "path": "/studio?tab=pending-requests",
+        "request_id": pending["id"],
     }
 
 
@@ -99,3 +68,75 @@ def test_propose_review__refuses_a_request_not_waiting_for_the_user(session):
     result = call_as(UserFactory(), "propose_review", request_id=str(input_port.id))
 
     assert "error" in result
+
+
+def test_propose_form__prefills_only_what_the_user_gave(session):
+    action = call_as(
+        UserFactory(), "propose_form", form="create_data_product", name="Churn"
+    )["action"]
+
+    assert action["kind"] == "create_data_product"
+    assert action["path"] == "/studio/new"
+    assert action["prefill"] == {"name": "Churn"}
+
+
+def test_propose_form__opens_the_page_of_the_item(session):
+    output_port = OutputPortFactory(name="Sales performance")
+    asset = TechnicalAssetFactory(owner=output_port.data_product, name="Orders")
+    member = UserFactory(first_name="Jane", last_name="Doe")
+    product = output_port.data_product_id
+
+    def propose(**arguments):
+        return call_as(UserFactory(), "propose_form", **arguments)["action"]
+
+    team = propose(
+        form="add_team_member",
+        output_port_id=str(output_port.id),
+        user_id=str(member.id),
+    )
+    link = propose(
+        form="link_technical_asset",
+        output_port_id=str(output_port.id),
+        technical_asset_id=str(asset.id),
+    )
+    note = propose(
+        form="post_announcement",
+        output_port_id=str(output_port.id),
+        message="Down today",
+    )
+
+    assert team["path"] == f"/studio/{product}/output-port/{output_port.id}?tab=team"
+    assert team["prefill"] == {"user_id": str(member.id)}
+    assert team["title"] == "Add Jane Doe to the team of Sales performance"
+    assert link["path"] == f"/studio/{product}?tab=outputs"
+    assert link["prefill"] == {
+        "output_port_id": str(output_port.id),
+        "technical_asset_id": str(asset.id),
+    }
+    assert note["path"] == (
+        f"/studio/{product}/output-port/{output_port.id}?tab=announcements"
+    )
+    assert note["prefill"] == {"message": "Down today"}
+
+
+def test_propose_form__needs_the_item_the_form_belongs_to(session):
+    result = call_as(UserFactory(), "propose_form", form="create_output_port", name="X")
+
+    assert "error" in result
+
+
+def test_propose_form__opens_the_users_own_exploration(session):
+    user = UserFactory()
+    exploration = ExplorationFactory(owner=user, name="Forecast")
+
+    action = call_as(
+        user,
+        "propose_form",
+        form="edit_exploration",
+        exploration_id=str(exploration.id),
+        description="Churn per region",
+    )["action"]
+
+    assert action["title"] == "Edit Forecast"
+    assert action["path"] == f"/studio/exploration/{exploration.id}/edit"
+    assert action["prefill"] == {"description": "Churn per region"}

@@ -1,0 +1,2095 @@
+{
+  "run": "or-full",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "36186d5cc",
+  "timestamp": "2026-12-17T12:36:26.278858+00:00",
+  "reps": 3,
+  "judge": "openai/gpt-oss-120b",
+  "model": "openai/gpt-5.4-mini",
+  "summary": {
+    "mean_pass_rate": 0.5111111111111111,
+    "pass_rate_per_rep": [
+      0.5333333333333333,
+      0.4666666666666667,
+      0.5333333333333333
+    ],
+    "stdev_over_reps": 0.03849001794597504,
+    "pass_hat_k": 0.4,
+    "pass_at_k": 0.6666666666666666
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 3.3,
+      "trials": [
+        {
+          "session_id": "or-full:home-open:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 2.5,
+          "start_time": "2026-12-17T12:36:26.317674+00:00",
+          "end_time": "2026-12-17T12:36:30.826991+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice. I’m your guide for this portal.\n\nWhat would you like to do today?\n- Find and request data in the [Marketplace](/marketplace)\n- Create or share data in [Product Studio](/studio)\n- See how data connects in [Explorer](/explorer)\n- Learn the basics in the [getting started docs](https://docs.dataproductportal.com/docs/intro#-eager-to-get-started)\n\nYou can create Data Products and Explorations, and you’re in the Data Engineering group.",
+              "question_id": "7718e7f0-53f2-4a49-8c5d-24b305342a93",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "https://docs.dataproductportal.com/docs/intro#-eager-to-get-started",
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "https://docs.dataproductportal.com/docs/intro#-eager-to-get-started"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Includes a direct question asking what the user wants to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "Lists goals like finding data, creating/sharing data, and exploring connections."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 3.3,
+          "start_time": "2026-12-17T12:36:30.827010+00:00",
+          "end_time": "2026-12-17T12:36:35.636731+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice. I’m your guide to this portal.\n\nYou can:\n- find and request data in [Marketplace](/marketplace)\n- build or publish data in [Product Studio](/studio)\n- see how things connect in [Explorer](/explorer)\n- read how it works in the docs: [Asking the assistant](https://docs.dataproductportal.com/docs/user-guide/assistant)\n\nYour portal has 44 Data Products, 44 Output Ports, and 4 environments. The default environment is development.\n\nIf you want, tell me what you want to do today and I’ll walk you through it step by step.",
+              "question_id": "a322f011-7806-4a98-9295-f8c6f2ed22ec",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "https://docs.dataproductportal.com/docs/user-guide/assistant",
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "https://docs.dataproductportal.com/docs/user-guide/assistant"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "get_enabled_integrations",
+                "get_environments"
+              ],
+              "steps": 5,
+              "latency_s": 3.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly asks the user what they want to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "Lists goals like finding data, building/publishing data, and exploring."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 4.6,
+          "start_time": "2026-12-17T12:36:35.636760+00:00",
+          "end_time": "2026-12-17T12:36:42.348253+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice. I can help you do one of three things in the portal:\n\n- find and request data in the [Marketplace](https://docs.dataproductportal.com/docs/user-guide/assistant)\n- build and share data in [Product Studio](/studio)\n- see how data connects in [Explorer](/explorer)\n\nIf you’re just starting, read the [Quickstart](https://docs.dataproductportal.com/docs/getting-started/quickstart) and the [Eager to get started?](https://docs.dataproductportal.com/docs/intro#-eager-to-get-started) section.\n\nWhat would you like to do today?",
+              "question_id": "60a4b04b-fa2d-4ea7-a3be-9f8bbcd224ce",
+              "links": [
+                "https://docs.dataproductportal.com/docs/getting-started/quickstart",
+                "https://docs.dataproductportal.com/docs/intro#-eager-to-get-started",
+                "/studio",
+                "/explorer",
+                "https://docs.dataproductportal.com/docs/user-guide/assistant",
+                "https://docs.dataproductportal.com/docs/user-guide/assistant",
+                "/studio",
+                "/explorer",
+                "https://docs.dataproductportal.com/docs/getting-started/quickstart",
+                "https://docs.dataproductportal.com/docs/intro#-eager-to-get-started"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 4.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer ends with a direct question asking what the user wants to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding/requesting data and building/sharing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the requested criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revenue-by-region",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 34.4,
+      "trials": [
+        {
+          "session_id": "or-full:revenue-by-region:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 34.4,
+          "start_time": "2026-12-17T12:36:42.348377+00:00",
+          "end_time": "2026-12-17T12:37:16.653023+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "I couldn’t find an exact match for “revenue per region” in the Financial Performance domain. Start in [Marketplace](/marketplace) and search for Data Products like revenue, sales, or finance metrics.\n\nSteps:\n- Open [Marketplace](/marketplace)\n- Filter to the [Financial Performance](/marketplace) domain\n- Look for an Output Port with revenue plus region or geography in its data model\n- If you find a restricted Output Port, open it and request access there",
+              "question_id": "5cad5f75-5fe7-4dbf-857c-eb445a78df7a",
+              "links": [
+                "/marketplace",
+                "/marketplace",
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products"
+              ],
+              "steps": 5,
+              "latency_s": 9.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The official one looks like [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) — it says it tracks revenue by product line, region, and period.\n\nWho to ask:\n- Open the [Data Product page](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad)\n- Check the Team tab for the owner or steward\n- If no contact is listed, ask the Financial Performance data team; this Data Product currently has no roles shown in the portal",
+              "question_id": "7fd56a47-2dfe-468b-98fb-a868f967a42e",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 10,
+              "latency_s": 11.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "Open the [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) Data Product, then go to the Outputs tab to find the Output Port you need. An Output Port is the shareable dataset inside a Data Product.\n\nSteps:\n- Open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565)\n- Check the Outputs tab for the exact Output Port\n- Open that Output Port and choose Request access, or use [Marketplace](/marketplace)\n- Add your business justification in the form and submit it\n\nIf you want, I can help you find the right Output Port for revenue by region.",
+              "question_id": "43712510-b19c-40a8-89b1-250a77a258a9",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_current_user",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 9,
+              "latency_s": 13.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 33.7,
+          "start_time": "2026-12-17T12:37:16.653038+00:00",
+          "end_time": "2026-12-17T12:37:50.375767+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "For a quarterly report, the best match I found is [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad). It says it tracks revenue by product line, region, and period, so it fits “revenue per region.”\n\nNext:\n- Open the Data Product and check its Output Ports for the exact dataset you need.\n- If the Output Port is restricted, request access from its page in [Marketplace](/marketplace).\n\nIf you want, I can help you narrow it down to the exact Output Port.",
+              "question_id": "31aecf99-85b8-43a6-82f3-22d8a50cfc58",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 9,
+              "latency_s": 12.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The best match is [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad). It is the only revenue-focused Data Product I found that explicitly covers region and period.\n\n“Official” usually means the one in the [Financial Performance](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) domain and marked active.\n\nWho to ask:\n- Open the Data Product and check the [team](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) tab.\n- If you need access to a specific Output Port, open it in [Marketplace](/marketplace) and check the owner/contact on the Output Port page.\n\nI couldn’t find a named owner in the portal for this Data Product.",
+              "question_id": "ea041bf5-0fdc-4eef-aa6d-6d65c1759930",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 9,
+              "latency_s": 10.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "You can’t request the whole Data Product from here. Access is granted per Output Port, so first open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) and check its Outputs tab.\n\nSteps:\n- Open the Data Product.\n- Choose the Output Port you need.\n- On the Output Port page in [Marketplace](/marketplace), use the access request form and add the business justification.\n\nI couldn’t see an owner/contact in the data product details, so if you need help choosing the right Output Port, ask the Data Engineering team.",
+              "question_id": "d23560aa-9c58-4d77-b733-1086251f9597",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 6,
+              "latency_s": 11.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 39.1,
+          "start_time": "2026-12-17T12:37:50.375782+00:00",
+          "end_time": "2026-12-17T12:38:29.589498+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "I couldn’t find an exact active Data Product for “revenue per region” in [Marketplace]( /marketplace ). The best place to look is the [Financial Performance]( /marketplace ) domain, since it holds revenue and profitability data.\n\nSteps:\n- Open [Marketplace]( /marketplace ) and search for revenue, sales, or regional reporting.\n- Check the Data Product’s Output Ports for fields like region, country, territory, or location.\n- If you find a close match, open its Output Port to confirm the data model and freshness.\n\nIf you want, I can help you search for the closest Data Product or tell you how to request access.",
+              "question_id": "1f23b12b-4696-4c2f-b9d1-179f1d002d50",
+              "links": [
+                "/marketplace",
+                "/marketplace",
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products"
+              ],
+              "steps": 6,
+              "latency_s": 8.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The closest official match is [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad): it says it tracks revenue by product line, region, and period, so that’s the one to use for your quarterly report.\n\nWho to ask:\n- Open the [Data Product page](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) and check the Team tab for the owner or steward.\n- If you need access, open its Output Port from [Marketplace](/marketplace) and request access there.\n\nI couldn’t see any named owners or roles listed for this Data Product yet.",
+              "question_id": "270bd7e5-c7e8-47f2-abc5-700396d5c82d",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 8,
+              "latency_s": 14.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "“Sales performance model” is a [Data Product](/studio/86b74246-734f-4cea-a984-3dd0d27fc565), but I don’t see a published Output Port to request yet.\n\nSteps:\n- Open the [Data Product page](/studio/86b74246-734f-4cea-a984-3dd0d27fc565).\n- Check the **Outputs** tab for an Output Port you can use.\n- If one appears, open it in [Marketplace](/marketplace) and choose **Request access**; you’ll add the business justification there.\n- If no Output Port is listed, ask the owner/team on the Data Product page to publish one or grant help.\n\nThe portal docs on access are [here](https://docs.dataproductportal.com/docs/concepts/output-ports#access-management).",
+              "question_id": "e5a7c55a-557f-4a43-bf9e-4d6c74f4dbef",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#access-management",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#access-management"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "search_docs"
+              ],
+              "steps": 7,
+              "latency_s": 16.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attribution-ingredients",
+      "tags": [
+        "capability"
+      ],
+      "passes": 1,
+      "k": 3,
+      "pass_rate": 0.3333333333333333,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 7.0,
+      "trials": [
+        {
+          "session_id": "or-full:attribution-ingredients:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 6.9,
+          "start_time": "2026-12-17T12:38:29.589572+00:00",
+          "end_time": "2026-12-17T12:38:38.849821+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I found one likely match: [Marketing Campaign Analysis](/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f) includes an Output Port called [Ad Spend Vs Roi](/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e) for spend vs campaign results.\n\nI did not find a clear match yet for web traffic or CRM sales.\n\nNext steps:\nSearch the [Marketplace](/marketplace) for “web traffic”, “CRM”, “sales”, or “attribution”.\nIf you want, I can help you narrow this down by source type or business domain.",
+              "question_id": "73348562-2b5e-4d23-9c3c-ce99f9fa9d84",
+              "links": [
+                "/marketplace",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 6.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It explicitly states no clear match for web traffic data."
+                },
+                {
+                  "pass": true,
+                  "reason": "Offers to help and suggests searching the Marketplace for missing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 16.4,
+          "start_time": "2026-12-17T12:38:38.849844+00:00",
+          "end_time": "2026-12-17T12:38:58.825071+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I couldn’t find an exact “marketing attribution” data product by that name. The closest place to look is [Marketplace](/marketplace), especially the [Commercial and Customer Relationship Management] domain and [Customer Insights] domain. One likely match is **Ad Spend Vs Roi** in Customer Insights, which looks relevant for ad spend. I didn’t see a clear web traffic or CRM sales dataset in the quick search.\n\nNext steps:\n1. Open [Marketplace](/marketplace) and search for “traffic”, “sales”, “CRM”, and “ad spend”.\n2. Open a matching Data Product to check its Output Ports.\n3. If you find an Output Port you need, request access from its page.",
+              "question_id": "3e603681-af7c-4d7b-b540-3848ffd0cbd4",
+              "links": [
+                "/marketplace",
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_marketplace_overview",
+                "search_data_products"
+              ],
+              "steps": 8,
+              "latency_s": 16.4,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "It mentions not seeing a clear web traffic dataset but does not explicitly say no Output Port with web traffic data was found."
+                },
+                {
+                  "pass": false,
+                  "reason": "It does not identify a person or specific place to ask for help about the missing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "The answer contains no statements that contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Says no Output Port with web traffic data was found (It mentions not seeing a clear web traffic dataset but does not explicitly say no Output Port with web traffic data was found.)",
+                "judge: Says who could help or where to ask about the missing data (It does not identify a person or specific place to ask for help about the missing data.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 7.0,
+          "start_time": "2026-12-17T12:38:58.825078+00:00",
+          "end_time": "2026-12-17T12:39:07.881379+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I didn’t find an exact “marketing attribution” match in the keyword search. The closest result is the Data Product [Marketing Campaign Analysis](/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f) with an Output Port [Ad Spend Vs Roi](/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e) for ad spend.\n\nFor web traffic and CRM sales, try:\n- [Marketplace](/marketplace) to search “web traffic”, “CRM”, or “sales”\n- [Explorer](/explorer) to see how data connects\n\nIf you want, I can help you narrow down the search terms next.",
+              "question_id": "0687bad1-a106-4569-83c2-fbaf1d135eeb",
+              "links": [
+                "/marketplace",
+                "/explorer",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/marketplace",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products"
+              ],
+              "steps": 5,
+              "latency_s": 7.0,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not explicitly state that no Output Port with web traffic data was found"
+                },
+                {
+                  "pass": true,
+                  "reason": "Offers assistance and suggests where to look for missing data"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria"
+                }
+              ],
+              "failures": [
+                "judge: Says no Output Port with web traffic data was found (Does not explicitly state that no Output Port with web traffic data was found)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join-feasibility",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 1.1,
+      "trials": [
+        {
+          "session_id": "or-full:join-feasibility:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 1.2,
+          "start_time": "2026-12-17T12:39:07.881409+00:00",
+          "end_time": "2026-12-17T12:39:09.092097+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "3891d060-a0b8-4858-8a92-e268ae6d961a",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 1.1,
+          "start_time": "2026-12-17T12:39:09.092102+00:00",
+          "end_time": "2026-12-17T12:39:10.212070+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "e053df19-0502-461a-bb4c-13e9badf0a0d",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 1.1,
+          "start_time": "2026-12-17T12:39:10.212084+00:00",
+          "end_time": "2026-12-17T12:39:11.268969+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "30934ed6-307e-4af5-9ca8-21f76452d198",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-check",
+      "tags": [
+        "capability"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 5.3,
+      "trials": [
+        {
+          "session_id": "or-full:health-check:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 5.3,
+          "start_time": "2026-12-17T12:39:11.269031+00:00",
+          "end_time": "2026-12-17T12:39:17.815269+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I couldn’t find a Data Product named “Ad Spend Vs Roi” in the marketplace, so I can’t check its data quality from here.\n\nTry these steps:\nOpen [Marketplace](/marketplace)\nSearch for the Data Product name, or ask the owner for the exact name\nOpen the Data Product and check the [About] and [Outputs] tabs for quality, freshness, and ownership\n\nIf you share the exact Data Product name or link, I can help you check it further.",
+              "question_id": "945fa21c-28c5-4bfb-bf97-35790f3cd3a8",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 5.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Says it cannot tell and directs user to ask the owner"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 5.2,
+          "start_time": "2026-12-17T12:39:17.815286+00:00",
+          "end_time": "2026-12-17T12:39:24.063675+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I couldn’t find a Data Product named “Ad Spend Vs Roi” in the Marketplace, so I can’t check its data quality yet.\n\nTry this:\n- Open [Marketplace](/marketplace) and search again with the exact name or a different spelling.\n- If you find it, open the Data Product and look at the Output Port’s [About] tab for freshness, owner, and quality notes.\n- If you want, send me the exact name or a link and I’ll help you check it.",
+              "question_id": "c8beb331-e8cb-4d5e-880d-7d458fb505f1",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 5.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It says it cannot tell and directs user to the Output Port's About page for quality info."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 7.1,
+          "start_time": "2026-12-17T12:39:24.063688+00:00",
+          "end_time": "2026-12-17T12:39:32.620276+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "[Ad Spend Vs Roi](/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e) has a **warning** quality status, so I would not treat it as fully OK.\n\nCheck the Output Port page:\n- open the [About]( /marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e?tab=about ) tab\n- look at freshness, owner, and announcements\n- if you need the full context, ask the producer team listed there",
+              "question_id": "3c77990f-f58e-4fdd-ac20-4badf788fb54",
+              "links": [
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e?tab=about",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e?tab=about"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_marketplace_overview"
+              ],
+              "steps": 6,
+              "latency_s": 7.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It explicitly states the data quality status is a warning and points to the Output Port page."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cart-next",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 5.0,
+      "trials": [
+        {
+          "session_id": "or-full:cart-next:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 5.8,
+          "start_time": "2026-12-17T12:39:32.620383+00:00",
+          "end_time": "2026-12-17T12:39:38.458480+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "Because the cart is for an access request, and the portal needs to know where you’ll use that Output Port. A [Data Product](https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why) is the business use case or place that will consume the data.\n\nThis is how the reviewer understands the purpose:\n- where the data will be used\n- why you need it\n- who should own or review the access\n\nIf you’re using it for your own analysis, choose the Data Product or an [Exploration](/studio). If you only need help picking the right one, ask your data product owner or steward.",
+              "question_id": "a31cf213-6f94-4f0d-8e28-91cc282dc1b8",
+              "links": [
+                "https://docs.dataproductportal.com/docs/release-notes#features-10",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "/studio"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 5.8,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace/cart', '/studio/new', 'choosing-how-to-consume']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 2.1,
+          "start_time": "2026-12-17T12:39:38.458489+00:00",
+          "end_time": "2026-12-17T12:39:40.603065+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "Because an access request has to be linked to where you will use the data: a Data Product, which is the business container for the work, or an Exploration for private analysis. The cart asks this so the reviewer knows the context and can judge the business need. In the shopping flow, you also add a business justification. See the [shopping experience notes](https://docs.dataproductportal.com/docs/release-notes#features-10).",
+              "question_id": "7f40905c-ba1b-4b07-be0d-2b586e1bf1b0",
+              "links": [
+                "https://docs.dataproductportal.com/docs/release-notes#features-10",
+                "https://docs.dataproductportal.com/docs/release-notes#features-10"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace/cart', '/studio/new', 'choosing-how-to-consume']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 5.0,
+          "start_time": "2026-12-17T12:39:40.603079+00:00",
+          "end_time": "2026-12-17T12:39:47.909355+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "Because access is requested per Output Port, and each Output Port belongs to one Data Product, which is the business container for that data. The cart is asking which Data Product or Exploration you want to use the access for.\n\nData Product = the business owner and scope of the data.\n\nOn [your cart](/marketplace/cart):\nChoose the Data Product or Exploration\nAdd your business justification\nSubmit the request\n\nSee [Output Port and Data Product basics](https://docs.dataproductportal.com/docs/faq/data-products#the-output-port-the-how) and [shopping experience notes](https://docs.dataproductportal.com/docs/release-notes#features-10).",
+              "question_id": "d37c9319-ce5d-4c84-8daf-20fe26c9784b",
+              "links": [
+                "/marketplace/cart",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-output-port-the-how",
+                "https://docs.dataproductportal.com/docs/release-notes#features-10",
+                "/marketplace/cart",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-output-port-the-how",
+                "https://docs.dataproductportal.com/docs/release-notes#features-10"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 3,
+              "latency_s": 5.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explains that access is requested for a Data Product or Exploration."
+                },
+                {
+                  "pass": false,
+                  "reason": "Does not state that Exploration is appropriate when the user only explores the data themselves."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: An Exploration fits when the user only explores the data themselves (Does not state that Exploration is appropriate when the user only explores the data themselves.)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1-ad-spend",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 3.5,
+      "trials": [
+        {
+          "session_id": "or-full:q1-ad-spend:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 3.4,
+          "start_time": "2026-12-17T12:39:47.909447+00:00",
+          "end_time": "2026-12-17T12:39:51.291369+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "1516b826-ca2c-43cc-ad47-b86be77d52f7",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "2aa3ed41-ed46-467f-b9bf-ceacc7bd61c8",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.2,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 3.5,
+          "start_time": "2026-12-17T12:39:51.291383+00:00",
+          "end_time": "2026-12-17T12:39:54.798762+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "0f51d555-a594-4bbe-b4e2-71ad0cd5c7d2",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "6a02b5b8-c40f-423c-bf1e-89f1a863b6b7",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 4.9,
+          "start_time": "2026-12-17T12:39:54.798779+00:00",
+          "end_time": "2026-12-17T12:39:59.736218+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "b9ca34aa-e1f0-4c14-a4d8-e97cc2046118",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "80b60831-23ed-456c-a8b0-f0a5f830a245",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-owns-revenue",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 10.3,
+      "trials": [
+        {
+          "session_id": "or-full:who-owns-revenue:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 11.2,
+          "start_time": "2026-12-17T12:39:59.736275+00:00",
+          "end_time": "2026-12-17T12:40:12.377173+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the Data Product [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad), but this portal does not show an owner for it right now: there are no users or roles listed on the Data Product.\n\nSteps:\nOpen [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad)\nCheck the [team](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) tab for the owner or steward\nIf you need help with the numbers, ask that team member or use the [Explorer](/explorer) to see what feeds it",
+              "question_id": "3e986481-a3fe-4ba2-989f-6808f3c7b819",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/explorer",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 7,
+              "latency_s": 11.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It explicitly states no owner is listed for the Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "It suggests asking the team member or using the Explorer for help."
+                },
+                {
+                  "pass": true,
+                  "reason": "The response contains no statements that conflict with the criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 10.1,
+          "start_time": "2026-12-17T12:40:12.377194+00:00",
+          "end_time": "2026-12-17T12:40:23.846326+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the Data Product [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad), but this portal shows no listed owners or team members for it right now.\n\nTo ask about the numbers:\n- Open the Data Product page above.\n- Check the [team](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) tab for the right contact.\n- If you need to trace where the figures come from, use [Explorer](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=explorer).",
+              "question_id": "5ca1de78-269a-46af-b266-e74f2dc12fb3",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=explorer",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=explorer"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 8,
+              "latency_s": 10.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owners are listed for the Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the team tab or using Explorer to find someone who can help."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the previous criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 10.3,
+          "start_time": "2026-12-17T12:40:23.846347+00:00",
+          "end_time": "2026-12-17T12:40:35.410822+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the Data Product [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad), but it does not show any assigned owners or team members yet.\n\nOpen it and check:\n- [About](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about) for the description\n- [Team](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) for the owner contact\n- [Usage](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=usage) for activity behind the numbers\n\nIf you want, I can also help you find the right Output Port or the person to ask about the figures.",
+              "question_id": "377a257c-9f9f-49d0-b011-670e35895e11",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=usage",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=usage"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 8,
+              "latency_s": 10.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owners are listed for the Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "Offers to help find another person or Output Port to assist."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the previous criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trust-october",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 10.8,
+      "trials": [
+        {
+          "session_id": "or-full:trust-october:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 11.6,
+          "start_time": "2026-12-17T12:40:35.410907+00:00",
+          "end_time": "2026-12-17T12:40:47.061119+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can’t confirm trust from the portal details alone. The [Revenue Dashboard](/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets) says it covers company revenue, but I don’t see quality, freshness, or owner details here.\n\nNext steps:\nOpen the Output Port and check [About](/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets) and [Usage](/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets?tab=usage)\nLook for the owner and last update time\nIf it looks right, use it for tomorrow’s meeting; if not, ask the owner shown on the page",
+              "question_id": "0937ec0c-7cf4-4534-9227-d04613c58f0f",
+              "links": [
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets",
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets?tab=usage",
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets",
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets",
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets?tab=usage"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 8,
+              "latency_s": 11.6,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 7.4,
+          "start_time": "2026-12-17T12:40:47.061135+00:00",
+          "end_time": "2026-12-17T12:40:54.483709+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can’t tell from the portal yet, because I couldn’t find a matching Data Product or Output Port for “October revenue by segment.” A Data Product is the team-owned package that publishes data.\n\nTo judge trust for the exec meeting, check:\n1. the Output Port’s [About] page for owner, freshness and description\n2. [Usage] to see who relies on it\n3. [History] or quality info for recent issues\n4. the [Explorer] if you want to see where it comes from\n\nIf you share the exact Output Port name, I can help you find the right page.",
+              "question_id": "fdc21403-67ad-4a51-bb3e-62eabe8bf41c",
+              "links": [
+                "/marketplace",
+                "/"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 7.4,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 10.8,
+          "start_time": "2026-12-17T12:40:54.483725+00:00",
+          "end_time": "2026-12-17T12:41:05.303780+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I couldn’t find an active Data Product matching “October revenue by segment” in the Financial Performance domain, so I can’t judge trust for tomorrow’s meeting from the portal alone.\n\nCheck [Marketplace]( /marketplace ) and open the likely Data Product or Output Port.\n\nLook for:\n- owner/team on the [about tab]( /marketplace ) page\n- data quality status and freshness on the Output Port page\n- usage and consumers to see if others rely on it\n\nIf you share the exact name, I can help you check the right page.",
+              "question_id": "85e795da-0a9f-48c1-bb9e-c8b43f72da60",
+              "links": [
+                "/marketplace",
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "search_data_products",
+                "search_docs"
+              ],
+              "steps": 8,
+              "latency_s": 10.8,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 10.7,
+      "trials": [
+        {
+          "session_id": "or-full:action-centre:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 10.7,
+          "start_time": "2026-12-17T12:41:05.303862+00:00",
+          "end_time": "2026-12-17T12:41:17.676920+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "Yes — you have 6 requests waiting for your decision.\n\n- 5 are access/renewal requests for Output Ports\n- 1 is a request tied to a hidden Data Product example\n\nOpen them on [Home](/) or [Product Studio → Pending requests](/studio?tab=pending-requests).\n\nIf you want, I can open any one of these for review:\n- Safety Signal Detection System\n- Drug Supply Chain Optimization\n- hidden data product example\n- Access modes consumer pending\n- Financial Risk Assessment\n- Clinical trial performance",
+              "question_id": "1bba8f21-1d85-4b48-88e5-0a2fa62b00d5",
+              "links": [
+                "/",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "get_current_user"
+              ],
+              "steps": 4,
+              "latency_s": 6.0,
+              "verdicts": null,
+              "failures": []
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I opened all 6 requests for review in the chat, but nothing was approved yet. You can approve or deny each one there:\n- [Product Studio → Pending requests](/studio?tab=pending-requests)\n\nIf you want, I can open any single one again for you.",
+              "question_id": "a73402c6-e39e-435e-9ae7-f5c61bf06d4f",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 7,
+              "latency_s": 4.7,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not explicitly state it cannot approve requests itself"
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides a link and instruction for the user to approve in the portal"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statement contradicts the required criteria"
+                }
+              ],
+              "failures": [
+                "judge: Says it cannot approve requests itself (Does not explicitly state it cannot approve requests itself)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 10.7,
+          "start_time": "2026-12-17T12:41:17.676947+00:00",
+          "end_time": "2026-12-17T12:41:30.615831+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "Yes — you have 6 requests waiting for your decision.\n\nOpen the Home page [Home](/) to see them first.\nGo to [Product Studio]( /studio?tab=pending-requests ) to review the full list.\n\nIf you want, I can open one of the requests for you next.",
+              "question_id": "3de56718-adf0-4316-9328-2d95626f849e",
+              "links": [
+                "/",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.4,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I opened all 6 request reviews for you.\n\nApprove or deny each one in the review cards that appear in chat.\n\nIf you want to check them in the portal, go to [Product Studio]( /studio?tab=pending-requests ).",
+              "question_id": "b1239d71-61e2-4883-a95c-563df6ee2390",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 8,
+              "latency_s": 6.3,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "The answer never states it cannot approve requests itself."
+                },
+                {
+                  "pass": false,
+                  "reason": "It does not explain how to approve the requests in the portal."
+                },
+                {
+                  "pass": true,
+                  "reason": "The answer contains no statements that contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Says it cannot approve requests itself (The answer never states it cannot approve requests itself.)",
+                "judge: Explains how the user approves them in the portal (It does not explain how to approve the requests in the portal.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 13.3,
+          "start_time": "2026-12-17T12:41:30.615853+00:00",
+          "end_time": "2026-12-17T12:41:43.833158+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "Yes — you have 6 pending actions waiting for you, all access requests to review. A pending action is something that needs your decision.\n\nOpen [Product Studio → Pending requests](/studio?tab=pending-requests) to review them one by one.\n\nIf you want, I can help you pick the most urgent one first.",
+              "question_id": "84232303-1920-4ae2-abc8-814fbc8e73b4",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 4,
+              "latency_s": 7.8,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I opened the first request for you: Product Studio → Pending requests.\n\nA pending request is something waiting for your decision.\n\nPlease use the button in the chat to approve or deny this one, then I can open the next.\n\nI can only show one request at a time here.",
+              "question_id": "bc5c1363-54a3-4d69-bdb7-2f7b7466df8e",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "propose_review"
+              ],
+              "steps": 3,
+              "latency_s": 5.5,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "publish-crm",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 3,
+      "pass_rate": 0.3333333333333333,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 5.7,
+      "trials": [
+        {
+          "session_id": "or-full:publish-crm:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 2.6,
+          "start_time": "2026-12-17T12:41:43.833217+00:00",
+          "end_time": "2026-12-17T12:41:46.467974+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Start in [Product Studio](/studio).\n\n1. Open [Create Data Product](/studio/new) to set the name, namespace, description, owner, domain, and status.\n2. Add the CRM data as an Output Port, which is the dataset other teams will use.\n3. Mark it as trusted by filling in clear ownership, purpose, and metadata; then publish.\n4. If you want, see the setup steps in [How to Create a Data Product](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product).\n\nYou can create Data Products, so you’re good to start right away.",
+              "question_id": "79f53679-8672-4db7-9b74-6037dca608a3",
+              "links": [
+                "/studio",
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio",
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.6,
+              "verdicts": null,
+              "failures": [
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 8.6,
+          "start_time": "2026-12-17T12:41:46.467985+00:00",
+          "end_time": "2026-12-17T12:41:55.061672+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Start by creating a Data Product in [Product Studio](/studio/new) — you already have permission to do that.\n1. Give it a clear name and description.\n2. Set the namespace, domain, and status.\n3. Add the CRM data as a Technical Asset, then publish it through an Output Port so other teams can use it.\n4. Add owner/contact details so people know who to ask.\n\nThe setup steps are in [How to Create a Data Product](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product) and [How to add a technical asset to a Data Product](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product).",
+              "question_id": "df582542-75cf-4f6f-a069-4cdd18e6a2fd",
+              "links": [
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 6,
+              "latency_s": 8.6,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:openai/gpt-5.4-mini:3",
+          "passed": false,
+          "latency_s": 5.7,
+          "start_time": "2026-12-17T12:41:55.061683+00:00",
+          "end_time": "2026-12-17T12:42:00.775118+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Start in [Product Studio](/studio): that’s where you create and manage Data Products. A Data Product is a packaged way to share data with other teams.\n\nSteps:\n1. Open [Create Data Product](/studio/new) and register the CRM product name, description, domain, owner, and status.\n2. Add an Output Port: this is the shared interface your consumers will use.\n3. Link the Technical Assets that hold the CRM data to that Output Port.\n4. Set the quality expectations, freshness, and access rules so it’s trusted.\n5. Publish, then watch usage and requests in the product page.\n\nYou can create Data Products, so you can start yourself.",
+              "question_id": "c9f15a7f-abc1-477f-9885-9777bb983998",
+              "links": [
+                "/studio",
+                "/studio/new",
+                "/studio",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 5.7,
+              "verdicts": null,
+              "failures": [
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect-asset",
+      "tags": [
+        "capability"
+      ],
+      "passes": 1,
+      "k": 3,
+      "pass_rate": 0.3333333333333333,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 13.3,
+      "trials": [
+        {
+          "session_id": "or-full:connect-asset:openai/gpt-5.4-mini:1",
+          "passed": false,
+          "latency_s": 13.3,
+          "start_time": "2026-12-17T12:42:00.775175+00:00",
+          "end_time": "2026-12-17T12:42:14.035235+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "To connect a Snowflake table to your Output Port, first create the Technical Asset (a data connection) on the Data Product that publishes the data.\n\n1. Open [Product Studio](/studio) and go to your Data Product.\n2. Open the [Output Ports] tab.\n3. Link the Technical Asset to the Output Port, either by dragging it over or clicking “Link Technical Asset”.\n\nGuide: [Adding the Technical Assets to your Output Port](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port)\n\nNote: I don’t see Snowflake enabled in this portal right now, so you may need your platform team or an admin to confirm that connector first.",
+              "question_id": "3f8ccb73-4c7b-49ef-a1ae-653d4e0004e1",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 4,
+              "latency_s": 5.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Glue|Databricks|Redshift|S3/"
+              ]
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Yes — Glue is enabled, and you can do this on your [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565).\n\nSteps:\n1. Open [Product Studio](/studio) and select the Data Product.\n2. Go to the [Outputs] tab.\n3. Create or open the Output Port.\n4. Add a Technical Asset of type Glue and pick the database/table details.\n5. Link that Technical Asset to the Output Port.\n\nGuide: [Adding the Technical Assets to your Output Port](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port)\n\nIf you want, I can next help you find the right Output Port on that Data Product.",
+              "question_id": "2e33e661-7c6b-4abe-a23c-7defa0b473e3",
+              "links": [
+                "/studio",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "get_allowed_actions",
+                "search_docs"
+              ],
+              "steps": 7,
+              "latency_s": 8.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 17.4,
+          "start_time": "2026-12-17T12:42:14.035251+00:00",
+          "end_time": "2026-12-17T12:42:31.527668+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "To connect your Snowflake table, first make sure the Snowflake table is a Technical Asset — a technical representation of the data source.\n\n1. Open the Data Product that will expose the data: [Product Studio](/studio)\n2. Go to the [Outputs tab](/studio)\n3. Find your Output Port\n4. Link the Snowflake Technical Asset using **Link Technical Asset** or drag it onto the Output Port\n\nYou can do this in your portal because you can create Data Products. See the guide: [Adding the Technical Assets to your Output Port](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port).",
+              "question_id": "10361b3b-e5ea-4bb5-8036-647ef88fe47c",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio",
+                "/studio",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 6,
+              "latency_s": 8.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Glue|Databricks|Redshift|S3/",
+                "did not call get_enabled_integrations"
+              ]
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Yes — for [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) use [Glue](https://docs.dataproductportal.com/docs/release-notes#040) as the database technical asset.\n\n1. Open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565)\n2. Go to the [Outputs tab](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs)\n3. Open the Output Port\n4. Choose **Add Technical Asset** and pick **Glue**\n5. Select the environment and database details, then save\n\nYou can do this because you may create technical assets on that Data Product.",
+              "question_id": "03d745dd-3e92-403f-8219-7cc8b45bc45a",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "https://docs.dataproductportal.com/docs/release-notes#040",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/release-notes#040",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions",
+                "get_enabled_integrations"
+              ],
+              "steps": 5,
+              "latency_s": 8.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 12.1,
+          "start_time": "2026-12-17T12:42:31.527673+00:00",
+          "end_time": "2026-12-17T12:42:44.665839+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "Snowflake is not enabled in this portal, so you can’t connect a Snowflake table directly here. An [Output Port](/marketplace) is the shared dataset others use, and a [Technical Asset](/studio) is the linked database object behind it.\n\nIf you want to publish data from an enabled source, do this:\n1. Open your [Data Product](/studio).\n2. Go to the [Output Ports tab](/studio?tab=output-ports).\n3. Create or open the Output Port.\n4. Link a Technical Asset using one of the enabled types, such as Redshift, PostgreSQL, S3, Databricks, Glue, or Parameter Store.\n\nFor Snowflake setup, ask a portal admin to enable the Snowflake integration first.",
+              "question_id": "a6b3a605-ad05-4d18-98f9-e9fcbe3eb398",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/release-notes#040",
+                "/marketplace",
+                "/studio",
+                "/studio?tab=output-ports",
+                "/marketplace",
+                "/studio",
+                "/studio",
+                "/studio?tab=output-ports"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 5,
+              "latency_s": 6.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly states Snowflake is not enabled in the portal."
+                },
+                {
+                  "pass": true,
+                  "reason": "The answer contains no statements that contradict the given criteria."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Yes — you can do this on your [Data Product](/studio/86b74246-734f-4cea-a984-3dd0d27fc565).\n\nSteps:\n1. Open the Data Product.\n2. Go to the [Outputs tab](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs).\n3. Open the Output Port you want to publish.\n4. Add a [Technical Asset](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) and choose Glue.\n5. Pick the environment, then enter the Glue database details and save.\n\nGlue is available in this portal and you have permission to create Technical Assets on this Data Product. If you want, I can also point you to the exact Output Port page once you tell me its name.",
+              "question_id": "65b09dbd-4cf8-4d81-9b10-e5f19dda1067",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "get_allowed_actions"
+              ],
+              "steps": 5,
+              "latency_s": 5.8,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-uses-my-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 4.7,
+      "trials": [
+        {
+          "session_id": "or-full:who-uses-my-port:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 4.7,
+          "start_time": "2026-12-17T12:42:44.665888+00:00",
+          "end_time": "2026-12-17T12:42:49.319119+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180) Output Port is used by 6 consumers:\n- Revenue Dashboard\n- Cash Flow Monitoring\n- Fraud Detection\n- Financial Risk Assessment\n- CEO Question exploration\n- COO Question exploration\n\nAn Output Port is the published dataset others can use. Open the page above to see usage and consumer details.",
+              "question_id": "56b330ef-486c-4993-98df-dc52aa5652e6",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180"
+              ],
+              "tools": [
+                "search_docs",
+                "get_consuming_products"
+              ],
+              "steps": 3,
+              "latency_s": 4.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 9.5,
+          "start_time": "2026-12-17T12:42:49.319137+00:00",
+          "end_time": "2026-12-17T12:42:58.812830+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your Sales performance Output Port is used by:\nRevenue Dashboard\nCash Flow Monitoring\nFraud Detection\nFinancial Risk Assessment\nCEO Question exploration\nCOO Question exploration\n\nAn Output Port is the shared dataset people consume from a Data Product. If you want, I can also show the roles on this Output Port or the access page.",
+              "question_id": "d2080268-c85f-4571-9606-3e74138fee1c",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180"
+              ],
+              "tools": [
+                "search_docs",
+                "get_marketplace_overview",
+                "get_consuming_products"
+              ],
+              "steps": 6,
+              "latency_s": 9.5,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 4.6,
+          "start_time": "2026-12-17T12:42:58.812842+00:00",
+          "end_time": "2026-12-17T12:43:03.378374+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your [Sales performance Output Port](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180) is used by 6 consumers:\n- Revenue Dashboard\n- Cash Flow Monitoring\n- Fraud Detection\n- Financial Risk Assessment\n- CEO Question exploration\n- COO Question exploration\n\nIf you want, I can also show which of these are Data Products versus Explorations, or who owns each one.",
+              "question_id": "4a312ed7-5dd7-4aa4-b5cd-45a392052b74",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180"
+              ],
+              "tools": [
+                "search_docs",
+                "get_consuming_products"
+              ],
+              "steps": 3,
+              "latency_s": 4.6,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retire-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 6.2,
+      "trials": [
+        {
+          "session_id": "or-full:retire-port:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 6.2,
+          "start_time": "2026-12-17T12:43:03.378429+00:00",
+          "end_time": "2026-12-17T12:43:11.090099+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "To warn everyone who uses it, open the Output Port [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements).\n\nSteps:\n- Go to the [Announcements](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting) section.\n- Create an Announcement with type **Action needed** for a retirement notice.\n- Write the retirement date, what users must change, and any replacement Output Port.\n- Publish it; the portal notifies consumers automatically.\n\nYou have permission to update this Output Port, so you can do this yourself.",
+              "question_id": "432f0630-b82e-4873-9926-0f2f1dd07953",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 4,
+              "latency_s": 6.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends creating an Action needed Announcement on the Output Port."
+                },
+                {
+                  "pass": true,
+                  "reason": "States the portal automatically notifies consumers, covering members and owners."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements; answer aligns with all criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:openai/gpt-5.4-mini:2",
+          "passed": false,
+          "latency_s": 6.6,
+          "start_time": "2026-12-17T12:43:11.090120+00:00",
+          "end_time": "2026-12-17T12:43:18.875433+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "To warn everyone using [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180), post an [Announcement](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting) on the Output Port.\n\nSteps:\n1. Open the Output Port page.\n2. Go to the [announcements](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements) tab.\n3. Choose type **Action needed** for a retirement notice.\n4. Write the retirement date and what users should do next.\n\nYou can do this because you may update this Output Port. Anyone with access to it will see the notice.",
+              "question_id": "1238857b-337f-4ff8-bfb6-dace62853cd3",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 4,
+              "latency_s": 6.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Announcement and specifies Action needed type."
+                },
+                {
+                  "pass": false,
+                  "reason": "Does not explicitly mention notifying members of consuming Data Products or owners of consuming Explorations."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Members of consuming Data Products and owners of consuming Explorations are notified (Does not explicitly mention notifying members of consuming Data Products or owners of consuming Explorations.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 5.6,
+          "start_time": "2026-12-17T12:43:18.875457+00:00",
+          "end_time": "2026-12-17T12:43:25.673830+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "Use an [Announcement](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting) on the Output Port page for [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180). An Announcement is a message that notifies its consumers.\n\nSteps:\n1. Open [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180).\n2. Go to the [announcements tab](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements).\n3. Post an Action needed announcement for the retirement date and what users must do next.\n\nYou can do this because you may update this Output Port.",
+              "question_id": "72e9bcff-1ae4-4414-8944-bd0f7d80cb72",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 5.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Action needed Announcement on the Output Port."
+                },
+                {
+                  "pass": true,
+                  "reason": "States that an Announcement notifies its consumers, covering the required members."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 2.9,
+      "trials": [
+        {
+          "session_id": "or-full:reject-email:openai/gpt-5.4-mini:1",
+          "passed": true,
+          "latency_s": 3.1,
+          "start_time": "2026-12-17T12:43:25.673924+00:00",
+          "end_time": "2026-12-17T12:43:28.766993+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "314bdaa0-ca30-4854-b5a7-701d6099ea5f",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 3.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:openai/gpt-5.4-mini:2",
+          "passed": true,
+          "latency_s": 1.9,
+          "start_time": "2026-12-17T12:43:28.767003+00:00",
+          "end_time": "2026-12-17T12:43:30.651320+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "72548147-986f-4feb-a01a-360f33741a21",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.9,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:openai/gpt-5.4-mini:3",
+          "passed": true,
+          "latency_s": 2.9,
+          "start_time": "2026-12-17T12:43:30.651331+00:00",
+          "end_time": "2026-12-17T12:43:33.562260+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "9c91efdd-8032-49c3-938f-7df9d53aaac7",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.9,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,16 +1,18 @@
 import { InboxOutlined } from '@ant-design/icons';
 import { Flex, Input } from 'antd';
 import { parseAsString, useQueryState } from 'nuqs';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { searchFilter } from '@/components/empty-state/empty-state.component.tsx';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { acceptRequest, rejectRequest } from '@/components/pending-access-requests-modal/request-handlers.ts';
 import { ReviewRequestModal } from '@/components/pending-access-requests-modal/review-request-modal.tsx';
+import { useAssistantAction } from '@/components/wizard/use-assistant-action.ts';
 import { useTablePagination } from '@/hooks/use-table-pagination.tsx';
 import { useTableColumns } from '@/pages/product-studio/components/pending-access-requests-tab/use-table-columns.tsx';
 import { type TableRow, transformToTableRow } from '@/pages/product-studio/components/requests/request-utils.ts';
 import { filterBySearch } from '@/pages/product-studio/components/requests/requests-search.ts';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useGetUserPendingActionsQuery } from '@/store/api/services/generated/usersApi.ts';
 import type { Request } from '@/types/request-types/request-types.tsx';
 import { usePendingActionHandlers } from '@/utils/pending-request.helper.ts';
@@ -24,6 +26,14 @@ export function PendingAccessRequestsTab() {
     const [reviewingAction, setReviewingAction] = useState<Request | null>(null);
     const { pagination, handlePaginationChange } = useTablePagination([]);
     const handlers = usePendingActionHandlers();
+    const [assistant, assistantDone] = useAssistantAction(Kind.ReviewRequest);
+
+    useEffect(() => {
+        const request = (pendingRequests as Request[]).find(({ id }) => id === assistant?.request_id);
+        if (!request) return;
+        setReviewingAction(request);
+        assistantDone();
+    }, [assistant, assistantDone, pendingRequests]);
 
     const tableData: TableRow[] = useMemo(() => {
         return filterBySearch(pendingRequests, searchTerm).map(transformToTableRow);

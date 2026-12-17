@@ -4,6 +4,7 @@ from .access_duration import AccessDurationFactory
 from .access_mode import AccessModeFactory
 from .access_mode import fake as access_mode_fake
 from .announcement import AnnouncementFactory
+from .assistant_chat import AssistantChatFactory
 from .data_product import DataProductFactory
 from .data_product import fake as data_product_fake
 from .data_product_setting import DataProductSettingFactory
@@ -100,6 +101,7 @@ factories = [
     ThemeSettingsFactory,
     NotificationFactory,
     ExplorationFactory,
+    AssistantChatFactory,
     TechnicalAssetAccessModeFactory,
     DeviceFlowFactory,
     GroupFactory,

@@ -10092,6 +10092,129 @@
         }
       }
     },
+    "/api/v2/assistant/chats": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Get Assistant Chats",
+        "operationId": "get_assistant_chats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantChatsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/assistant/chats/{id}": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Get Assistant Chat",
+        "operationId": "get_assistant_chat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantChat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Save Assistant Chat",
+        "operationId": "save_assistant_chat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAssistantChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/assistant/questions/{id}/rating": {
       "put": {
         "tags": [
@@ -11048,38 +11171,41 @@
         ],
         "title": "AssignmentFilter"
       },
-      "AssistantAccessMode": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "AssistantAccessMode"
-      },
       "AssistantAction": {
         "properties": {
           "kind": {
             "type": "string",
             "enum": [
               "request_access",
-              "review_request"
+              "review_request",
+              "create_data_product",
+              "edit_data_product",
+              "edit_exploration",
+              "create_output_port",
+              "edit_output_port",
+              "create_technical_asset",
+              "edit_technical_asset",
+              "link_technical_asset",
+              "add_team_member",
+              "post_announcement"
             ],
             "title": "Kind"
           },
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "prefill": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Prefill",
+            "default": {}
           },
           "output_port_id": {
             "anyOf": [
@@ -11116,31 +11242,144 @@
               }
             ],
             "title": "Request Id"
-          },
-          "access_modes": {
-            "items": {
-              "$ref": "#/components/schemas/AssistantAccessMode"
-            },
-            "type": "array",
-            "title": "Access Modes",
-            "default": []
-          },
-          "linked_consumer_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Linked Consumer Ids",
-            "default": []
           }
         },
         "type": "object",
         "required": [
           "kind",
-          "title"
+          "title",
+          "path"
         ],
         "title": "AssistantAction"
+      },
+      "AssistantChat": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantChatMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "updated_at",
+          "messages"
+        ],
+        "title": "AssistantChat"
+      },
+      "AssistantChatMessage": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/AssistantRole"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantLink"
+            },
+            "type": "array",
+            "title": "Links",
+            "default": []
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "default": []
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantAction"
+            },
+            "type": "array",
+            "title": "Actions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "AssistantChatMessage"
+      },
+      "AssistantChatSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "updated_at"
+        ],
+        "title": "AssistantChatSummary"
+      },
+      "AssistantChatsResponse": {
+        "properties": {
+          "chats": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantChatSummary"
+            },
+            "type": "array",
+            "title": "Chats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chats"
+        ],
+        "title": "AssistantChatsResponse"
       },
       "AssistantLink": {
         "properties": {
@@ -11178,6 +11417,17 @@
           "content"
         ],
         "title": "AssistantMessage"
+      },
+      "AssistantRatingReason": {
+        "type": "string",
+        "enum": [
+          "wrong",
+          "off_topic",
+          "no_source",
+          "unclear",
+          "other"
+        ],
+        "title": "AssistantRatingReason"
       },
       "AssistantRole": {
         "type": "string",
@@ -18156,6 +18406,28 @@
           "helpful": {
             "type": "boolean",
             "title": "Helpful"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssistantRatingReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
           }
         },
         "type": "object",
@@ -18615,6 +18887,24 @@
           "prototype"
         ],
         "title": "Role"
+      },
+      "SaveAssistantChatRequest": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantChatMessage"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "SaveAssistantChatRequest"
       },
       "SchemaObjectRequest": {
         "properties": {

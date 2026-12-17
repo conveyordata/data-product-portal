@@ -23,8 +23,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useDebouncedCallback } from 'use-debounce';
 import { ResourceNameFormItem } from '@/components/resource-name/resource-name-form-item.tsx';
+import { useAssistantPrefill } from '@/components/wizard/use-assistant-action.ts';
 import { FORM_GRID_WRAPPER_COLS, MAX_DESCRIPTION_INPUT_LENGTH } from '@/constants/form.constants.ts';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys';
+import { Kind } from '@/store/api/services/generated/assistantApi.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     AbstractDataProductType,
@@ -216,6 +218,7 @@ function AccessDurationInfo({ mode }: { mode: 'create' | 'edit' }) {
 
 type Props = {
     mode: 'create' | 'edit';
+    prefill?: Record<string, string>;
     outputPortId?: string;
     dataProductId?: string;
     modalCallbackOnSubmit?: () => void;
@@ -314,7 +317,7 @@ export function AccessTypeSection({
     );
 }
 
-export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPortId, dataProductId }: Props) {
+export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPortId, dataProductId, prefill }: Props) {
     const { t } = useTranslation();
     const navigate = useNavigate();
 
@@ -336,6 +339,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
     const { data: constraints } = useResourceNameConstraintsQuery();
 
     const [form] = Form.useForm<CreateOutputPortRequest>();
+    const assistant = useAssistantPrefill(Kind.EditOutputPort);
     const datasetNameValue = Form.useWatch('name', form);
 
     const [canEditNamespace, setCanEditNamespace] = useState<boolean>(false);
@@ -526,6 +530,8 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         owners: ownerIds,
         data_product_access_duration_type: currentOutputPort?.data_product_access_duration_type,
         exploration_access_duration_type: currentOutputPort?.exploration_access_duration_type,
+        ...assistant,
+        ...prefill,
     };
 
     return (

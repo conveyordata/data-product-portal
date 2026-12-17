@@ -28,7 +28,7 @@ export function PrivacyNotice({ recipient }: Props) {
             </Typography.Text>
             <Typography.Text>
                 {t(
-                    'The portal stores when you ask and how much the model is used. It only keeps your questions and its answers when an administrator turns on tracing to troubleshoot the assistant.',
+                    'The portal keeps your chats for 30 days so you can open them again. When you rate an answer, that question and answer are kept to improve the assistant.',
                 )}
             </Typography.Text>
             <Typography.Link

@@ -10,9 +10,10 @@ type Props = {
     isOpen: boolean;
     dataProductId: string;
     debounce?: number;
+    prefill?: Record<string, string>;
 };
 
-export function AddTechnicalAssetPopup({ onClose, isOpen, dataProductId, debounce }: Props) {
+export function AddTechnicalAssetPopup({ onClose, isOpen, dataProductId, debounce, prefill }: Props) {
     const { t } = useTranslation();
     const ref = useRef<FormInstance<CreateTechnicalAssetRequest> | null>(null);
 
@@ -24,6 +25,7 @@ export function AddTechnicalAssetPopup({ onClose, isOpen, dataProductId, debounc
                 mode="create"
                 dataProductId={dataProductId}
                 debounce={debounce}
+                prefill={prefill}
             />
         </DataProductLinkPopup>
     );

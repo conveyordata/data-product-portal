@@ -1,6 +1,7 @@
 import asyncio
 import json
 from datetime import timedelta
+from unittest.mock import ANY
 from uuid import UUID, uuid4
 
 import httpx
@@ -14,6 +15,7 @@ from app.data_products.model import DataProduct, DataProductVisibility
 from app.settings import settings
 from app.shared.model import naive_utc_now
 from tests.factories import (
+    AssistantChatFactory,
     DataProductFactory,
     ExplorationFactory,
     LifecycleFactory,
@@ -69,9 +71,14 @@ def model(monkeypatch):
         on_reasoning=None,
         on_context=None,
         on_step=None,
+        on_answer=None,
     ):
         conversation[:] = messages
-        return replies.pop(0), {"prompt_tokens": 10, "completion_tokens": 2}
+        reply = replies.pop(0)
+        for call in reply.get("tool_calls") or []:
+            if on_answer and call["function"]["name"] == "answer":
+                await on_answer(json.loads(call["function"]["arguments"])["answer"])
+        return reply, {"prompt_tokens": 10, "completion_tokens": 2}
 
     monkeypatch.setattr(service, "_complete", complete)
     return replies, conversation
@@ -107,7 +114,7 @@ def test_ask_assistant__looks_up_what_the_requesting_user_has(client, model):
 
     assert response.status_code == 200, response.text
     body = response.json()
-    [step] = body.pop("steps")
+    step = body.pop("steps")[-1]
     assert body == {
         "id": body["id"],
         "answer": "You own Mine.",
@@ -441,6 +448,7 @@ def two_models(model, monkeypatch):
         on_reasoning=None,
         on_context=None,
         on_step=None,
+        on_answer=None,
     ):
         sent.append(chosen)
         return await scripted(client, chosen, messages, tools, must_answer)
@@ -544,6 +552,52 @@ def test_complete__reads_a_streamed_reply_and_passes_on_the_reasoning():
     assert usage == {"prompt_tokens": 7, "completion_tokens": 2}
 
 
+def test_complete__passes_on_the_answer_while_it_is_written():
+    pieces = ['{"answer": "Two ', '\\"big\\" ', 'ones.", "links": []}']
+    chunks = [
+        {
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "function": {
+                                    "name": "answer" if not i else "",
+                                    "arguments": piece,
+                                },
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        for i, piece in enumerate(pieces)
+    ]
+    stream = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+    written: list[str] = []
+
+    async def on_answer(text):
+        written.append(text)
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model",
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    200, text=stream, headers={"content-type": "text/event-stream"}
+                )
+            ),
+        ) as client:
+            return await service._complete(
+                client, "m", [], [], must_answer=True, on_answer=on_answer
+            )
+
+    asyncio.run(complete())
+
+    assert written == ["Two ", 'Two "big" ', 'Two "big" ones.']
+
+
 def test_ask_assistant_stream__sends_each_step_then_the_answer(client, model):
     replies, _ = model
     replies += [
@@ -561,15 +615,16 @@ def test_ask_assistant_stream__sends_each_step_then_the_answer(client, model):
         )
         for block in response.text.strip().split("\n\n")
     ]
-    assert [name for name, _ in events] == ["step", "step", "answer"]
-    assert events[0][1] == {
-        "index": 0,
+    assert [name for name, _ in events] == ["step"] * 4 + ["answer_delta", "answer"]
+    assert events[2][1] == {
+        "index": 1,
         "title": 'Searched the documentation for "access"',
         "detail": "",
     }
-    assert events[1][1]["index"] == 0
-    assert events[1][1]["detail"]
-    assert events[2][1]["answer"] == "Request it in the Marketplace."
+    assert events[3][1]["index"] == 1
+    assert events[3][1]["detail"]
+    assert events[4][1] == {"text": "Request it in the Marketplace."}
+    assert events[5][1]["answer"] == "Request it in the Marketplace."
 
 
 def test_ask_assistant_stream__sends_an_error_event(client, model):
@@ -742,15 +797,15 @@ def test_ask_assistant__returns_a_proposed_access_request_without_requesting(
     assert response.json()["actions"] == [
         {
             "kind": "request_access",
+            "title": "Request access to Sales performance",
+            "path": "/marketplace/cart",
+            "prefill": {},
             "output_port_id": str(output_port.id),
             "data_product_id": str(output_port.data_product_id),
-            "title": "Sales performance",
             "request_id": None,
-            "access_modes": [],
-            "linked_consumer_ids": [],
         }
     ]
-    assert response.json()["steps"][0]["title"] == "Prepared an access request"
+    assert response.json()["steps"][-1]["title"] == "Prepared an access request"
 
 
 def test_ask_assistant__tells_the_model_who_the_user_is_without_a_tool_call(
@@ -765,7 +820,9 @@ def test_ask_assistant__tells_the_model_who_the_user_is_without_a_tool_call(
     response = ask(client, {"X-User": "alice"})
 
     assert response.status_code == 200, response.text
-    assert response.json()["steps"] == []
+    assert [step["title"] for step in response.json()["steps"]] == [
+        'Searched the documentation for "What do I have here?"'
+    ]
     assert "Mine" in conversation[0]["content"]
     assert "Not mine" not in conversation[0]["content"]
 
@@ -827,3 +884,105 @@ def test_usage_think__keeps_streamed_thinking_in_one_step():
     assert [step.title for step in trace] == [service.THINKING]
     assert trace[0].detail.endswith("done")
     assert len(sent) == 2
+
+
+def test_ask_assistant__gives_the_model_the_docs_for_the_question(client, model):
+    replies, sent = model
+    replies.append(tool_call("answer", answer="Hi.", links=[]))
+    assert consent(client).status_code == 200
+
+    assert client.post(ENDPOINT, json=QUESTION).status_code == 200
+
+    system = sent[0]["content"]
+    assert "Documentation that matches the question: " in system
+    assert service.settings.DOCS_URL in system.split("Documentation that matches")[1]
+
+
+CHAT = {
+    "messages": [
+        {"role": "user", "content": "What is an Output Port?"},
+        {
+            "role": "assistant",
+            "content": "A shared dataset.",
+            "question_id": None,
+            "links": [{"title": "Output Ports", "url": "https://docs.example/op"}],
+        },
+    ]
+}
+
+
+def test_save_assistant_chat__keeps_a_chat_for_its_owner_only(client):
+    UserFactory(external_id="alice")
+    UserFactory(external_id="bob")
+    chat_id = str(uuid4())
+    alice, bob = {"X-User": "alice"}, {"X-User": "bob"}
+
+    assert (
+        client.put(f"{ENDPOINT}/chats/{chat_id}", json=CHAT, headers=alice).status_code
+        == 200
+    )
+
+    assert client.get(f"{ENDPOINT}/chats", headers=alice).json()["chats"] == [
+        {"id": chat_id, "title": "What is an Output Port?", "updated_at": ANY}
+    ]
+    opened = client.get(f"{ENDPOINT}/chats/{chat_id}", headers=alice).json()
+    assert opened["messages"][1]["links"] == CHAT["messages"][1]["links"]
+    assert client.get(f"{ENDPOINT}/chats", headers=bob).json()["chats"] == []
+    assert client.get(f"{ENDPOINT}/chats/{chat_id}", headers=bob).status_code == 404
+    assert (
+        client.put(f"{ENDPOINT}/chats/{chat_id}", json=CHAT, headers=bob).status_code
+        == 404
+    )
+
+
+def test_get_assistant_chats__forgets_chats_a_month_after_their_last_question(
+    client, session
+):
+    user = UserFactory(external_id="alice")
+    alice = {"X-User": "alice"}
+    old = AssistantChatFactory(
+        user_id=user.id, updated_at=naive_utc_now() - timedelta(days=31)
+    ).id
+    recent = str(uuid4())
+    client.put(f"{ENDPOINT}/chats/{recent}", json=CHAT, headers=alice)
+
+    assert [
+        chat["id"]
+        for chat in client.get(f"{ENDPOINT}/chats", headers=alice).json()["chats"]
+    ] == [recent]
+    assert client.get(f"{ENDPOINT}/chats/{old}", headers=alice).status_code == 404
+
+
+def test_rate_assistant_answer__keeps_the_reason_and_the_rated_chat(
+    client, session, model
+):
+    UserFactory(external_id="alice")
+    assert consent(client, {"X-User": "alice"}).status_code == 200
+    replies, _ = model
+    replies.append(tool_call("answer", answer="Yes.", links=[]))
+    question_id = ask(client, {"X-User": "alice"}).json()["id"]
+    client.put(
+        f"{ENDPOINT}/chats/{uuid4()}",
+        json={
+            "messages": [
+                {"role": "user", "content": "Who owns it?"},
+                {"role": "assistant", "content": "Yes.", "question_id": question_id},
+            ]
+        },
+        headers={"X-User": "alice"},
+    )
+
+    response = client.put(
+        f"{ENDPOINT}/questions/{question_id}/rating",
+        json={"helpful": False, "reason": "wrong", "comment": "It is not in Sales"},
+        headers={"X-User": "alice"},
+    )
+
+    assert response.status_code == 200
+    question = recorded(session)
+    assert (question.helpful, question.reason, question.comment) == (
+        False,
+        "wrong",
+        "It is not in Sales",
+    )
+    assert (question.question, question.answer) == ("Who owns it?", "Yes.")

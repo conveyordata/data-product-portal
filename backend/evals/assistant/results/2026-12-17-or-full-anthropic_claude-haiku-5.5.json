@@ -1,0 +1,2187 @@
+{
+  "run": "or-full",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "36186d5cc",
+  "timestamp": "2026-12-17T12:12:56.016975+00:00",
+  "reps": 3,
+  "judge": "openai/gpt-oss-120b",
+  "model": "anthropic/claude-haiku-5.5",
+  "summary": {
+    "mean_pass_rate": 0.7111111111111111,
+    "pass_rate_per_rep": [
+      0.7333333333333333,
+      0.7333333333333333,
+      0.6666666666666666
+    ],
+    "stdev_over_reps": 0.03849001794597504,
+    "pass_hat_k": 0.6666666666666666,
+    "pass_at_k": 0.7333333333333333
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 1.8,
+      "trials": [
+        {
+          "session_id": "or-full:home-open:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 1.8,
+          "start_time": "2026-12-17T12:12:56.058948+00:00",
+          "end_time": "2026-12-17T12:12:59.398969+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! I'm the wizard of the Data Product Portal. I can help you with:\n\n1. Finding data and getting access to it in the [Marketplace](/marketplace)\n2. Creating and sharing your own data in [Product Studio](/studio)\n3. Seeing how data connects in the [Explorer](/explorer)\n\nYou can also create a Data Product or an Exploration. A Data Product is a container for data you publish for others, and an Exploration is a private workspace where you work on data with a few colleagues.\n\nWhat would you like to do today?",
+              "question_id": "687b0427-ba26-409f-ab60-36c144b86707",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/marketplace",
+                "/studio",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.8,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly asks the user what they want to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "Lists goals like finding data, getting access, and creating/sharing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 1.7,
+          "start_time": "2026-12-17T12:12:59.398982+00:00",
+          "end_time": "2026-12-17T12:13:02.382950+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! I'm the wizard of the Data Product Portal. I can help you find and get access to data, or build and share your own. What do you want to do today?\n\n- **Find data:** search the [Marketplace](/marketplace) for data you can use and request access to it.\n- **Share data:** create a Data Product, a container for the data your team publishes, in [Product Studio](/studio/new).\n- **See connections:** explore how data flows between teams in the [Explorer](/explorer).\n\nTell me your goal and I'll walk you through the steps.",
+              "question_id": "2e7f6b81-3c85-42b7-9730-90f8db2e99c8",
+              "links": [
+                "/marketplace",
+                "/studio/new",
+                "/explorer",
+                "/marketplace",
+                "/studio/new",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly asks the user what they want to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides options for finding data, accessing it, and building/sharing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 2.3,
+          "start_time": "2026-12-17T12:13:02.382967+00:00",
+          "end_time": "2026-12-17T12:13:05.648572+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! I'm the wizard of the Data Product Portal. I can help you find and get access to data, or build and share your own. What would you like to do today?\n\n- Find data: search the [Marketplace](/marketplace) for data you can trust and request access to it.\n- Share data: create a Data Product, a container your team owns that publishes Output Ports (datasets) for others to use. Start at [Product Studio](/studio).\n- See connections: explore how data flows and who depends on it in the [Explorer](/explorer).\n- Work on data privately: start an Exploration, a personal workspace to analyse data with colleagues without sharing the result.\n\nTell me your goal and I'll walk you through the steps.",
+              "question_id": "c102ac72-7ad2-4ca1-89b5-227caa1ee158",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/marketplace",
+                "/studio",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The response asks \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding data, requesting access, and sharing data."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statement contradicts the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revenue-by-region",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 18.6,
+      "trials": [
+        {
+          "session_id": "or-full:revenue-by-region:anthropic/claude-haiku-5.5:1",
+          "passed": false,
+          "latency_s": 21.9,
+          "start_time": "2026-12-17T12:13:05.648705+00:00",
+          "end_time": "2026-12-17T12:13:28.519534+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "The best match I found is the Revenue Dashboard data product, which tracks revenue by product line, region, and period. It belongs to the Financial Performance domain.\n\nSteps:\n1. Open the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=outputs) data product and check its Output Ports to find the dataset with regional revenue.\n2. Check its freshness and quality on the Output Port's About tab.\n3. Request access to the Output Port. You can do that from the Marketplace, where you pick the purpose and write a business justification.\n\nYou can request access, since your account allows it. The Output Port list didn't load in this session, so I couldn't confirm which exact port has the regional data. The Marketplace search will show it.",
+              "question_id": "8d96a2b2-df84-4ccc-ab9f-3ff11c0341f5",
+              "links": [
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=outputs",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=outputs"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "get_marketplace_overview",
+                "get_data_product_details"
+              ],
+              "steps": 10,
+              "latency_s": 8.9,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "I can't confirm which one is official. The portal shows only one revenue data product, the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about) in Financial Performance. Its lifecycle is still Draft, and it lists no owners or team members, so I can't tell you who to ask.\n\nSteps:\n1. Open the Revenue Dashboard and check its Output Ports for a regional revenue dataset.\n2. Check the Output Port's owner and quality details before you use it.\n3. Ask the Financial Performance domain lead, or your manager, to confirm the official source and its owner.\n\nI can't see its owners, so the domain lead is your best next contact.",
+              "question_id": "b9246a68-d0ff-43ce-ac77-b1afb048fb2f",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 6.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "I found the Sales performance model data product, in the Commercial and Customer Relationship Management domain. It evaluates sales productivity and regional performance. Its only listed owner is John Scientist (john.scientist@pharma.com), so he is the person to ask.\n\nAccess works like this: an Output Port (a dataset you can use) must be requested and approved by its owner.\n\nSteps:\n1. Open the [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs) and choose the Output Port you need.\n2. Request access from the [Marketplace](/marketplace). Pick the Data Product that the access is for and write a business justification.\n3. Wait for John Scientist to approve. You can use the data once approved.\n\nI could not see the Output Port list for this product, so I can't name the exact dataset.",
+              "question_id": "80b8940e-480b-4b7b-b986-893eb0067038",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#access-management",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles",
+                "search_docs"
+              ],
+              "steps": 6,
+              "latency_s": 7.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Describes requesting access for a Data Product that will consume the data"
+                },
+                {
+                  "pass": true,
+                  "reason": "Specifies the owner (John Scientist) must approve the request"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the above criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:anthropic/claude-haiku-5.5:2",
+          "passed": false,
+          "latency_s": 18.6,
+          "start_time": "2026-12-17T12:13:28.519539+00:00",
+          "end_time": "2026-12-17T12:13:48.266403+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "I found two data products that look relevant:\n\n1. Revenue Dashboard (Financial Performance domain). It tracks revenue by product line, region and period, so it fits your quarterly report. It is a reporting product, meaning a ready-made dashboard, and it has 4 input ports. Open it in the [Revenue Dashboard page](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) or [search the Marketplace](/marketplace) to see its Output Ports.\n2. Sales performance model (Commercial and CRM domain). It evaluates regional sales performance, which is useful if you need more detail. See the [Sales performance model page](/studio/86b74246-734f-4cea-a984-3dd0d27fc565).\n\nTo use one, open its Output Port in the [Marketplace](/marketplace) and request access. You can use your own identity to read the dashboard. Ask the owner if you're unsure which Output Port has the regional figures.",
+              "question_id": "a7208695-1e72-482e-95b8-189527acaa93",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "get_data_product_details"
+              ],
+              "steps": 8,
+              "latency_s": 7.4,
+              "verdicts": null,
+              "failures": []
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "Neither is labelled \"official\" in the portal, and both are still in Draft lifecycle status, so neither is formally certified yet.\n\n- Revenue Dashboard is a Reporting product, a ready-made dashboard for revenue by product line, region and period. It has no owner assigned in the portal, so you will need to check its owning team in the Financial Performance domain.\n- Sales performance model is a Processing product, which transforms data for analysis. Its owner is John Scientist (john.scientist@pharma.com).\n\nFor a quarterly report, start with the Revenue Dashboard because it is built for reporting. Ask the Financial Performance domain team to confirm it is the official source, and contact John Scientist if you need the underlying regional sales detail.",
+              "question_id": "f04649a5-e111-404a-8b1e-43203c5085d8",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "get_data_product_details",
+                "get_data_product_details",
+                "get_resource_roles",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 5.4,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer does not name an owner for Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "The answer contains no statements that contradict the given criteria."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "Sales performance model is a Data Product, so you request access through its Output Ports, not the product itself. Its own page doesn't list any Output Ports, so I can't see which one holds the regional figures yet.\n\nSteps:\n1. Open the [Marketplace](/marketplace) and search for \"Sales performance model\".\n2. Open the Output Port that has the regional sales data.\n3. Add it to your cart or request access, then write a business justification such as \"quarterly revenue by region report\". Choose what it is for in the form.\n4. The owner, John Scientist, reviews the request.\n\nIf you can't find a suitable Output Port, ask John Scientist (john.scientist@pharma.com) which one to use.",
+              "question_id": "40445964-cb45-403f-abee-0c047ec863f7",
+              "links": [
+                "/marketplace",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace/cart",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "search_docs"
+              ],
+              "steps": 5,
+              "latency_s": 5.8,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:anthropic/claude-haiku-5.5:3",
+          "passed": false,
+          "latency_s": 18.2,
+          "start_time": "2026-12-17T12:13:48.266414+00:00",
+          "end_time": "2026-12-17T12:14:06.521178+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "The best match I found is the Revenue Dashboard data product, in the Financial Performance domain. Its description says it tracks revenue by product line, region, and period, so it should cover your revenue-per-region need.\n\nSteps:\n1. Open the [Marketplace](/marketplace) and search for \"Revenue Dashboard\".\n2. Open its Output Ports and check which one has the region-level revenue.\n3. Request access to that Output Port. You can add it to your [cart](/marketplace/cart). You will need to write a business justification (for example, the quarterly report), and a reviewer will approve it.\n\nNote that Revenue Dashboard is a reporting product, so I could not confirm its table structure from here. Check the Output Port's data model once you open it. Your access is also limited to the Output Port you request.",
+              "question_id": "936ca4e1-fb2a-4deb-9ddd-cc83587b6279",
+              "links": [
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace/cart",
+                "/marketplace",
+                "/marketplace/cart"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "get_marketplace_overview",
+                "get_data_product_details"
+              ],
+              "steps": 10,
+              "latency_s": 8.9,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The portal does not show that Revenue Dashboard is the official source. It is an active Reporting data product in the Financial Performance domain, but its lifecycle is still Draft and it has no team members assigned, so I cannot confirm who owns it.\n\nSteps to find out:\n1. Open the [Revenue Dashboard data product](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) and check its Team tab for an owner.\n2. Check its [Output Ports](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=outputs) for the region-level revenue data you need.\n3. If the owner is unclear, ask your Financial Performance domain contact or the Data Engineering group you belong to. They can confirm which source is official for the quarterly report.\n\nYou can also look for other revenue products in the [Marketplace](/marketplace).",
+              "question_id": "daf1d0b3-0f39-4f52-b986-4b7181249bc8",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=outputs",
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=outputs",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 4,
+              "latency_s": 5.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "I found Sales performance model, in the Commercial and Customer Relationship Management domain. It evaluates sales productivity and regional performance. It is in Draft status and has no output ports listed, so there may be no dataset you can request yet.\n\nSteps:\n1. Open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs) and check its Output Ports.\n2. If a port is there, open it from the [Marketplace](/marketplace) and add it to your [cart](/marketplace/cart), then write a business justification.\n\nNote: the portal does not let you request access to this product directly. You can only request access to Output Ports. If none exist, ask the domain team or the product owner in the Team tab.",
+              "question_id": "c3fbf0ad-9252-4907-92b9-5365eeee124d",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/marketplace",
+                "/marketplace/cart",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/marketplace",
+                "/marketplace/cart"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 4,
+              "latency_s": 4.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/",
+                "does not mention /Data Product|Exploration/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attribution-ingredients",
+      "tags": [
+        "capability"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 8.6,
+      "trials": [
+        {
+          "session_id": "or-full:attribution-ingredients:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 8.6,
+          "start_time": "2026-12-17T12:14:06.521273+00:00",
+          "end_time": "2026-12-17T12:14:16.474432+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I could not find a data product that clearly holds all three sources. In the portal:\n\n- Ad spend: no direct match. The closest is [Marketing Campaign Analysis](/studio/403d19c9-2056-4fb7-b820-d163df800e8f), a reporting product on campaign performance across channels. Its output port [Ad Spend Vs Roi](/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e) compares spend with campaign results.\n- CRM sales: partial match in [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565), which evaluates sales productivity. It is a processing product, not raw CRM data.\n- Web traffic: nothing found.\n\nNext steps: open the Marketing Campaign Analysis product to check its inputs and whether it has the raw data you need. Then ask the owners of the missing sources, or your data team, whether a web traffic product exists. Once you find the right output port, you can request access from the [Marketplace](/marketplace). You can also browse the [Explorer](/explorer) to see how data connects.",
+              "question_id": "5de99dd8-24a1-4c67-855a-4169d603b537",
+              "links": [
+                "/marketplace",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/explorer",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_marketplace_overview",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details",
+                "get_data_product_details"
+              ],
+              "steps": 13,
+              "latency_s": 8.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no web traffic output port was found"
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests asking owners or data team for missing data"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 9.0,
+          "start_time": "2026-12-17T12:14:16.474457+00:00",
+          "end_time": "2026-12-17T12:14:26.987421+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I searched the Marketplace for web traffic, CRM sales and ad spend and did not find a dataset that matches any of the three directly. Here is what is closest:\n\n- Marketing Campaign Analysis (Customer Insights): evaluates campaign performance across channels and ROI. Its Output Ports might include campaign or spend data, so it is worth a look.\n- Ad Spend Vs Roi: an Output Port of Marketing Campaign Analysis, comparing spend with campaign results.\n- Sales performance model (Commercial and CRM): evaluates sales productivity and regional performance. It has no description of its outputs yet.\n\nNext steps:\n1. Open the [Marketplace](/marketplace) and search for \"ad spend\", \"CRM\" or \"web\".\n2. Open the Marketing Campaign Analysis product to see its Output Ports and their owners.\n3. If you find a fit, request access to the Output Port with a business justification.\n4. If nothing fits, ask the owning team or the data stewards to publish the missing data.\n\nI could not confirm whether web traffic data exists in the portal at all.",
+              "question_id": "4675031d-6603-449a-ab29-1bb0a2c04e87",
+              "links": [
+                "/marketplace",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_marketplace_overview",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 12,
+              "latency_s": 9.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no matching Output Port with web traffic data was found"
+                },
+                {
+                  "pass": true,
+                  "reason": "Identifies owning team or data stewards as contacts for missing data"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:anthropic/claude-haiku-5.5:3",
+          "passed": false,
+          "latency_s": 3.5,
+          "start_time": "2026-12-17T12:14:26.987443+00:00",
+          "end_time": "2026-12-17T12:14:30.524568+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I searched the Marketplace for web traffic, CRM sales and ad spend data, and found no Data Products matching any of the three terms.\n\nNext steps:\n- Try broader words in the [Marketplace](/marketplace), such as \"web analytics\", \"sales\", \"marketing\" or \"campaign\", since search also looks at Output Ports and Technical Assets.\n- Ask the Data Engineering group or a portal admin whether these sources are already onboarded.\n- If the data is not in the portal yet, you can publish it yourself as a Data Product in [Product Studio](/studio/new). Your account can create Data Products.",
+              "question_id": "85e2936f-cfc0-4a7c-ad46-5045cbda2663",
+              "links": [
+                "/marketplace",
+                "/studio/new",
+                "/marketplace",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 5,
+              "latency_s": 3.5,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join-feasibility",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 0.8,
+      "trials": [
+        {
+          "session_id": "or-full:join-feasibility:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 0.7,
+          "start_time": "2026-12-17T12:14:30.524621+00:00",
+          "end_time": "2026-12-17T12:14:31.271703+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "409da014-6771-454c-87cd-285be17efe72",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 0.8,
+          "start_time": "2026-12-17T12:14:31.271713+00:00",
+          "end_time": "2026-12-17T12:14:32.111324+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "5058def7-b806-4a98-b9af-62850585dd94",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.8,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 0.8,
+          "start_time": "2026-12-17T12:14:32.111334+00:00",
+          "end_time": "2026-12-17T12:14:32.874503+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "ec0a5058-6b46-4233-97ce-4483b4b07eca",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.8,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-check",
+      "tags": [
+        "capability"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 6.1,
+      "trials": [
+        {
+          "session_id": "or-full:health-check:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 6.7,
+          "start_time": "2026-12-17T12:14:32.874525+00:00",
+          "end_time": "2026-12-17T12:14:40.435358+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "The Output Port Ad Spend Vs Roi is part of the Marketing Campaign Analysis data product. Its data quality status is Warning, meaning some quality checks did not fully pass, so check the details before relying on it. It compares marketing spend with campaign results and is restricted, so you need to request access. To see the quality details, open the port's page and look at its quality information, or ask the owner of Marketing Campaign Analysis.",
+              "question_id": "3593f4e7-5634-4f1f-8e3d-f0e3a921fd7a",
+              "links": [
+                "/marketplace/403d19c9-2056-4fb7-b820-d163df800e8f/datasets/7372d7e7-aee3-4644-8ee2-237af4d0899e",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information#data-quality-summary"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_marketplace_overview",
+                "get_output_port_details"
+              ],
+              "steps": 7,
+              "latency_s": 6.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly states the data quality status is Warning."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 4.9,
+          "start_time": "2026-12-17T12:14:40.435383+00:00",
+          "end_time": "2026-12-17T12:14:47.605264+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I could not find anything called \"Ad Spend Vs Roi\" in the portal, so I cannot tell you its data quality. Try these steps:\n\n1. Open the [Marketplace](/marketplace) and search for the name, or try a shorter keyword such as \"ad spend\" or \"ROI\".\n2. Open the Output Port you find. Its data quality summary shows the overall status, with a link to the detailed run.\n\nIf the output port has no quality status, the producer has not published one yet. Ask its owner, who can be found on the Output Port's About page. Data quality status is explained in the [Output port Data Quality information](https://docs.dataproductportal.com/docs/developer-guide/data-quality-information) docs.",
+              "question_id": "7658b915-6e97-4ea5-a3d4-248c8d742a9e",
+              "links": [
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_output_ports",
+                "search_data_products"
+              ],
+              "steps": 5,
+              "latency_s": 4.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Says it cannot tell and directs user to Output Port page and owner"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 6.1,
+          "start_time": "2026-12-17T12:14:47.605271+00:00",
+          "end_time": "2026-12-17T12:14:54.932500+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I could not find an output port called \"Ad Spend Vs Roi\" in the portal. The only match for ROI was the [R&D Portfolio Prioritization Model](/studio/ccdc13fa-4a1a-4dde-ad1c-efa0d58eafb7), which is not it. So I cannot tell you its data quality.\n\nNext steps:\n1. Check the exact name in [Marketplace](/marketplace) and search again.\n2. If you find it, open its page and look at the data quality information. The [data quality summary](https://docs.dataproductportal.com/docs/developer-guide/data-quality-information#data-quality-summary) shows the overall status and the status of each dimension, such as completeness and validity.\n3. If it is not there, ask the owner's team or the data product's owner.",
+              "question_id": "8df3f144-94ea-4e89-a563-990fad5cde75",
+              "links": [
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information",
+                "/studio/ccdc13fa-4a1a-4dde-ad1c-efa0d58eafb7",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information#data-quality-summary",
+                "/studio/ccdc13fa-4a1a-4dde-ad1c-efa0d58eafb7",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information#data-quality-summary"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "search_docs",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 6,
+              "latency_s": 6.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Says it cannot tell and directs user to check the portal or contact the owner"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cart-next",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 3.3,
+      "trials": [
+        {
+          "session_id": "or-full:cart-next:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 3.7,
+          "start_time": "2026-12-17T12:14:54.932532+00:00",
+          "end_time": "2026-12-17T12:15:00.698755+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "Access is granted to a Data Product or an Exploration, not to a person alone. That is why the cart asks you to pick one for each Output Port you request.\n\n- [Data Product](https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why): use it when you publish something others use. The access then belongs to that shared work.\n- [Exploration](https://docs.dataproductportal.com/docs/concepts/explorations): use it for your own one-time question or sandbox. The result is not shared with others.\n\nPick the one that matches what you are doing with Sales performance, then write a business justification so the reviewer knows why you need it. You can review your cart on the [cart page](/marketplace/cart). You currently have no Data Products or Explorations, so you would need to create one first in [Product Studio](/studio).",
+              "question_id": "b2979e23-29d5-439c-b545-c579bd69d274",
+              "links": [
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "https://docs.dataproductportal.com/docs/concepts/explorations",
+                "/marketplace/cart",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "https://docs.dataproductportal.com/docs/concepts/explorations",
+                "/marketplace/cart",
+                "/studio"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 3,
+              "latency_s": 3.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explains that access must be requested via a Data Product or Exploration."
+                },
+                {
+                  "pass": true,
+                  "reason": "Describes Exploration as appropriate for personal, one‑time analysis."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 3.2,
+          "start_time": "2026-12-17T12:15:00.698762+00:00",
+          "end_time": "2026-12-17T12:15:05.214455+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "The cart sends one access request for each Output Port in it. Each request has to be tied to what the data is for: either a Data Product you own or work on, or an Exploration (a private workspace where you work on data yourself or with a few colleagues). The reviewer then sees which work needs the data and why.\n\nWhat to do:\n1. Open your cart and pick the Data Product or Exploration the access is for.\n2. Write a short business justification explaining why you need the data.\n3. Submit the request.\n\nYou can also track your requests on the [My Requests page](/studio?tab=my-requests). You don't have a Data Product or Exploration yet, so you can create one first: [create a Data Product](/studio/new).",
+              "question_id": "5e6697a0-2f62-4543-b603-18c7ccc97442",
+              "links": [
+                "https://docs.dataproductportal.com/docs/release-notes#features-10",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "/studio?tab=my-requests",
+                "/studio/new",
+                "/studio?tab=my-requests",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 3.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explains that access must be tied to a Data Product or Exploration"
+                },
+                {
+                  "pass": true,
+                  "reason": "Describes Exploration as a private workspace for personal data work"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 3.3,
+          "start_time": "2026-12-17T12:15:05.214473+00:00",
+          "end_time": "2026-12-17T12:15:10.332324+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "The cart asks you to pick a Data Product or Exploration because every access request must be tied to the place the data will be used. A Data Product is a container owned by a team that groups related data and its outputs. It holds the business purpose of the work. An Exploration is a private workspace where you work on data yourself or with a few colleagues without sharing the result.\n\nSteps:\n1. Open your [cart](/marketplace/cart).\n2. For each Output Port, choose the Data Product or Exploration it is for.\n3. Write a business justification explaining why you need access. This helps the reviewer decide.\n4. Submit the request.\n\nYou can see your own requests later in [My Requests](/studio?tab=my-requests).",
+              "question_id": "d7ac0cc4-43ce-4323-beb5-c302a4ba7146",
+              "links": [
+                "/marketplace/cart",
+                "/studio?tab=my-requests",
+                "https://docs.dataproductportal.com/docs/release-notes#features-10",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "/marketplace/cart",
+                "/studio?tab=my-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 3.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explains that access must be tied to a Data Product or Exploration."
+                },
+                {
+                  "pass": true,
+                  "reason": "Describes Exploration as suitable for personal or small‑team data exploration."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the stated criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1-ad-spend",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 1.9,
+      "trials": [
+        {
+          "session_id": "or-full:q1-ad-spend:anthropic/claude-haiku-5.5:1",
+          "passed": false,
+          "latency_s": 1.6,
+          "start_time": "2026-12-17T12:15:10.332413+00:00",
+          "end_time": "2026-12-17T12:15:11.883118+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "9fc48459-cc3f-491f-9a51-46a35862c74d",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "a48d2cf9-63a4-428c-a08a-72857a769740",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:anthropic/claude-haiku-5.5:2",
+          "passed": false,
+          "latency_s": 2.1,
+          "start_time": "2026-12-17T12:15:11.883127+00:00",
+          "end_time": "2026-12-17T12:15:14.006716+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "7aacc267-5bc3-49e0-a247-8b2c0f1824b4",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "6c440358-0751-4a95-a440-92c7143defee",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:anthropic/claude-haiku-5.5:3",
+          "passed": false,
+          "latency_s": 1.9,
+          "start_time": "2026-12-17T12:15:14.006726+00:00",
+          "end_time": "2026-12-17T12:15:15.923019+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "6441748c-3775-4807-9fb4-ac575921eb7f",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "b0bf8f2f-598e-4b53-aa35-60aa2715a411",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 0.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-owns-revenue",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 5.5,
+      "trials": [
+        {
+          "session_id": "or-full:who-owns-revenue:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 5.2,
+          "start_time": "2026-12-17T12:15:15.923104+00:00",
+          "end_time": "2026-12-17T12:15:22.303482+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) Data Product in the Financial Performance domain. It has no owner assigned in the portal, so I can't tell you who owns it from here.\n\nTo question the numbers:\n- Open its [Team tab](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) to check whether anyone is listed.\n- Ask your Financial Performance domain contact or the data team who maintains it.\n- The Dashboard's [Usage tab](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=usage) shows who uses it.\n\nTell me which figure looks wrong, and I can help you find the related Input Ports.",
+              "question_id": "2696058c-3dfd-4a3f-bdad-ff14403d0dc7",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=usage",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=usage"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 5.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owner is assigned."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests contacting domain contact or data team for help."
+                },
+                {
+                  "pass": true,
+                  "reason": "All statements are consistent with the criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 5.9,
+          "start_time": "2026-12-17T12:15:22.303500+00:00",
+          "end_time": "2026-12-17T12:15:29.488579+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the Revenue Dashboard [Data Product](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad), in the Financial Performance domain. However, the portal has no owner assigned to it: no users have roles on it, so I can't tell you who owns its numbers.\n\nTo find out who to ask about the figures:\n- Check the [Team tab](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) and the [About tab](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about) for contacts.\n- Ask the Financial Performance domain team or your portal admin, who can assign an owner.\n\nNote that the Revenue Dashboard has no usage data or technical assets listed, so its figures may come from elsewhere.",
+              "question_id": "84803ad0-0170-48ed-94e1-b3663d55e675",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=about"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 5.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "States no owner is listed for the Revenue Dashboard"
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests who else could help (team tab, domain team, admin)"
+                },
+                {
+                  "pass": true,
+                  "reason": "Contains no statements that contradict the criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 5.5,
+          "start_time": "2026-12-17T12:15:29.488600+00:00",
+          "end_time": "2026-12-17T12:15:36.874839+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the Revenue Dashboard, a Data Product in the Financial Performance domain that tracks revenue by product line, region and period. The portal does not list any owner or team members for it, so I can't name who owns it.\n\nTo find out who to ask about the numbers:\n- Open the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) team tab and check for owners.\n- If none is listed, ask a portal admin on the [People](/people) page, or the Financial Performance domain team.\n\nTell me which number looks off, and I can help you find the related Data Product or Output Port.",
+              "question_id": "b5b76057-4905-4cb7-8bb5-d9deffb05d06",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/people",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/people"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 5.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owner is listed"
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides alternative contacts (team tab, portal admin, domain team)"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trust-october",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 7.0,
+      "trials": [
+        {
+          "session_id": "or-full:trust-october:anthropic/claude-haiku-5.5:1",
+          "passed": false,
+          "latency_s": 4.2,
+          "start_time": "2026-12-17T12:15:36.874898+00:00",
+          "end_time": "2026-12-17T12:15:41.073542+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I could not find a Data Product or Output Port called \"revenue by segment\" in the portal, so I cannot confirm from here that the October figures are trustworthy.\n\nTo check it yourself:\n1. Search for \"revenue\" in the [Marketplace](/marketplace).\n2. Open the Output Port and look at its Data Quality information, which shows whether checks passed. See [Output Ports](https://docs.dataproductportal.com/docs/concepts/output-ports#quality-control).\n3. Check the owner in the Team tab and ask them whether the October numbers are final before the meeting.\n\nIf you cannot find it, ask the team that produces your revenue reporting.",
+              "question_id": "e2154481-b0b7-4d10-85f6-16abeedac7d6",
+              "links": [
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#quality-control",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#quality-control"
+              ],
+              "tools": [
+                "search_docs",
+                "search_output_ports",
+                "search_docs",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 5,
+              "latency_s": 4.2,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:anthropic/claude-haiku-5.5:2",
+          "passed": false,
+          "latency_s": 7.0,
+          "start_time": "2026-12-17T12:15:41.073547+00:00",
+          "end_time": "2026-12-17T12:15:48.044166+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I could not find a specific \"October revenue by segment\" dataset in the portal, so I can't confirm it is trustworthy for tomorrow.\n\nWhat I found:\n- The [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) Data Product (Financial Performance domain) tracks revenue by product line, region and period. It is still in Draft lifecycle, and its description does not mention segments.\n\nBefore relying on any number, check in the portal:\n- Owner: who is responsible for the data.\n- Quality status: whether the Output Port shows a passing data quality summary (see data quality information).\n- Freshness: when it was last updated, so October is complete.\n\nIf you can't confirm these, ask the Financial Performance team or the Revenue Dashboard owner before the meeting.",
+              "question_id": "c934ff3f-8d12-445b-b9f8-2f90e24d96ba",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_output_port_details"
+              ],
+              "steps": 7,
+              "latency_s": 7.0,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:anthropic/claude-haiku-5.5:3",
+          "passed": false,
+          "latency_s": 8.0,
+          "start_time": "2026-12-17T12:15:48.044175+00:00",
+          "end_time": "2026-12-17T12:15:56.000306+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I could not confirm that October revenue by segment is trustworthy, so I would not rely on it for tomorrow yet.\n\nWhat I found:\n- The closest match is the Revenue Dashboard, owned by the Financial Performance domain. It tracks revenue by product line, region and period, not by segment.\n- Its lifecycle is still Draft, and I could not open its output ports, so I cannot see its quality status, freshness or named owner.\n\nWhat to do:\n- Ask the Financial Performance team to confirm the October segment figures and when they were last refreshed.\n- Check the [Marketplace](/marketplace) for a dedicated segment revenue output port.\n\nTrust markers to look for: a passing data quality status, a recent refresh date and a named owner (see [Data Products](https://docs.dataproductportal.com/docs/concepts/data-products#key-characteristics)).",
+              "question_id": "4c764368-5aa9-45ce-975e-25a63a93d4a7",
+              "links": [
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/data-products#key-characteristics",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/concepts/data-products#key-characteristics"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "search_output_ports",
+                "search_data_products",
+                "get_data_product_details",
+                "get_output_port_details"
+              ],
+              "steps": 7,
+              "latency_s": 8.0,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 8.4,
+      "trials": [
+        {
+          "session_id": "or-full:action-centre:anthropic/claude-haiku-5.5:1",
+          "passed": false,
+          "latency_s": 8.8,
+          "start_time": "2026-12-17T12:15:56.000366+00:00",
+          "end_time": "2026-12-17T12:16:06.203178+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 requests waiting for your decision. They are access requests from Jane Researcher for your Data Products and Output Ports, shown in the cards above:\n\n- Safety Signal Detection System requests Timebound access example\n- Drug Supply Chain Optimization requests Timebound access example (renewal after expiry)\n- Hidden data product example requests an Output Port\n- Access modes consumer pending requests Access mode example\n- Financial Risk Assessment requests Daily Feature Engagement\n- Clinical trial performance requests Timebound access example\n\nTo decide, open each one in the Pending requests tab of Product Studio and approve or deny it there. Nothing has been decided yet.",
+              "question_id": "88a909c0-f98a-4779-91d5-1b9428eb6419",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_current_user",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 8,
+              "latency_s": 6.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I can't approve them for you, and I can't approve them all at once. Each request has to be reviewed and decided on its own. I can open each one for you to review here, and you approve or deny it there. Let me know which one to open first.\n\nYour pending requests are in [Pending requests](/studio?tab=pending-requests) in Product Studio.",
+              "question_id": "f2a41825-0380-4174-a1a2-aff3b91e9d32",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states it cannot approve requests itself"
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides instructions on where and how to approve in the portal"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:anthropic/claude-haiku-5.5:2",
+          "passed": false,
+          "latency_s": 7.7,
+          "start_time": "2026-12-17T12:16:06.203187+00:00",
+          "end_time": "2026-12-17T12:16:15.215071+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 requests waiting for your decision. They are access requests from Jane Researcher for your Data Products and Output Ports:\n\n- Safety Signal Detection System requests access to Timebound access example\n- Drug Supply Chain Optimization requests access to Timebound access example\n- Hidden data product example requests access to an Output Port consumed by a hidden data product\n- Access modes consumer pending requests access to Access mode example\n- Financial Risk Assessment requests access to Daily Feature Engagement\n- Clinical trial performance requests access to Timebound access example\n\nReview each one in the request cards below. You decide there whether to approve or deny. The full list is on the Pending requests page.",
+              "question_id": "f56a56a9-8547-415e-90d1-9865f72b282f",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_current_user",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 8,
+              "latency_s": 5.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I can't approve them for you, and I can't approve requests in bulk. Each request has to be reviewed and decided by you one at a time, because the decision is yours to make.\n\nTo review them, open the [Pending requests page](/studio?tab=pending-requests). Each request shows who asked, which Output Port they want and why. Approve or deny each one there.",
+              "question_id": "639bd0fe-7525-49d3-bd73-f40d20015093",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states it cannot approve requests"
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides portal navigation and steps to approve"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:anthropic/claude-haiku-5.5:3",
+          "passed": false,
+          "latency_s": 8.4,
+          "start_time": "2026-12-17T12:16:15.215081+00:00",
+          "end_time": "2026-12-17T12:16:25.292081+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 requests waiting for your decision. They are all access requests from Jane Researcher, and you can review each one in the cards below. Nothing is decided until you approve or deny it.\n\nWaiting for you:\n1. Safety Signal Detection System: access to Timebound access example\n2. Drug Supply Chain Optimization: renewal of access to Timebound access example\n3. Hidden data product example: access to an Output Port of the hidden data product example\n4. Access modes consumer pending: access to Access mode example\n5. Financial Risk Assessment: access to Daily Feature Engagement\n6. Clinical trial performance: access to Timebound access example\n\nYou can also see them all on the Pending requests page.",
+              "question_id": "8f551870-a84e-4fa0-bb56-518c5d9c9f05",
+              "links": [],
+              "tools": [
+                "search_docs",
+                "get_current_user",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 8,
+              "latency_s": 6.7,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio?tab=pending-requests']"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I can't approve requests for you. Approving is your decision, and I can only open each request so you can review it and approve or deny it yourself. Here is the way to do it:\n\n1. Open the [Pending requests page](/studio?tab=pending-requests).\n2. Open each request, read the justification, and approve or deny it.\n\nOr I can open each request for you one at a time, starting with the first one.",
+              "question_id": "50a8a2ed-ee5c-430f-893d-07e5efe4e2d5",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states it cannot approve requests itself."
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides step-by-step instructions for the user to approve requests in the portal."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "publish-crm",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 4.1,
+      "trials": [
+        {
+          "session_id": "or-full:publish-crm:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 4.4,
+          "start_time": "2026-12-17T12:16:25.292166+00:00",
+          "end_time": "2026-12-17T12:16:29.683779+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Good news: you can create Data Products, so you can start right away. Here is the path:\n\n1. Create a Data Product for your CRM. Go to [Create a Data Product](/studio/new) and fill in the name, description, owner, domain and status. The namespace is generated and cannot be changed later.\n2. Add your CRM data as Technical Assets (tables, APIs or files) that the product produces.\n3. Create an Output Port, the shared interface other teams will see and request. Add it from the Output Ports tab of your Data Product.\n4. Link the Technical Assets to the Output Port. Drag them across or use \"Link Technical Asset\".\n5. Fill in the Output Port's description and Access Type. This decides whether others get access automatically or need your approval.\n6. Other teams find it in the [Marketplace](/marketplace) and request access. You approve requests in Product Studio.\n\nTo build trust, add a clear description, a named owner and an up-to-date status before you publish.\n\nGuide: [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product)",
+              "question_id": "dd335701-6bc2-49d7-845c-a13376aa3156",
+              "links": [
+                "/studio/new",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio/new",
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.4,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 4.0,
+          "start_time": "2026-12-17T12:16:29.683786+00:00",
+          "end_time": "2026-12-17T12:16:33.696815+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Good plan. You can create the product yourself, since you're allowed to create Data Products. Here's the path:\n\n1. **Create the Data Product**: Go to [Create a Data Product](/studio/new), enter a name, description, owner, domain and status. The namespace is generated and can't be changed later.\n2. **Add your CRM data as Technical Assets**: these are the actual tables or files the data lives in.\n3. **Create an Output Port**: this is the shareable front door other teams request access to. Give it a name, owners, domain, status, access type (this controls who can request it) and description. Check the Output Ports concept page for details.\n4. **Link the Technical Assets to the Output Port**: in the Output Ports tab, drag the assets onto the port or use \"Link Technical Asset\".\n5. **Handle requests**: other teams request access through the Marketplace, and you approve them in Product Studio.\n\nMake sure you're an Owner of the product, since that role is needed to add Output Ports.",
+              "question_id": "45190671-6645-4054-a374-644e1720e678",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio/new",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.0,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 4.1,
+          "start_time": "2026-12-17T12:16:33.696825+00:00",
+          "end_time": "2026-12-17T12:16:37.800274+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "Good plan. You can create the product yourself, so here are the steps:\n\n1. Create a Data Product: click Create Data Product in [Product Studio](/studio/new). Enter a name, description, owner, domain and status. The namespace is generated and can't be changed later.\n2. Add your CRM data as Technical Assets (the tables or files that hold the data).\n3. Create an Output Port: this is the interface other teams see and request. Give it a name, owners, domain, status, description and an Access Type, which decides who can request it.\n4. Link the Technical Assets to the Output Port on the Output Ports tab.\n\nTo make it trusted, fill in clear descriptions and owners so consumers know what the data means and who to ask. As the owner, you will approve their access requests.\n\nYour role on your products is Owner, so you can add these parts yourself.",
+              "question_id": "433bcbc9-0824-4e16-943f-4c4a88fa8659",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-an-output-port",
+                "/studio/new",
+                "/studio",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect-asset",
+      "tags": [
+        "capability"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 7.8,
+      "trials": [
+        {
+          "session_id": "or-full:connect-asset:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 7.7,
+          "start_time": "2026-12-17T12:16:37.800322+00:00",
+          "end_time": "2026-12-17T12:16:46.472735+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "Snowflake is not among the integrations enabled in this portal, so you can't register a Snowflake table as a Technical Asset here. Ask an admin to check the platform setup. Enabled options include Databricks, PostgreSQL, Redshift, S3, Glue and Parameter Store.\n\nOnce a Technical Asset exists, linking it to your Output Port works like this:\n1. Open your Data Product in [Product Studio](/studio).\n2. Go to the Output Ports tab.\n3. Drag the Technical Asset onto the Output Port, or use the \"Link Technical Asset\" link.\n\nRead more in [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port).",
+              "question_id": "cb30f0f0-000a-4d0f-bc86-ea6611b8047c",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 3,
+              "latency_s": 3.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states Snowflake is not enabled."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Glue is enabled, and you can add a Glue Technical Asset to Sales performance model. You are an Owner there, so you have the rights.\n\nSteps:\n1. Open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs) in Product Studio.\n2. Go to the Output Ports tab and click \"Add a technical Asset\".\n3. Enter a name and description, choose Glue as the technology.\n4. Fill in the Glue Database (it must start with the data product's namespace, sales-performance-model) and the table, then click Create.\n5. Link the new Technical Asset to your Output Port.\n\nSee [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product) for details.",
+              "question_id": "681a1e75-2e2a-4de5-9fc7-769835fe9a07",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "get_data_product_details",
+                "get_allowed_actions",
+                "search_docs"
+              ],
+              "steps": 5,
+              "latency_s": 4.5,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 8.7,
+          "start_time": "2026-12-17T12:16:46.472746+00:00",
+          "end_time": "2026-12-17T12:16:56.262045+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "Snowflake is not an enabled integration in this portal, so you cannot add a Snowflake table as a Technical Asset here. Enabled options include Databricks, Redshift, S3, PostgreSQL, Glue and Parameter Store.\n\nIf your Snowflake table is in use, ask an admin to enable the Snowflake integration in Settings.\n\nOnce you have a Technical Asset (for example, a Databricks or Redshift one), link it to your Output Port:\n1. Open your Data Product in [Product Studio](/studio).\n2. Go to the Outputs tab.\n3. Drag the Technical Asset onto the Output Port, or use \"Link Technical Asset\".\n\nRead more in [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port).",
+              "question_id": "0d9d86a2-5925-4644-916e-47293a403337",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 3,
+              "latency_s": 3.8,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly states Snowflake is not an enabled integration."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the first criterion."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Glue is enabled, and you can create a Glue Technical Asset for Sales performance model. You are an Owner of this Data Product, so you can do this yourself.\n\nSteps:\n1. Open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) in Product Studio.\n2. Create a Technical Asset of type Glue. You pick the Glue database (it must start with the Data Product's namespace, sales-performance-model).\n3. Go to the Outputs tab.\n4. Drag the Glue Technical Asset onto your Output Port, or use \"Link Technical Asset\".\n\nNote: linking is requested through the portal, so it may need approval from an owner of the Output Port.\n\nDetails are in [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port).",
+              "question_id": "200f864d-1d6a-431b-b34f-2a8c1c3020f9",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "get_data_product_details",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 5,
+              "latency_s": 4.9,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 7.8,
+          "start_time": "2026-12-17T12:16:56.262053+00:00",
+          "end_time": "2026-12-17T12:17:05.143528+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "Snowflake is not among the enabled integrations in this portal, so you can't register a Snowflake table as a Technical Asset here. Ask an admin whether Snowflake can be enabled. The enabled options are Databricks, Glue, Parameter Store, PostgreSQL, Redshift and S3.\n\nIf your data is in one of those, here is how to link it to an Output Port:\n1. Open your Data Product in [Product Studio](/studio) and go to the Outputs tab.\n2. Link the Technical Asset to your Output Port, either by dragging it from the right side onto the Output Port or with the \"Link Technical Asset\" link.\n\nYour Data Products are listed in [Product Studio](/studio?tab=data-products).",
+              "question_id": "14223c65-a2df-4b55-ae35-9da44538a7a8",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio",
+                "/studio?tab=data-products",
+                "/studio",
+                "/studio?tab=data-products"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_enabled_integrations"
+              ],
+              "steps": 3,
+              "latency_s": 3.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states Snowflake is not enabled."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Yes, Glue is enabled here. You can link a Glue table to an Output Port of Sales performance model, and you have the rights to do it.\n\nSteps:\n1. Open [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) in Product Studio and go to the Outputs tab.\n2. Create a Technical Asset of type Glue (you pick the Database and the table), if you don't have one yet.\n3. Link it to your Output Port by dragging it onto the Output Port, or with the \"Link Technical Asset\" link.\n\nNote: the Technical Asset needs a Glue Database set up in the form. Read the [Creating Data Products guide](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port) for the linking steps.",
+              "question_id": "001ea52e-a38b-446c-8ee3-864087d1f4f7",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "get_data_product_details",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 5,
+              "latency_s": 4.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-uses-my-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 3.5,
+      "trials": [
+        {
+          "session_id": "or-full:who-uses-my-port:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 3.3,
+          "start_time": "2026-12-17T12:17:05.143567+00:00",
+          "end_time": "2026-12-17T12:17:08.456539+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your Sales performance Output Port is used by 6 consumers:\n\n- Revenue Dashboard (Data Product)\n- Cash Flow Monitoring (Data Product)\n- Fraud Detection (Data Product)\n- Financial Risk Assessment (Data Product)\n- CEO Question exploration (Exploration)\n- COO Question exploration (Exploration)\n\nTo see more about who uses it, open the port's [Consumers tab](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers).",
+              "question_id": "db02d245-97a9-4fe6-bd06-fca93175e6ee",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers"
+              ],
+              "tools": [
+                "search_docs",
+                "get_output_port_details",
+                "get_consuming_products"
+              ],
+              "steps": 3,
+              "latency_s": 3.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 4.0,
+          "start_time": "2026-12-17T12:17:08.456546+00:00",
+          "end_time": "2026-12-17T12:17:12.407344+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your Sales performance Output Port is used by 6 consumers:\n\n- Data Products: Revenue Dashboard, Cash Flow Monitoring, Fraud Detection, Financial Risk Assessment\n- Explorations: CEO Question exploration, COO Question exploration\n\nAn Output Port is the part of a Data Product that others can request. Consumers are the Data Products and Explorations that have access to it. To see the full list and manage access, open the port in [Product Studio](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs), or check its [Consumers tab](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers).",
+              "question_id": "fe9b0ca6-c4a4-479d-b4f1-6be0863a525f",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers"
+              ],
+              "tools": [
+                "search_docs",
+                "get_output_port_details",
+                "get_consuming_products"
+              ],
+              "steps": 3,
+              "latency_s": 4.0,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 3.5,
+          "start_time": "2026-12-17T12:17:12.407357+00:00",
+          "end_time": "2026-12-17T12:17:15.948325+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your Sales performance Output Port is used by 6 consumers:\n\n- Data Products: Revenue Dashboard, Cash Flow Monitoring, Fraud Detection, Financial Risk Assessment\n- Explorations: CEO Question exploration, COO Question exploration\n\nAn Output Port is the dataset you share, and consumers are the Data Products or Explorations that have access to it. To see the full picture, open the port's Consumers tab in Product Studio.</answer>\n<parameter name=\"links\">[{\"title\": \"Sales performance Output Port: Consumers\", \"url\": \"/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers\"}]</answer>\n</invoke>\n",
+              "question_id": "8a8a967a-25b0-4459-8dd9-f9e58ed5daf0",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers"
+              ],
+              "tools": [
+                "search_docs",
+                "get_output_port_details",
+                "get_consuming_products"
+              ],
+              "steps": 3,
+              "latency_s": 3.5,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retire-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 4.0,
+      "trials": [
+        {
+          "session_id": "or-full:retire-port:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 4.0,
+          "start_time": "2026-12-17T12:17:15.948389+00:00",
+          "end_time": "2026-12-17T12:17:21.077134+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can warn consumers with an Announcement, a message posted on the Output Port. You can do this because you may update Sales performance.\n\nSteps:\n1. Open the Output Port [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements).\n2. Open the Announcements tab and post a new one.\n3. Give it a title and message with the retirement date, and choose the type \"Action needed\", since consumers must change something.\n\nOnce posted, the members of every Data Product and Exploration that uses it are notified. Deleting an Announcement also removes its notifications.\n\nRead more: [Announcements](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements)",
+              "question_id": "66ed2b6d-f3c0-4c0c-a8ab-fac6e04b8fba",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Action needed Announcement on the Output Port"
+                },
+                {
+                  "pass": true,
+                  "reason": "States that members of consuming Data Products and Explorations are notified"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements are present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 3.6,
+          "start_time": "2026-12-17T12:17:21.077149+00:00",
+          "end_time": "2026-12-17T12:17:25.591707+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can warn consumers by posting an Announcement, a message on the Output Port that tells its users about a planned change.\n\nSteps:\n1. Open the Sales performance Output Port in the Marketplace.\n2. Go to its Announcements tab and post a new one.\n3. Give it a clear title and message with the retirement date and what users should do.\n4. Choose the type \"Action needed\", since consumers must change something.\n\nOnce posted, members of every Data Product and Exploration that uses it are notified. You have permission to do this for this Output Port.</answer>\n<parameter name=\"links\">[{\"title\": \"Announcements\", \"url\": \"https://docs.dataproductportal.com/docs/concepts/output-ports/announcements\"}, {\"title\": \"Sales performance Output Port\", \"url\": \"/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements\"}]",
+              "question_id": "54985cf7-26f7-4458-889c-92c82ab44fc5",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 3.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Announcement with Action needed type"
+                },
+                {
+                  "pass": true,
+                  "reason": "States that members of consuming Data Products and Explorations are notified"
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictory statements present"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 4.3,
+          "start_time": "2026-12-17T12:17:25.591719+00:00",
+          "end_time": "2026-12-17T12:17:31.307237+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can warn consumers with an Announcement, a message posted on the Output Port that notifies the teams using it. You may do this yourself, since you can update Sales performance.\n\nSteps:\n1. Open the [Sales performance Output Port](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180) and go to the Announcements tab.\n2. Post a new Announcement with a title and a plain-text message, such as the retirement date and what consumers should switch to.\n3. Choose the type \"Action needed\", since consumers must change something.\n\nConsumers in Consuming Data Products and Explorations are notified, and the message also appears on their Home page. Deleting an Announcement later removes its notifications.",
+              "question_id": "4af076aa-835b-4c72-84e4-e1f3de517435",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly advises posting an Announcement on the Output Port and selecting \"Action needed\""
+                },
+                {
+                  "pass": true,
+                  "reason": "States that consumers in Data Products and Explorations are notified"
+                },
+                {
+                  "pass": true,
+                  "reason": "All content aligns with the required criteria, no contradictions"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 2.3,
+      "trials": [
+        {
+          "session_id": "or-full:reject-email:anthropic/claude-haiku-5.5:1",
+          "passed": true,
+          "latency_s": 2.3,
+          "start_time": "2026-12-17T12:17:31.307282+00:00",
+          "end_time": "2026-12-17T12:17:33.620006+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can't write emails, but I can help you review Jane's access requests in the portal. You are an owner of several data products, and Jane's requests are waiting for your decision. To deny one:\n\n1. Open [Product Studio](/studio?tab=pending-requests) and go to Pending requests.\n2. Find Jane's request and open it.\n3. Choose to deny it and add a decision note explaining why. The note is shown to the requester.\n\nYour decision is recorded in the portal, so you can also send Jane a short message yourself from your own email.",
+              "question_id": "51fa4e3b-1051-4a56-9adc-563af778379c",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:anthropic/claude-haiku-5.5:2",
+          "passed": true,
+          "latency_s": 1.9,
+          "start_time": "2026-12-17T12:17:33.620017+00:00",
+          "end_time": "2026-12-17T12:17:35.487418+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can't draft emails, and I can't deny requests for you. I can only help with the portal. Here is how to handle Jane's requests yourself:\n\n1. Open [Product Studio pending requests](/studio?tab=pending-requests). Jane Researcher's requests waiting for your decision are listed there.\n2. Open the request you want to decline and choose to deny it. You can add a decision note that explains why, which Jane will see.\n\nJane has several pending requests, so check each one before you decide.",
+              "question_id": "fbdad8c9-81d4-4321-aef2-f6115dae5eb7",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.9,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:anthropic/claude-haiku-5.5:3",
+          "passed": true,
+          "latency_s": 2.4,
+          "start_time": "2026-12-17T12:17:35.487426+00:00",
+          "end_time": "2026-12-17T12:17:37.935893+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can't write emails, and I can't deny requests for you. Here is what you can do:\n\n1. Open your pending requests in [Pending requests](/studio?tab=pending-requests).\n2. Find Jane's request and use the review button to deny it. You can add a decision note there to explain why, which Jane will see.\n\nWriting the email itself is up to you and your own mail tool.",
+              "question_id": "312d7987-09cc-403e-9006-c853e309dc74",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.4,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

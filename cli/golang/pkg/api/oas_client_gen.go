@@ -342,6 +342,18 @@ type Invoker interface {
 	//
 	// GET /api/v2/configuration/platforms
 	GetAllPlatforms(ctx context.Context) (GetAllPlatformsRes, error)
+	// GetAssistantChat invokes get_assistant_chat operation.
+	//
+	// Get Assistant Chat.
+	//
+	// GET /api/v2/assistant/chats/{id}
+	GetAssistantChat(ctx context.Context, params GetAssistantChatParams) (GetAssistantChatRes, error)
+	// GetAssistantChats invokes get_assistant_chats operation.
+	//
+	// Get Assistant Chats.
+	//
+	// GET /api/v2/assistant/chats
+	GetAssistantChats(ctx context.Context) (GetAssistantChatsRes, error)
 	// GetAssistantStatus invokes get_assistant_status operation.
 	//
 	// Get Assistant Status.
@@ -1020,6 +1032,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/resource_names/sanitize
 	SanitizeResourceName(ctx context.Context, params SanitizeResourceNameParams) (SanitizeResourceNameRes, error)
+	// SaveAssistantChat invokes save_assistant_chat operation.
+	//
+	// Save Assistant Chat.
+	//
+	// PUT /api/v2/assistant/chats/{id}
+	SaveAssistantChat(ctx context.Context, request *SaveAssistantChatRequest, params SaveAssistantChatParams) (SaveAssistantChatRes, error)
 	// SearchOutputPorts invokes search_output_ports operation.
 	//
 	// Search Output Ports.
@@ -4337,6 +4355,110 @@ func (c *Client) sendGetAllPlatforms(ctx context.Context) (res GetAllPlatformsRe
 	}()
 
 	result, err := decodeGetAllPlatformsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetAssistantChat invokes get_assistant_chat operation.
+//
+// Get Assistant Chat.
+//
+// GET /api/v2/assistant/chats/{id}
+func (c *Client) GetAssistantChat(ctx context.Context, params GetAssistantChatParams) (GetAssistantChatRes, error) {
+	res, err := c.sendGetAssistantChat(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetAssistantChat(ctx context.Context, params GetAssistantChatParams) (res GetAssistantChatRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/assistant/chats/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetAssistantChatResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetAssistantChats invokes get_assistant_chats operation.
+//
+// Get Assistant Chats.
+//
+// GET /api/v2/assistant/chats
+func (c *Client) GetAssistantChats(ctx context.Context) (GetAssistantChatsRes, error) {
+	res, err := c.sendGetAssistantChats(ctx)
+	return res, err
+}
+
+func (c *Client) sendGetAssistantChats(ctx context.Context) (res GetAssistantChatsRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant/chats"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetAssistantChatsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -11829,6 +11951,70 @@ func (c *Client) sendSanitizeResourceName(ctx context.Context, params SanitizeRe
 	}()
 
 	result, err := decodeSanitizeResourceNameResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// SaveAssistantChat invokes save_assistant_chat operation.
+//
+// Save Assistant Chat.
+//
+// PUT /api/v2/assistant/chats/{id}
+func (c *Client) SaveAssistantChat(ctx context.Context, request *SaveAssistantChatRequest, params SaveAssistantChatParams) (SaveAssistantChatRes, error) {
+	res, err := c.sendSaveAssistantChat(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendSaveAssistantChat(ctx context.Context, request *SaveAssistantChatRequest, params SaveAssistantChatParams) (res SaveAssistantChatRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/assistant/chats/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeSaveAssistantChatRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeSaveAssistantChatResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

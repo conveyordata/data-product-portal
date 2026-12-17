@@ -213,6 +213,14 @@ type GetAllPlatformsRes interface {
 	getAllPlatformsRes()
 }
 
+type GetAssistantChatRes interface {
+	getAssistantChatRes()
+}
+
+type GetAssistantChatsRes interface {
+	getAssistantChatsRes()
+}
+
 type GetAssistantStatusRes interface {
 	getAssistantStatusRes()
 }
@@ -647,6 +655,10 @@ type RevokeOutputPortAsInputPortRes interface {
 
 type SanitizeResourceNameRes interface {
 	sanitizeResourceNameRes()
+}
+
+type SaveAssistantChatRes interface {
+	saveAssistantChatRes()
 }
 
 type SearchOutputPortsRes interface {

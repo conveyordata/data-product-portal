@@ -148,6 +148,11 @@ type GetAWSCredentialsParams struct {
 	Environment     string
 }
 
+// GetAssistantChatParams is parameters of get_assistant_chat operation.
+type GetAssistantChatParams struct {
+	ID uuid.UUID
+}
+
 // GetDataProductParams is parameters of get_data_product operation.
 type GetDataProductParams struct {
 	ID uuid.UUID
@@ -619,6 +624,11 @@ type RevokeOutputPortAsInputPortParams struct {
 // SanitizeResourceNameParams is parameters of sanitize_resource_name operation.
 type SanitizeResourceNameParams struct {
 	Name string
+}
+
+// SaveAssistantChatParams is parameters of save_assistant_chat operation.
+type SaveAssistantChatParams struct {
+	ID uuid.UUID
 }
 
 // SearchOutputPortsParams is parameters of search_output_ports operation.

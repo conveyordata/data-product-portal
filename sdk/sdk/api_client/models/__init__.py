@@ -23,11 +23,16 @@ from .approve_output_port_as_input_port_request import (
 from .ask_assistant_request import AskAssistantRequest
 from .ask_assistant_response import AskAssistantResponse
 from .assignment_filter import AssignmentFilter
-from .assistant_access_mode import AssistantAccessMode
 from .assistant_action import AssistantAction
 from .assistant_action_kind import AssistantActionKind
+from .assistant_action_prefill import AssistantActionPrefill
+from .assistant_chat import AssistantChat
+from .assistant_chat_message import AssistantChatMessage
+from .assistant_chat_summary import AssistantChatSummary
+from .assistant_chats_response import AssistantChatsResponse
 from .assistant_link import AssistantLink
 from .assistant_message import AssistantMessage
+from .assistant_rating_reason import AssistantRatingReason
 from .assistant_role import AssistantRole
 from .assistant_status_response import AssistantStatusResponse
 from .assistant_step import AssistantStep
@@ -384,6 +389,7 @@ from .revoke_input_port_for_exploration_response import (
 )
 from .revoke_output_port_as_input_port_request import RevokeOutputPortAsInputPortRequest
 from .role import Role
+from .save_assistant_chat_request import SaveAssistantChatRequest
 from .schema_object_request import SchemaObjectRequest
 from .schema_object_response import SchemaObjectResponse
 from .schema_property_request import SchemaPropertyRequest
@@ -462,11 +468,16 @@ __all__ = (
     "AskAssistantRequest",
     "AskAssistantResponse",
     "AssignmentFilter",
-    "AssistantAccessMode",
     "AssistantAction",
     "AssistantActionKind",
+    "AssistantActionPrefill",
+    "AssistantChat",
+    "AssistantChatMessage",
+    "AssistantChatsResponse",
+    "AssistantChatSummary",
     "AssistantLink",
     "AssistantMessage",
+    "AssistantRatingReason",
     "AssistantRole",
     "AssistantStatusResponse",
     "AssistantStep",
@@ -737,6 +748,7 @@ __all__ = (
     "RevokeInputPortForExplorationResponse",
     "RevokeOutputPortAsInputPortRequest",
     "Role",
+    "SaveAssistantChatRequest",
     "SchemaObjectRequest",
     "SchemaObjectResponse",
     "SchemaPropertyRequest",

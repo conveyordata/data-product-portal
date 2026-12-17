@@ -34,7 +34,7 @@ Sent to the AI model:
 
 Don't enter personal or confidential information.
 
-Stored by the portal, for each question: who asked, when, which model answered, how the question ended, how long it took, how much the model was used, and whether you marked the answer as helpful. The portal doesn't store your questions or the answers, unless an administrator turns on `ASSISTANT_TRACE_CONTENT` to troubleshoot the assistant: then they go to the configured tracing backend. The conversation is gone when you reload the page. What the AI provider keeps depends on your organisation's agreement with that provider.
+Stored by the portal, for each question: who asked, when, which model answered, how the question ended, how long it took and how much the model was used. Your chats are stored for 30 days after their last question, so you can open them again from the history in the assistant; only you see them in the portal, but administrators with access to the database can read them like any other portal data. When you rate an answer, the portal keeps that question and answer with your rating, the reason and your comment, to improve the assistant; the rating, reason and model are also sent to the portal's product analytics, without the text. With `ASSISTANT_TRACE_CONTENT` turned on, questions and answers also go to the configured tracing backend. What the AI provider keeps depends on your organisation's agreement with that provider.
 
 ## Limits
 

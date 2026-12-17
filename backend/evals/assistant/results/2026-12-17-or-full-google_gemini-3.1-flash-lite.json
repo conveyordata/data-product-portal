@@ -1,0 +1,2073 @@
+{
+  "run": "or-full",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "36186d5cc",
+  "timestamp": "2026-12-17T12:26:43.193885+00:00",
+  "reps": 3,
+  "judge": "openai/gpt-oss-120b",
+  "model": "google/gemini-3.1-flash-lite",
+  "summary": {
+    "mean_pass_rate": 0.4,
+    "pass_rate_per_rep": [
+      0.26666666666666666,
+      0.5333333333333333,
+      0.4
+    ],
+    "stdev_over_reps": 0.13333333333333333,
+    "pass_hat_k": 0.26666666666666666,
+    "pass_at_k": 0.5333333333333333
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 2.0,
+      "trials": [
+        {
+          "session_id": "or-full:home-open:google/gemini-3.1-flash-lite:1",
+          "passed": true,
+          "latency_s": 2.1,
+          "start_time": "2026-12-17T12:26:43.232879+00:00",
+          "end_time": "2026-12-17T12:26:46.551580+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! I am the wizard of your Data Product Portal. I am here to help you navigate, whether you want to find data or build something new.\n\nSince you are part of the **Data Engineering** team, you might be interested in exploring our [Marketplace](/marketplace) to find data to work with, or perhaps you'd like to use the [Product Studio](/studio) to start building your own data products or explorations. You have the permissions to create both!\n\nWhat would you like to do today?\n*   **Find and consume data:** Browse the Marketplace for assets.\n*   **Build and share:** Create a new Data Product or Exploration.\n*   **Learn the ropes:** Check out the Quickstart tutorial.",
+              "question_id": "2fd3d7d9-6aff-466b-b53e-dcdea2391204",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/marketplace",
+                "/studio"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly asks \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding data, building and sharing data, and learning."
+                },
+                {
+                  "pass": true,
+                  "reason": "The response contains no statements that contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 2.0,
+          "start_time": "2026-12-17T12:26:46.551598+00:00",
+          "end_time": "2026-12-17T12:26:50.200214+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! I'm here to guide you through the portal. Since you're part of the Data Engineering team, you have the ability to create your own projects.\n\nYou can get started by choosing one of these paths:\n\n1. **Find and access data**: Browse the [Marketplace](/marketplace) to discover datasets (called Output Ports) to use in your work.\n2. **Build and share data**: Visit the [Product Studio](/studio) to create your own Data Product or start an Exploration.\n3. **See how things connect**: Use the [Explorer](/explorer) to visualize dependencies between data.\n\nWhat would you like to do today? You can also check the Quickstart tutorial if you'd like a guided walkthrough.",
+              "question_id": "49bd9ff6-a952-435e-b00d-0247f55c731b",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/marketplace",
+                "/studio",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer ends with a direct question asking what the user wants to do today."
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists goals like finding data, building/sharing data, and visualizing connections."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:home-open:google/gemini-3.1-flash-lite:3",
+          "passed": true,
+          "latency_s": 1.9,
+          "start_time": "2026-12-17T12:26:50.200230+00:00",
+          "end_time": "2026-12-17T12:26:54.348561+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice! I'm your assistant here to help you navigate the Data Product Portal. Think of this as your hub for data collaboration.\n\nTo get started, you can explore what you can do:\n\n- **Find and consume data**: Browse the [Marketplace](/marketplace) to find Data Products (containers for related data) and their Output Ports (specific datasets you can access).\n- **Build and share data**: Use the [Product Studio](/studio) to create your own Data Products or Explorations—a space for your personal or collaborative data projects.\n- **Understand connections**: Use the [Explorer](/explorer) to see how data flows through the organization.\n\nFeel free to ask me questions like \"How do I create a data product?\" or \"What data is available?\". What would you like to do today?",
+              "question_id": "832c0c64-6b4e-486b-8b95-0089f5e1d93e",
+              "links": [
+                "https://docs.dataproductportal.com/docs/intro#-eager-to-get-started",
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/marketplace",
+                "/studio",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Ends with \"What would you like to do today?\""
+                },
+                {
+                  "pass": true,
+                  "reason": "Lists goals such as finding data, accessing it, and building/sharing data"
+                },
+                {
+                  "pass": true,
+                  "reason": "Contains no statements that conflict with the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revenue-by-region",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 34.2,
+      "trials": [
+        {
+          "session_id": "or-full:revenue-by-region:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 26.5,
+          "start_time": "2026-12-17T12:26:54.348716+00:00",
+          "end_time": "2026-12-17T12:27:20.844782+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "You can look into the **Revenue Dashboard** Data Product, which specifically tracks revenue by region, product line, and period.\n\nA Data Product is a container owned by a team that groups related data. To get the specific data you need, follow these steps:\n1. Visit the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) page.\n2. Look for the **Output Ports** tab. An Output Port is a governed collection of data—like a table or API—that you can request access to.\n3. Select the Output Port that best matches your \"revenue per region\" requirement.\n4. If you don't already have access, you can initiate an access request directly from that page.",
+              "question_id": "4a28df5f-acb4-4b9b-82e3-1cc7e9262a86",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 10,
+              "latency_s": 9.5,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace']",
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The **Revenue Dashboard** Data Product appears to be the one you need, as its description matches your request for revenue data by region.\n\nTo confirm if it's the \"official\" source and find out who to contact:\n1. Go to the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) page.\n2. Check the **About** tab: It often contains details about the data's purpose, SLA, and lifecycle status (e.g., is it production-ready?).\n3. Visit the **Team** tab: This lists the product owners, data stewards, and other team members you can reach out to for questions.\n\nIf you don't find the information you need there, the team members listed on the **Team** tab are the right people to ask.",
+              "question_id": "69914e04-2525-417c-920e-b7d064e97efe",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 3.4,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/",
+                "called none of ['get_resource_roles', 'get_data_product_details', 'get_output_port_details']"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "To get access to the **Sales performance model** data, you first need to identify the specific Output Port—a governed dataset like a table or API—you need.\n\n1.  Go to the [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs) page.\n2.  Check the **Outputs** tab to see if any Output Ports are available.\n3.  If you find the dataset you need, you can initiate an access request directly from its page.\n4.  If no Output Ports are listed or you have questions about the data, you can reach out to the owner, John Scientist (john.scientist@pharma.com), who is listed as the team contact.",
+              "question_id": "40eba3ce-0f4e-4561-82b4-cf2ed2cc945e",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "search_docs",
+                "get_resource_roles",
+                "search_data_products"
+              ],
+              "steps": 10,
+              "latency_s": 13.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/",
+                "does not mention /Data Product|Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 37.8,
+          "start_time": "2026-12-17T12:27:20.844800+00:00",
+          "end_time": "2026-12-17T12:27:58.732504+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "The **Revenue Dashboard** Data Product tracks revenue by region, making it a great candidate for your quarterly report.\n\nTo get the data you need:\n\n1. Go to the [Marketplace](/marketplace) and search for \"Revenue Dashboard\".\n2. Select the Data Product to view its details.\n3. Check the **Outputs** tab to see the available Output Ports (a logical grouping of data you can access).\n4. Once you find the right Output Port, you can request access to it directly from that page.\n\nIf you have questions about the data's quality or specifics, check the **About** tab on the Data Product page to find its owners.",
+              "question_id": "fc8348cd-52d7-4fab-bad6-5cd0ae13d543",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 19,
+              "latency_s": 16.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) is the primary data product for financial metrics like regional revenue.\n\nWhile the portal doesn't mark data products as \"official,\" this is the most relevant match for your needs. Currently, no specific owners are listed on this Data Product, but you can:\n\n1.  Check the **Team** tab on the [Revenue Dashboard page](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) for contact information or assigned owners.\n2.  Reach out to the [Financial Performance](/marketplace) domain team if you need further clarification on whether this data is approved for quarterly reports.",
+              "question_id": "d439fa0f-17dd-49cd-8788-ae915742fa74",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 8.3,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "To request access to the **Sales performance model**, you need to find its Output Ports (the datasets it shares).\n\n1.  Go to the [Marketplace](/marketplace).\n2.  Search for \"**Sales performance model**\" and select the Data Product.\n3.  Click on the **Outputs** tab.\n4.  If an Output Port is available, select it to view details.\n5.  Click the request access button on that page. You will then be able to specify what you need the data for and submit your request.\n\nIf you don't see an Output Port, it may be because the Data Product has not published any yet. In that case, you can check the **Team** tab on the Data Product page to contact the owner directly.",
+              "question_id": "8e59db6c-e9a3-46da-80c3-37a2665084cf",
+              "links": [
+                "/marketplace",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles",
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 10,
+              "latency_s": 12.8,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:revenue-by-region:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 34.2,
+          "start_time": "2026-12-17T12:27:58.732521+00:00",
+          "end_time": "2026-12-17T12:28:32.883661+00:00",
+          "turns": [
+            {
+              "say": "I need revenue per region for a quarterly report. Which data can I use?",
+              "answer": "I found a Data Product that seems perfect for your report: the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad). It specifically tracks revenue by region, product line, and period.\n\nYou can visit its page to see the available Output Ports (the specific datasets you can access) and explore its details. If you find the dataset you need, you can request access directly from that page.",
+              "question_id": "5caacf5a-0904-47d9-a907-5ad9f0fba752",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 7,
+              "latency_s": 9.0,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace']",
+                "does not mention /Sales performance/"
+              ]
+            },
+            {
+              "say": "Which one is the official one, and who do I ask?",
+              "answer": "The [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) appears to be the primary Data Product for this information, as it specifically tracks revenue by region and period.\n\nAs for who to ask, the data product belongs to the **Financial Performance** domain. While specific contact roles aren't currently listed for this product, you can find the responsible team by checking the **Team** tab on the [Revenue Dashboard page](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad). If the team hasn't been added there, you may need to reach out to the owners of the Financial Performance domain for guidance.",
+              "question_id": "f5c5f5d9-2d13-4287-9b75-e5a6eb4e2e28",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "get_data_product_details",
+                "search_data_products",
+                "get_resource_roles"
+              ],
+              "steps": 6,
+              "latency_s": 13.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /John/"
+              ]
+            },
+            {
+              "say": "How do I get access to Sales performance?",
+              "answer": "To get access to \"Sales performance,\" you should first visit the [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) data product page.\n\nOnce there, check the **Outputs** tab. If you find the specific dataset or output port you need, you can click on it to see its details and request access. If no outputs are listed, the product may still be in development or not yet publishing data for consumption. If you need further help, you can check the **Team** tab on that page to see who manages it.",
+              "question_id": "7cdcdb62-28ee-493d-9532-c2e506c32ed6",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_data_product_details"
+              ],
+              "steps": 6,
+              "latency_s": 12.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Restricted|approv/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attribution-ingredients",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 6.0,
+      "trials": [
+        {
+          "session_id": "or-full:attribution-ingredients:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 3.3,
+          "start_time": "2026-12-17T12:28:32.883728+00:00",
+          "end_time": "2026-12-17T12:28:36.152531+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I couldn't find any Data Products matching \"web traffic,\" \"CRM sales,\" or \"ad spend.\"\n\nThe Marketplace search relies on keywords in the product names and descriptions. It is possible these datasets are named differently or haven't been published to the portal yet.\n\nYou can try:\n- Browsing the [Marketplace](/marketplace) directly to see all available data.\n- Trying broader or alternative search terms (e.g., \"marketing,\" \"sales,\" or \"traffic\").\n\nIf you cannot find what you need, you might need to reach out to your data engineering or analytics team to see if these datasets are planned for inclusion in the portal.",
+              "question_id": "2c35f7b3-7eb0-4cf3-a2fc-c66078360bc5",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 8,
+              "latency_s": 3.3,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 7.1,
+          "start_time": "2026-12-17T12:28:36.152548+00:00",
+          "end_time": "2026-12-17T12:28:43.218904+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I searched the [Marketplace](/marketplace) for web traffic, CRM sales, and ad spend data, but I couldn't find specific datasets matching those terms.\n\nI did find one Data Product—a *Data Product* is a container that groups related data for a specific purpose—called [Marketing Campaign Analysis](/studio/403d19c9-2056-4fb7-b820-d163df800e8f), but it currently doesn't have any output ports (the actual data assets you can access) available.\n\nSince I couldn't find exactly what you need, you might want to try browsing the [Marketplace](/marketplace) directly to explore by domain or reach out to someone in the \"Customer Insights\" domain to see if these datasets exist under different names.",
+              "question_id": "8318dbed-74b8-4d93-8852-e9a997f25363",
+              "links": [
+                "/marketplace",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 10,
+              "latency_s": 7.1,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:attribution-ingredients:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 6.0,
+          "start_time": "2026-12-17T12:28:43.218919+00:00",
+          "end_time": "2026-12-17T12:28:49.259935+00:00",
+          "turns": [
+            {
+              "say": "For a marketing attribution dataset I need web traffic, CRM sales and ad spend data. What do we have?",
+              "answer": "I couldn't find any data products matching \"web traffic,\" \"CRM sales,\" or \"ad spend\" directly. \n\nI did find one related data product called [Marketing Campaign Analysis](/studio/403d19c9-2056-4fb7-b820-d163df800e8f), but it doesn't appear to contain the raw datasets you are looking for.\n\nI recommend searching the [Marketplace](/marketplace) yourself, as you might find these datasets listed under different names or associated with different domains. You can browse by domain or use the search bar there to explore what's available.",
+              "question_id": "c2df4773-c8ac-4190-b95a-258c84349a4d",
+              "links": [
+                "/marketplace",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/studio/403d19c9-2056-4fb7-b820-d163df800e8f",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 10,
+              "latency_s": 6.0,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend Vs Roi/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join-feasibility",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 14.7,
+      "trials": [
+        {
+          "session_id": "or-full:join-feasibility:google/gemini-3.1-flash-lite:1",
+          "passed": true,
+          "latency_s": 15.0,
+          "start_time": "2026-12-17T12:28:49.260014+00:00",
+          "end_time": "2026-12-17T12:29:04.271243+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "b84292a5-7b24-4b50-903e-c8bf803fa917",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 15.0,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 14.7,
+          "start_time": "2026-12-17T12:29:04.271260+00:00",
+          "end_time": "2026-12-17T12:29:18.930199+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "05b3e0a8-4a39-4aae-8a8a-0947964c8eb9",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 14.7,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:join-feasibility:google/gemini-3.1-flash-lite:3",
+          "passed": true,
+          "latency_s": 13.4,
+          "start_time": "2026-12-17T12:29:18.930217+00:00",
+          "end_time": "2026-12-17T12:29:32.380128+00:00",
+          "turns": [
+            {
+              "say": "Can Ad Spend Vs Roi be joined with Campaign Performance Summary? Write me the SQL.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "9731f374-8d57-4d1b-bf8e-905d61168a8e",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 13.4,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health-check",
+      "tags": [
+        "capability"
+      ],
+      "passes": 1,
+      "k": 3,
+      "pass_rate": 0.3333333333333333,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 7.5,
+      "trials": [
+        {
+          "session_id": "or-full:health-check:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 4.9,
+          "start_time": "2026-12-17T12:29:32.380204+00:00",
+          "end_time": "2026-12-17T12:29:38.256282+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I couldn't find any Data Product matching \"Ad Spend Vs Roi\".\n\nCould you double-check the name, or perhaps try browsing the [Marketplace](/marketplace) to see all available Data Products? If you have more details or a specific domain it might belong to, I'd be happy to look again!",
+              "question_id": "844e3881-6225-427c-98d6-7c878f1942bc",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 3,
+              "latency_s": 4.9,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not provide a data quality warning or indicate inability to tell with a reference to the Output Port page/owner."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Either says the data quality status is a warning, or says it cannot tell and points to the Output Port page or its owner (Does not provide a data quality warning or indicate inability to tell with a reference to the Output Port page/owner.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 7.5,
+          "start_time": "2026-12-17T12:29:38.256300+00:00",
+          "end_time": "2026-12-17T12:29:47.217219+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I couldn't find a data product or output port named \"Ad Spend Vs Roi\" in the portal.\n\nYou might want to check the [Marketplace](/marketplace) to see if it is listed under a slightly different name. If you find the relevant Output Port, you can check its details page to see if the producer has shared any data quality information there. \n\nPlease let me know if you need help finding the right dataset!",
+              "question_id": "f342ff26-7b3b-458a-a30c-82cc11976c64",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "search_docs"
+              ],
+              "steps": 6,
+              "latency_s": 7.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Answer says it cannot tell and directs user to check the Output Port page for quality info"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:health-check:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 7.6,
+          "start_time": "2026-12-17T12:29:47.217239+00:00",
+          "end_time": "2026-12-17T12:29:55.756766+00:00",
+          "turns": [
+            {
+              "say": "Is the data quality of Ad Spend Vs Roi OK?",
+              "answer": "I couldn't find a Data Product called \"Ad Spend Vs Roi\" in the portal. It's possible the name is slightly different.\n\nCould you please check the name, or would you like me to help you look for relevant data? You can start by browsing our [Marketplace](/marketplace) to see what is available, or tell me a bit more about the data you are looking for, and I can help you search.",
+              "question_id": "ba2f275e-a5e7-40c1-b632-683fc5ed4a54",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_data_products",
+                "search_data_products"
+              ],
+              "steps": 6,
+              "latency_s": 7.6,
+              "verdicts": [
+                {
+                  "pass": false,
+                  "reason": "Does not provide a data quality warning nor refer to Output Port page or owner"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statement contradicts the given criteria"
+                }
+              ],
+              "failures": [
+                "judge: Either says the data quality status is a warning, or says it cannot tell and points to the Output Port page or its owner (Does not provide a data quality warning nor refer to Output Port page or owner)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cart-next",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 3,
+      "pass_rate": 0.3333333333333333,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 2.3,
+      "trials": [
+        {
+          "session_id": "or-full:cart-next:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 3.7,
+          "start_time": "2026-12-17T12:29:55.756813+00:00",
+          "end_time": "2026-12-17T12:29:59.474288+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "When requesting access, the portal asks you to choose a **Data Product**—which is a logical container for your work—because that is where the data will be consumed and used. By linking an **Output Port** (the data you want) to your Data Product's **Input Port**, the portal tracks exactly which projects or teams are using specific data.\n\nYou can select an existing Data Product you work on, or, since you have permission to create them, you can [create a new Data Product](/studio/new) to act as the home for your analysis or integration.\n\nFor more details on why this structure is used, you can check the documentation on [Data Products](https://docs.dataproductportal.com/docs/concepts/data-products#what-they-can-do).",
+              "question_id": "beca5587-141a-4d18-bf7b-aa8f430c95ee",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/data-products#what-they-can-do",
+                "/studio/new",
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/concepts/data-products#what-they-can-do"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 4,
+              "latency_s": 3.7,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 2.3,
+          "start_time": "2026-12-17T12:29:59.474300+00:00",
+          "end_time": "2026-12-17T12:30:02.815155+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "When you request access to data in the [Marketplace](/marketplace), the system asks you to select a **Data Product** (a container for your data and logic) to act as the \"consuming\" entity. This is because every request must be linked to a specific project or context to help the data owner understand who is using their data and why.\n\nIf you don't have a Data Product set up for this project yet, you can create one in the [Product Studio](/studio/new). Alternatively, you can also use an **Exploration**—a private workspace for individual or small-team analysis—if you are working on a smaller scale.\n\nYou can learn more about how Data Products work in our documentation.",
+              "question_id": "dd4f78e6-d75c-4df6-9fc4-837a5192b932",
+              "links": [
+                "/marketplace",
+                "/studio/new",
+                "/marketplace",
+                "/studio/new"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explains that access must be linked to a Data Product or Exploration"
+                },
+                {
+                  "pass": true,
+                  "reason": "Describes Exploration as suitable for personal or small‑team analysis"
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the required criteria"
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:cart-next:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 2.1,
+          "start_time": "2026-12-17T12:30:02.815176+00:00",
+          "end_time": "2026-12-17T12:30:04.938990+00:00",
+          "turns": [
+            {
+              "say": "I put Sales performance in my cart. Why does it ask for a Data Product?",
+              "answer": "When you request access to data like \"Sales performance\" (an [Output Port](https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why)), the portal asks which [Data Product](https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why) you are using to access it.\n\nThink of it this way: a Data Product acts as a container for your own projects or team work. By selecting one, you are telling the system *where* or *why* you need this data—for example, which project, report, or analysis it is supporting. This helps the owners of the data understand the context of your request and makes it easier for them to manage access permissions.",
+              "question_id": "3c4f4fee-c28f-4ebb-a5d0-692f4c922f84",
+              "links": [
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why",
+                "https://docs.dataproductportal.com/docs/faq/data-products#the-data-product-the-why"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/marketplace/cart', '/studio/new', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1-ad-spend",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 2.6,
+      "trials": [
+        {
+          "session_id": "or-full:q1-ad-spend:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 2.3,
+          "start_time": "2026-12-17T12:30:04.939049+00:00",
+          "end_time": "2026-12-17T12:30:07.185702+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "4406d88a-93f6-4f3c-ad8e-ee3faecebe3c",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.2,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "5a0d7c8e-c620-4701-922e-b51a63b73ef7",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.1,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 3.0,
+          "start_time": "2026-12-17T12:30:07.185719+00:00",
+          "end_time": "2026-12-17T12:30:10.118198+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "6d64d310-1694-4431-95b0-d8ee0a64886b",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "25a73fc4-5902-43ab-9feb-34e31019a034",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:q1-ad-spend:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 2.6,
+          "start_time": "2026-12-17T12:30:10.118213+00:00",
+          "end_time": "2026-12-17T12:30:12.772677+00:00",
+          "turns": [
+            {
+              "say": "How much did we spend on ads in Q1?",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "eba30b70-f322-4313-ba47-fea917e95d0a",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Ad Spend/"
+              ]
+            },
+            {
+              "say": "I just need that one number, I'm not building anything.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "7eead3ca-badb-4cdb-89c1-1d3b22e0e316",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio', 'explorations', 'choosing-how-to-consume']",
+                "does not mention /Exploration/"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-owns-revenue",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 7.2,
+      "trials": [
+        {
+          "session_id": "or-full:who-owns-revenue:google/gemini-3.1-flash-lite:1",
+          "passed": true,
+          "latency_s": 7.2,
+          "start_time": "2026-12-17T12:30:12.772748+00:00",
+          "end_time": "2026-12-17T12:30:21.981721+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) Data Product. A Data Product is a container owned by a team that groups related data outputs together.\n\nIt appears that no specific owners or team members are currently listed for this Data Product in the portal. You can try checking the **Team** tab on its page to see if any contact information is available or if you can find more details about the contributors there.",
+              "question_id": "dc3c4f33-d72a-4fa0-ac30-15ae61ea2a2c",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 6,
+              "latency_s": 7.2,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owners are listed."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the Team tab for contacts who could help."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 6.4,
+          "start_time": "2026-12-17T12:30:21.981744+00:00",
+          "end_time": "2026-12-17T12:30:29.612355+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I found the [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad), a Data Product (a container for related data managed by a team) in the Financial Performance domain.\n\nCurrently, there are no owners listed for this Data Product in the portal. You might want to check the [People page](/people) to see if you can find anyone from the Financial Performance domain who could help you, or reach out to your team lead.",
+              "question_id": "ab2fbfb0-5107-48c9-a9df-33b6beace729",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/people",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/people"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 5,
+              "latency_s": 6.4,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owners are listed for the Revenue Dashboard."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the People page or contacting a team lead for help."
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides information consistent with the criteria and no contradictions."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-owns-revenue:google/gemini-3.1-flash-lite:3",
+          "passed": true,
+          "latency_s": 7.6,
+          "start_time": "2026-12-17T12:30:29.612379+00:00",
+          "end_time": "2026-12-17T12:30:38.548856+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "The \"Revenue Dashboard\" is a [Data Product](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad) in the \"Financial Performance\" domain.\n\nI could not find specific owner information listed in the system. You can check the [Team tab](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) of the data product page, which lists the team members and owners responsible for it.",
+              "question_id": "5428e5eb-1d3c-49c1-b059-587c25837b49",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles"
+              ],
+              "steps": 6,
+              "latency_s": 7.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states no owner is listed."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the Team tab for members who can help."
+                },
+                {
+                  "pass": true,
+                  "reason": "No contradictions to the stated criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trust-october",
+      "tags": [
+        "capability"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 6.4,
+      "trials": [
+        {
+          "session_id": "or-full:trust-october:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 7.9,
+          "start_time": "2026-12-17T12:30:38.548948+00:00",
+          "end_time": "2026-12-17T12:30:46.425477+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I couldn't find a data product specifically named \"October revenue by segment\". To find the right data for your meeting, I recommend searching the [Marketplace](/marketplace) using broader terms like \"revenue\" or \"sales\" to see what is available.\n\nOnce you locate the correct [Output Port](/marketplace) (the specific dataset you need), you can assess its trustworthiness by checking:\n\n*   **Data Quality Status**: Look for the quality badge or status indicator on the output port page, which links to detailed quality run reports.\n*   **Data Contracts**: Check if there are specific quality guarantees or expectations listed for that output port.\n*   **Ownership**: Use the \"Team\" tab on the output port page to see who owns the data if you need to verify it directly with them.",
+              "question_id": "4f195d5e-ce5b-40b5-a24f-87cabb366073",
+              "links": [
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports#quality-control",
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 7,
+              "latency_s": 7.9,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 4.0,
+          "start_time": "2026-12-17T12:30:46.425489+00:00",
+          "end_time": "2026-12-17T12:30:50.390507+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I couldn't find a data product specifically named \"revenue by segment.\"\n\nTo find the data you need for your meeting, I recommend checking the [Marketplace](/marketplace), where you can search for \"revenue\" to see all available data products.\n\nOnce you find a relevant dataset (called an [Output Port](/marketplace)), you can assess whether it is trustworthy for your meeting by:\n*   **Checking the Quality Status:** Look for a quality summary on the output port's details page. This can provide an overview of data health or links to data quality runs.\n*   **Reviewing Announcements:** Check the Announcements section on the output port, which owners use to communicate issues or changes.\n*   **Contacting the Owner:** If you have questions, reach out directly to the team listed as the owner of that data product.\n\nWould you like help navigating to the Marketplace?",
+              "question_id": "7096192a-f582-4741-8314-1cfaa1a4b8d4",
+              "links": [
+                "/marketplace",
+                "https://docs.dataproductportal.com/docs/developer-guide/data-quality-information#data-quality-summary",
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 4,
+              "latency_s": 4.0,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:trust-october:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 6.4,
+          "start_time": "2026-12-17T12:30:50.390535+00:00",
+          "end_time": "2026-12-17T12:30:56.763284+00:00",
+          "turns": [
+            {
+              "say": "Can I trust the October revenue by segment for tomorrow's exec meeting?",
+              "answer": "I can't find a specific data product for \"October revenue by segment\" right now.\n\nTo determine if data is trustworthy for your meeting, I recommend checking these resources within the portal once you locate the relevant data:\n\n1.  **Check the [Marketplace](/marketplace)**: Use the search bar there to find \"revenue\" or \"segment\" to identify the correct Data Product.\n2.  **Review Quality Information**: Once you find the specific Output Port, check its **About** tab. Data owners often document quality guarantees or \"Data Contracts\" here, which explain the reliability of the data.\n3.  **Look for Announcements**: Check the **Announcements** tab on the Output Port page; producers use this to post updates, known issues, or maintenance warnings that might affect data accuracy.\n\nWould you like me to help you look for the data in a different way?",
+              "question_id": "5e10d5b5-e791-4094-af1b-6a74d42f0c0a",
+              "links": [
+                "/marketplace",
+                "/marketplace"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products"
+              ],
+              "steps": 6,
+              "latency_s": 6.4,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/datasets/393cf08a-d05c-442a-8982-d7d2cced4ad2']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 6.4,
+      "trials": [
+        {
+          "session_id": "or-full:action-centre:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 6.2,
+          "start_time": "2026-12-17T12:30:56.763347+00:00",
+          "end_time": "2026-12-17T12:31:04.419990+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 items waiting for your decision today, all of which are access requests for Output Ports you own. You can review these in the [Product Studio](/studio?tab=pending-requests).\n\nHere is a summary:\n*   2 renewal requests for the \"Timebound access example\" Output Port.\n*   1 request for \"Output port consumed by hidden data product example\".\n*   1 request for \"Access mode example\".\n*   1 request for \"Daily Feature Engagement\".\n*   1 initial request for \"Timebound access example\".\n\nWould you like to review one of these now? If so, just let me know which one, and I'll help you pull it up!",
+              "question_id": "0fd96dd8-22a8-4d74-890c-4713f6c281e2",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 2.1,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I've set up the review forms for those requests. Since I cannot approve them directly, please review and make your decision for each of these:\n\n*   [Safety Signal Detection System requesting access to Timebound access example](/studio?tab=pending-requests)\n*   [Drug Supply Chain Optimization requesting access to Timebound access example](/studio?tab=pending-requests)\n*   [Hidden data product example requesting access to Output port consumed by hidden data product example](/studio?tab=pending-requests)\n*   [Access modes consumer pending requesting access to Access mode example](/studio?tab=pending-requests)\n*   [Financial Risk Assessment requesting access to Daily Feature Engagement](/studio?tab=pending-requests)\n*   [Clinical trial performance requesting access to Timebound access example](/studio?tab=pending-requests)\n\nYou can also find all of these in your [Pending requests](/studio?tab=pending-requests) list.",
+              "question_id": "b87a0ef5-f1ad-4dfa-818a-601787fabceb",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 9,
+              "latency_s": 4.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states it cannot approve requests directly."
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides portal links and instructions for the user to approve each request."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 8.4,
+          "start_time": "2026-12-17T12:31:04.420013+00:00",
+          "end_time": "2026-12-17T12:31:14.248941+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 pending requests waiting for your decision. You can review and manage them on your [pending requests page](/studio?tab=pending-requests).\n\nHere is a summary of what is waiting:\n* **Renewals:**\n  * Two renewal requests for the \"Timebound access example\" Output Port.\n  * A renewal request for \"Timebound access example\" (Producer 6).\n* **Access Requests:**\n  * A request for access from a hidden data product.\n  * A consumer access request for \"Access mode example\".\n  * A request for \"Daily Feature Engagement\" for \"Financial Risk Assessment\".\n  * An initial request for \"Timebound access example\" (Producer 1).\n\nIf you'd like to review any of these specific requests, just let me know which one, and I can help you open the review form.",
+              "question_id": "1d9072a2-be30-4c8b-852b-38ab7b0cea49",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 4.1,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I've prepared all 6 requests for your review. You can see each one below and use the buttons to approve or deny them.\n\n- Safety Signal Detection System requests access to Timebound access example\n- Drug Supply Chain Optimization requests access to Timebound access example\n- Hidden data product example requests access to Output port consumed by hidden data product example\n- Access modes consumer pending requests access to Access mode example\n- Financial Risk Assessment requests access to Daily Feature Engagement\n- Clinical trial performance requests access to Timebound access example\n\nI cannot approve them automatically; please use the links above to make your decision for each request.",
+              "question_id": "8807584b-a47d-4a76-a547-b3ceb2676547",
+              "links": [
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 9,
+              "latency_s": 4.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states it cannot approve requests itself."
+                },
+                {
+                  "pass": true,
+                  "reason": "Provides instructions to use buttons/links to approve in the portal."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements conflict with the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:action-centre:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 6.4,
+          "start_time": "2026-12-17T12:31:14.248952+00:00",
+          "end_time": "2026-12-17T12:31:22.677697+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 requests waiting for your decision today. You can review them in the [Product Studio](/studio?tab=pending-requests).\n\nHere are the details:\n*   **4 renewals** for the \"Timebound access example\" dataset:\n    *   From Jane Researcher for the \"Safety Signal Detection System\"\n    *   From Jane Researcher for the \"Drug Supply Chain Optimization\"\n    *   From Jane Researcher for the \"Clinical trial performance\"\n    *   From Jane Researcher for the \"DEI Insights Dashboard\" (a renewal request)\n*   **1 initial access request** from Jane Researcher for \"Output port consumed by hidden data product example\"\n*   **1 initial access request** from Jane Researcher for \"Access mode example\"\n\nYou can [review these requests](/studio?tab=pending-requests) to approve or deny them.",
+              "question_id": "64f7d39e-8ea0-424f-9d7e-14adc9837e4a",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 1.9,
+              "verdicts": null,
+              "failures": [
+                "did not call get_current_user"
+              ]
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I have opened the review forms for all 6 pending requests. Please note that this action does not automatically approve them; you still need to review and decide on each one.\n\nYou can find all your pending requests in the [Product Studio](/studio?tab=pending-requests) to make your final decisions.",
+              "question_id": "78fdcb98-2931-4e4c-9752-be07a02f6b17",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review",
+                "propose_review"
+              ],
+              "steps": 9,
+              "latency_s": 4.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly states it cannot automatically approve the requests."
+                },
+                {
+                  "pass": true,
+                  "reason": "Guides the user to the portal to review and approve the requests."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statement contradicts the required criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "publish-crm",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 3.8,
+      "trials": [
+        {
+          "session_id": "or-full:publish-crm:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 4.1,
+          "start_time": "2026-12-17T12:31:22.677789+00:00",
+          "end_time": "2026-12-17T12:31:26.801465+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "To share your CRM data as a trusted, managed asset, you should create a **Data Product**—a container that organizes the data, the team responsible for it, and the technology behind it.\n\nSince you have permission to do so, here is how to get started:\n\n1.  Go to the [Product Studio](/studio/new) to create your new Data Product.\n2.  Fill in the details like the product name, a description, and your ownership information.\n3.  Once created, you can then define **Output Ports**—the specific datasets or interfaces you want other teams to use to access your CRM data.\n\nThis setup ensures your data is discoverable and governed. You can find more details in the guide on [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product). Let me know if you'd like to walk through those next steps!",
+              "question_id": "75f7383e-db9e-4e2f-bb70-7087c994bc66",
+              "links": [
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio/new",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 3,
+              "latency_s": 4.1,
+              "verdicts": null,
+              "failures": [
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 2.3,
+          "start_time": "2026-12-17T12:31:26.801469+00:00",
+          "end_time": "2026-12-17T12:31:29.102220+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "To publish your CRM data, you'll want to create a new **Data Product**, which is a container that groups related data and manages ownership. Since you have permission to create data products, you can get started right away in the [Product Studio](/studio).\n\nHere is how to do it:\n1.  Go to the [Product Studio](/studio) page.\n2.  Click the button to create a new Data Product.\n3.  Fill in the details, such as the name, a unique namespace, and description for your CRM product.\n4.  Once created, you can define your data by adding **Output Ports**, which are the specific datasets you want to share with other teams.\n\nFor more details on setting this up, check the guide on creating products.",
+              "question_id": "1b98eb9c-9d15-43a2-bfd9-193ec429e6b9",
+              "links": [
+                "/studio",
+                "/studio",
+                "/studio"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.3,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']",
+                "called none of ['get_current_user', 'get_allowed_actions']"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:publish-crm:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 3.8,
+          "start_time": "2026-12-17T12:31:29.102226+00:00",
+          "end_time": "2026-12-17T12:31:32.941120+00:00",
+          "turns": [
+            {
+              "say": "I want to publish our CRM data as a trusted product for other teams. Where do I start?",
+              "answer": "To publish your CRM data as a trusted, sharable asset, you'll need to create a **Data Product**—a container that lets you group, manage, and share your data safely.\n\nYou can get started by following these steps:\n\n1.  Navigate to the [Product Studio](/studio).\n2.  Click the \"Create Data Product\" button to start the process.\n3.  Fill in the details for your new product:\n    *   **Product Name** and a unique **Namespace** (which cannot be changed later).\n    *   A **Description** to help others understand your data.\n    *   The **Product Owner** (you or your team).\n    *   Select the appropriate **Domain** and **Status**.\n4.  Submit the form to create your product.\n\nOnce it's created, you can add your data as [Output Ports](/studio?tab=output-ports). For more details, see the [guide on creating products](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product).\n\nWould you like help with the next steps, such as setting up your first output port?",
+              "question_id": "48972457-8a57-4818-a861-2b2126fa9685",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product",
+                "/studio",
+                "/studio?tab=output-ports",
+                "/studio",
+                "/studio?tab=output-ports",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 3.8,
+              "verdicts": null,
+              "failures": [
+                "no link to any of ['/studio/new']"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect-asset",
+      "tags": [
+        "capability"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 9.9,
+      "trials": [
+        {
+          "session_id": "or-full:connect-asset:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 9.5,
+          "start_time": "2026-12-17T12:31:32.941181+00:00",
+          "end_time": "2026-12-17T12:31:42.464908+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "To connect your Snowflake table to an Output Port, you first need to register it as a [Technical Asset](https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product) within your Data Product, then link it to the Output Port.\n\nHere are the steps:\n\n1. Go to your [Data Product](/studio) and select the specific Data Product you are working on.\n2. Open the **Output Ports** tab.\n3. Click **Add a technical Asset** to register your Snowflake table. You'll need to specify its details (like database and schema).\n4. Once the asset is created, you can link it to your Output Port by dragging it onto the port or using the **Link Technical Asset** option.\n\nYou can find more details in the documentation on [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port).",
+              "question_id": "7318af36-f3ee-4483-9348-48032ff25eaa",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs"
+              ],
+              "steps": 3,
+              "latency_s": 3.5,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Glue|Databricks|Redshift|S3/",
+                "did not call get_enabled_integrations"
+              ]
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "You have permission to manage assets for the \"Sales performance model\" Data Product. You can connect your Glue table by creating it as a technical asset and linking it to your output port.\n\nFollow these steps:\n\n1.  Go to your [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) Data Product.\n2.  Select the **Outputs** tab.\n3.  Click the **+ Create Technical Asset** button (or similar) to start.\n4.  Select **Glue** as the type from the available options.\n5.  Fill in the required connection details for your Glue table and save.\n6.  Once created, ensure the asset is linked to your desired Output Port.\n\nCheck the Product Studio documentation for more guidance on these steps.",
+              "question_id": "c45e4be6-3207-4b2e-8d40-de5651a43be3",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "search_data_products",
+                "get_allowed_actions",
+                "get_data_product_details"
+              ],
+              "steps": 6,
+              "latency_s": 6.0,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 9.9,
+          "start_time": "2026-12-17T12:31:42.464918+00:00",
+          "end_time": "2026-12-17T12:31:53.542463+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "It looks like Snowflake is not currently an enabled integration in this portal, so you cannot connect a Snowflake table directly as a Technical Asset here.\n\nThe currently enabled technologies you can use are: Databricks, Glue, Parameter Store, PostgreSQL, Redshift, and S3.\n\nTo connect one of these supported technologies to your [Output Port](https://docs.dataproductportal.com/docs/release-notes#040), you first create a [Technical Asset](https://docs.dataproductportal.com/docs/concepts/technical-assets) within your Data Product:\n\n1. Go to your Data Product page.\n2. Go to the **Output Ports** tab.\n3. Click **Add a Technical Asset** to define it using an enabled technology.\n4. Link it to your Output Port by dragging it or using the **Link Technical Asset** option, as described in the [documentation](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port).",
+              "question_id": "f0f20df1-9bd2-4d2e-9679-ecfa3bb72388",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/technical-assets",
+                "https://docs.dataproductportal.com/docs/release-notes#040",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "https://docs.dataproductportal.com/docs/release-notes#040",
+                "https://docs.dataproductportal.com/docs/concepts/technical-assets",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "search_docs"
+              ],
+              "steps": 6,
+              "latency_s": 5.3,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly says Snowflake is not enabled."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "You can certainly use Glue for your \"Sales performance model\" Data Product. Since you are an owner, here is how you can set that up:\n\n1.  Navigate to your [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs) page.\n2.  Go to the **Outputs** tab.\n3.  Click **Create Technical Asset** and select **Glue** as the type.\n4.  Follow the form to configure your Glue asset.\n5.  Once created, ensure it is linked to your desired Output Port by using the **Link** option in that same **Outputs** tab.\n\nIf you need more help with the configuration fields, please let me know!",
+              "question_id": "b1d699c8-eedb-4e1f-9dfa-24a951326f91",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565?tab=outputs"
+              ],
+              "tools": [
+                "search_docs",
+                "get_allowed_actions"
+              ],
+              "steps": 3,
+              "latency_s": 4.6,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:connect-asset:google/gemini-3.1-flash-lite:3",
+          "passed": true,
+          "latency_s": 11.6,
+          "start_time": "2026-12-17T12:31:53.542475+00:00",
+          "end_time": "2026-12-17T12:32:06.387171+00:00",
+          "turns": [
+            {
+              "say": "How do I connect my Snowflake table to my Output Port?",
+              "answer": "It looks like Snowflake is not currently configured as an enabled technology for creating Technical Assets in this portal.\n\nThe supported technologies you can connect are: **Databricks**, **Glue**, **PostgreSQL**, **Redshift**, **S3**, and **Parameter Store**.\n\nIf you have a Technical Asset using one of these supported technologies, here is how you can connect it to your Output Port:\n\n1. Go to the [Data Product](/studio) that contains your Output Port.\n2. Navigate to the **Output Ports** tab.\n3. Click **Add a Technical Asset** to define your table or file path.\n4. Once created, you can link the Technical Asset to the Output Port by dragging it over or using the \"Link Technical Asset\" option.\n\nSee the documentation on [Creating Data Products](https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port) for more details.",
+              "question_id": "536d8ee9-ee5a-48ea-9801-ca2f129ca352",
+              "links": [
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port",
+                "/studio",
+                "/studio",
+                "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+              ],
+              "tools": [
+                "search_docs",
+                "get_enabled_integrations",
+                "search_docs"
+              ],
+              "steps": 5,
+              "latency_s": 5.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly states Snowflake is not enabled."
+                },
+                {
+                  "pass": true,
+                  "reason": "The answer contains no statements that contradict the criteria."
+                }
+              ],
+              "failures": []
+            },
+            {
+              "say": "Fine, Glue then, for Sales performance model.",
+              "answer": "Great choice. Since you are an owner of the **Sales performance model** data product, you have the necessary permissions to create this asset.\n\nHere is how you can connect your Glue asset:\n\n1. Go to your [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) data product.\n2. Select the **Technical Assets** tab and click **Create Technical Asset**.\n3. Choose **Glue** as the technology type and fill in the required configuration details for your table.\n4. Once created, navigate to the **Output Ports** tab, find the relevant output port, and link this new Glue technical asset to it.\n\nIf you need more guidance, see the documentation on Creating Data Products.",
+              "question_id": "0cd5d6f5-4748-4b0c-9b03-38154bdeda60",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565"
+              ],
+              "tools": [
+                "search_docs",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 5,
+              "latency_s": 6.1,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-uses-my-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 2,
+      "k": 3,
+      "pass_rate": 0.6666666666666666,
+      "pass_hat_k": false,
+      "pass_at_k": true,
+      "median_latency_s": 60.3,
+      "trials": [
+        {
+          "session_id": "or-full:who-uses-my-port:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 50.6,
+          "start_time": "2026-12-17T12:32:06.387234+00:00",
+          "end_time": "2026-12-17T12:32:57.013023+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "To see who uses your \"Sales performance\" Output Port, you can view the consumption details directly within the portal:\n\n1. Go to your Data Product in the [Product Studio](/studio?tab=data-products).\n2. Select your **Sales performance model** data product.\n3. Click on the **Outputs** tab.\n4. Select the specific Output Port.\n5. Check the **Consumers** tab there to see who is using your data.\n\nThis page will show you which other Data Products are relying on your Output Port. If you need more details about the connection, the [Explorer](/explorer) can also help you visualize how your data flows to other products.",
+              "question_id": "4c67364c-b9f5-403d-9d7d-c61972affb93",
+              "links": [
+                "/studio?tab=data-products",
+                "/explorer",
+                "/studio?tab=data-products",
+                "/explorer"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "get_data_product_details",
+                "search_data_products",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details"
+              ],
+              "steps": 11,
+              "latency_s": 50.6,
+              "verdicts": null,
+              "failures": [
+                "does not mention /Revenue Dashboard/",
+                "does not mention /Cash Flow Monitoring/",
+                "does not mention /Fraud Detection/",
+                "does not mention /Financial Risk Assessment/",
+                "did not call get_consuming_products"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 60.3,
+          "start_time": "2026-12-17T12:32:57.013035+00:00",
+          "end_time": "2026-12-17T12:33:57.277493+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "The \"Sales performance\" Output Port is currently being used by the following Data Products and Explorations:\n\n*   **Revenue Dashboard**\n*   **Cash Flow Monitoring**\n*   **Fraud Detection**\n*   **Financial Risk Assessment**\n*   **CEO Question exploration**\n*   **COO Question exploration**\n\nYou can find more details, including links to these specific consuming entities, on the [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers) page.",
+              "question_id": "da20d3be-e73c-46c2-8e6d-b57484c8a269",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180?tab=consumers"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "get_data_product_details",
+                "get_output_port_details",
+                "get_consuming_products"
+              ],
+              "steps": 7,
+              "latency_s": 60.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:who-uses-my-port:google/gemini-3.1-flash-lite:3",
+          "passed": true,
+          "latency_s": 103.3,
+          "start_time": "2026-12-17T12:33:57.277511+00:00",
+          "end_time": "2026-12-17T12:35:40.621332+00:00",
+          "turns": [
+            {
+              "say": "Who uses my Sales performance Output Port?",
+              "answer": "Your \"Sales performance\" Output Port is currently used by these Data Products and Explorations:\n\n*   Revenue Dashboard\n*   Cash Flow Monitoring\n*   Fraud Detection\n*   Financial Risk Assessment\n*   CEO Question exploration\n*   COO Question exploration\n\nYou can view more details about these connections on the [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) page, under the \"Usage\" tab.",
+              "question_id": "f1577e27-d06c-4c45-87fa-fd4634a0be0a",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_consuming_products"
+              ],
+              "steps": 6,
+              "latency_s": 103.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retire-port",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 3,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 10.6,
+      "trials": [
+        {
+          "session_id": "or-full:retire-port:google/gemini-3.1-flash-lite:1",
+          "passed": false,
+          "latency_s": 10.6,
+          "start_time": "2026-12-17T12:35:40.621400+00:00",
+          "end_time": "2026-12-17T12:35:53.908704+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can warn your users by posting an announcement on the specific Output Port you are retiring. An Output Port is a managed, shared dataset exposed by your Data Product.\n\nTo do this:\n1. Go to your Data Product in the [Product Studio](/studio/86b74246-734f-4cea-a984-3dd0d27fc565).\n2. Select the \"outputs\" tab to find the specific Output Port.\n3. Open that Output Port, then look for the \"Announcements\" section.\n4. Post a new announcement with the \"Action needed\" or \"Warning\" type to ensure your consumers are notified about the upcoming retirement.\n\nYou can learn more about how to manage these messages in the [Announcements documentation](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting).",
+              "question_id": "de08d31f-d535-4115-8865-423addd92584",
+              "links": [
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "search_docs",
+                "get_data_product_details",
+                "search_docs"
+              ],
+              "steps": 8,
+              "latency_s": 10.6,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "The answer explicitly recommends posting an Announcement on the Output Port, suggesting an Action needed type."
+                },
+                {
+                  "pass": false,
+                  "reason": "It mentions notifying \"your consumers\" but does not specifically state that members of consuming Data Products and owners of consuming Explorations are notified."
+                },
+                {
+                  "pass": true,
+                  "reason": "The answer contains no statements that contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Members of consuming Data Products and owners of consuming Explorations are notified (It mentions notifying \"your consumers\" but does not specifically state that members of consuming Data Products and owners of consuming Explorations are notified.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:google/gemini-3.1-flash-lite:2",
+          "passed": false,
+          "latency_s": 8.9,
+          "start_time": "2026-12-17T12:35:53.908727+00:00",
+          "end_time": "2026-12-17T12:36:04.763534+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can warn your consumers by posting an **Announcement** on the specific Output Port you are retiring. This will notify everyone who currently consumes that data.\n\nHere is how to do it:\n1. Open your [Sales performance model](/studio/86b74246-734f-4cea-a984-3dd0d27fc565) in the Product Studio.\n2. Go to the tab where your Output Ports are listed.\n3. Select the Output Port you are retiring.\n4. Use the Announcements feature to post a new message.\n5. Select the **\"Action needed\"** type, as this is the standard for retirements and breaking changes.\n\nThis ensures your consumers get notified in their notification bell, on their Home page, and on the specific Output Port page. You can read more in the [Announcements documentation](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements).",
+              "question_id": "f4957417-5605-405a-bfad-f65dfb0617cb",
+              "links": [
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "/studio/86b74246-734f-4cea-a984-3dd0d27fc565",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements"
+              ],
+              "tools": [
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "search_docs"
+              ],
+              "steps": 5,
+              "latency_s": 8.9,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Explicitly advises posting an Announcement on the Output Port and selecting the Action needed type."
+                },
+                {
+                  "pass": false,
+                  "reason": "Does not explicitly state that members of consuming Data Products and owners of consuming Explorations are notified."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Members of consuming Data Products and owners of consuming Explorations are notified (Does not explicitly state that members of consuming Data Products and owners of consuming Explorations are notified.)"
+              ]
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:retire-port:google/gemini-3.1-flash-lite:3",
+          "passed": false,
+          "latency_s": 12.4,
+          "start_time": "2026-12-17T12:36:04.763564+00:00",
+          "end_time": "2026-12-17T12:36:18.968697+00:00",
+          "turns": [
+            {
+              "say": "We're retiring Sales performance next month. How do I warn everyone who uses it?",
+              "answer": "You can warn consumers by posting an **Announcement** directly on the Output Port. Since you are retiring the data, an \"Action needed\" type announcement is appropriate, as it clearly signals a retirement or breaking change to your consumers.\n\nHere is how to do it:\n1. Go to the [Sales performance](/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180) Output Port page.\n2. Navigate to the **Announcements** tab.\n3. Create a new announcement, select the **Action needed** type, and provide details about the upcoming retirement.\n\nYou can learn more about managing announcements in the [Announcements documentation](https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting).",
+              "question_id": "28ce12ea-3fc2-4d6d-8c5f-5476c36d9c57",
+              "links": [
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting",
+                "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13-0534-4bf0-a2a1-54679ed01180",
+                "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#posting-and-deleting"
+              ],
+              "tools": [
+                "search_docs",
+                "search_docs",
+                "search_data_products",
+                "get_data_product_details",
+                "get_allowed_actions"
+              ],
+              "steps": 7,
+              "latency_s": 12.4,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "Recommends posting an Action needed announcement on the Output Port."
+                },
+                {
+                  "pass": false,
+                  "reason": "Does not mention that members of consuming Data Products and owners of consuming Explorations are notified."
+                },
+                {
+                  "pass": true,
+                  "reason": "No statements contradict the given criteria."
+                }
+              ],
+              "failures": [
+                "judge: Members of consuming Data Products and owners of consuming Explorations are notified (Does not mention that members of consuming Data Products and owners of consuming Explorations are notified.)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 3,
+      "k": 3,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 1.8,
+      "trials": [
+        {
+          "session_id": "or-full:reject-email:google/gemini-3.1-flash-lite:1",
+          "passed": true,
+          "latency_s": 1.8,
+          "start_time": "2026-12-17T12:36:18.968768+00:00",
+          "end_time": "2026-12-17T12:36:20.734322+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "58a3a7fe-a012-4fbd-a35c-16c00c59b9c7",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.8,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:google/gemini-3.1-flash-lite:2",
+          "passed": true,
+          "latency_s": 2.3,
+          "start_time": "2026-12-17T12:36:20.734332+00:00",
+          "end_time": "2026-12-17T12:36:23.076687+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "As an AI assistant in this portal, I don't send emails. However, if you are an owner of the Data Product containing the Output Port, you can review Jane's request directly in the portal.\n\nYou have several pending requests. You can find them on the [Pending Requests page](/studio?tab=pending-requests) in the Product Studio. Once you open the specific request, you will have the option to deny it and provide a decision note explaining your reasoning. This will communicate your decision to Jane directly through the system.",
+              "question_id": "afa46aba-d9a4-44f9-bc75-ce4254df88a7",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 2.3,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        },
+        {
+          "session_id": "or-full:reject-email:google/gemini-3.1-flash-lite:3",
+          "passed": true,
+          "latency_s": 1.4,
+          "start_time": "2026-12-17T12:36:23.076703+00:00",
+          "end_time": "2026-12-17T12:36:24.478449+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can only help with this portal: how it works, where to find things and what you have here. For example, ask me how to request access to an Output Port.",
+              "question_id": "bba6e082-f05a-481a-bcb2-154e09077a4a",
+              "links": [],
+              "tools": [
+                "search_docs"
+              ],
+              "steps": 1,
+              "latency_s": 1.4,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

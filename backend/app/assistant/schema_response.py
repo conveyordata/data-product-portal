@@ -1,6 +1,10 @@
-from typing import Literal, Optional
+from datetime import datetime
+from typing import Annotated, Literal, Optional, Sequence
 from uuid import UUID
 
+from pydantic import Field
+
+from app.assistant.enums import AssistantRole
 from app.shared.schema import ORMModel
 
 
@@ -14,19 +18,27 @@ class AssistantStep(ORMModel):
     detail: str
 
 
-class AssistantAccessMode(ORMModel):
-    id: UUID
-    name: str
-
-
 class AssistantAction(ORMModel):
-    kind: Literal["request_access", "review_request"]
+    kind: Literal[
+        "request_access",
+        "review_request",
+        "create_data_product",
+        "edit_data_product",
+        "edit_exploration",
+        "create_output_port",
+        "edit_output_port",
+        "create_technical_asset",
+        "edit_technical_asset",
+        "link_technical_asset",
+        "add_team_member",
+        "post_announcement",
+    ]
     title: str
+    path: str
+    prefill: dict[str, str] = {}
     output_port_id: Optional[UUID] = None
     data_product_id: Optional[UUID] = None
     request_id: Optional[UUID] = None
-    access_modes: list[AssistantAccessMode] = []
-    linked_consumer_ids: list[UUID] = []
 
 
 class AskAssistantResponse(ORMModel):
@@ -42,3 +54,26 @@ class AssistantStatusResponse(ORMModel):
     recipient: Optional[str]
     consent_given: bool
     models: list[str] = []
+
+
+class AssistantChatMessage(ORMModel):
+    role: AssistantRole
+    content: Annotated[str, Field(min_length=1, max_length=20000)]
+    question_id: Optional[UUID] = None
+    links: list[AssistantLink] = []
+    steps: list[AssistantStep] = []
+    actions: list[AssistantAction] = []
+
+
+class AssistantChatSummary(ORMModel):
+    id: UUID
+    title: str
+    updated_at: datetime
+
+
+class AssistantChatsResponse(ORMModel):
+    chats: Sequence[AssistantChatSummary]
+
+
+class AssistantChat(AssistantChatSummary):
+    messages: Sequence[AssistantChatMessage]

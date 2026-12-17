@@ -29,11 +29,19 @@ type Props = {
     datasetId: string;
     datasetName: string;
     existingLinks: TechnicalAssetLink[];
+    selected?: string;
 };
 
-export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, datasetName, existingLinks }: Props) {
+export function TechnicalAssetLinkModal({
+    onClose,
+    dataProductId,
+    datasetId,
+    datasetName,
+    existingLinks,
+    selected,
+}: Props) {
     const { t } = useTranslation();
-    const [selectedOutputs, setSelectedOutputs] = useState<Set<string>>(new Set());
+    const [selectedOutputs, setSelectedOutputs] = useState<Set<string>>(new Set(selected ? [selected] : []));
 
     const [searchTerm, setSearchTerm] = useState('');
     const { data: { plugins } = {} } = useGetPluginsQuery();

@@ -13,9 +13,12 @@ from app.assistant.schema_request import (
     AskAssistantRequest,
     GiveAssistantConsentRequest,
     RateAssistantAnswerRequest,
+    SaveAssistantChatRequest,
 )
 from app.assistant.schema_response import (
     AskAssistantResponse,
+    AssistantChat,
+    AssistantChatsResponse,
     AssistantStatusResponse,
     AssistantStep,
 )
@@ -63,10 +66,15 @@ async def ask_assistant_stream(
     async def on_step(index: int, step: AssistantStep) -> None:
         await send("step", {"index": index, **step.model_dump()})
 
+    async def on_answer(text: str) -> None:
+        await send("answer_delta", {"text": text})
+
     async def run() -> None:
         try:
             db.info["current_user_id"] = user_id
-            answer = await AssistantService(db).ask(user_id, request, on_step)
+            answer = await AssistantService(db).ask(
+                user_id, request, on_step, on_answer
+            )
             await send("answer", answer)
         except HTTPException as e:
             await send("error", {"status": e.status_code, "detail": e.detail})
@@ -96,6 +104,27 @@ def give_assistant_consent(
     AssistantService(db).give_consent(user.id, request.recipient)
 
 
+@router.get("/chats")
+def get_assistant_chats(
+    db: DbSession, user: AuthenticatedUser
+) -> AssistantChatsResponse:
+    return AssistantChatsResponse(chats=AssistantService(db).get_chats(user.id))
+
+
+@router.get("/chats/{id}")
+def get_assistant_chat(
+    id: UUID, db: DbSession, user: AuthenticatedUser
+) -> AssistantChat:
+    return AssistantService(db).get_chat(user.id, id)
+
+
+@router.put("/chats/{id}")
+def save_assistant_chat(
+    id: UUID, request: SaveAssistantChatRequest, db: DbSession, user: AuthenticatedUser
+) -> None:
+    AssistantService(db).save_chat(user.id, id, request)
+
+
 @router.put("/questions/{id}/rating")
 def rate_assistant_answer(
     id: UUID,
@@ -103,4 +132,4 @@ def rate_assistant_answer(
     db: DbSession,
     user: AuthenticatedUser,
 ) -> None:
-    AssistantService(db).rate_answer(user.id, id, request.helpful)
+    AssistantService(db).rate_answer(user.id, id, request)
