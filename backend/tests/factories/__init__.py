@@ -19,6 +19,13 @@ from .environment import EnvironmentFactory
 from .environment import fake as environment_fake
 from .event import EventFactory
 from .exploration import ExplorationFactory
+from .governance import (
+    GovernanceCheckResultFactory,
+    GovernanceEvaluationFactory,
+    GovernanceEvaluationFailureFactory,
+    GovernanceOutputPortObservationFactory,
+    GovernanceResourceReferenceFactory,
+)
 from .governance_run import GovernanceRunFactory
 from .group import GroupFactory, GroupMembershipFactory
 from .input_port import InputPortFactory
@@ -98,6 +105,11 @@ factories = [
     EnvironmentFactory,
     EventFactory,
     GlobalRoleAssignmentFactory,
+    GovernanceCheckResultFactory,
+    GovernanceEvaluationFactory,
+    GovernanceEvaluationFailureFactory,
+    GovernanceOutputPortObservationFactory,
+    GovernanceResourceReferenceFactory,
     GovernanceRunFactory,
     LifecycleFactory,
     PlatformFactory,
