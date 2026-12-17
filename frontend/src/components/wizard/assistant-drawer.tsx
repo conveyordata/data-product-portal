@@ -210,7 +210,11 @@ export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, on
                 onResize: (size) => onResize?.(Math.min(Math.max(size, DRAWER_MIN_WIDTH), DRAWER_MAX_WIDTH)),
             }}
             classNames={{ header: styles.header }}
-            styles={{ body: { background: token.colorBgLayout }, footer: { background: token.colorBgLayout } }}
+            styles={{
+                section: { borderLeft: `2px solid ${token.colorPrimary}` },
+                body: { background: token.colorBgLayout },
+                footer: { background: token.colorBgLayout },
+            }}
             closable={{ placement: 'end' }}
             afterOpenChange={(isOpen) => isOpen && focusQuestion()}
             footer={

@@ -22,8 +22,8 @@ const CONFIG = {
     blobShedding: 0.5,
     animationDuration: 1,
     returnToCorner: true,
-    talk: { chatSize: 0.85, ringLines: true, pulseSeconds: 0.5, charactersPerSecond: 28, keepOpen: true },
-    hat: { type: 'christmas', color: '#d6293e', tilt: -8, size: 1 },
+    talk: { chatSize: 0.85, pulseSeconds: 0.5, charactersPerSecond: 28, keepOpen: true },
+    hat: { type: 'christmas', color: '#d6293e', tilt: 8, size: 1, mirrored: true },
 } as const;
 const MIDNIGHT = { base: '#080635', secondary: '#2a1f8f', accent: '#7c66e8' };
 const BALLOON_LABEL_COLOR = '#36baea';
@@ -136,7 +136,8 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
         if (bodyRef.current) {
             bodyRef.current.style.transform = `rotate(${s.ang}rad) scale(${1 + s.def}, ${1 - s.def * 0.6}) rotate(${-s.ang}rad)`;
         }
-        if (hatRef.current) hatRef.current.style.transform = `translateX(-50%) rotate(${hat.tilt + s.swing}deg)`;
+        if (hatRef.current)
+            hatRef.current.style.transform = `translateX(-50%) rotate(${hat.tilt + s.swing}deg)${hat.mirrored ? ' scaleX(-1)' : ''}`;
         const canvas = canvasRef.current;
         const context = canvas?.getContext('2d');
         if (!canvas || !context) return;
@@ -203,7 +204,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
         const swingTarget = Math.max(-25, Math.min(25, -s.vx / 40));
         s.swingV += ((swingTarget - s.swing) * 120 - s.swingV * 12) * dt;
         s.swing += s.swingV * dt;
-        if (s.drag && speed > 350) {
+        if (speed > 350) {
             s.spawn += CONFIG.blobShedding * (speed / 300) * 6 * dt;
             const count = Math.floor(s.spawn);
             s.spawn -= count;
@@ -303,7 +304,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
             home.current =
                 open && perchWidth
                     ? {
-                          x: -(perchWidth - CORNER_INSET - size / 2),
+                          x: -(perchWidth - CORNER_INSET + PERCH_GAP),
                           y: (footer?.top ?? window.innerHeight) - PERCH_GAP - window.innerHeight + CORNER_INSET,
                       }
                     : { x: 0, y: 0 };
@@ -338,12 +339,6 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
                 style={{ zIndex: open ? token.zIndexPopupBase : token.zIndexBase + 9 }}
             />
             <div ref={rootRef} className={`${styles.launcher} ${talking ? styles.talking : ''}`} style={variables}>
-                {talking && talk.ringLines && (
-                    <>
-                        <span className={styles.ring} />
-                        <span className={`${styles.ring} ${styles.ringLate}`} />
-                    </>
-                )}
                 <div ref={bodyRef} style={{ width: '100%', height: '100%' }}>
                     <div className={styles.breath}>
                         <button
@@ -381,7 +376,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
                         style={{
                             width: hatWidth,
                             top: size / 2 - (hatWidth * 125) / 130,
-                            transform: `translateX(-50%) rotate(${hat.tilt}deg)`,
+                            transform: `translateX(-50%) rotate(${hat.tilt}deg)${hat.mirrored ? ' scaleX(-1)' : ''}`,
                         }}
                     >
                         <Hat color={hat.color} />

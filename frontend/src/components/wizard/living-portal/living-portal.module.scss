@@ -62,19 +62,6 @@
     animation-duration: calc(var(--pulse) * 1.4);
 }
 
-.ring {
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--accent);
-    border-radius: 50%;
-    pointer-events: none;
-    animation: ripple calc(var(--pulse) * 2.4) ease-out infinite;
-}
-
-.ringLate {
-    animation-delay: calc(var(--pulse) * 1.2);
-}
-
 .hat {
     position: absolute;
     left: 50%;
@@ -193,17 +180,6 @@
     }
 }
 
-@keyframes ripple {
-    from {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-    to {
-        transform: scale(1.7);
-        opacity: 0;
-    }
-}
-
 @keyframes bounce {
     0%,
     100% {
@@ -225,7 +201,6 @@
     .talking .breath,
     .head,
     .spark,
-    .ring,
     .dot,
     .cursor {
         animation: none;
