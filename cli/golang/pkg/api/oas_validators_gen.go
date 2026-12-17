@@ -4645,6 +4645,43 @@ func (s InputPortStatus) Validate() error {
 	}
 }
 
+func (s *InvalidConfigurationResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Detail.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "detail",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s InvalidConfigurationResponseDetail) Validate() error {
+	switch s.Type {
+	case StringInvalidConfigurationResponseDetail:
+		return nil // no validation needed
+	case ConfigurationFieldErrorArrayInvalidConfigurationResponseDetail:
+		if s.ConfigurationFieldErrorArray == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
 func (s *InvalidEnvironmentConfigurationResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -4922,7 +4959,7 @@ func (s *MachineUsersGetResponse) Validate() error {
 	return nil
 }
 
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) Validate() error {
+func (s *NewTechnicalAssetConfigurationValidation) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}

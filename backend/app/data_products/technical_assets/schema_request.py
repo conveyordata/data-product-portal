@@ -78,11 +78,12 @@ class TechnicalAssetUpdate(ORMModel):
     tag_ids: list[UUID]
 
 
-class TechnicalAssetEnvironmentConfigurationUpdate(ORMModel):
-    environment_values: dict[UUID, dict[str, Any]]
+class TechnicalAssetConfigurationUpdate(ORMModel):
+    configuration: Optional[dict[str, Any]] = None
+    environment_values: Optional[dict[UUID, dict[str, Any]]] = None
 
 
-class NewTechnicalAssetEnvironmentConfigurationValidation(ORMModel):
+class NewTechnicalAssetConfigurationValidation(ORMModel):
     namespace: str
     configuration: DataOutputConfiguration
     technical_mapping: TechnicalMapping = TechnicalMapping.Default

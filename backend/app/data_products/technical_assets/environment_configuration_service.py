@@ -84,14 +84,22 @@ class TechnicalAssetEnvironmentConfigurationService:
         self.db.flush()
 
     def validate(
-        self, technical_asset: TechnicalAssetModel, submitted: EnvironmentValues
+        self,
+        technical_asset: TechnicalAssetModel,
+        submitted: EnvironmentValues,
+        proposed_configuration: Optional[TechnicalAssetPlugin] = None,
     ) -> None:
-        self._validated_submission(technical_asset, submitted)
+        self._validated_submission(technical_asset, submitted, proposed_configuration)
 
     def replace(
-        self, technical_asset: TechnicalAssetModel, submitted: EnvironmentValues
+        self,
+        technical_asset: TechnicalAssetModel,
+        submitted: EnvironmentValues,
+        proposed_configuration: Optional[TechnicalAssetPlugin] = None,
     ) -> None:
-        plugin, rows, values = self._validated_submission(technical_asset, submitted)
+        plugin, rows, values = self._validated_submission(
+            technical_asset, submitted, proposed_configuration
+        )
         for environment_id, environment_values in values.items():
             if (row := rows.get(environment_id)) is None:
                 self._add_row(
@@ -152,14 +160,18 @@ class TechnicalAssetEnvironmentConfigurationService:
         )
 
     def _validated_submission(
-        self, technical_asset: TechnicalAssetModel, submitted: EnvironmentValues
+        self,
+        technical_asset: TechnicalAssetModel,
+        submitted: EnvironmentValues,
+        proposed_configuration: Optional[TechnicalAssetPlugin] = None,
     ) -> tuple[type[TechnicalAssetPlugin], dict[UUID, Any], EnvironmentValues]:
         plugin = plugin_registry.get(technical_asset.configuration.configuration_type)
         if plugin.environment_configuration is None:
             raise self._no_environment_configuration()
         rows, stored = self._load(plugin, technical_asset.configuration_id)
         values = self._validated(
-            plugin.model_validate(technical_asset.configuration),
+            proposed_configuration
+            or plugin.model_validate(technical_asset.configuration),
             self._context(technical_asset),
             [
                 declaration.environment

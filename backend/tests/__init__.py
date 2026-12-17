@@ -22,6 +22,7 @@ name = "test_app"
 FAKE_PLUGINS = {
     "FakeTechnicalAssetConfiguration": "tests.fixtures.fake_plugin.schema:FakeTechnicalAssetConfiguration",
     "SizingTechnicalAssetConfiguration": "tests.fixtures.sizing_plugin.schema:SizingTechnicalAssetConfiguration",
+    "EditableTechnicalAssetConfiguration": "tests.fixtures.editable_plugin.schema:EditableTechnicalAssetConfiguration",
     "FakeLinkPlugin": "tests.fixtures.fake_plugin.schema:FakeLinkPlugin",
 }
 

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildDefaultValues, followDefaults } from '@/components/environment-settings/environment-settings.helper';
-import { type EnvironmentUiMetadata, UIElementType } from '@/store/api/services/generated/pluginsApi';
+import {
+    buildDefaultValues,
+    followDefaults,
+    isFieldHidden,
+} from '@/components/environment-settings/environment-settings.helper';
+import {
+    type EnvironmentUiMetadata,
+    UIElementType,
+    type UiElementMetadata,
+} from '@/store/api/services/generated/pluginsApi';
 
 const metadata = (initialValue: string): EnvironmentUiMetadata[] => [
     {
@@ -46,5 +54,27 @@ describe('followDefaults', () => {
         const edited = { dev: { instance_name: 'mine' } };
 
         expect(followDefaults(defaults('d'), defaults('db'), edited)).toEqual(edited);
+    });
+});
+
+describe('isFieldHidden', () => {
+    const dependentField = (value: boolean | number | string): UiElementMetadata => ({
+        name: 'dependent',
+        label: 'Dependent',
+        type: UIElementType.String,
+        required: false,
+        depends_on: [{ field_name: 'toggle', value }],
+    });
+
+    it('handles stringified boolean values from select and radio inputs', () => {
+        expect(isFieldHidden(dependentField(true), { toggle: 'false' })).toBe(true);
+        expect(isFieldHidden(dependentField(false), { toggle: 'false' })).toBe(false);
+        expect(isFieldHidden(dependentField(true), { toggle: 'true' })).toBe(false);
+        expect(isFieldHidden(dependentField(false), { toggle: undefined })).toBe(false);
+    });
+
+    it('handles numeric dependency values against string input state', () => {
+        expect(isFieldHidden(dependentField(2), { toggle: '2' })).toBe(false);
+        expect(isFieldHidden(dependentField(2), { toggle: '3' })).toBe(true);
     });
 });

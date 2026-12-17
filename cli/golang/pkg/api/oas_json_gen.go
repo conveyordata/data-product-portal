@@ -3300,6 +3300,136 @@ func (s *CancelInputPortForExplorationResponse) UnmarshalJSON(data []byte) error
 }
 
 // Encode implements json.Marshaler.
+func (s *ConfigurationFieldError) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ConfigurationFieldError) encodeFields(e *jx.Encoder) {
+	{
+		if s.EnvironmentID.Set {
+			e.FieldStart("environment_id")
+			s.EnvironmentID.Encode(e)
+		}
+	}
+	{
+		if s.Field.Set {
+			e.FieldStart("field")
+			s.Field.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("message")
+		e.Str(s.Message)
+	}
+}
+
+var jsonFieldsNameOfConfigurationFieldError = [3]string{
+	0: "environment_id",
+	1: "field",
+	2: "message",
+}
+
+// Decode decodes ConfigurationFieldError from json.
+func (s *ConfigurationFieldError) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ConfigurationFieldError to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "environment_id":
+			if err := func() error {
+				s.EnvironmentID.Reset()
+				if err := s.EnvironmentID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"environment_id\"")
+			}
+		case "field":
+			if err := func() error {
+				s.Field.Reset()
+				if err := s.Field.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"field\"")
+			}
+		case "message":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.Message = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"message\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ConfigurationFieldError")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000100,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfConfigurationFieldError) {
+					name = jsonFieldsNameOfConfigurationFieldError[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ConfigurationFieldError) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ConfigurationFieldError) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *CreateAnnouncement) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -25079,6 +25209,160 @@ func (s *InputPortStatus) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *InvalidConfigurationResponse) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *InvalidConfigurationResponse) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("detail")
+		s.Detail.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfInvalidConfigurationResponse = [1]string{
+	0: "detail",
+}
+
+// Decode decodes InvalidConfigurationResponse from json.
+func (s *InvalidConfigurationResponse) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InvalidConfigurationResponse to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "detail":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Detail.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"detail\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode InvalidConfigurationResponse")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfInvalidConfigurationResponse) {
+					name = jsonFieldsNameOfInvalidConfigurationResponse[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *InvalidConfigurationResponse) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InvalidConfigurationResponse) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InvalidConfigurationResponseDetail as json.
+func (s InvalidConfigurationResponseDetail) Encode(e *jx.Encoder) {
+	switch s.Type {
+	case StringInvalidConfigurationResponseDetail:
+		e.Str(s.String)
+	case ConfigurationFieldErrorArrayInvalidConfigurationResponseDetail:
+		e.ArrStart()
+		for _, elem := range s.ConfigurationFieldErrorArray {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+}
+
+// Decode decodes InvalidConfigurationResponseDetail from json.
+func (s *InvalidConfigurationResponseDetail) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InvalidConfigurationResponseDetail to nil")
+	}
+	// Sum type type_discriminator.
+	switch t := d.Next(); t {
+	case jx.Array:
+		s.ConfigurationFieldErrorArray = make([]ConfigurationFieldError, 0)
+		if err := d.Arr(func(d *jx.Decoder) error {
+			var elem ConfigurationFieldError
+			if err := elem.Decode(d); err != nil {
+				return err
+			}
+			s.ConfigurationFieldErrorArray = append(s.ConfigurationFieldErrorArray, elem)
+			return nil
+		}); err != nil {
+			return err
+		}
+		s.Type = ConfigurationFieldErrorArrayInvalidConfigurationResponseDetail
+	case jx.String:
+		v, err := d.Str()
+		s.String = string(v)
+		if err != nil {
+			return err
+		}
+		s.Type = StringInvalidConfigurationResponseDetail
+	default:
+		return errors.Errorf("unexpected json type %q", t)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InvalidConfigurationResponseDetail) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InvalidConfigurationResponseDetail) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *InvalidEnvironmentConfigurationResponse) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -27221,14 +27505,14 @@ func (s *ModifyOutputPortRoleAssignment) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) Encode(e *jx.Encoder) {
+func (s *NewTechnicalAssetConfigurationValidation) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) encodeFields(e *jx.Encoder) {
+func (s *NewTechnicalAssetConfigurationValidation) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("namespace")
 		e.Str(s.Namespace)
@@ -27251,17 +27535,17 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidation) encodeFields(e *jx
 	}
 }
 
-var jsonFieldsNameOfNewTechnicalAssetEnvironmentConfigurationValidation = [4]string{
+var jsonFieldsNameOfNewTechnicalAssetConfigurationValidation = [4]string{
 	0: "namespace",
 	1: "configuration",
 	2: "technical_mapping",
 	3: "environment_values",
 }
 
-// Decode decodes NewTechnicalAssetEnvironmentConfigurationValidation from json.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) Decode(d *jx.Decoder) error {
+// Decode decodes NewTechnicalAssetConfigurationValidation from json.
+func (s *NewTechnicalAssetConfigurationValidation) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode NewTechnicalAssetEnvironmentConfigurationValidation to nil")
+		return errors.New("invalid: unable to decode NewTechnicalAssetConfigurationValidation to nil")
 	}
 	var requiredBitSet [1]uint8
 	s.setDefaults()
@@ -27315,7 +27599,7 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidation) Decode(d *jx.Decod
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode NewTechnicalAssetEnvironmentConfigurationValidation")
+		return errors.Wrap(err, "decode NewTechnicalAssetConfigurationValidation")
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
@@ -27332,8 +27616,8 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidation) Decode(d *jx.Decod
 				bitIdx := bits.TrailingZeros8(result)
 				fieldIdx := i*8 + bitIdx
 				var name string
-				if fieldIdx < len(jsonFieldsNameOfNewTechnicalAssetEnvironmentConfigurationValidation) {
-					name = jsonFieldsNameOfNewTechnicalAssetEnvironmentConfigurationValidation[fieldIdx]
+				if fieldIdx < len(jsonFieldsNameOfNewTechnicalAssetConfigurationValidation) {
+					name = jsonFieldsNameOfNewTechnicalAssetConfigurationValidation[fieldIdx]
 				} else {
 					name = strconv.Itoa(fieldIdx)
 				}
@@ -27354,27 +27638,27 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidation) Decode(d *jx.Decod
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) MarshalJSON() ([]byte, error) {
+func (s *NewTechnicalAssetConfigurationValidation) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidation) UnmarshalJSON(data []byte) error {
+func (s *NewTechnicalAssetConfigurationValidation) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) Encode(e *jx.Encoder) {
+func (s *NewTechnicalAssetConfigurationValidationConfiguration) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) encodeFields(e *jx.Encoder) {
+func (s *NewTechnicalAssetConfigurationValidationConfiguration) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
 		e.Str(s.Name)
@@ -27388,14 +27672,14 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) encod
 	}
 }
 
-var jsonFieldsNameOfNewTechnicalAssetEnvironmentConfigurationValidationConfiguration = [1]string{
+var jsonFieldsNameOfNewTechnicalAssetConfigurationValidationConfiguration = [1]string{
 	0: "name",
 }
 
-// Decode decodes NewTechnicalAssetEnvironmentConfigurationValidationConfiguration from json.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) Decode(d *jx.Decoder) error {
+// Decode decodes NewTechnicalAssetConfigurationValidationConfiguration from json.
+func (s *NewTechnicalAssetConfigurationValidationConfiguration) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode NewTechnicalAssetEnvironmentConfigurationValidationConfiguration to nil")
+		return errors.New("invalid: unable to decode NewTechnicalAssetConfigurationValidationConfiguration to nil")
 	}
 	var requiredBitSet [1]uint8
 	s.AdditionalProps = map[string]jx.Raw{}
@@ -27430,7 +27714,7 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) Decod
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode NewTechnicalAssetEnvironmentConfigurationValidationConfiguration")
+		return errors.Wrap(err, "decode NewTechnicalAssetConfigurationValidationConfiguration")
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
@@ -27447,8 +27731,8 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) Decod
 				bitIdx := bits.TrailingZeros8(result)
 				fieldIdx := i*8 + bitIdx
 				var name string
-				if fieldIdx < len(jsonFieldsNameOfNewTechnicalAssetEnvironmentConfigurationValidationConfiguration) {
-					name = jsonFieldsNameOfNewTechnicalAssetEnvironmentConfigurationValidationConfiguration[fieldIdx]
+				if fieldIdx < len(jsonFieldsNameOfNewTechnicalAssetConfigurationValidationConfiguration) {
+					name = jsonFieldsNameOfNewTechnicalAssetConfigurationValidationConfiguration[fieldIdx]
 				} else {
 					name = strconv.Itoa(fieldIdx)
 				}
@@ -27469,27 +27753,27 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) Decod
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) MarshalJSON() ([]byte, error) {
+func (s *NewTechnicalAssetConfigurationValidationConfiguration) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) UnmarshalJSON(data []byte) error {
+func (s *NewTechnicalAssetConfigurationValidationConfiguration) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) Encode(e *jx.Encoder) {
+func (s NewTechnicalAssetConfigurationValidationConfigurationAdditional) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields implements json.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) encodeFields(e *jx.Encoder) {
+func (s NewTechnicalAssetConfigurationValidationConfigurationAdditional) encodeFields(e *jx.Encoder) {
 	for k, elem := range s {
 		e.FieldStart(k)
 
@@ -27499,10 +27783,10 @@ func (s NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAddition
 	}
 }
 
-// Decode decodes NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional from json.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) Decode(d *jx.Decoder) error {
+// Decode decodes NewTechnicalAssetConfigurationValidationConfigurationAdditional from json.
+func (s *NewTechnicalAssetConfigurationValidationConfigurationAdditional) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional to nil")
+		return errors.New("invalid: unable to decode NewTechnicalAssetConfigurationValidationConfigurationAdditional to nil")
 	}
 	m := s.init()
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
@@ -27520,34 +27804,34 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditio
 		m[string(k)] = elem
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional")
+		return errors.Wrap(err, "decode NewTechnicalAssetConfigurationValidationConfigurationAdditional")
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) MarshalJSON() ([]byte, error) {
+func (s NewTechnicalAssetConfigurationValidationConfigurationAdditional) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) UnmarshalJSON(data []byte) error {
+func (s *NewTechnicalAssetConfigurationValidationConfigurationAdditional) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Encode(e *jx.Encoder) {
+func (s NewTechnicalAssetConfigurationValidationEnvironmentValues) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields implements json.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) encodeFields(e *jx.Encoder) {
+func (s NewTechnicalAssetConfigurationValidationEnvironmentValues) encodeFields(e *jx.Encoder) {
 	for k, elem := range s {
 		e.FieldStart(k)
 
@@ -27555,14 +27839,14 @@ func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) en
 	}
 }
 
-// Decode decodes NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues from json.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Decode(d *jx.Decoder) error {
+// Decode decodes NewTechnicalAssetConfigurationValidationEnvironmentValues from json.
+func (s *NewTechnicalAssetConfigurationValidationEnvironmentValues) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues to nil")
+		return errors.New("invalid: unable to decode NewTechnicalAssetConfigurationValidationEnvironmentValues to nil")
 	}
 	m := s.init()
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		var elem NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem
+		var elem NewTechnicalAssetConfigurationValidationEnvironmentValuesItem
 		if err := func() error {
 			if err := elem.Decode(d); err != nil {
 				return err
@@ -27574,34 +27858,34 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) D
 		m[string(k)] = elem
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues")
+		return errors.Wrap(err, "decode NewTechnicalAssetConfigurationValidationEnvironmentValues")
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) MarshalJSON() ([]byte, error) {
+func (s NewTechnicalAssetConfigurationValidationEnvironmentValues) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) UnmarshalJSON(data []byte) error {
+func (s *NewTechnicalAssetConfigurationValidationEnvironmentValues) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem) Encode(e *jx.Encoder) {
+func (s NewTechnicalAssetConfigurationValidationEnvironmentValuesItem) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields implements json.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem) encodeFields(e *jx.Encoder) {
+func (s NewTechnicalAssetConfigurationValidationEnvironmentValuesItem) encodeFields(e *jx.Encoder) {
 	for k, elem := range s {
 		e.FieldStart(k)
 
@@ -27611,10 +27895,10 @@ func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem
 	}
 }
 
-// Decode decodes NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem from json.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem) Decode(d *jx.Decoder) error {
+// Decode decodes NewTechnicalAssetConfigurationValidationEnvironmentValuesItem from json.
+func (s *NewTechnicalAssetConfigurationValidationEnvironmentValuesItem) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem to nil")
+		return errors.New("invalid: unable to decode NewTechnicalAssetConfigurationValidationEnvironmentValuesItem to nil")
 	}
 	m := s.init()
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
@@ -27632,21 +27916,21 @@ func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesIte
 		m[string(k)] = elem
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem")
+		return errors.Wrap(err, "decode NewTechnicalAssetConfigurationValidationEnvironmentValuesItem")
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem) MarshalJSON() ([]byte, error) {
+func (s NewTechnicalAssetConfigurationValidationEnvironmentValuesItem) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem) UnmarshalJSON(data []byte) error {
+func (s *NewTechnicalAssetConfigurationValidationEnvironmentValuesItem) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -28420,21 +28704,21 @@ func (s *OptInt) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues as json.
-func (o OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Encode(e *jx.Encoder) {
+// Encode encodes NewTechnicalAssetConfigurationValidationEnvironmentValues as json.
+func (o OptNewTechnicalAssetConfigurationValidationEnvironmentValues) Encode(e *jx.Encoder) {
 	if !o.Set {
 		return
 	}
 	o.Value.Encode(e)
 }
 
-// Decode decodes NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues from json.
-func (o *OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Decode(d *jx.Decoder) error {
+// Decode decodes NewTechnicalAssetConfigurationValidationEnvironmentValues from json.
+func (o *OptNewTechnicalAssetConfigurationValidationEnvironmentValues) Decode(d *jx.Decoder) error {
 	if o == nil {
-		return errors.New("invalid: unable to decode OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues to nil")
+		return errors.New("invalid: unable to decode OptNewTechnicalAssetConfigurationValidationEnvironmentValues to nil")
 	}
 	o.Set = true
-	o.Value = make(NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues)
+	o.Value = make(NewTechnicalAssetConfigurationValidationEnvironmentValues)
 	if err := o.Value.Decode(d); err != nil {
 		return err
 	}
@@ -28442,7 +28726,7 @@ func (o *OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) MarshalJSON() ([]byte, error) {
+func (s OptNewTechnicalAssetConfigurationValidationEnvironmentValues) MarshalJSON() ([]byte, error) {
 	if !s.Set {
 		return []byte("null"), nil
 	}
@@ -28452,9 +28736,9 @@ func (s OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues)
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) UnmarshalJSON(data []byte) error {
+func (s *OptNewTechnicalAssetConfigurationValidationEnvironmentValues) UnmarshalJSON(data []byte) error {
 	if string(data) == "null" {
-		*s = OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues{}
+		*s = OptNewTechnicalAssetConfigurationValidationEnvironmentValues{}
 		return nil
 	}
 	d := jx.DecodeBytes(data)
@@ -29833,6 +30117,112 @@ func (s OptNilTechnicalAsset) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptNilTechnicalAsset) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TechnicalAssetConfigurationUpdateConfiguration as json.
+func (o OptNilTechnicalAssetConfigurationUpdateConfiguration) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	if o.Null {
+		e.Null()
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes TechnicalAssetConfigurationUpdateConfiguration from json.
+func (o *OptNilTechnicalAssetConfigurationUpdateConfiguration) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptNilTechnicalAssetConfigurationUpdateConfiguration to nil")
+	}
+	if d.Next() == jx.Null {
+		if err := d.Null(); err != nil {
+			return err
+		}
+
+		var v TechnicalAssetConfigurationUpdateConfiguration
+		o.Value = v
+		o.Set = true
+		o.Null = true
+		return nil
+	}
+	o.Set = true
+	o.Null = false
+	o.Value = make(TechnicalAssetConfigurationUpdateConfiguration)
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptNilTechnicalAssetConfigurationUpdateConfiguration) MarshalJSON() ([]byte, error) {
+	if !s.Set {
+		return []byte("null"), nil
+	}
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptNilTechnicalAssetConfigurationUpdateConfiguration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes TechnicalAssetConfigurationUpdateEnvironmentValues as json.
+func (o OptNilTechnicalAssetConfigurationUpdateEnvironmentValues) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	if o.Null {
+		e.Null()
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes TechnicalAssetConfigurationUpdateEnvironmentValues from json.
+func (o *OptNilTechnicalAssetConfigurationUpdateEnvironmentValues) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptNilTechnicalAssetConfigurationUpdateEnvironmentValues to nil")
+	}
+	if d.Next() == jx.Null {
+		if err := d.Null(); err != nil {
+			return err
+		}
+
+		var v TechnicalAssetConfigurationUpdateEnvironmentValues
+		o.Value = v
+		o.Set = true
+		o.Null = true
+		return nil
+	}
+	o.Set = true
+	o.Null = false
+	o.Value = make(TechnicalAssetConfigurationUpdateEnvironmentValues)
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptNilTechnicalAssetConfigurationUpdateEnvironmentValues) MarshalJSON() ([]byte, error) {
+	if !s.Set {
+		return []byte("null"), nil
+	}
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptNilTechnicalAssetConfigurationUpdateEnvironmentValues) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -42446,36 +42836,54 @@ func (s *TechnicalAssetConfigurationAdditional) UnmarshalJSON(data []byte) error
 }
 
 // Encode implements json.Marshaler.
-func (s *TechnicalAssetEnvironmentConfigurationUpdate) Encode(e *jx.Encoder) {
+func (s *TechnicalAssetConfigurationUpdate) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields encodes fields.
-func (s *TechnicalAssetEnvironmentConfigurationUpdate) encodeFields(e *jx.Encoder) {
+func (s *TechnicalAssetConfigurationUpdate) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("environment_values")
-		s.EnvironmentValues.Encode(e)
+		if s.Configuration.Set {
+			e.FieldStart("configuration")
+			s.Configuration.Encode(e)
+		}
+	}
+	{
+		if s.EnvironmentValues.Set {
+			e.FieldStart("environment_values")
+			s.EnvironmentValues.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfTechnicalAssetEnvironmentConfigurationUpdate = [1]string{
-	0: "environment_values",
+var jsonFieldsNameOfTechnicalAssetConfigurationUpdate = [2]string{
+	0: "configuration",
+	1: "environment_values",
 }
 
-// Decode decodes TechnicalAssetEnvironmentConfigurationUpdate from json.
-func (s *TechnicalAssetEnvironmentConfigurationUpdate) Decode(d *jx.Decoder) error {
+// Decode decodes TechnicalAssetConfigurationUpdate from json.
+func (s *TechnicalAssetConfigurationUpdate) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode TechnicalAssetEnvironmentConfigurationUpdate to nil")
+		return errors.New("invalid: unable to decode TechnicalAssetConfigurationUpdate to nil")
 	}
-	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "environment_values":
-			requiredBitSet[0] |= 1 << 0
+		case "configuration":
 			if err := func() error {
+				s.Configuration.Reset()
+				if err := s.Configuration.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"configuration\"")
+			}
+		case "environment_values":
+			if err := func() error {
+				s.EnvironmentValues.Reset()
 				if err := s.EnvironmentValues.Decode(d); err != nil {
 					return err
 				}
@@ -42488,120 +42896,34 @@ func (s *TechnicalAssetEnvironmentConfigurationUpdate) Decode(d *jx.Decoder) err
 		}
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode TechnicalAssetEnvironmentConfigurationUpdate")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfTechnicalAssetEnvironmentConfigurationUpdate) {
-					name = jsonFieldsNameOfTechnicalAssetEnvironmentConfigurationUpdate[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
+		return errors.Wrap(err, "decode TechnicalAssetConfigurationUpdate")
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s *TechnicalAssetEnvironmentConfigurationUpdate) MarshalJSON() ([]byte, error) {
+func (s *TechnicalAssetConfigurationUpdate) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *TechnicalAssetEnvironmentConfigurationUpdate) UnmarshalJSON(data []byte) error {
+func (s *TechnicalAssetConfigurationUpdate) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
 // Encode implements json.Marshaler.
-func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) Encode(e *jx.Encoder) {
+func (s TechnicalAssetConfigurationUpdateConfiguration) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
 	e.ObjEnd()
 }
 
 // encodeFields implements json.Marshaler.
-func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) encodeFields(e *jx.Encoder) {
-	for k, elem := range s {
-		e.FieldStart(k)
-
-		elem.Encode(e)
-	}
-}
-
-// Decode decodes TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues from json.
-func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues to nil")
-	}
-	m := s.init()
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		var elem TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem
-		if err := func() error {
-			if err := elem.Decode(d); err != nil {
-				return err
-			}
-			return nil
-		}(); err != nil {
-			return errors.Wrapf(err, "decode field %q", k)
-		}
-		m[string(k)] = elem
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues")
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields implements json.Marshaler.
-func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) encodeFields(e *jx.Encoder) {
+func (s TechnicalAssetConfigurationUpdateConfiguration) encodeFields(e *jx.Encoder) {
 	for k, elem := range s {
 		e.FieldStart(k)
 
@@ -42611,10 +42933,10 @@ func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) encod
 	}
 }
 
-// Decode decodes TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem from json.
-func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) Decode(d *jx.Decoder) error {
+// Decode decodes TechnicalAssetConfigurationUpdateConfiguration from json.
+func (s *TechnicalAssetConfigurationUpdateConfiguration) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem to nil")
+		return errors.New("invalid: unable to decode TechnicalAssetConfigurationUpdateConfiguration to nil")
 	}
 	m := s.init()
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
@@ -42632,21 +42954,133 @@ func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) Deco
 		m[string(k)] = elem
 		return nil
 	}); err != nil {
-		return errors.Wrap(err, "decode TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem")
+		return errors.Wrap(err, "decode TechnicalAssetConfigurationUpdateConfiguration")
 	}
 
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) MarshalJSON() ([]byte, error) {
+func (s TechnicalAssetConfigurationUpdateConfiguration) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) UnmarshalJSON(data []byte) error {
+func (s *TechnicalAssetConfigurationUpdateConfiguration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s TechnicalAssetConfigurationUpdateEnvironmentValues) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s TechnicalAssetConfigurationUpdateEnvironmentValues) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		elem.Encode(e)
+	}
+}
+
+// Decode decodes TechnicalAssetConfigurationUpdateEnvironmentValues from json.
+func (s *TechnicalAssetConfigurationUpdateEnvironmentValues) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TechnicalAssetConfigurationUpdateEnvironmentValues to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem TechnicalAssetConfigurationUpdateEnvironmentValuesItem
+		if err := func() error {
+			if err := elem.Decode(d); err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TechnicalAssetConfigurationUpdateEnvironmentValues")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TechnicalAssetConfigurationUpdateEnvironmentValues) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TechnicalAssetConfigurationUpdateEnvironmentValues) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s TechnicalAssetConfigurationUpdateEnvironmentValuesItem) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s TechnicalAssetConfigurationUpdateEnvironmentValuesItem) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+// Decode decodes TechnicalAssetConfigurationUpdateEnvironmentValuesItem from json.
+func (s *TechnicalAssetConfigurationUpdateEnvironmentValuesItem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TechnicalAssetConfigurationUpdateEnvironmentValuesItem to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem jx.Raw
+		if err := func() error {
+			v, err := d.RawAppend(nil)
+			elem = jx.Raw(v)
+			if err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TechnicalAssetConfigurationUpdateEnvironmentValuesItem")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TechnicalAssetConfigurationUpdateEnvironmentValuesItem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TechnicalAssetConfigurationUpdateEnvironmentValuesItem) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -43586,6 +44020,12 @@ func (s *UIElementMetadata) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Editable.Set {
+			e.FieldStart("editable")
+			s.Editable.Encode(e)
+		}
+	}
+	{
 		if s.UseNamespaceWhenNotSourceAligned.Set {
 			e.FieldStart("use_namespace_when_not_source_aligned")
 			s.UseNamespaceWhenNotSourceAligned.Encode(e)
@@ -43593,7 +44033,7 @@ func (s *UIElementMetadata) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfUIElementMetadata = [13]string{
+var jsonFieldsNameOfUIElementMetadata = [14]string{
 	0:  "label",
 	1:  "type",
 	2:  "required",
@@ -43606,7 +44046,8 @@ var jsonFieldsNameOfUIElementMetadata = [13]string{
 	9:  "radio",
 	10: "depends_on",
 	11: "disabled",
-	12: "use_namespace_when_not_source_aligned",
+	12: "editable",
+	13: "use_namespace_when_not_source_aligned",
 }
 
 // Decode decodes UIElementMetadata from json.
@@ -43615,6 +44056,7 @@ func (s *UIElementMetadata) Decode(d *jx.Decoder) error {
 		return errors.New("invalid: unable to decode UIElementMetadata to nil")
 	}
 	var requiredBitSet [2]uint8
+	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -43743,6 +44185,16 @@ func (s *UIElementMetadata) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"disabled\"")
+			}
+		case "editable":
+			if err := func() error {
+				s.Editable.Reset()
+				if err := s.Editable.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"editable\"")
 			}
 		case "use_namespace_when_not_source_aligned":
 			if err := func() error {
@@ -46632,8 +47084,8 @@ func (s *UpdateTagResponse) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON as json.
-func (s UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Encode(e *jx.Encoder) {
+// Encode encodes UpdateTechnicalAssetConfigurationNotFoundApplicationJSON as json.
+func (s UpdateTechnicalAssetConfigurationNotFoundApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := jx.Raw(s)
 
 	if len(unwrapped) != 0 {
@@ -46641,10 +47093,10 @@ func (s UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Enc
 	}
 }
 
-// Decode decodes UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON from json.
-func (s *UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
+// Decode decodes UpdateTechnicalAssetConfigurationNotFoundApplicationJSON from json.
+func (s *UpdateTechnicalAssetConfigurationNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON to nil")
+		return errors.New("invalid: unable to decode UpdateTechnicalAssetConfigurationNotFoundApplicationJSON to nil")
 	}
 	var unwrapped jx.Raw
 	if err := func() error {
@@ -46657,19 +47109,19 @@ func (s *UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) De
 	}(); err != nil {
 		return errors.Wrap(err, "alias")
 	}
-	*s = UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON(unwrapped)
+	*s = UpdateTechnicalAssetConfigurationNotFoundApplicationJSON(unwrapped)
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
+func (s UpdateTechnicalAssetConfigurationNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
+func (s *UpdateTechnicalAssetConfigurationNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -47807,8 +48259,8 @@ func (s *UsersGet) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON as json.
-func (s ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Encode(e *jx.Encoder) {
+// Encode encodes ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON as json.
+func (s ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := jx.Raw(s)
 
 	if len(unwrapped) != 0 {
@@ -47816,10 +48268,10 @@ func (s ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON
 	}
 }
 
-// Decode decodes ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON from json.
-func (s *ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
+// Decode decodes ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON from json.
+func (s *ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON to nil")
+		return errors.New("invalid: unable to decode ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON to nil")
 	}
 	var unwrapped jx.Raw
 	if err := func() error {
@@ -47832,25 +48284,25 @@ func (s *ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSO
 	}(); err != nil {
 		return errors.Wrap(err, "alias")
 	}
-	*s = ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON(unwrapped)
+	*s = ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON(unwrapped)
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
+func (s ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
+func (s *ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
-// Encode encodes ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON as json.
-func (s ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Encode(e *jx.Encoder) {
+// Encode encodes ValidateNewTechnicalAssetConfigurationOKApplicationJSON as json.
+func (s ValidateNewTechnicalAssetConfigurationOKApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := jx.Raw(s)
 
 	if len(unwrapped) != 0 {
@@ -47858,10 +48310,10 @@ func (s ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Enco
 	}
 }
 
-// Decode decodes ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON from json.
-func (s *ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Decode(d *jx.Decoder) error {
+// Decode decodes ValidateNewTechnicalAssetConfigurationOKApplicationJSON from json.
+func (s *ValidateNewTechnicalAssetConfigurationOKApplicationJSON) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON to nil")
+		return errors.New("invalid: unable to decode ValidateNewTechnicalAssetConfigurationOKApplicationJSON to nil")
 	}
 	var unwrapped jx.Raw
 	if err := func() error {
@@ -47874,25 +48326,25 @@ func (s *ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Dec
 	}(); err != nil {
 		return errors.Wrap(err, "alias")
 	}
-	*s = ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON(unwrapped)
+	*s = ValidateNewTechnicalAssetConfigurationOKApplicationJSON(unwrapped)
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) MarshalJSON() ([]byte, error) {
+func (s ValidateNewTechnicalAssetConfigurationOKApplicationJSON) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) UnmarshalJSON(data []byte) error {
+func (s *ValidateNewTechnicalAssetConfigurationOKApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
-// Encode encodes ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON as json.
-func (s ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Encode(e *jx.Encoder) {
+// Encode encodes ValidateTechnicalAssetConfigurationNotFoundApplicationJSON as json.
+func (s ValidateTechnicalAssetConfigurationNotFoundApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := jx.Raw(s)
 
 	if len(unwrapped) != 0 {
@@ -47900,10 +48352,10 @@ func (s ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) E
 	}
 }
 
-// Decode decodes ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON from json.
-func (s *ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
+// Decode decodes ValidateTechnicalAssetConfigurationNotFoundApplicationJSON from json.
+func (s *ValidateTechnicalAssetConfigurationNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON to nil")
+		return errors.New("invalid: unable to decode ValidateTechnicalAssetConfigurationNotFoundApplicationJSON to nil")
 	}
 	var unwrapped jx.Raw
 	if err := func() error {
@@ -47916,25 +48368,25 @@ func (s *ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) 
 	}(); err != nil {
 		return errors.Wrap(err, "alias")
 	}
-	*s = ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON(unwrapped)
+	*s = ValidateTechnicalAssetConfigurationNotFoundApplicationJSON(unwrapped)
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
+func (s ValidateTechnicalAssetConfigurationNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
+func (s *ValidateTechnicalAssetConfigurationNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
 
-// Encode encodes ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON as json.
-func (s ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Encode(e *jx.Encoder) {
+// Encode encodes ValidateTechnicalAssetConfigurationOKApplicationJSON as json.
+func (s ValidateTechnicalAssetConfigurationOKApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := jx.Raw(s)
 
 	if len(unwrapped) != 0 {
@@ -47942,10 +48394,10 @@ func (s ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Encode(
 	}
 }
 
-// Decode decodes ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON from json.
-func (s *ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Decode(d *jx.Decoder) error {
+// Decode decodes ValidateTechnicalAssetConfigurationOKApplicationJSON from json.
+func (s *ValidateTechnicalAssetConfigurationOKApplicationJSON) Decode(d *jx.Decoder) error {
 	if s == nil {
-		return errors.New("invalid: unable to decode ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON to nil")
+		return errors.New("invalid: unable to decode ValidateTechnicalAssetConfigurationOKApplicationJSON to nil")
 	}
 	var unwrapped jx.Raw
 	if err := func() error {
@@ -47958,19 +48410,19 @@ func (s *ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) Decode
 	}(); err != nil {
 		return errors.Wrap(err, "alias")
 	}
-	*s = ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON(unwrapped)
+	*s = ValidateTechnicalAssetConfigurationOKApplicationJSON(unwrapped)
 	return nil
 }
 
 // MarshalJSON implements stdjson.Marshaler.
-func (s ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) MarshalJSON() ([]byte, error) {
+func (s ValidateTechnicalAssetConfigurationOKApplicationJSON) MarshalJSON() ([]byte, error) {
 	e := jx.Encoder{}
 	s.Encode(&e)
 	return e.Bytes(), nil
 }
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) UnmarshalJSON(data []byte) error {
+func (s *ValidateTechnicalAssetConfigurationOKApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

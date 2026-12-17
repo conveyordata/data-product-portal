@@ -41,10 +41,10 @@ ROUTES: list[tuple[str, str, Callable[[UUID], Any]]] = [
     ("GET", f"{ASSET}/graph", lambda _: None),
     ("PUT", ASSET, lambda _: {"name": "x", "description": "x", "tag_ids": []}),
     ("PUT", f"{ASSET}/status", lambda _: {"status": "pending"}),
-    ("PUT", f"{ASSET}/environment_configuration", lambda _: {"environment_values": {}}),
+    ("PUT", f"{ASSET}/configuration", lambda _: {"environment_values": {}}),
     (
         "POST",
-        f"{ASSET}/environment_configuration/validate",
+        f"{ASSET}/configuration/validate",
         lambda _: {"environment_values": {}},
     ),
     ("DELETE", ASSET, lambda _: None),
@@ -56,7 +56,7 @@ ROUTES: list[tuple[str, str, Callable[[UUID], Any]]] = [
 ROUTES_WITHOUT_TECHNICAL_ASSET_ID = {
     ("GET", f"{ASSETS}/"),
     ("POST", f"{ASSETS}/"),
-    ("POST", f"{ASSETS}/environment_configuration/validate"),
+    ("POST", f"{ASSETS}/configuration/validate"),
 }
 
 
