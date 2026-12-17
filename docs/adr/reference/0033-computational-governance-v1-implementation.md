@@ -14,7 +14,7 @@ daily run -> load products and their dependency graph
                save results
 ```
 
-Keep check keys, display metadata and weights together in code. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
+Keep check keys and weights in backend code. The frontend maps each revision and check key to translated display metadata, including nested glossary terms. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
 
 One integer constant identifies the current `assessment_revision`; only the current evaluator runs. Retain immutable descriptions for older revisions, including display metadata, weights and the evidence readers needed to explain their results. Select these by the stored revision and check key, never by today's definitions. The revision is not a scheduling counter or selectable policy.
 
@@ -44,6 +44,9 @@ Log evaluation errors without blocking other products. Retain the last completed
 
 Use structured columns and tables for runs, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
+The initial three-check persistence stores completed evaluations only. Run lifecycle,
+failed attempts and upstream observations are deferred to later work.
+
 ```text
 governance_runs
   id PK, started_at, completed_at, status
@@ -59,7 +62,7 @@ governance_check_results
   earned_fraction, reason, observed_at
   observed_count, eligible_count
 
-governance_port_observations
+governance_output_port_observations
   evaluation_id, check_key -- composite FK -> governance_check_results
   output_port_id
   observed_count, eligible_count
@@ -73,10 +76,10 @@ governance_upstream_observations
 
 governance_resource_references
   evaluation_id, check_key -- composite FK -> governance_check_results
-  kind, resource_id, finding
+  kind, resource_id
 ```
 
-Use UUID identities, integer counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id, finding)` references. Validate check keys and evidence against the assessment revision in code.
+Use UUID identities, integer counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id)` references.
 
 ### Results and evidence
 
@@ -88,9 +91,9 @@ Use UUID identities, integer counts, timezone-aware timestamps and numeric fract
 
 Check-result counts record the observed and eligible totals where applicable. Presence checks record an observed count; coverage checks record both counts. Per-Output-Port counts explain resource, schema and property coverage, including nested properties. For reported quality, store one port observation per active Output Port: a missing report has null summary ID, time and status; otherwise those columns snapshot its latest summary. Upstream observations snapshot each upstream's score and source assessment, with nulls when the source or score is unavailable. Unknown quantities stay null, not zero.
 
-The shared resource-reference table uses `kind`, `resource_id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
+The shared resource-reference table uses `kind` and `resource_id`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
 
-Publish each completed evaluation, its check results, observations and references in one transaction. SQL constrains fractions to 0-1, scores to 0-100, counts to non-negative values and observed counts not to exceed eligible counts when both are present. Application validation checks check-specific nullability and consistency between counts, observation rows, references, reason and fraction, including the zero-property failure rule. Contradictions fail the assessment rather than publishing a plausible score.
+Publish each completed evaluation, its check results, observations and references in one transaction. SQL constrains fractions to 0-1, scores to 0-100, counts to non-negative values and observed counts not to exceed eligible counts when both are present. Construct results and evidence together during assessment rather than recalculating them during persistence.
 
 Allow only one completed evaluation per `(run_id, data_product_id)` through a partial unique constraint. Completed rows are immutable. Cascade deletion from the assessed product through its evaluations and check results, but never from referenced live resources: captured resource, summary and upstream IDs are historical observations, not live-resource FKs.
 
@@ -105,7 +108,7 @@ Assume all 11 checks are applicable, the other ten pass, and there are no active
 | `governance_evaluations`   | `id = E1`, `run_id = R1`, `data_product_id = D1`, `status = completed`, `assessment_revision = 1`, `score = 90.9`                                                                   |
 | `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `observed_count = 0`, `eligible_count = null` |
 
-Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port`, `resource_id = OP1` and `finding = scope`.
+Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port` and `resource_id = OP1`.
 
 The score is `100 * 10 / 11 = 90.9%`. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
 
@@ -141,6 +144,6 @@ Use existing Data Product read authorization and reauthorize each check's resour
 * Quality reports: no active Output Ports, no reports, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
 * Partial scores versus unavailable scores caused by unknown inputs; multi-hop unknown propagation and cycles.
 * Daily scheduling, upstream-first ordering, changes during a run, evaluation failures and interrupted runs, including worker lock loss.
-* Relational constraints and check-specific evidence validation, contradictory fractions, complete shared references and current/historical/filter authorization, including deleted resources.
+* Relational constraints, complete shared references and current/historical/filter authorization, including deleted resources.
 * Immutable history, report replacement, schema migrations and old revision metadata/evidence readers after checks change or are removed.
 * Existing sample products and a product with no setup: useful corrective actions, not an empty scorecard.

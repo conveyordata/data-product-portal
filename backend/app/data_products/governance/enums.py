@@ -11,3 +11,8 @@ class CheckKey(StrEnum):
 @verify(UNIQUE)
 class CheckReason(StrEnum):
     INAPPLICABLE = "inapplicable"
+
+
+@verify(UNIQUE)
+class ResourceKind(StrEnum):
+    OUTPUT_PORT = "output_port"
