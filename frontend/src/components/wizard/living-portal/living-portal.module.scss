@@ -27,6 +27,7 @@
     background: linear-gradient(135deg, var(--base) 0%, var(--secondary) 55%, var(--accent) 100%);
     border-radius: 50% 50% var(--corner) 50%;
     box-shadow: 0 6px 16px rgba(8, 6, 53, 0.2), 0 3px 6px -4px rgba(8, 6, 53, 0.24);
+    transition: box-shadow 0.4s ease;
     animation: morph calc(6s * var(--duration)) ease-in-out infinite;
 
     &:hover {
@@ -40,6 +41,14 @@
 
     &:active {
         cursor: grabbing;
+    }
+
+    &.resting {
+        box-shadow:
+            inset 5px 6px 10px rgba(255, 255, 255, 0.3),
+            inset -6px -8px 14px rgba(8, 6, 53, 0.5),
+            0 12px 24px rgba(8, 6, 53, 0.3),
+            0 4px 8px -4px rgba(8, 6, 53, 0.35);
     }
 
     svg {

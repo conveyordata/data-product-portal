@@ -300,6 +300,9 @@ export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, on
                     theme={{
                         token: {
                             colorText: token.colorTextLightSolid,
+                            colorTextHeading: token.colorTextLightSolid,
+                            colorTextLabel: 'rgba(255, 255, 255, 0.85)',
+                            colorTextDescription: 'rgba(255, 255, 255, 0.72)',
                             colorTextSecondary: 'rgba(255, 255, 255, 0.72)',
                             colorTextTertiary: 'rgba(255, 255, 255, 0.55)',
                             colorLink: '#c4b8ff',
@@ -312,17 +315,25 @@ export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, on
                 >
                     <Flex vertical gap="middle" aria-live="polite">
                         {!status && !isError && <Skeleton active />}
-                        {isError && (
-                            <Alert type="error" showIcon title={t('The assistant is not available, try again later')} />
-                        )}
-                        {status && !status.configured && (
-                            <Alert
-                                type="error"
-                                showIcon
-                                title={t('The assistant is not set up on this portal')}
-                                description={t('Ask an administrator of this portal to connect it to an AI model.')}
-                            />
-                        )}
+                        <ConfigProvider
+                            theme={{ token: { colorText: token.colorText, colorTextHeading: token.colorTextHeading } }}
+                        >
+                            {isError && (
+                                <Alert
+                                    type="error"
+                                    showIcon
+                                    title={t('The assistant is not available, try again later')}
+                                />
+                            )}
+                            {status && !status.configured && (
+                                <Alert
+                                    type="error"
+                                    showIcon
+                                    title={t('The assistant is not set up on this portal')}
+                                    description={t('Ask an administrator of this portal to connect it to an AI model.')}
+                                />
+                            )}
+                        </ConfigProvider>
                         {status?.recipient && !status.consent_given && <PrivacyNotice recipient={status.recipient} />}
                         {isReady && messages.length === 0 && (
                             <Flex style={answerCard}>

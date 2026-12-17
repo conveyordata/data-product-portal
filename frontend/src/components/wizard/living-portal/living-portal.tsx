@@ -355,7 +355,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
                     <div className={styles.breath}>
                         <button
                             type="button"
-                            className={styles.head}
+                            className={`${styles.head} ${open ? '' : styles.resting}`}
                             aria-label={open ? t('Close chat') : t('Open chat')}
                             aria-expanded={open}
                             onPointerDown={onPointerDown}
