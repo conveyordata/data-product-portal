@@ -3,13 +3,6 @@ on:
   push:
     branches: [ "main" ]
   pull_request:
-    paths:
-      - 'backend/app/database/alembic/**'
-      - 'backend/app/**/model.py'
-      - 'backend/app/technical_asset_configuration/**/versions/**'
-      - 'backend/app/plugins/migrations.py'
-      - 'compose.yaml'
-      - '.github/workflows/alembic-workflow.yml'
 
 permissions:
   contents: read
