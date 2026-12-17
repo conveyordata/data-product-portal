@@ -34,7 +34,7 @@ Sent to the AI model:
 
 Don't enter personal or confidential information.
 
-Stored by the portal, for each question: who asked, when, which model answered, how the question ended, how long it took, how much the model was used, and whether you marked the answer as helpful. The portal doesn't store your questions or the answers. The conversation is gone when you reload the page. What the AI provider keeps depends on your organisation's agreement with that provider.
+Stored by the portal, for each question: who asked, when, which model answered, how the question ended, how long it took, how much the model was used, and whether you marked the answer as helpful. The portal doesn't store your questions or the answers, unless an administrator turns on `ASSISTANT_TRACE_CONTENT` to troubleshoot the assistant: then they go to the configured tracing backend. The conversation is gone when you reload the page. What the AI provider keeps depends on your organisation's agreement with that provider.
 
 ## Limits
 

@@ -215,15 +215,17 @@ class _Usage:
     trace: list[AssistantStep] = field(default_factory=list)
     actions: list[AssistantAction] = field(default_factory=list)
     on_step: Optional[StepHandler] = None
+    waiting: list[int] = field(default_factory=list)
 
-    async def step(self, title: str, detail: str) -> None:
+    async def step(self, title: str, detail: str) -> int:
         self.trace.append(AssistantStep(title=title, detail=detail))
         await self._emit()
+        return len(self.trace) - 1
 
     async def think(self, text: str) -> None:
         if text.endswith("\n"):
             for line in filter(None, map(str.strip, text.splitlines())):
-                await self.step(line, "")
+                self.waiting.append(await self.step(line, ""))
             return
         if self.trace and self.trace[-1].title == THINKING:
             self.trace[-1].detail += text
@@ -231,18 +233,20 @@ class _Usage:
             self.trace.append(AssistantStep(title=THINKING, detail=text))
         await self._emit()
 
-    async def found(self, result: str) -> None:
+    async def found(self, result: str, index: Optional[int] = None) -> None:
         data = _parse(result)
         if isinstance(data, dict) and isinstance(data.get("action"), dict):
             action = AssistantAction.model_validate(data["action"])
             if action not in self.actions:
                 self.actions.append(action)
-        for index, step in enumerate(self.trace):
-            if step.title != THINKING and not step.detail:
-                step.detail = _summary(result)
-                if self.on_step:
-                    await self.on_step(index, step)
+        if index is None:
+            if not self.waiting:
                 return
+            index = self.waiting.pop(0)
+        step = self.trace[index]
+        step.detail = _summary(result)
+        if self.on_step:
+            await self.on_step(index, step)
 
     async def _emit(self) -> None:
         if self.on_step:
@@ -436,9 +440,9 @@ class AssistantService:
                             _known_links(arguments, seen),
                         )
                     )
-                await usage.step(_step_title(name, arguments), "")
+                index = await usage.step(_step_title(name, arguments), "")
                 result = await _call_tool(name, arguments)
-                await usage.found(result)
+                await usage.found(result, index)
                 seen += result
                 messages.append(
                     {"role": "tool", "tool_call_id": call["id"], "content": result}
@@ -465,7 +469,9 @@ class AssistantService:
 
     def _provider_headers(self, user_id: UUID) -> dict[str, str]:
         headers = {"Authorization": f"Bearer {settings.ASSISTANT_API_KEY}"}
-        if not settings.OIDC_ENABLED:
+        if not settings.OIDC_ENABLED and urlsplit(
+            settings.ASSISTANT_BASE_URL
+        ).hostname in ("localhost", "127.0.0.1"):
             headers["X-User"] = self.db.get_one(User, user_id).external_id
         return headers
 
@@ -533,8 +539,15 @@ def _models() -> list[str]:
     return default
 
 
-@cache
 def _provider_models() -> tuple[str, ...]:
+    models = _listed_models()
+    if not models:
+        _listed_models.cache_clear()
+    return models
+
+
+@cache
+def _listed_models() -> tuple[str, ...]:
     try:
         response = httpx.get(
             f"{settings.ASSISTANT_BASE_URL.rstrip('/')}/models",

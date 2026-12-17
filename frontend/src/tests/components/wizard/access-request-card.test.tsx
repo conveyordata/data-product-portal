@@ -14,6 +14,43 @@ const action = {
 };
 
 describe('AccessRequestCard', () => {
+    it('asks for the access mode and leaves out what already has access', async () => {
+        let sent: unknown;
+        server.use(
+            http.get('*/api/v2/data_products', () =>
+                HttpResponse.json({
+                    data_products: [
+                        { id: 'mine', name: 'My forecast' },
+                        { id: 'linked', name: 'Already linked' },
+                    ],
+                }),
+            ),
+            http.post('*/api/v2/data_products/mine/input_ports', async ({ request }) => {
+                sent = await request.json();
+                return HttpResponse.json({ input_port_ids: [] });
+            }),
+        );
+        renderWithProviders(
+            <AccessRequestCard
+                actions={[{ ...action, access_modes: [{ id: 'read', name: 'Read' }], linked_consumer_ids: ['linked'] }]}
+            />,
+            { currentUser: mockUsers[0], routerProps: { initialEntries: ['/'] } },
+        );
+
+        expect(screen.getByText('Access mode')).toBeInTheDocument();
+        await userEvent.click(screen.getAllByRole('combobox')[0]);
+        expect(screen.queryByText('Already linked')).not.toBeInTheDocument();
+        await userEvent.click(await screen.findByText('My forecast'));
+        await userEvent.type(screen.getByLabelText('Business justification'), 'Forecast');
+        await userEvent.click(screen.getByRole('button', { name: 'Request access' }));
+
+        await screen.findByText('Your request has been sent to the owners.');
+        expect(sent).toEqual({
+            output_ports: [{ output_port_id: 'port-1', access_mode_id: 'read' }],
+            justification: 'Forecast',
+        });
+    });
+
     it('requests access for the Data Product the user picks, with their justification', async () => {
         let sent: unknown;
         server.use(

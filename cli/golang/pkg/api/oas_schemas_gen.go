@@ -983,13 +983,41 @@ func (s *AssignmentFilter) UnmarshalText(data []byte) error {
 	}
 }
 
+// Ref: #/components/schemas/AssistantAccessMode
+type AssistantAccessMode struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+// GetID returns the value of ID.
+func (s *AssistantAccessMode) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *AssistantAccessMode) GetName() string {
+	return s.Name
+}
+
+// SetID sets the value of ID.
+func (s *AssistantAccessMode) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *AssistantAccessMode) SetName(val string) {
+	s.Name = val
+}
+
 // Ref: #/components/schemas/AssistantAction
 type AssistantAction struct {
-	Kind          AssistantActionKind `json:"kind"`
-	Title         string              `json:"title"`
-	OutputPortID  OptNilUUID          `json:"output_port_id"`
-	DataProductID OptNilUUID          `json:"data_product_id"`
-	RequestID     OptNilUUID          `json:"request_id"`
+	Kind              AssistantActionKind   `json:"kind"`
+	Title             string                `json:"title"`
+	OutputPortID      OptNilUUID            `json:"output_port_id"`
+	DataProductID     OptNilUUID            `json:"data_product_id"`
+	RequestID         OptNilUUID            `json:"request_id"`
+	AccessModes       []AssistantAccessMode `json:"access_modes"`
+	LinkedConsumerIds []uuid.UUID           `json:"linked_consumer_ids"`
 }
 
 // GetKind returns the value of Kind.
@@ -1017,6 +1045,16 @@ func (s *AssistantAction) GetRequestID() OptNilUUID {
 	return s.RequestID
 }
 
+// GetAccessModes returns the value of AccessModes.
+func (s *AssistantAction) GetAccessModes() []AssistantAccessMode {
+	return s.AccessModes
+}
+
+// GetLinkedConsumerIds returns the value of LinkedConsumerIds.
+func (s *AssistantAction) GetLinkedConsumerIds() []uuid.UUID {
+	return s.LinkedConsumerIds
+}
+
 // SetKind sets the value of Kind.
 func (s *AssistantAction) SetKind(val AssistantActionKind) {
 	s.Kind = val
@@ -1040,6 +1078,16 @@ func (s *AssistantAction) SetDataProductID(val OptNilUUID) {
 // SetRequestID sets the value of RequestID.
 func (s *AssistantAction) SetRequestID(val OptNilUUID) {
 	s.RequestID = val
+}
+
+// SetAccessModes sets the value of AccessModes.
+func (s *AssistantAction) SetAccessModes(val []AssistantAccessMode) {
+	s.AccessModes = val
+}
+
+// SetLinkedConsumerIds sets the value of LinkedConsumerIds.
+func (s *AssistantAction) SetLinkedConsumerIds(val []uuid.UUID) {
+	s.LinkedConsumerIds = val
 }
 
 type AssistantActionKind string

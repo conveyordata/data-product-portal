@@ -580,11 +580,23 @@ def provider_headers(model, monkeypatch):
     return sent
 
 
-def test_ask_assistant__tells_a_local_model_who_asks(client, provider_headers):
+def test_ask_assistant__tells_a_local_model_who_asks(
+    client, provider_headers, monkeypatch
+):
+    UserFactory(external_id="alice@example.com")
+    monkeypatch.setattr(settings, "ASSISTANT_BASE_URL", "http://localhost:8765/v1")
+    headers = {"X-User": "alice@example.com"}
+
+    assert consent(client, headers, "model (localhost)").status_code == 200
+    assert client.post(ENDPOINT, json=QUESTION, headers=headers).status_code == 200
+    assert provider_headers["x-user"] == "alice@example.com"
+
+
+def test_ask_assistant__never_tells_a_remote_model_who_asks(client, provider_headers):
     UserFactory(external_id="alice@example.com")
 
     assert ask(client, {"X-User": "alice@example.com"}).status_code == 200
-    assert provider_headers["x-user"] == "alice@example.com"
+    assert "x-user" not in provider_headers
 
 
 def test_ask_assistant__never_tells_the_model_who_asks_with_oidc(
@@ -665,10 +677,10 @@ def test_models__lists_the_tool_models_of_the_provider(monkeypatch):
             request=httpx.Request("GET", "http://model/models"),
         ),
     )
-    service._provider_models.cache_clear()
+    service._listed_models.cache_clear()
 
     assert service._models() == ["cheap/model", "a/unknown", "b/tools"]
-    service._provider_models.cache_clear()
+    service._listed_models.cache_clear()
 
 
 def test_summary__describes_a_result_in_plain_words():
@@ -720,6 +732,8 @@ def test_ask_assistant__returns_a_proposed_access_request_without_requesting(
             "data_product_id": str(output_port.data_product_id),
             "title": "Sales performance",
             "request_id": None,
+            "access_modes": [],
+            "linked_consumer_ids": [],
         }
     ]
     assert response.json()["steps"][0]["title"] == "Prepared an access request"
@@ -740,3 +754,37 @@ def test_ask_assistant__tells_the_model_who_the_user_is_without_a_tool_call(
     assert response.json()["steps"] == []
     assert "Mine" in conversation[0]["content"]
     assert "Not mine" not in conversation[0]["content"]
+
+
+def test_usage_found__puts_each_result_under_its_own_step():
+    async def run():
+        usage = service._Usage(uuid4(), "m")
+        await usage.think("Checked your permissions\nSearched the Data Products\n")
+        await usage.found(json.dumps({"actions": ["a", "b"]}))
+        await usage.found(json.dumps({"data_products": [{"name": "Sales"}]}))
+        first = await usage.step("Opened an Output Port", "")
+        await usage.found(json.dumps({"name": "Revenue"}), first)
+        return usage.trace
+
+    trace = asyncio.run(run())
+
+    assert [step.detail for step in trace] == [
+        "",
+        "Data products: Sales",
+        "Name: Revenue",
+    ]
+
+
+def test_provider_models__does_not_keep_a_failed_listing(monkeypatch):
+    calls = []
+
+    def get(*_, **__):
+        calls.append(1)
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(httpx, "get", get)
+    service._listed_models.cache_clear()
+
+    assert service._provider_models() == ()
+    assert service._provider_models() == ()
+    assert len(calls) == 2

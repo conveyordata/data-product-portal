@@ -90,12 +90,18 @@ export type AssistantStep = {
   title: string;
   detail: string;
 };
+export type AssistantAccessMode = {
+  id: string;
+  name: string;
+};
 export type AssistantAction = {
   kind: Kind;
   title: string;
   output_port_id?: string | null;
   data_product_id?: string | null;
   request_id?: string | null;
+  access_modes?: AssistantAccessMode[];
+  linked_consumer_ids?: string[];
 };
 export type AskAssistantResponse = {
   id: string;

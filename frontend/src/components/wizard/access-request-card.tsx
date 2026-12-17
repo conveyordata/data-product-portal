@@ -23,6 +23,7 @@ type Consumer = 'data-product' | 'exploration';
 
 type FormData = {
     consumerId: string;
+    accessModes?: Record<string, string>;
     justification: string;
 };
 
@@ -40,12 +41,18 @@ export function AccessRequestCard({ actions }: { actions: AssistantAction[] }) {
     const [requestForDataProduct, dataProductRequest] = useRequestInputPortsForDataProductMutation();
     const [requestForExploration, explorationRequest] = useRequestInputPortsForExplorationMutation();
     const options = (consumer === 'data-product' ? dataProducts : explorations)
-        .filter(({ id }) => !actions.some((action) => action.data_product_id === id))
+        .filter(
+            ({ id }) =>
+                !actions.some((action) => action.data_product_id === id || action.linked_consumer_ids?.includes(id)),
+        )
         .map(({ id, name }) => ({ value: id, label: name }));
 
-    const onFinish = async ({ consumerId, justification }: FormData) => {
+    const onFinish = async ({ consumerId, accessModes, justification }: FormData) => {
         const request = {
-            output_ports: actions.map(({ output_port_id }) => ({ output_port_id: output_port_id ?? '' })),
+            output_ports: actions.map(({ output_port_id }) => ({
+                output_port_id: output_port_id ?? '',
+                access_mode_id: accessModes?.[output_port_id ?? ''],
+            })),
             justification,
         };
         if (consumer === 'data-product') {
@@ -86,6 +93,23 @@ export function AccessRequestCard({ actions }: { actions: AssistantAction[] }) {
                     >
                         <Select showSearch={{ optionFilterProp: 'label' }} options={options} />
                     </Form.Item>
+                    {actions
+                        .filter(({ access_modes }) => access_modes?.length)
+                        .map(({ output_port_id, title, access_modes = [] }) => (
+                            <Form.Item
+                                key={output_port_id}
+                                name={['accessModes', output_port_id ?? '']}
+                                label={
+                                    actions.length > 1
+                                        ? t('Access mode for {{name}}', { name: title })
+                                        : t('Access mode')
+                                }
+                                initialValue={access_modes.length === 1 ? access_modes[0].id : undefined}
+                                rules={[{ required: true, message: t('Choose how you want to access the data') }]}
+                            >
+                                <Select options={access_modes.map(({ id, name }) => ({ value: id, label: name }))} />
+                            </Form.Item>
+                        ))}
                     <JustificationFormItem />
                     <Button
                         type="primary"

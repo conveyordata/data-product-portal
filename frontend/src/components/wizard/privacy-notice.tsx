@@ -27,7 +27,9 @@ export function PrivacyNotice({ recipient }: Props) {
                 )}
             </Typography.Text>
             <Typography.Text>
-                {t('The portal stores when you ask and how much the model is used, not your questions or its answers.')}
+                {t(
+                    'The portal stores when you ask and how much the model is used. It only keeps your questions and its answers when an administrator turns on tracing to troubleshoot the assistant.',
+                )}
             </Typography.Text>
             <Typography.Link
                 href="https://docs.dataproductportal.com/docs/user-guide/assistant#privacy"

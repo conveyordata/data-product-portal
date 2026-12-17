@@ -35,6 +35,7 @@ import {
 import { dispatchNotification } from '@/utils/feedback.ts';
 
 const MAX_MESSAGES = 19;
+const MAX_MESSAGE_LENGTH = 4000;
 const DRAWER_WIDTH = 492;
 const MAX_QUESTION_LENGTH = 1000;
 
@@ -58,7 +59,7 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [question, setQuestion] = useState('');
     const [model, setModel] = useState<string>();
-    const { data: status, isError } = useGetAssistantStatusQuery(undefined, { skip: !open });
+    const { data: status, isError, refetch } = useGetAssistantStatusQuery(undefined, { skip: !open });
     const [isLoading, setIsLoading] = useState(false);
     const [liveSteps, setLiveSteps] = useState<AssistantStep[]>([]);
     const isReady = status?.consent_given ?? false;
@@ -83,7 +84,9 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
         try {
             const { id, answer, links, steps, actions } = await askAssistantStream(
                 {
-                    messages: conversation.slice(-MAX_MESSAGES).map(({ role, content }) => ({ role, content })),
+                    messages: conversation
+                        .slice(-MAX_MESSAGES)
+                        .map(({ role, content }) => ({ role, content: content.slice(0, MAX_MESSAGE_LENGTH) })),
                     page: pathname + search,
                     model: model ?? status?.models?.[0],
                 },
@@ -94,6 +97,7 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                 { role: AssistantRole.Assistant, content: answer, id, links, steps, actions },
             ]);
         } catch (error) {
+            refetch();
             dispatchNotification({
                 title: error instanceof Error && error.message ? error.message : t('The assistant failed, try again'),
                 type: 'error',

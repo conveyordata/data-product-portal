@@ -73,3 +73,21 @@ Check the judge against the answers people labelled in `evals/assistant/labels.j
 | The assistant is not set up on this portal | The key or the model is empty in the running backend. Recreate the container or restart the backend after changing `.env`.              |
 | The assistant could not reach its model    | Wrong key, no credit, a misspelled model, or a model without tool support. The backend log line `Model provider failed` has the reason. |
 | The assistant took too long                | The model is too slow. Choose a faster one, or raise `ASSISTANT_TIMEOUT_SECONDS`.                                                       |
+
+## Move back to an official release
+
+This branch adds one database migration, `c5d7e1f3a924`, after the last migration of 0.8.1 (`c41e7a9d2b58`). Official releases don't know it, so a database that ran this branch fails to upgrade to them ("Can't locate revision c5d7e1f3a924"). Before you deploy an official release on that database:
+
+1. Back up the database.
+2. Remove the assistant's tables, with the usage history and consents in them, and point the migration history back at 0.8.1:
+
+   ```sql
+   BEGIN;
+   DROP TABLE assistant_questions;
+   DROP TABLE assistant_consents;
+   UPDATE alembic_version SET version_num = 'c41e7a9d2b58' WHERE version_num = 'c5d7e1f3a924';
+   COMMIT;
+   ```
+
+   Plain `alembic downgrade` doesn't work here: the portal runs its migrations together with the plugins' own, which the alembic command line doesn't load.
+3. Deploy the official release. Its migrations start from 0.8.1's last migration.

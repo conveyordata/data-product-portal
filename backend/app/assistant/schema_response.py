@@ -14,12 +14,19 @@ class AssistantStep(ORMModel):
     detail: str
 
 
+class AssistantAccessMode(ORMModel):
+    id: UUID
+    name: str
+
+
 class AssistantAction(ORMModel):
     kind: Literal["request_access", "review_request"]
     title: str
     output_port_id: Optional[UUID] = None
     data_product_id: Optional[UUID] = None
     request_id: Optional[UUID] = None
+    access_modes: list[AssistantAccessMode] = []
+    linked_consumer_ids: list[UUID] = []
 
 
 class AskAssistantResponse(ORMModel):

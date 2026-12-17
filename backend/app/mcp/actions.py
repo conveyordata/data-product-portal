@@ -2,10 +2,17 @@ from typing import Any
 from uuid import UUID
 
 from fastmcp.dependencies import Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.abstract_data_product.input_ports.enums import InputPortStatus
+from app.abstract_data_product.input_ports.model import InputPort
+from app.authorization.role_assignments.enums import AssignmentFilter
 from app.data_products.output_ports.service import OutputPortService
+from app.data_products.service import DataProductService
+from app.explorations.service import ExplorationService
 from app.mcp.deps import get_mcp_authenticated_user, get_user_db_session
+from app.settings import settings
 from app.users.model import User as UserModel
 from app.users.schema_response import InputPortRequest
 from app.users.service import UserService
@@ -19,16 +26,44 @@ def propose_access_request(
     output_port = OutputPortService(db).get_output_port(
         id=UUID(output_port_id), user=user
     )
+    own = {
+        product.id
+        for product in DataProductService(db).get_data_products(
+            current_user=user, assignment_filter=AssignmentFilter.ONLY_ASSIGNED
+        )
+    } | {
+        exploration.id
+        for exploration in ExplorationService(db).get_explorations(user.id)
+    }
     return {
         "action": {
             "kind": "request_access",
             "output_port_id": str(output_port.id),
             "data_product_id": str(output_port.data_product_id),
             "title": output_port.name,
+            "access_modes": [
+                {"id": str(mode.id), "name": mode.name}
+                for mode in output_port.access_modes
+            ],
+            "linked_consumer_ids": sorted(
+                str(consumer_id)
+                for consumer_id in db.scalars(
+                    select(InputPort.consuming_abstract_data_product_id).where(
+                        InputPort.output_port_id == output_port.id,
+                        InputPort.status.in_(
+                            [InputPortStatus.PENDING, InputPortStatus.APPROVED]
+                        ),
+                    )
+                )
+                if consumer_id in own
+            ),
         },
-        "next_step": "The user now sees a form to request access to this Output Port. "
-        "Tell them to choose what it is for and write the business justification there. "
-        "Nothing has been requested yet.",
+        "url": _portal_url(
+            f"/marketplace/{output_port.data_product_id}/datasets/{output_port.id}"
+        ),
+        "next_step": "Nothing has been requested yet: the user requests access themselves. "
+        "In the portal's own assistant they get a form for it in the chat; anywhere else, "
+        "send them to the url.",
     }
 
 
@@ -47,8 +82,10 @@ def propose_review(
             "request_id": str(request.id),
             "title": _request_title(request),
         },
-        "next_step": "The user now sees the request with a button to review it. "
-        "They approve or deny it there themselves. Nothing has been decided yet.",
+        "url": _portal_url("/studio?tab=pending-requests"),
+        "next_step": "Nothing has been decided yet: the user approves or denies it themselves. "
+        "In the portal's own assistant they get a button for it in the chat; anywhere else, "
+        "send them to the url.",
     }
 
 
@@ -60,6 +97,10 @@ def _request_title(request: Any) -> str:
             f"{port.output_port.name}"
         )
     return "A request waiting for your decision"
+
+
+def _portal_url(path: str) -> str:
+    return f"{settings.HOST.rstrip('/')}{path}"
 
 
 def register_action_tools(mcp) -> None:

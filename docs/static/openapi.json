@@ -11048,6 +11048,25 @@
         ],
         "title": "AssignmentFilter"
       },
+      "AssistantAccessMode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AssistantAccessMode"
+      },
       "AssistantAction": {
         "properties": {
           "kind": {
@@ -11097,6 +11116,23 @@
               }
             ],
             "title": "Request Id"
+          },
+          "access_modes": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantAccessMode"
+            },
+            "type": "array",
+            "title": "Access Modes",
+            "default": []
+          },
+          "linked_consumer_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Linked Consumer Ids",
+            "default": []
           }
         },
         "type": "object",

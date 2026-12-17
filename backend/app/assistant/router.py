@@ -82,6 +82,7 @@ async def ask_assistant_stream(
                 yield event
         finally:
             task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
     return EventSourceResponse(stream())
 

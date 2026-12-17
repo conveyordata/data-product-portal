@@ -23,6 +23,7 @@ from .approve_output_port_as_input_port_request import (
 from .ask_assistant_request import AskAssistantRequest
 from .ask_assistant_response import AskAssistantResponse
 from .assignment_filter import AssignmentFilter
+from .assistant_access_mode import AssistantAccessMode
 from .assistant_action import AssistantAction
 from .assistant_action_kind import AssistantActionKind
 from .assistant_link import AssistantLink
@@ -461,6 +462,7 @@ __all__ = (
     "AskAssistantRequest",
     "AskAssistantResponse",
     "AssignmentFilter",
+    "AssistantAccessMode",
     "AssistantAction",
     "AssistantActionKind",
     "AssistantLink",

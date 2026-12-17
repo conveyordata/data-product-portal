@@ -19,6 +19,18 @@ func (s *AskAssistantResponse) setDefaults() {
 }
 
 // setDefaults set default value of fields.
+func (s *AssistantAction) setDefaults() {
+	{
+		var defaultVal0 []AssistantAccessMode
+		s.AccessModes = defaultVal0
+	}
+	{
+		var defaultVal0 []uuid.UUID
+		s.LinkedConsumerIds = defaultVal0
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *AssistantStatusResponse) setDefaults() {
 	{
 		var defaultVal0 []string
