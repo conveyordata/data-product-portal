@@ -1,5 +1,5 @@
 {
-  "version": "1",
+  "version": "2",
   "source": "Notion: Consumer Journey Map, Consumer Exploration user journey, Producer Journey Map, User personas and JTBDs",
   "cases": [
     {"id": "home-open", "persona": "Sarah, Analytics Engineer", "journey": "Consumer Journey Map 1, step 1", "tags": ["regression"], "user": "alice", "page": "/",
