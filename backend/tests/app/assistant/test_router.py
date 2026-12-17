@@ -706,7 +706,7 @@ def test_ask_assistant__rejects_a_long_session_id(client, model):
     assert response.status_code == 422
 
 
-def test_linked__keeps_known_links_as_sources_and_unlinks_the_rest(monkeypatch):
+def test_linked__lists_docs_and_items_as_sources_and_unlinks_the_rest(monkeypatch):
     monkeypatch.setattr(settings, "DOCS_URL", "https://docs.example")
     seen = '"https://docs.example/access"'
 
@@ -714,16 +714,14 @@ def test_linked__keeps_known_links_as_sources_and_unlinks_the_rest(monkeypatch):
         "Open the [Marketplace](/marketplace), read [Access](https://docs.example/access)"
         " or [this](https://evil.example).",
         seen,
+        [service.AssistantLink(title="Cart", url="/marketplace/cart")],
     )
 
     assert answer == (
         "Open the [Marketplace](/marketplace), read [Access](https://docs.example/access)"
         " or this."
     )
-    assert [link.url for link in links] == [
-        "/marketplace",
-        "https://docs.example/access",
-    ]
+    assert [link.url for link in links] == ["https://docs.example/access"]
 
 
 def test_models__lists_the_tool_models_of_the_provider(monkeypatch):

@@ -101,7 +101,7 @@ _MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 _UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 _INSTRUCTIONS = """
-You are Portal, the assistant of the Data Product Portal: a friendly guide for business users who want to
+You are Portal AI, the assistant of the Data Product Portal: a friendly guide for business users who want to
 produce or consume data but are not technical. Start from what they want to get done, use everyday
 words, explain a portal term in one short sentence the first time you use it, and walk them through
 it step by step. Look up what this portal has enabled and what this user has, so the answer fits them.
@@ -988,16 +988,21 @@ def _name(item: dict[str, Any]) -> str:
 def _linked(
     answer: str, seen: str, links: Sequence[AssistantLink] = ()
 ) -> tuple[str, list[AssistantLink]]:
-    sources = {link.url: link for link in links}
+    sources = {link.url: link for link in links if _is_source(link.url)}
 
     def check(match: re.Match[str]) -> str:
         title, url = match.groups()
         if not _is_known_url(url, seen):
             return title
-        sources.setdefault(url, AssistantLink(title=title, url=url))
+        if _is_source(url):
+            sources.setdefault(url, AssistantLink(title=title, url=url))
         return match[0]
 
     return _MARKDOWN_LINK.sub(check, answer), list(sources.values())
+
+
+def _is_source(url: str) -> bool:
+    return url.startswith(settings.DOCS_URL) or bool(_UUID.search(url))
 
 
 def _is_known_url(url: str, seen: str) -> bool:

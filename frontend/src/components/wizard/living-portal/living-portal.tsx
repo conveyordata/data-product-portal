@@ -401,7 +401,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
                         style={{ background: colors.base, color: '#fff', boxShadow: token.boxShadowSecondary }}
                     >
                         <div style={{ fontSize: token.fontSizeSM, fontWeight: 600, color: BALLOON_LABEL_COLOR }}>
-                            {t('Portal')}
+                            {t('Portal AI')}
                         </div>
                         <div style={{ fontSize: token.fontSize, lineHeight: '22px' }}>
                             {speech.phase === 'dots' ? (
