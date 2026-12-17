@@ -1,7 +1,7 @@
-import { ApartmentOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DomainOutlined } from '@/components/icons';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 
 import { useModal } from '@/hooks/use-modal';
@@ -80,7 +80,7 @@ export function DomainTable() {
                 columns={columns}
                 subject={t('Domains')}
                 emptyState={{
-                    icon: <ApartmentOutlined />,
+                    icon: <DomainOutlined />,
                     title: t('No Domains yet'),
                     description: t('Domains group Data Products by the part of the business that owns them.'),
                 }}

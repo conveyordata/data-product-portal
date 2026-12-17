@@ -1,7 +1,7 @@
 import { Badge, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 
-import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
+import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import { OutputPortPopoverTitle } from '@/components/output-ports/output-port-popover-title/output-port-popover-title.tsx';
@@ -40,7 +40,7 @@ export const getDataOutputDatasetsColumns = ({ t, dataProductId }: Props): Table
                     <TableCellAvatar
                         popover={{ title: popoverTitle, content: output_port.description }}
                         linkTo={createMarketplaceOutputPortPath(output_port.id, output_port.data_product_id)}
-                        icon={<CustomSvgIconLoader iconComponent={outputPortBorderIcon} />}
+                        icon={<CustomSvgIconLoader iconComponent={outputPortOutlineIcon} />}
                         title={<OutputPortTitle name={output_port.name} accessType={output_port.access_type} />}
                         subtitle={
                             <Badge
