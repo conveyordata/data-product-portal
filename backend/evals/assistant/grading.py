@@ -64,6 +64,22 @@ def grade_turn(turn: dict[str, Any], reply: dict[str, Any]) -> list[str]:
     failures += [
         f"did not call {t}" for t in turn.get("tools_all", []) if t not in tools
     ]
+    actions = reply.get("actions") or []
+    kinds = {action["kind"] for action in actions}
+    if turn.get("actions_any") and not kinds & set(turn["actions_any"]):
+        failures.append(f"proposed none of {turn['actions_any']}")
+    failures += [f"proposed {k}" for k in turn.get("not_actions", []) if k in kinds]
+    prefills = [action.get("prefill") or {} for action in actions]
+    failures += [
+        f"prefill {key} is not {value!r}"
+        for key, value in turn.get("prefill", {}).items()
+        if not any(str(p.get(key, "")).lower() == value.lower() for p in prefills)
+    ]
+    failures += [
+        f"guessed {key}"
+        for key in turn.get("not_prefill_keys", [])
+        if any(key in p for p in prefills)
+    ]
     return failures
 
 

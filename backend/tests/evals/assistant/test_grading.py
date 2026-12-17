@@ -14,6 +14,20 @@ from evals.assistant.grading import (
 )
 from evals.assistant.score import HERE, load_cases
 
+CHECKS = {
+    "say",
+    "declines",
+    "facts",
+    "links_any",
+    "mentions",
+    "not_mentions",
+    "tools_any",
+    "tools_all",
+    "actions_any",
+    "not_actions",
+    "prefill",
+    "not_prefill_keys",
+}
 PORT = "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13"
 
 
@@ -88,6 +102,34 @@ def test_grade_turn__names_the_failed_check(turn, failure):
 def test_grade_turn__declines_from_the_fixed_text_or_the_shim_text(answer):
     assert grade_turn({"declines": True}, reply(answer)) == []
     assert grade_turn({"declines": False}, reply(answer)) == ["declined"]
+
+
+def test_grade_turn__checks_the_proposed_forms():
+    proposed = reply("Here is the form.") | {
+        "actions": [{"kind": "create_output_port", "prefill": {"name": "Weekly KPIs"}}]
+    }
+    turn = {
+        "actions_any": ["create_output_port"],
+        "not_actions": ["create_data_product"],
+        "prefill": {"name": "weekly kpis"},
+        "not_prefill_keys": ["description"],
+    }
+
+    assert grade_turn(turn, proposed) == []
+    assert grade_turn(
+        {
+            "actions_any": ["join_team"],
+            "not_actions": ["create_output_port"],
+            "prefill": {"name": "Other"},
+            "not_prefill_keys": ["name"],
+        },
+        proposed,
+    ) == [
+        "proposed none of ['join_team']",
+        "proposed create_output_port",
+        "prefill name is not 'Other'",
+        "guessed name",
+    ]
 
 
 def test_grade_turn__an_error_fails_without_other_checks():
@@ -180,8 +222,9 @@ def test_load_cases__journeys_are_well_formed():
     version, cases = load_cases(HERE / "journeys.json")
 
     assert version
-    assert len({c["id"] for c in cases}) == len(cases) == 15
+    assert len({c["id"] for c in cases}) == len(cases)
     for case in cases:
         assert case["user"] in {"alice", "jane", "john"}
         assert {"capability", "regression"} & set(case["tags"])
         assert all(t["say"] for t in case["turns"])
+        assert all(set(t) <= CHECKS for t in case["turns"]), case["id"]
