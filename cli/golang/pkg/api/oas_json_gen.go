@@ -42811,6 +42811,144 @@ func (s *TechnicalAssetLink) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes TechnicalAssetSharing as json.
+func (s TechnicalAssetSharing) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes TechnicalAssetSharing from json.
+func (s *TechnicalAssetSharing) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TechnicalAssetSharing to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch TechnicalAssetSharing(v) {
+	case TechnicalAssetSharingNone:
+		*s = TechnicalAssetSharingNone
+	case TechnicalAssetSharingDataProductsAndExplorations:
+		*s = TechnicalAssetSharingDataProductsAndExplorations
+	case TechnicalAssetSharingIdentities:
+		*s = TechnicalAssetSharingIdentities
+	case TechnicalAssetSharingAll:
+		*s = TechnicalAssetSharingAll
+	default:
+		*s = TechnicalAssetSharing(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s TechnicalAssetSharing) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TechnicalAssetSharing) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *TechnicalAssetSharingUpdate) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *TechnicalAssetSharingUpdate) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("shareable_with")
+		s.ShareableWith.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfTechnicalAssetSharingUpdate = [1]string{
+	0: "shareable_with",
+}
+
+// Decode decodes TechnicalAssetSharingUpdate from json.
+func (s *TechnicalAssetSharingUpdate) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TechnicalAssetSharingUpdate to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "shareable_with":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.ShareableWith.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"shareable_with\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TechnicalAssetSharingUpdate")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfTechnicalAssetSharingUpdate) {
+					name = jsonFieldsNameOfTechnicalAssetSharingUpdate[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TechnicalAssetSharingUpdate) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TechnicalAssetSharingUpdate) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes TechnicalAssetStatus as json.
 func (s TechnicalAssetStatus) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -42943,6 +43081,117 @@ func (s *TechnicalAssetStatusUpdate) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *TechnicalAssetStatusUpdate) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *TechnicalAssetTypeSharing) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *TechnicalAssetTypeSharing) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("technical_asset_type")
+		e.Str(s.TechnicalAssetType)
+	}
+	{
+		e.FieldStart("shareable_with")
+		s.ShareableWith.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfTechnicalAssetTypeSharing = [2]string{
+	0: "technical_asset_type",
+	1: "shareable_with",
+}
+
+// Decode decodes TechnicalAssetTypeSharing from json.
+func (s *TechnicalAssetTypeSharing) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode TechnicalAssetTypeSharing to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "technical_asset_type":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.TechnicalAssetType = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"technical_asset_type\"")
+			}
+		case "shareable_with":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				if err := s.ShareableWith.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"shareable_with\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode TechnicalAssetTypeSharing")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfTechnicalAssetTypeSharing) {
+					name = jsonFieldsNameOfTechnicalAssetTypeSharing[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *TechnicalAssetTypeSharing) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *TechnicalAssetTypeSharing) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -43901,10 +44150,8 @@ func (s *UIElementMetadataResponse) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.Shareable.Set {
-			e.FieldStart("shareable")
-			s.Shareable.Encode(e)
-		}
+		e.FieldStart("shareable_with")
+		s.ShareableWith.Encode(e)
 	}
 	{
 		if s.NamespaceMaxLength.Set {
@@ -43933,7 +44180,7 @@ var jsonFieldsNameOfUIElementMetadataResponse = [17]string{
 	11: "parent_platform",
 	12: "platform_tile",
 	13: "show_in_form",
-	14: "shareable",
+	14: "shareable_with",
 	15: "namespace_max_length",
 	16: "detailed_name",
 }
@@ -44113,15 +44360,15 @@ func (s *UIElementMetadataResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"show_in_form\"")
 			}
-		case "shareable":
+		case "shareable_with":
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
-				s.Shareable.Reset()
-				if err := s.Shareable.Decode(d); err != nil {
+				if err := s.ShareableWith.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"shareable\"")
+				return errors.Wrap(err, "decode field \"shareable_with\"")
 			}
 		case "namespace_max_length":
 			if err := func() error {
@@ -44156,7 +44403,7 @@ func (s *UIElementMetadataResponse) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [3]uint8{
 		0b10011010,
-		0b00000011,
+		0b01000011,
 		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
@@ -46808,6 +47055,48 @@ func (s *UpdateTechnicalAssetResponse) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *UpdateTechnicalAssetResponse) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UpdateTechnicalAssetSharingNotFoundApplicationJSON as json.
+func (s UpdateTechnicalAssetSharingNotFoundApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes UpdateTechnicalAssetSharingNotFoundApplicationJSON from json.
+func (s *UpdateTechnicalAssetSharingNotFoundApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UpdateTechnicalAssetSharingNotFoundApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UpdateTechnicalAssetSharingNotFoundApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s UpdateTechnicalAssetSharingNotFoundApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UpdateTechnicalAssetSharingNotFoundApplicationJSON) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

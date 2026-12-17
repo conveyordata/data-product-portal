@@ -1,6 +1,10 @@
 import type { TFunction } from 'i18next';
 
-import type { PlatformTile, UiElementMetadataResponse } from '@/store/api/services/generated/pluginsApi';
+import {
+    type PlatformTile,
+    TechnicalAssetSharing,
+    type UiElementMetadataResponse,
+} from '@/store/api/services/generated/pluginsApi';
 import { getIcon, getIconFromDataUri } from './icon-loader';
 
 export function getTechnicalAssetIcon(name: string | undefined, plugins?: UiElementMetadataResponse[]) {
@@ -42,5 +46,5 @@ export function getPlatformTileIcon(tile: PlatformTile) {
 }
 
 export function isTechnicalAssetShareable(name: string | undefined, plugins: UiElementMetadataResponse[] | undefined) {
-    return plugins?.find((p) => p.plugin === name)?.shareable !== false;
+    return plugins?.find((p) => p.plugin === name)?.shareable_with !== TechnicalAssetSharing.None;
 }

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.technical_asset_sharing import TechnicalAssetSharing
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ class UIElementMetadataResponse:
         platform (str):
         display_name (str):
         icon_name (str):
+        shareable_with (TechnicalAssetSharing):
         detailed_name (str):
         not_configured (bool | Unset):  Default: False.
         environment_ui_metadata (list[EnvironmentUIMetadata] | Unset):
@@ -36,7 +38,6 @@ class UIElementMetadataResponse:
         parent_platform (None | str | Unset):
         platform_tile (None | PlatformTile | Unset):
         show_in_form (bool | Unset):  Default: True.
-        shareable (bool | Unset):  Default: True.
         namespace_max_length (int | Unset):  Default: 64.
     """
 
@@ -46,6 +47,7 @@ class UIElementMetadataResponse:
     platform: str
     display_name: str
     icon_name: str
+    shareable_with: TechnicalAssetSharing
     detailed_name: str
     not_configured: bool | Unset = False
     environment_ui_metadata: list[EnvironmentUIMetadata] | Unset = UNSET
@@ -55,7 +57,6 @@ class UIElementMetadataResponse:
     parent_platform: None | str | Unset = UNSET
     platform_tile: None | PlatformTile | Unset = UNSET
     show_in_form: bool | Unset = True
-    shareable: bool | Unset = True
     namespace_max_length: int | Unset = 64
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -76,6 +77,8 @@ class UIElementMetadataResponse:
         display_name = self.display_name
 
         icon_name = self.icon_name
+
+        shareable_with = self.shareable_with.value
 
         detailed_name = self.detailed_name
 
@@ -116,8 +119,6 @@ class UIElementMetadataResponse:
 
         show_in_form = self.show_in_form
 
-        shareable = self.shareable
-
         namespace_max_length = self.namespace_max_length
 
         field_dict: dict[str, Any] = {}
@@ -130,6 +131,7 @@ class UIElementMetadataResponse:
                 "platform": platform,
                 "display_name": display_name,
                 "icon_name": icon_name,
+                "shareable_with": shareable_with,
                 "detailed_name": detailed_name,
             }
         )
@@ -149,8 +151,6 @@ class UIElementMetadataResponse:
             field_dict["platform_tile"] = platform_tile
         if show_in_form is not UNSET:
             field_dict["show_in_form"] = show_in_form
-        if shareable is not UNSET:
-            field_dict["shareable"] = shareable
         if namespace_max_length is not UNSET:
             field_dict["namespace_max_length"] = namespace_max_length
 
@@ -181,6 +181,8 @@ class UIElementMetadataResponse:
         display_name = d.pop("display_name")
 
         icon_name = d.pop("icon_name")
+
+        shareable_with = TechnicalAssetSharing(d.pop("shareable_with"))
 
         detailed_name = d.pop("detailed_name")
 
@@ -238,8 +240,6 @@ class UIElementMetadataResponse:
 
         show_in_form = d.pop("show_in_form", UNSET)
 
-        shareable = d.pop("shareable", UNSET)
-
         namespace_max_length = d.pop("namespace_max_length", UNSET)
 
         ui_element_metadata_response = cls(
@@ -249,6 +249,7 @@ class UIElementMetadataResponse:
             platform=platform,
             display_name=display_name,
             icon_name=icon_name,
+            shareable_with=shareable_with,
             detailed_name=detailed_name,
             not_configured=not_configured,
             environment_ui_metadata=environment_ui_metadata,
@@ -258,7 +259,6 @@ class UIElementMetadataResponse:
             parent_platform=parent_platform,
             platform_tile=platform_tile,
             show_in_form=show_in_form,
-            shareable=shareable,
             namespace_max_length=namespace_max_length,
         )
 

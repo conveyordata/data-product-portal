@@ -7,6 +7,7 @@ from app.authorization.roles.schema import Scope
 from app.core.authz import Action
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.plugins.registry import plugin_registry
 from app.settings import settings
 from tests.conftest import (
     webhook_v2_input_port_events_from_technical_asset_output_port_link,
@@ -139,6 +140,27 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         )
         assert response.status_code == 409, response.text
         assert "cannot be linked" in response.text, response.text
+
+    def test_link_output_port_to_technical_asset__plugin_not_installed(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
+        )
+        data_product = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
+        )
+        technical_asset = TechnicalAssetFactory(owner=data_product)
+        output_port = OutputPortFactory(data_product=data_product)
+
+        with patch.object(plugin_registry, "discovered", return_value=[]):
+            response = self.request_technical_asset_output_port_link(
+                client, data_product.id, technical_asset.id, output_port.id
+            )
+
+        assert response.status_code == 400, response.text
+        assert "is not installed" in response.text, response.text
 
     @patch(
         "app.data_products.output_port_technical_assets_link.router.email.send_link_output_port_email"
@@ -460,6 +482,58 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
             client, ds.data_product.id, link.technical_asset.id, link.output_port.id
         )
         assert response.status_code == 200
+
+    def test_deny_technical_asset_link__unshareable_type(
+        self, client, unshareable_fake_plugin
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory()
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
+        )
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=output_port.id
+        )
+        link = TechnicalAssetOutputPortAssociationFactory(
+            output_port=output_port, status=DecisionStatus.PENDING
+        )
+
+        response = self.deny_link_between_technical_asset_and_output_port(
+            client,
+            output_port.data_product.id,
+            link.technical_asset.id,
+            output_port.id,
+        )
+
+        assert response.status_code == 200, response.text
+
+    def test_remove_technical_asset_link__pending_link_of_unshareable_type(
+        self, client, unshareable_fake_plugin
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=output_port.data_product.id,
+        )
+        technical_asset = TechnicalAssetFactory(owner=output_port.data_product)
+        TechnicalAssetOutputPortAssociationFactory(
+            output_port=output_port,
+            technical_asset=technical_asset,
+            status=DecisionStatus.PENDING,
+        )
+
+        response = self.request_technical_asset_output_port_unlink(
+            client, output_port.data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 200, response.text
 
     def test_deny_link_between_technical_asset_and_output_port(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

@@ -447,8 +447,11 @@ from .technical_asset_event import TechnicalAssetEvent
 from .technical_asset_link import TechnicalAssetLink
 from .technical_asset_output_port_request import TechnicalAssetOutputPortRequest
 from .technical_asset_plugin import TechnicalAssetPlugin
+from .technical_asset_sharing import TechnicalAssetSharing
+from .technical_asset_sharing_update import TechnicalAssetSharingUpdate
 from .technical_asset_status import TechnicalAssetStatus
 from .technical_asset_status_update import TechnicalAssetStatusUpdate
+from .technical_asset_type_sharing import TechnicalAssetTypeSharing
 from .technical_asset_update import TechnicalAssetUpdate
 from .technical_info import TechnicalInfo
 from .technical_mapping import TechnicalMapping
@@ -816,8 +819,11 @@ __all__ = (
     "TechnicalAssetLink",
     "TechnicalAssetOutputPortRequest",
     "TechnicalAssetPlugin",
+    "TechnicalAssetSharing",
+    "TechnicalAssetSharingUpdate",
     "TechnicalAssetStatus",
     "TechnicalAssetStatusUpdate",
+    "TechnicalAssetTypeSharing",
     "TechnicalAssetUpdate",
     "TechnicalInfo",
     "TechnicalMapping",

@@ -202,6 +202,7 @@ const (
 	UpdateTagOperation                                         OperationName = "UpdateTag"
 	UpdateTechnicalAssetOperation                              OperationName = "UpdateTechnicalAsset"
 	UpdateTechnicalAssetEnvironmentConfigurationOperation      OperationName = "UpdateTechnicalAssetEnvironmentConfiguration"
+	UpdateTechnicalAssetSharingOperation                       OperationName = "UpdateTechnicalAssetSharing"
 	UpdateTechnicalAssetStatusOperation                        OperationName = "UpdateTechnicalAssetStatus"
 	UpdateThemeSettingsOperation                               OperationName = "UpdateThemeSettings"
 	ValidateNewTechnicalAssetEnvironmentConfigurationOperation OperationName = "ValidateNewTechnicalAssetEnvironmentConfiguration"

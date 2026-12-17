@@ -24,6 +24,7 @@ import {
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import {
     type PlatformTile,
+    TechnicalAssetSharing,
     TechnicalMapping,
     useGetPlatformTilesQuery,
     useGetPluginsQuery,
@@ -531,7 +532,7 @@ export function TechnicalAssetForm({ mode, dataProductId, onCreated, onCancel, d
                 </Form.Item>
                 {currentDataProduct && pluginMetadata && (
                     <>
-                        {pluginMetadata.shareable === false && (
+                        {pluginMetadata.shareable_with === TechnicalAssetSharing.None && (
                             <Form.Item>
                                 <Alert
                                     type="warning"

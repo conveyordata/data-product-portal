@@ -3,6 +3,7 @@ import {
     type PlatformTile,
     type PlatformTileResponse,
     type PluginResponse,
+    TechnicalAssetSharing,
     UIElementType,
     type UiElementMetadataResponse,
 } from '@/store/api/services/generated/pluginsApi.ts';
@@ -88,6 +89,7 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         parent_platform: 'aws',
         platform_tile: null,
         show_in_form: true,
+        shareable_with: TechnicalAssetSharing.DataProductsAndExplorations,
         detailed_name: 'Path',
     },
     {
@@ -121,6 +123,7 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         parent_platform: null,
         platform_tile: null,
         show_in_form: true,
+        shareable_with: TechnicalAssetSharing.DataProductsAndExplorations,
         detailed_name: 'Repository',
     },
 ];
