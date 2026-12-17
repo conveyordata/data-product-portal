@@ -183,21 +183,30 @@ UIElementMetadata(
 
 The Glue plugin also uses a text field, radio buttons and a field that only appears for one of those radio choices, so it's a good place to see the other types.
 
-`validate_configuration` runs when a technical asset with the default technical mapping is created. Raise an error there when the input isn't acceptable. It's optional: by default it accepts everything. Its `context` holds the technical asset (`id`, `namespace` and `technical_mapping`), the data product (`id`, `name`, `namespace`, `description`, `type`, `status`) and its `domain` (`id`, `name`, `namespace`, `description`). The technical asset's `id` is empty here and in the form preview, because the technical asset doesn't exist yet. Glue, for example, only accepts databases that start with `context.data_product.namespace`. You can also override `render_template` if the name built from `result_string_template` needs some cleaning up. It gets the same context as the keyword argument `plugin_context`, so pass it on to `super().render_template`.
+With the default technical mapping, the portal calls `validate_configuration` when you create a technical asset or check its configuration before creating it. Raise an error there when the input isn't acceptable. It's optional: by default it accepts everything.
 
-By default, shared plugin fields are fixed after creation. To let owners change a field later, annotate it with `Editable` from `app.technical_asset_configuration.base_schema`:
+Its `context` holds the technical asset (`id`, `namespace` and `technical_mapping`), the data product (`id`, `name`, `namespace`, `description`, `type`, `status`) and its `domain` (`id`, `name`, `namespace`, `description`). The technical asset's `id` is empty here and in the form preview, because the technical asset doesn't exist yet. Glue, for example, only accepts databases that start with `context.data_product.namespace`. You can also override `render_template` if the name built from `result_string_template` needs some cleaning up. It gets the same context as the keyword argument `plugin_context`, so pass it on to `super().render_template`.
+
+#### Editable fields
+
+By default, fields shared across environments are fixed once the owner creates the technical asset. To let them change the table in the Glue example above, mark `table` as `Editable` and leave `database` as it is:
 
 ```python
 from typing import Annotated
 
-from app.technical_asset_configuration.base_schema import Editable
+from app.technical_asset_configuration.base_schema import Editable, TechnicalAssetPlugin
 
-class MyPlugin(TechnicalAssetPlugin):
-    path: str
-    feature_enabled: Annotated[bool, Editable] = False
+
+class GlueTechnicalAssetConfiguration(TechnicalAssetPlugin):
+    ...
+    database: str
+    table: Annotated[str, Editable] = "*"
+    ...
 ```
 
-The portal enforces editability from the model annotation and sets `editable` in the plugin's UI metadata automatically. Editable shared fields appear together with per-environment settings on the technical asset's Settings tab and edit form, backed by `PUT /api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration` and `POST /api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration/validate`. Non-editable fields stay disabled in the UI and cannot be changed through the API. Normal Pydantic validators on the plugin class run on every update, while `validate_configuration` runs on create only; only fields annotated with `Editable` are written back to the database on update.
+You don't need to change `get_ui_metadata`. Owners can now change the table on the technical asset's Settings tab or in the edit form. The database stays read-only, and the API rejects attempts to change it.
+
+Put rules that should also apply to edits in a Pydantic validator. The portal runs those validators on the updated configuration, but doesn't call `validate_configuration` again. If a validator changes several shared fields, the portal saves only the ones marked `Editable`.
 
 ### The database table
 

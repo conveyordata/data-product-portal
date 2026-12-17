@@ -270,9 +270,15 @@ class TechnicalAssetService:
             .with_for_update()
         )
         technical_asset = self.get_technical_asset(data_product_id, id)
-        validated_configuration, prepared_environment = (
-            self._prepare_configuration_update(technical_asset, update)
+        validated_configuration = self._prepare_shared_configuration_update(
+            technical_asset, update
         )
+        if update.environment_values is not None:
+            TechnicalAssetEnvironmentConfigurationService(self.db).replace(
+                technical_asset,
+                update.environment_values,
+                proposed_configuration=validated_configuration,
+            )
         if validated_configuration is not None:
             validated_values = validated_configuration.model_dump()
             for field_name in type(validated_configuration).editable_fields():
@@ -281,16 +287,9 @@ class TechnicalAssetService:
                     field_name,
                     validated_values[field_name],
                 )
-        if prepared_environment is not None:
-            plugin, rows, values = prepared_environment
-            TechnicalAssetEnvironmentConfigurationService(self.db).apply_replace(
-                technical_asset, plugin, rows, values
-            )
-        else:
             self.db.flush()
-        queue_event(technical_asset.to_event())
-        if validated_configuration is not None:
             DataProductService(self.db).recalculate_search(data_product_id)
+        queue_event(technical_asset.to_event())
         return UpdateTechnicalAssetResponse(id=technical_asset.id)
 
     def validate_new_technical_asset_configuration(
@@ -316,55 +315,58 @@ class TechnicalAssetService:
         update: TechnicalAssetConfigurationUpdate,
     ) -> None:
         technical_asset = self.get_technical_asset(data_product_id, id)
-        self._prepare_configuration_update(technical_asset, update)
+        validated_configuration = self._prepare_shared_configuration_update(
+            technical_asset, update
+        )
+        if update.environment_values is not None:
+            TechnicalAssetEnvironmentConfigurationService(self.db).validate(
+                technical_asset,
+                update.environment_values,
+                proposed_configuration=validated_configuration,
+            )
 
-    def _prepare_configuration_update(
+    def _prepare_shared_configuration_update(
         self,
         technical_asset: TechnicalAssetModel,
         update: TechnicalAssetConfigurationUpdate,
-    ) -> tuple[
-        Optional[TechnicalAssetPlugin],
-        Optional[
-            tuple[
-                type[TechnicalAssetPlugin], dict[UUID, Any], dict[UUID, dict[str, Any]]
-            ]
-        ],
-    ]:
-        if update.configuration is None and update.environment_values is None:
+    ) -> Optional[TechnicalAssetPlugin]:
+        environment_values_omitted = update.environment_values is None
+        if update.configuration is None and environment_values_omitted:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="At least one of 'configuration' or 'environment_values' must be provided",
             )
-        if update.configuration == {} and update.environment_values is None:
+        if update.configuration == {} and environment_values_omitted:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Configuration update cannot be empty",
             )
-        validated_configuration: Optional[TechnicalAssetPlugin] = None
-        if update.configuration is not None:
-            validated_configuration = self._validate_shared_configuration_update(
-                technical_asset, update.configuration
+        if update.configuration is None:
+            return None
+        proposed_configuration = self._validate_shared_configuration_update(
+            technical_asset, update.configuration
+        )
+        supports_environment_settings = (
+            type(proposed_configuration).environment_configuration is not None
+        )
+        if environment_values_omitted and supports_environment_settings:
+            self._validate_stored_environment_values(
+                technical_asset, proposed_configuration
             )
-        prepared_environment = None
-        if update.environment_values is not None:
-            prepared_environment = TechnicalAssetEnvironmentConfigurationService(
-                self.db
-            ).prepare_replace(
-                technical_asset,
-                update.environment_values,
-                configuration=validated_configuration,
-            )
-        elif (
-            validated_configuration is not None
-            and type(validated_configuration).environment_configuration is not None
-        ):
-            environment_service = TechnicalAssetEnvironmentConfigurationService(self.db)
-            environment_service.validate(
-                technical_asset,
-                environment_service.get_values(technical_asset),
-                configuration=validated_configuration,
-            )
-        return validated_configuration, prepared_environment
+        return proposed_configuration
+
+    def _validate_stored_environment_values(
+        self,
+        technical_asset: TechnicalAssetModel,
+        proposed_configuration: TechnicalAssetPlugin,
+    ) -> None:
+        environment_service = TechnicalAssetEnvironmentConfigurationService(self.db)
+        stored_values = environment_service.get_values(technical_asset)
+        environment_service.validate(
+            technical_asset,
+            stored_values,
+            proposed_configuration=proposed_configuration,
+        )
 
     def _validate_shared_configuration_update(
         self,

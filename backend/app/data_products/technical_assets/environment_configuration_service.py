@@ -87,25 +87,19 @@ class TechnicalAssetEnvironmentConfigurationService:
         self,
         technical_asset: TechnicalAssetModel,
         submitted: EnvironmentValues,
-        configuration: Optional[TechnicalAssetPlugin] = None,
+        proposed_configuration: Optional[TechnicalAssetPlugin] = None,
     ) -> None:
-        self._validated_submission(technical_asset, submitted, configuration)
+        self._validated_submission(technical_asset, submitted, proposed_configuration)
 
-    def prepare_replace(
+    def replace(
         self,
         technical_asset: TechnicalAssetModel,
         submitted: EnvironmentValues,
-        configuration: Optional[TechnicalAssetPlugin] = None,
-    ) -> tuple[type[TechnicalAssetPlugin], dict[UUID, Any], EnvironmentValues]:
-        return self._validated_submission(technical_asset, submitted, configuration)
-
-    def apply_replace(
-        self,
-        technical_asset: TechnicalAssetModel,
-        plugin: type[TechnicalAssetPlugin],
-        rows: dict[UUID, Any],
-        values: EnvironmentValues,
+        proposed_configuration: Optional[TechnicalAssetPlugin] = None,
     ) -> None:
+        plugin, rows, values = self._validated_submission(
+            technical_asset, submitted, proposed_configuration
+        )
         for environment_id, environment_values in values.items():
             if (row := rows.get(environment_id)) is None:
                 self._add_row(
@@ -118,17 +112,6 @@ class TechnicalAssetEnvironmentConfigurationService:
                 for field, value in environment_values.items():
                     setattr(row, field, value)
         self.db.flush()
-
-    def replace(
-        self,
-        technical_asset: TechnicalAssetModel,
-        submitted: EnvironmentValues,
-        configuration: Optional[TechnicalAssetPlugin] = None,
-    ) -> None:
-        plugin, rows, values = self.prepare_replace(
-            technical_asset, submitted, configuration
-        )
-        self.apply_replace(technical_asset, plugin, rows, values)
 
     def add_environments(
         self,
@@ -180,14 +163,15 @@ class TechnicalAssetEnvironmentConfigurationService:
         self,
         technical_asset: TechnicalAssetModel,
         submitted: EnvironmentValues,
-        configuration: Optional[TechnicalAssetPlugin] = None,
+        proposed_configuration: Optional[TechnicalAssetPlugin] = None,
     ) -> tuple[type[TechnicalAssetPlugin], dict[UUID, Any], EnvironmentValues]:
         plugin = plugin_registry.get(technical_asset.configuration.configuration_type)
         if plugin.environment_configuration is None:
             raise self._no_environment_configuration()
         rows, stored = self._load(plugin, technical_asset.configuration_id)
         values = self._validated(
-            configuration or plugin.model_validate(technical_asset.configuration),
+            proposed_configuration
+            or plugin.model_validate(technical_asset.configuration),
             self._context(technical_asset),
             [
                 declaration.environment

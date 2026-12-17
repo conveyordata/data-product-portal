@@ -6,8 +6,13 @@ sidebar_position: 200
 
 ## Unreleased
 
+### breaking changes
+
+- **[API/SDK]**: In the three Technical Asset endpoints that save or validate settings, replace `/environment_configuration` with `/configuration`. This applies to `PUT /technical_assets/{id}/configuration`, `POST /technical_assets/{id}/configuration/validate` and `POST /technical_assets/configuration/validate`. In the Python SDK, replace `environment_configuration` with `configuration` in the corresponding module names.
+
 ### features
 
+- **[API/UI/Plugins]**: Plugins can now let owners edit fields shared across Environments after creating a Technical Asset. Owners can change these fields alongside Environment Settings on the Settings tab or in the edit form. See [Editable fields](./developer-guide/adding-integrations.md#editable-fields).
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
 
