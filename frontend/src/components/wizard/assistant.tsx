@@ -35,7 +35,7 @@ export function Assistant() {
                 busy={isOpen && isBusy}
             />
             <AssistantDrawer
-                title={t('Portal')}
+                title={t('Ask the Portal AI')}
                 open={isOpen}
                 onClose={() => setIsOpen(false)}
                 width={width}

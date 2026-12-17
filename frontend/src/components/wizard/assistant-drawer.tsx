@@ -375,7 +375,11 @@ export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, on
                                             items={[
                                                 {
                                                     key: 'steps',
-                                                    label: t('Steps ({{count}})', { count: steps.length }),
+                                                    label: (
+                                                        <Typography.Text type="secondary">
+                                                            {t('Steps ({{count}})', { count: steps.length })}
+                                                        </Typography.Text>
+                                                    ),
                                                     children: <AssistantSteps steps={steps} />,
                                                 },
                                             ]}
@@ -409,7 +413,11 @@ export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, on
                                         items={[
                                             {
                                                 key: 'steps',
-                                                label: liveSteps[liveSteps.length - 1].title,
+                                                label: (
+                                                    <Typography.Text type="secondary">
+                                                        {liveSteps[liveSteps.length - 1].title}
+                                                    </Typography.Text>
+                                                ),
                                                 children: <AssistantSteps steps={liveSteps} />,
                                             },
                                         ]}
