@@ -22,16 +22,23 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.assistant.enums import AssistantOutcome, AssistantRole
-from app.assistant.model import AssistantChat, AssistantConsent, AssistantQuestion
+from app.assistant.model import (
+    AssistantChat,
+    AssistantConsent,
+    AssistantQuestion,
+)
+from app.assistant.model import AssistantSettings as AssistantSettingsModel
 from app.assistant.schema_request import (
     AskAssistantRequest,
     RateAssistantAnswerRequest,
     SaveAssistantChatRequest,
+    UpdateAssistantSettingsRequest,
 )
 from app.assistant.schema_response import (
     AskAssistantResponse,
     AssistantAction,
     AssistantLink,
+    AssistantSettings,
     AssistantStatusResponse,
     AssistantStep,
 )
@@ -316,6 +323,21 @@ class AssistantService:
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    def get_settings(self) -> AssistantSettings:
+        return AssistantSettings(
+            organisation_context=(
+                self.db.get(AssistantSettingsModel, 1) or AssistantSettingsModel()
+            ).organisation_context
+            or ""
+        )
+
+    def update_settings(self, request: UpdateAssistantSettingsRequest) -> None:
+        self.db.merge(
+            AssistantSettingsModel(
+                id=1, organisation_context=request.organisation_context
+            )
+        )
+
     def get_status(self, user_id: UUID) -> AssistantStatusResponse:
         if not _is_configured():
             return AssistantStatusResponse(
@@ -484,7 +506,7 @@ class AssistantService:
                     messages: list[dict[str, Any]] = [
                         {
                             "role": "system",
-                            "content": f"{_instructions(request.page)}\n"
+                            "content": f"{_instructions(request.page, self.get_settings().organisation_context)}\n"
                             f"Who the user is and what they have: {user}\n"
                             f"Documentation that matches the question: {docs}",
                         },
@@ -735,9 +757,19 @@ def _glossary() -> str:
     )
 
 
-def _instructions(page: Optional[str]) -> str:
+def _organisation(context: str) -> str:
+    if not context.strip():
+        return ""
     return (
-        f"{_INSTRUCTIONS}{_glossary()}\nThis portal runs version {API_VERSION} and the documentation matches it. "
+        "\nThe organisation running this portal wrote the following about itself and its ways of working. "
+        "Use it to fit your answers to how they work; when it disagrees with the portal's own data or "
+        f"documentation, those win:\n{context}\n"
+    )
+
+
+def _instructions(page: Optional[str], context: str = "") -> str:
+    return (
+        f"{_INSTRUCTIONS}{_glossary()}{_organisation(context)}\nThis portal runs version {API_VERSION} and the documentation matches it. "
         f"For what changed in a version, link the [release notes]({settings.DOCS_URL}/release-notes). "
         f"Today is {utc_today().isoformat()}. "
         f"The user is looking at the page {page or 'unknown'}."

@@ -11,6 +11,8 @@ from sqlalchemy import select, update
 from app.assistant import service
 from app.assistant.enums import AssistantOutcome
 from app.assistant.model import AssistantConsent, AssistantQuestion
+from app.authorization.roles.schema import Scope
+from app.core.authz import Action
 from app.data_products.model import DataProduct, DataProductVisibility
 from app.settings import settings
 from app.shared.model import naive_utc_now
@@ -18,8 +20,10 @@ from tests.factories import (
     AssistantChatFactory,
     DataProductFactory,
     ExplorationFactory,
+    GlobalRoleAssignmentFactory,
     LifecycleFactory,
     OutputPortFactory,
+    RoleFactory,
     UserFactory,
 )
 
@@ -912,6 +916,37 @@ def test_ask_assistant__gives_the_model_the_docs_for_the_question(client, model)
     assert f"This portal runs version {service.API_VERSION} " in system
     assert "The portal's own glossary for this version" in system
     assert "**Output Port**" in system
+
+
+def test_update_assistant_settings__puts_the_organisation_context_in_the_prompt(
+    client, model
+):
+    replies, sent = model
+    replies.append(tool_call("answer", answer="Hi.", links=[]))
+    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    role = RoleFactory(
+        scope=Scope.GLOBAL, permissions=[Action.GLOBAL__UPDATE_CONFIGURATION]
+    )
+    GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+    context = "We are Acme Pharma. Ask the data office on #data-help."
+
+    saved = client.put(f"{ENDPOINT}/settings", json={"organisation_context": context})
+
+    assert saved.status_code == 200, saved.text
+    assert client.get(f"{ENDPOINT}/settings").json() == {
+        "organisation_context": context
+    }
+    assert ask(client).status_code == 200
+    assert context in sent[0]["content"]
+
+
+def test_update_assistant_settings__only_for_admins(client):
+    UserFactory(external_id=settings.DEFAULT_USERNAME)
+
+    saved = client.put(f"{ENDPOINT}/settings", json={"organisation_context": "x"})
+
+    assert saved.status_code == 403
+    assert client.get(f"{ENDPOINT}/settings").json() == {"organisation_context": ""}
 
 
 CHAT = {

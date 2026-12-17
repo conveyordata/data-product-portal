@@ -221,6 +221,10 @@ type GetAssistantChatsRes interface {
 	getAssistantChatsRes()
 }
 
+type GetAssistantSettingsRes interface {
+	getAssistantSettingsRes()
+}
+
 type GetAssistantStatusRes interface {
 	getAssistantStatusRes()
 }
@@ -687,6 +691,10 @@ type UpdateAccessDurationRes interface {
 
 type UpdateAccessModeRes interface {
 	updateAccessModeRes()
+}
+
+type UpdateAssistantSettingsRes interface {
+	updateAssistantSettingsRes()
 }
 
 type UpdateDataProductAboutRes interface {

@@ -34,6 +34,7 @@ from .assistant_link import AssistantLink
 from .assistant_message import AssistantMessage
 from .assistant_rating_reason import AssistantRatingReason
 from .assistant_role import AssistantRole
+from .assistant_settings import AssistantSettings
 from .assistant_status_response import AssistantStatusResponse
 from .assistant_step import AssistantStep
 from .authorization_action import AuthorizationAction
@@ -428,6 +429,7 @@ from .un_link_technical_asset_to_output_port_request import (
     UnLinkTechnicalAssetToOutputPortRequest,
 )
 from .update_access_duration_response import UpdateAccessDurationResponse
+from .update_assistant_settings_request import UpdateAssistantSettingsRequest
 from .update_data_product_life_cycle_response import UpdateDataProductLifeCycleResponse
 from .update_data_product_response import UpdateDataProductResponse
 from .update_data_product_setting_response import UpdateDataProductSettingResponse
@@ -479,6 +481,7 @@ __all__ = (
     "AssistantMessage",
     "AssistantRatingReason",
     "AssistantRole",
+    "AssistantSettings",
     "AssistantStatusResponse",
     "AssistantStep",
     "AuthorizationAction",
@@ -785,6 +788,7 @@ __all__ = (
     "UIElementType",
     "UnLinkTechnicalAssetToOutputPortRequest",
     "UpdateAccessDurationResponse",
+    "UpdateAssistantSettingsRequest",
     "UpdateDataProductLifeCycleResponse",
     "UpdateDataProductResponse",
     "UpdateDataProductSettingResponse",

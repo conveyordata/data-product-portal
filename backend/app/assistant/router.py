@@ -14,16 +14,20 @@ from app.assistant.schema_request import (
     GiveAssistantConsentRequest,
     RateAssistantAnswerRequest,
     SaveAssistantChatRequest,
+    UpdateAssistantSettingsRequest,
 )
 from app.assistant.schema_response import (
     AskAssistantResponse,
     AssistantChat,
     AssistantChatsResponse,
+    AssistantSettings,
     AssistantStatusResponse,
     AssistantStep,
 )
 from app.assistant.service import AssistantService
 from app.core.auth.auth import get_authenticated_user
+from app.core.authz import Action, Authorization
+from app.core.authz.resolvers import EmptyResolver
 from app.core.logging import logger
 from app.database.database import get_system_db_session
 from app.database.deps import get_db_session
@@ -42,6 +46,25 @@ def get_assistant_status(
     db: DbSession, user: AuthenticatedUser
 ) -> AssistantStatusResponse:
     return AssistantService(db).get_status(user.id)
+
+
+@router.get("/settings")
+def get_assistant_settings(db: DbSession) -> AssistantSettings:
+    return AssistantService(db).get_settings()
+
+
+@router.put(
+    "/settings",
+    dependencies=[
+        Depends(
+            Authorization.enforce(Action.GLOBAL__UPDATE_CONFIGURATION, EmptyResolver)
+        )
+    ],
+)
+def update_assistant_settings(
+    request: UpdateAssistantSettingsRequest, db: DbSession
+) -> None:
+    AssistantService(db).update_settings(request)
 
 
 @router.post("")

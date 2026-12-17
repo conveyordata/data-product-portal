@@ -1,4 +1,10 @@
-import Icon, { InfoCircleOutlined, SafetyOutlined, SettingOutlined, TeamOutlined } from '@ant-design/icons';
+import Icon, {
+    InfoCircleOutlined,
+    RobotOutlined,
+    SafetyOutlined,
+    SettingOutlined,
+    TeamOutlined,
+} from '@ant-design/icons';
 import { Tabs } from 'antd';
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +18,7 @@ import { DataProductTab } from './data-product-tab/data-product-tab.component';
 import { GeneralTab } from './general-tab/general-tab.component';
 import { MetadataTab } from './metadata-tab/metadata-tab.component';
 import { PlatformTab } from './platform-tab/platform-tab.component';
+import { PortalAiTab } from './portal-ai-tab/portal-ai-tab.component';
 import { RolesTab } from './roles-tab/roles-tab.component';
 
 enum TabKeys {
@@ -22,6 +29,7 @@ enum TabKeys {
     Roles = 'roles',
     Metadata = 'metadata',
     AccessPolicy = 'access-policy',
+    PortalAi = 'portal-ai',
 }
 
 type Tab = {
@@ -80,6 +88,12 @@ export function SettingsTabs() {
                 key: TabKeys.AccessPolicy,
                 children: <AccessPolicyTab />,
                 icon: <SafetyOutlined />,
+            },
+            {
+                label: t('Portal AI'),
+                key: TabKeys.PortalAi,
+                children: <PortalAiTab />,
+                icon: <RobotOutlined />,
             },
         ];
     }, [t]);

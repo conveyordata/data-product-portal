@@ -40,3 +40,7 @@ class RateAssistantAnswerRequest(ORMModel):
 
 class SaveAssistantChatRequest(ORMModel):
     messages: Annotated[list[AssistantChatMessage], Field(min_length=1, max_length=200)]
+
+
+class UpdateAssistantSettingsRequest(ORMModel):
+    organisation_context: Annotated[str, Field(max_length=20000)]

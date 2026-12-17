@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 
-from sqlalchemy import UUID, DateTime, ForeignKey, Index
+from sqlalchemy import UUID, DateTime, ForeignKey, Index, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -64,3 +64,10 @@ class AssistantChat(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), server_default=utcnow()
     )
+
+
+class AssistantSettings(Base):
+    __tablename__ = "assistant_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    organisation_context: Mapped[str] = mapped_column(Text, default="")

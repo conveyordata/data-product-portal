@@ -354,6 +354,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/assistant/chats
 	GetAssistantChats(ctx context.Context) (GetAssistantChatsRes, error)
+	// GetAssistantSettings invokes get_assistant_settings operation.
+	//
+	// Get Assistant Settings.
+	//
+	// GET /api/v2/assistant/settings
+	GetAssistantSettings(ctx context.Context) (GetAssistantSettingsRes, error)
 	// GetAssistantStatus invokes get_assistant_status operation.
 	//
 	// Get Assistant Status.
@@ -1080,6 +1086,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/configuration/access_modes/{id}
 	UpdateAccessMode(ctx context.Context, request *AccessModeUpdate, params UpdateAccessModeParams) (UpdateAccessModeRes, error)
+	// UpdateAssistantSettings invokes update_assistant_settings operation.
+	//
+	// Update Assistant Settings.
+	//
+	// PUT /api/v2/assistant/settings
+	UpdateAssistantSettings(ctx context.Context, request *UpdateAssistantSettingsRequest) (UpdateAssistantSettingsRes, error)
 	// UpdateDataProduct invokes update_data_product operation.
 	//
 	// Update Data Product.
@@ -4459,6 +4471,49 @@ func (c *Client) sendGetAssistantChats(ctx context.Context) (res GetAssistantCha
 	}()
 
 	result, err := decodeGetAssistantChatsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetAssistantSettings invokes get_assistant_settings operation.
+//
+// Get Assistant Settings.
+//
+// GET /api/v2/assistant/settings
+func (c *Client) GetAssistantSettings(ctx context.Context) (GetAssistantSettingsRes, error) {
+	res, err := c.sendGetAssistantSettings(ctx)
+	return res, err
+}
+
+func (c *Client) sendGetAssistantSettings(ctx context.Context) (res GetAssistantSettingsRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant/settings"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetAssistantSettingsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -12583,6 +12638,52 @@ func (c *Client) sendUpdateAccessMode(ctx context.Context, request *AccessModeUp
 	}()
 
 	result, err := decodeUpdateAccessModeResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UpdateAssistantSettings invokes update_assistant_settings operation.
+//
+// Update Assistant Settings.
+//
+// PUT /api/v2/assistant/settings
+func (c *Client) UpdateAssistantSettings(ctx context.Context, request *UpdateAssistantSettingsRequest) (UpdateAssistantSettingsRes, error) {
+	res, err := c.sendUpdateAssistantSettings(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendUpdateAssistantSettings(ctx context.Context, request *UpdateAssistantSettingsRequest) (res UpdateAssistantSettingsRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant/settings"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeUpdateAssistantSettingsRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeUpdateAssistantSettingsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

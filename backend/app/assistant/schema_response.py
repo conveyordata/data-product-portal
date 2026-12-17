@@ -78,3 +78,7 @@ class AssistantChatsResponse(ORMModel):
 
 class AssistantChat(AssistantChatSummary):
     messages: Sequence[AssistantChatMessage]
+
+
+class AssistantSettings(ORMModel):
+    organisation_context: str

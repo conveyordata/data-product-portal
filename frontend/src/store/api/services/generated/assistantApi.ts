@@ -14,6 +14,22 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg,
       }),
     }),
+    getAssistantSettings: build.query<
+      GetAssistantSettingsApiResponse,
+      GetAssistantSettingsApiArg
+    >({
+      query: () => ({ url: `/api/v2/assistant/settings` }),
+    }),
+    updateAssistantSettings: build.mutation<
+      UpdateAssistantSettingsApiResponse,
+      UpdateAssistantSettingsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/assistant/settings`,
+        method: "PUT",
+        body: queryArg,
+      }),
+    }),
     askAssistantStream: build.mutation<
       AskAssistantStreamApiResponse,
       AskAssistantStreamApiArg
@@ -76,6 +92,12 @@ export type GetAssistantStatusApiArg = void;
 export type AskAssistantApiResponse =
   /** status 200 Successful Response */ AskAssistantResponse;
 export type AskAssistantApiArg = AskAssistantRequest;
+export type GetAssistantSettingsApiResponse =
+  /** status 200 Successful Response */ AssistantSettings;
+export type GetAssistantSettingsApiArg = void;
+export type UpdateAssistantSettingsApiResponse =
+  /** status 200 Successful Response */ any;
+export type UpdateAssistantSettingsApiArg = UpdateAssistantSettingsRequest;
 export type AskAssistantStreamApiResponse =
   /** status 200 Successful Response */ any;
 export type AskAssistantStreamApiArg = AskAssistantRequest;
@@ -152,6 +174,12 @@ export type AskAssistantRequest = {
   model?: string | null;
   session_id?: string | null;
 };
+export type AssistantSettings = {
+  organisation_context: string;
+};
+export type UpdateAssistantSettingsRequest = {
+  organisation_context: string;
+};
 export type GiveAssistantConsentRequest = {
   recipient: string;
 };
@@ -215,6 +243,9 @@ export const {
   useGetAssistantStatusQuery,
   useLazyGetAssistantStatusQuery,
   useAskAssistantMutation,
+  useGetAssistantSettingsQuery,
+  useLazyGetAssistantSettingsQuery,
+  useUpdateAssistantSettingsMutation,
   useAskAssistantStreamMutation,
   useGiveAssistantConsentMutation,
   useGetAssistantChatsQuery,

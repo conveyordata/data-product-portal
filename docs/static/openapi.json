@@ -10014,6 +10014,74 @@
         }
       }
     },
+    "/api/v2/assistant/settings": {
+      "get": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Get Assistant Settings",
+        "operationId": "get_assistant_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Assistant"
+        ],
+        "summary": "Update Assistant Settings",
+        "operationId": "update_assistant_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssistantSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/assistant/stream": {
       "post": {
         "tags": [
@@ -11437,6 +11505,19 @@
           "assistant"
         ],
         "title": "AssistantRole"
+      },
+      "AssistantSettings": {
+        "properties": {
+          "organisation_context": {
+            "type": "string",
+            "title": "Organisation Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organisation_context"
+        ],
+        "title": "AssistantSettings"
       },
       "AssistantStatusResponse": {
         "properties": {
@@ -20313,6 +20394,20 @@
           "access_durations"
         ],
         "title": "UpdateAccessDurationResponse"
+      },
+      "UpdateAssistantSettingsRequest": {
+        "properties": {
+          "organisation_context": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Organisation Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organisation_context"
+        ],
+        "title": "UpdateAssistantSettingsRequest"
       },
       "UpdateDataProductLifeCycleResponse": {
         "properties": {

@@ -1524,6 +1524,23 @@ func (s *AssistantRole) UnmarshalText(data []byte) error {
 	}
 }
 
+// Ref: #/components/schemas/AssistantSettings
+type AssistantSettings struct {
+	OrganisationContext string `json:"organisation_context"`
+}
+
+// GetOrganisationContext returns the value of OrganisationContext.
+func (s *AssistantSettings) GetOrganisationContext() string {
+	return s.OrganisationContext
+}
+
+// SetOrganisationContext sets the value of OrganisationContext.
+func (s *AssistantSettings) SetOrganisationContext(val string) {
+	s.OrganisationContext = val
+}
+
+func (*AssistantSettings) getAssistantSettingsRes() {}
+
 // Ref: #/components/schemas/AssistantStatusResponse
 type AssistantStatusResponse struct {
 	Configured   bool      `json:"configured"`
@@ -7558,6 +7575,7 @@ func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
 func (*HTTPValidationError) getAllPlatformsRes()                          {}
 func (*HTTPValidationError) getAssistantChatRes()                         {}
 func (*HTTPValidationError) getAssistantChatsRes()                        {}
+func (*HTTPValidationError) getAssistantSettingsRes()                     {}
 func (*HTTPValidationError) getAssistantStatusRes()                       {}
 func (*HTTPValidationError) getCurrentUserGroupsRes()                     {}
 func (*HTTPValidationError) getCurrentUserRes()                           {}
@@ -7675,6 +7693,7 @@ func (*HTTPValidationError) setValueForOutputPortRes()                    {}
 func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()       {}
 func (*HTTPValidationError) updateAccessDurationRes()                     {}
 func (*HTTPValidationError) updateAccessModeRes()                         {}
+func (*HTTPValidationError) updateAssistantSettingsRes()                  {}
 func (*HTTPValidationError) updateDataProductAboutRes()                   {}
 func (*HTTPValidationError) updateDataProductLifecycleRes()               {}
 func (*HTTPValidationError) updateDataProductRes()                        {}
@@ -16222,6 +16241,25 @@ func (s *UpdateAccessDurationResponse) SetAccessDurations(val []AccessDuration) 
 }
 
 func (*UpdateAccessDurationResponse) updateAccessDurationRes() {}
+
+type UpdateAssistantSettingsOKApplicationJSON jx.Raw
+
+func (*UpdateAssistantSettingsOKApplicationJSON) updateAssistantSettingsRes() {}
+
+// Ref: #/components/schemas/UpdateAssistantSettingsRequest
+type UpdateAssistantSettingsRequest struct {
+	OrganisationContext string `json:"organisation_context"`
+}
+
+// GetOrganisationContext returns the value of OrganisationContext.
+func (s *UpdateAssistantSettingsRequest) GetOrganisationContext() string {
+	return s.OrganisationContext
+}
+
+// SetOrganisationContext sets the value of OrganisationContext.
+func (s *UpdateAssistantSettingsRequest) SetOrganisationContext(val string) {
+	s.OrganisationContext = val
+}
 
 type UpdateDataProductAboutNotFoundApplicationJSON jx.Raw
 
