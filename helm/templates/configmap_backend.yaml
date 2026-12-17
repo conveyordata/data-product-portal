@@ -44,6 +44,15 @@ data:
   INFRASTRUCTURE_LAMBDA_ARN: {{ .Values.infrastructure_lambda_arn }}
   ENABLED_PLUGINS: {{ .Values.enabled_plugins | toJson | quote }}
   AWS_SESSION_DURATION: {{ .Values.aws_session_duration }}
+  {{- if .Values.assistant.model }}
+  ASSISTANT_MODEL: {{ .Values.assistant.model | quote }}
+  {{- end }}
+  ASSISTANT_BASE_URL: {{ .Values.assistant.base_url | quote }}
+  {{- if .Values.assistant.reasoning_effort }}
+  ASSISTANT_REASONING_EFFORT: {{ .Values.assistant.reasoning_effort | quote }}
+  {{- end }}
+  ASSISTANT_QUESTIONS_PER_HOUR: {{ .Values.assistant.questions_per_hour | quote }}
+  ASSISTANT_TIMEOUT_SECONDS: {{ .Values.assistant.timeout_seconds | quote }}
   FASTMCP_HOME: /tmp/fastmcp
   SERVE_FRONTEND: "true"
   {{- with .Values.extraConfigMapValues }}

@@ -1,9 +1,11 @@
 from fastmcp import FastMCP
 
 from app.core.logging import logger
+from app.mcp.actions import register_action_tools
 from app.mcp.config import register_config_tools
 from app.mcp.deps import get_auth_provider, initialize_models
 from app.mcp.details import register_detail_tools
+from app.mcp.help import register_help_tools
 from app.mcp.loader import get_plugin_instructions, load_plugins
 from app.mcp.permissions import register_permission_tools
 from app.mcp.resources import register_resources
@@ -34,6 +36,12 @@ Tools for Discovery (no credentials needed):
 - get_data_product_analytics(id)  — what output ports a data product has
 - get_marketplace_overview()      — high-level statistics
 - get_environments()              — available environments
+
+Tools for help with the portal itself (no credentials needed):
+- search_docs(query)              — the user documentation: concepts and how-to guides
+- get_current_user()              — the user's own products, access requests and admin status
+- get_allowed_actions()           — what the user may do in the portal or on one resource
+- get_enabled_integrations()      — integrations enabled in this portal
 
 MODE 2: DATA QUERIES (Actual Data — Requires Credentials)
 ──────────────────────────────────────────────────────────────────────
@@ -73,6 +81,8 @@ register_detail_tools(mcp)
 register_config_tools(mcp)
 register_resources(mcp)
 register_permission_tools(mcp)
+register_help_tools(mcp)
+register_action_tools(mcp)
 
 registered_plugins = load_plugins(mcp)
 mcp.instructions = _BASE_INSTRUCTIONS + get_plugin_instructions(registered_plugins)

@@ -39,6 +39,7 @@ export enum TagTypes {
     AccessDuration = 'AccessDuration',
     AccessMode = 'AccessMode',
     Announcements = 'Announcements',
+    Assistant = 'Assistant',
 }
 
 export const STATIC_TAG_ID = {

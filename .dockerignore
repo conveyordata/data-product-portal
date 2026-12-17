@@ -1,6 +1,7 @@
 */__pycache__/
 cli
-docs
+docs/*
+!docs/docs
 helm
 images
 integrations

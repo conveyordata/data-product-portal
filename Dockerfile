@@ -71,12 +71,15 @@ COPY backend/templates ./templates
 COPY backend/alembic.ini ./alembic.ini
 COPY backend/VERSION ./VERSION
 COPY backend/sample_data.sql ./sample_data.sql
+COPY docs/docs ./user_docs
 
 # Copy compiled frontend assets into the location the backend expects
 COPY --from=frontend-build /frontend/dist ./frontend_dist
 
 ENV FASTEMBED_CACHE_PATH=/fastembed
 RUN mkdir $FASTEMBED_CACHE_PATH && python -m app.embed
+
+ENV DOCS_DIR=/user_docs
 
 # Enable frontend serving
 ENV SERVE_FRONTEND=true

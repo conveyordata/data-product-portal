@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Navbar } from '@/components/layout/navbar/navbar.component.tsx';
 import { Sidebar } from '@/components/layout/sidebar/sidebar.component.tsx';
+import { Assistant } from '@/components/wizard/assistant.tsx';
 import { PosthogEvents } from '@/constants/posthog.constants';
 import { ApplicationPaths } from '@/types/navigation.ts';
 import styles from './root.module.scss';
@@ -60,6 +61,7 @@ export default function RootLayout() {
                     </div>
                 </Layout.Content>
             </Layout>
+            <Assistant />
         </Layout>
     );
 }

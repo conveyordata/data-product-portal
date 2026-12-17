@@ -246,10 +246,15 @@ def test_every_protected_v2_route_has_authorization_enforce_dependency():
     )
 
 
+STREAMING_ROUTE = "/api/v2/assistant/stream"
+
+
 def test_db_session_dependencies_use_function_scope():
     invalid = []
 
     for route in _iter_app_routes():
+        if route.path == STREAMING_ROUTE:
+            continue
         for dependant in _iter_dependants(route.dependant):
             call = getattr(dependant, "call", None)
             if call not in {get_db_session, get_system_db_session}:
@@ -274,6 +279,7 @@ def test_routes_only_use_get_db_session():
         "/api/v2/authn/device/deny",
         "/api/v2/authn/device/allow",
         "/api/v2/authn/device/callback",
+        STREAMING_ROUTE,
     ]
 
     invalid = []

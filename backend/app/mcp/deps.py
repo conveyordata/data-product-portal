@@ -5,12 +5,14 @@ these utilities without creating circular dependencies.
 """
 
 from contextlib import contextmanager
-from typing import Any, Optional
+from contextvars import ContextVar
+from typing import Any, Iterator, Optional
+from uuid import UUID
 
 import jwt as pyjwt
 from fastmcp.dependencies import Depends
 from fastmcp.server.auth.oidc_proxy import OIDCProxy
-from fastmcp.server.dependencies import get_access_token
+from fastmcp.server.dependencies import get_access_token, get_http_headers
 from sqlalchemy import select as sa_select
 from sqlalchemy.orm import Session, configure_mappers
 
@@ -23,6 +25,23 @@ from app.database.database import db_session
 from app.settings import settings
 from app.users.model import User
 from app.users.model import User as UserModel
+
+_acting_user_id: ContextVar[Optional[UUID]] = ContextVar(
+    "mcp_acting_user_id", default=None
+)
+
+
+@contextmanager
+def mcp_acting_as(user_id: UUID) -> Iterator[None]:
+    """Run tools in this process as a user the REST API already authenticated.
+
+    Their sessions are read-only: nothing is flushed, so no event is queued either.
+    """
+    token = _acting_user_id.set(user_id)
+    try:
+        yield
+    finally:
+        _acting_user_id.reset(token)
 
 
 def initialize_models() -> None:
@@ -90,15 +109,18 @@ def get_mcp_authenticated_user(db: Session = Depends(db_session)) -> UserModel:
     extracted from the upstream OIDC id_token. These claims are used for a direct
     DB lookup — no extra userinfo round-trip.
 
-    When OIDC is disabled the default portal user is returned.
+    When OIDC is disabled the X-User header picks the user, as in the REST API,
+    and the default portal user is returned without it.
     """
+    if user_id := _acting_user_id.get():
+        return db.get_one(UserModel, user_id)
+
     if not settings.OIDC_ENABLED:
         from app.core.auth.auth import generate_default_jwt_token
 
-        logger.debug("[MCP] OIDC disabled — resolving default user")
-        return get_authenticated_user(
-            token=generate_default_jwt_token(settings.DEFAULT_USERNAME), db=db
-        )
+        username = get_http_headers().get("x-user") or settings.DEFAULT_USERNAME
+        logger.debug(f"[MCP] OIDC disabled — resolving {username}")
+        return get_authenticated_user(token=generate_default_jwt_token(username), db=db)
 
     access_token = get_access_token()
     if access_token is None:
@@ -135,7 +157,12 @@ def get_user_db_session(user: User = Depends(get_mcp_authenticated_user)):
     with db_session() as db:
         db.info["current_user_id"] = user.id
         try:
-            yield db
+            if _acting_user_id.get() is None:
+                yield db
+                return
+            with db.no_autoflush:
+                yield db
+            db.rollback()
         finally:
             db.info.pop("current_user_id", None)
 

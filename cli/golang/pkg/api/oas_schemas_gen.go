@@ -828,6 +828,119 @@ type ApproveOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
 func (*ApproveOutputPortTechnicalAssetLinkOKApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
 }
 
+// Ref: #/components/schemas/AskAssistantRequest
+type AskAssistantRequest struct {
+	Messages  []AssistantMessage `json:"messages"`
+	Page      OptNilString       `json:"page"`
+	Model     OptNilString       `json:"model"`
+	SessionID OptNilString       `json:"session_id"`
+}
+
+// GetMessages returns the value of Messages.
+func (s *AskAssistantRequest) GetMessages() []AssistantMessage {
+	return s.Messages
+}
+
+// GetPage returns the value of Page.
+func (s *AskAssistantRequest) GetPage() OptNilString {
+	return s.Page
+}
+
+// GetModel returns the value of Model.
+func (s *AskAssistantRequest) GetModel() OptNilString {
+	return s.Model
+}
+
+// GetSessionID returns the value of SessionID.
+func (s *AskAssistantRequest) GetSessionID() OptNilString {
+	return s.SessionID
+}
+
+// SetMessages sets the value of Messages.
+func (s *AskAssistantRequest) SetMessages(val []AssistantMessage) {
+	s.Messages = val
+}
+
+// SetPage sets the value of Page.
+func (s *AskAssistantRequest) SetPage(val OptNilString) {
+	s.Page = val
+}
+
+// SetModel sets the value of Model.
+func (s *AskAssistantRequest) SetModel(val OptNilString) {
+	s.Model = val
+}
+
+// SetSessionID sets the value of SessionID.
+func (s *AskAssistantRequest) SetSessionID(val OptNilString) {
+	s.SessionID = val
+}
+
+// Ref: #/components/schemas/AskAssistantResponse
+type AskAssistantResponse struct {
+	ID      uuid.UUID         `json:"id"`
+	Answer  string            `json:"answer"`
+	Links   []AssistantLink   `json:"links"`
+	Steps   []AssistantStep   `json:"steps"`
+	Actions []AssistantAction `json:"actions"`
+}
+
+// GetID returns the value of ID.
+func (s *AskAssistantResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetAnswer returns the value of Answer.
+func (s *AskAssistantResponse) GetAnswer() string {
+	return s.Answer
+}
+
+// GetLinks returns the value of Links.
+func (s *AskAssistantResponse) GetLinks() []AssistantLink {
+	return s.Links
+}
+
+// GetSteps returns the value of Steps.
+func (s *AskAssistantResponse) GetSteps() []AssistantStep {
+	return s.Steps
+}
+
+// GetActions returns the value of Actions.
+func (s *AskAssistantResponse) GetActions() []AssistantAction {
+	return s.Actions
+}
+
+// SetID sets the value of ID.
+func (s *AskAssistantResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetAnswer sets the value of Answer.
+func (s *AskAssistantResponse) SetAnswer(val string) {
+	s.Answer = val
+}
+
+// SetLinks sets the value of Links.
+func (s *AskAssistantResponse) SetLinks(val []AssistantLink) {
+	s.Links = val
+}
+
+// SetSteps sets the value of Steps.
+func (s *AskAssistantResponse) SetSteps(val []AssistantStep) {
+	s.Steps = val
+}
+
+// SetActions sets the value of Actions.
+func (s *AskAssistantResponse) SetActions(val []AssistantAction) {
+	s.Actions = val
+}
+
+func (*AskAssistantResponse) askAssistantRes() {}
+
+type AskAssistantStreamOKApplicationJSON jx.Raw
+
+func (*AskAssistantStreamOKApplicationJSON) askAssistantStreamRes() {}
+
 // Ref: #/components/schemas/AssignmentFilter
 type AssignmentFilter string
 
@@ -868,6 +981,276 @@ func (s *AssignmentFilter) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Ref: #/components/schemas/AssistantAction
+type AssistantAction struct {
+	Kind          AssistantActionKind `json:"kind"`
+	Title         string              `json:"title"`
+	OutputPortID  OptNilUUID          `json:"output_port_id"`
+	DataProductID OptNilUUID          `json:"data_product_id"`
+	RequestID     OptNilUUID          `json:"request_id"`
+}
+
+// GetKind returns the value of Kind.
+func (s *AssistantAction) GetKind() AssistantActionKind {
+	return s.Kind
+}
+
+// GetTitle returns the value of Title.
+func (s *AssistantAction) GetTitle() string {
+	return s.Title
+}
+
+// GetOutputPortID returns the value of OutputPortID.
+func (s *AssistantAction) GetOutputPortID() OptNilUUID {
+	return s.OutputPortID
+}
+
+// GetDataProductID returns the value of DataProductID.
+func (s *AssistantAction) GetDataProductID() OptNilUUID {
+	return s.DataProductID
+}
+
+// GetRequestID returns the value of RequestID.
+func (s *AssistantAction) GetRequestID() OptNilUUID {
+	return s.RequestID
+}
+
+// SetKind sets the value of Kind.
+func (s *AssistantAction) SetKind(val AssistantActionKind) {
+	s.Kind = val
+}
+
+// SetTitle sets the value of Title.
+func (s *AssistantAction) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetOutputPortID sets the value of OutputPortID.
+func (s *AssistantAction) SetOutputPortID(val OptNilUUID) {
+	s.OutputPortID = val
+}
+
+// SetDataProductID sets the value of DataProductID.
+func (s *AssistantAction) SetDataProductID(val OptNilUUID) {
+	s.DataProductID = val
+}
+
+// SetRequestID sets the value of RequestID.
+func (s *AssistantAction) SetRequestID(val OptNilUUID) {
+	s.RequestID = val
+}
+
+type AssistantActionKind string
+
+const (
+	AssistantActionKindRequestAccess AssistantActionKind = "request_access"
+	AssistantActionKindReviewRequest AssistantActionKind = "review_request"
+)
+
+// AllValues returns all AssistantActionKind values.
+func (AssistantActionKind) AllValues() []AssistantActionKind {
+	return []AssistantActionKind{
+		AssistantActionKindRequestAccess,
+		AssistantActionKindReviewRequest,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AssistantActionKind) MarshalText() ([]byte, error) {
+	switch s {
+	case AssistantActionKindRequestAccess:
+		return []byte(s), nil
+	case AssistantActionKindReviewRequest:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AssistantActionKind) UnmarshalText(data []byte) error {
+	switch AssistantActionKind(data) {
+	case AssistantActionKindRequestAccess:
+		*s = AssistantActionKindRequestAccess
+		return nil
+	case AssistantActionKindReviewRequest:
+		*s = AssistantActionKindReviewRequest
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AssistantLink
+type AssistantLink struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+
+// GetTitle returns the value of Title.
+func (s *AssistantLink) GetTitle() string {
+	return s.Title
+}
+
+// GetURL returns the value of URL.
+func (s *AssistantLink) GetURL() string {
+	return s.URL
+}
+
+// SetTitle sets the value of Title.
+func (s *AssistantLink) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetURL sets the value of URL.
+func (s *AssistantLink) SetURL(val string) {
+	s.URL = val
+}
+
+// Ref: #/components/schemas/AssistantMessage
+type AssistantMessage struct {
+	Role    AssistantRole `json:"role"`
+	Content string        `json:"content"`
+}
+
+// GetRole returns the value of Role.
+func (s *AssistantMessage) GetRole() AssistantRole {
+	return s.Role
+}
+
+// GetContent returns the value of Content.
+func (s *AssistantMessage) GetContent() string {
+	return s.Content
+}
+
+// SetRole sets the value of Role.
+func (s *AssistantMessage) SetRole(val AssistantRole) {
+	s.Role = val
+}
+
+// SetContent sets the value of Content.
+func (s *AssistantMessage) SetContent(val string) {
+	s.Content = val
+}
+
+// Ref: #/components/schemas/AssistantRole
+type AssistantRole string
+
+const (
+	AssistantRoleUser      AssistantRole = "user"
+	AssistantRoleAssistant AssistantRole = "assistant"
+)
+
+// AllValues returns all AssistantRole values.
+func (AssistantRole) AllValues() []AssistantRole {
+	return []AssistantRole{
+		AssistantRoleUser,
+		AssistantRoleAssistant,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AssistantRole) MarshalText() ([]byte, error) {
+	switch s {
+	case AssistantRoleUser:
+		return []byte(s), nil
+	case AssistantRoleAssistant:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AssistantRole) UnmarshalText(data []byte) error {
+	switch AssistantRole(data) {
+	case AssistantRoleUser:
+		*s = AssistantRoleUser
+		return nil
+	case AssistantRoleAssistant:
+		*s = AssistantRoleAssistant
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AssistantStatusResponse
+type AssistantStatusResponse struct {
+	Configured   bool      `json:"configured"`
+	Recipient    NilString `json:"recipient"`
+	ConsentGiven bool      `json:"consent_given"`
+	Models       []string  `json:"models"`
+}
+
+// GetConfigured returns the value of Configured.
+func (s *AssistantStatusResponse) GetConfigured() bool {
+	return s.Configured
+}
+
+// GetRecipient returns the value of Recipient.
+func (s *AssistantStatusResponse) GetRecipient() NilString {
+	return s.Recipient
+}
+
+// GetConsentGiven returns the value of ConsentGiven.
+func (s *AssistantStatusResponse) GetConsentGiven() bool {
+	return s.ConsentGiven
+}
+
+// GetModels returns the value of Models.
+func (s *AssistantStatusResponse) GetModels() []string {
+	return s.Models
+}
+
+// SetConfigured sets the value of Configured.
+func (s *AssistantStatusResponse) SetConfigured(val bool) {
+	s.Configured = val
+}
+
+// SetRecipient sets the value of Recipient.
+func (s *AssistantStatusResponse) SetRecipient(val NilString) {
+	s.Recipient = val
+}
+
+// SetConsentGiven sets the value of ConsentGiven.
+func (s *AssistantStatusResponse) SetConsentGiven(val bool) {
+	s.ConsentGiven = val
+}
+
+// SetModels sets the value of Models.
+func (s *AssistantStatusResponse) SetModels(val []string) {
+	s.Models = val
+}
+
+func (*AssistantStatusResponse) getAssistantStatusRes() {}
+
+// Ref: #/components/schemas/AssistantStep
+type AssistantStep struct {
+	Title  string `json:"title"`
+	Detail string `json:"detail"`
+}
+
+// GetTitle returns the value of Title.
+func (s *AssistantStep) GetTitle() string {
+	return s.Title
+}
+
+// GetDetail returns the value of Detail.
+func (s *AssistantStep) GetDetail() string {
+	return s.Detail
+}
+
+// SetTitle sets the value of Title.
+func (s *AssistantStep) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetDetail sets the value of Detail.
+func (s *AssistantStep) SetDetail(val string) {
+	s.Detail = val
 }
 
 // The integer values for the authorization actions are stored directly in the DB. This means you can
@@ -6299,6 +6682,25 @@ func (s *GetUsersResponse) SetUsers(val []UsersGet) {
 
 func (*GetUsersResponse) getUsersRes() {}
 
+type GiveAssistantConsentOKApplicationJSON jx.Raw
+
+func (*GiveAssistantConsentOKApplicationJSON) giveAssistantConsentRes() {}
+
+// Ref: #/components/schemas/GiveAssistantConsentRequest
+type GiveAssistantConsentRequest struct {
+	Recipient string `json:"recipient"`
+}
+
+// GetRecipient returns the value of Recipient.
+func (s *GiveAssistantConsentRequest) GetRecipient() string {
+	return s.Recipient
+}
+
+// SetRecipient sets the value of Recipient.
+func (s *GiveAssistantConsentRequest) SetRecipient(val string) {
+	s.Recipient = val
+}
+
 // Ref: #/components/schemas/GlobalRoleAssignmentResponse
 type GlobalRoleAssignmentResponse struct {
 	ID          uuid.UUID      `json:"id"`
@@ -6761,6 +7163,8 @@ func (*HTTPValidationError) addGroupMembersRes()                          {}
 func (*HTTPValidationError) addOutputPortDataQualityRunRes()              {}
 func (*HTTPValidationError) approveOutputPortAsInputPortRes()             {}
 func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()      {}
+func (*HTTPValidationError) askAssistantRes()                             {}
+func (*HTTPValidationError) askAssistantStreamRes()                       {}
 func (*HTTPValidationError) becomeAdminRes()                              {}
 func (*HTTPValidationError) cancelInputPortForDataProductRes()            {}
 func (*HTTPValidationError) cancelInputPortForExplorationRes()            {}
@@ -6805,6 +7209,7 @@ func (*HTTPValidationError) getAccessModesRes()                           {}
 func (*HTTPValidationError) getAllAccessDurationsRes()                    {}
 func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
 func (*HTTPValidationError) getAllPlatformsRes()                          {}
+func (*HTTPValidationError) getAssistantStatusRes()                       {}
 func (*HTTPValidationError) getCurrentUserGroupsRes()                     {}
 func (*HTTPValidationError) getCurrentUserRes()                           {}
 func (*HTTPValidationError) getDataProductEventHistoryRes()               {}
@@ -6859,6 +7264,7 @@ func (*HTTPValidationError) getThemeSettingsRes()                         {}
 func (*HTTPValidationError) getUserGroupsRes()                            {}
 func (*HTTPValidationError) getUserNotificationsRes()                     {}
 func (*HTTPValidationError) getUsersRes()                                 {}
+func (*HTTPValidationError) giveAssistantConsentRes()                     {}
 func (*HTTPValidationError) grantOutputPortAccessRes()                    {}
 func (*HTTPValidationError) ingestOutputPortContractRes()                 {}
 func (*HTTPValidationError) ingestOutputPortContractYamlRes()             {}
@@ -6873,6 +7279,7 @@ func (*HTTPValidationError) migrateDomainRes()                            {}
 func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
 func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
 func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
+func (*HTTPValidationError) rateAssistantAnswerRes()                      {}
 func (*HTTPValidationError) removeAllUserNotificationsRes()               {}
 func (*HTTPValidationError) removeDataProductFinalizerRes()               {}
 func (*HTTPValidationError) removeDataProductLifecycleRes()               {}
@@ -12461,6 +12868,25 @@ func (s *QueryStatsGranularity) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+type RateAssistantAnswerOKApplicationJSON jx.Raw
+
+func (*RateAssistantAnswerOKApplicationJSON) rateAssistantAnswerRes() {}
+
+// Ref: #/components/schemas/RateAssistantAnswerRequest
+type RateAssistantAnswerRequest struct {
+	Helpful bool `json:"helpful"`
+}
+
+// GetHelpful returns the value of Helpful.
+func (s *RateAssistantAnswerRequest) GetHelpful() bool {
+	return s.Helpful
+}
+
+// SetHelpful sets the value of Helpful.
+func (s *RateAssistantAnswerRequest) SetHelpful(val bool) {
+	s.Helpful = val
 }
 
 type RemoveAllUserNotificationsOKApplicationJSON jx.Raw

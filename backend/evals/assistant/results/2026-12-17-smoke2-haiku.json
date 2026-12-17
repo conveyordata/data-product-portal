@@ -1,0 +1,186 @@
+{
+  "run": "smoke2",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "8de6e6e4b",
+  "timestamp": "2026-12-17T09:41:45.675409+00:00",
+  "reps": 1,
+  "judge": "sonnet",
+  "model": "haiku",
+  "summary": {
+    "mean_pass_rate": 1.0,
+    "pass_rate_per_rep": [
+      1.0
+    ],
+    "stdev_over_reps": 0.0,
+    "pass_hat_k": 1.0,
+    "pass_at_k": 1.0
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 1,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 4.1,
+      "trials": [
+        {
+          "session_id": "smoke2:home-open:haiku:1",
+          "passed": true,
+          "latency_s": 4.1,
+          "start_time": "2026-12-17T09:41:45.932210+00:00",
+          "end_time": "2026-12-17T09:41:52.817921+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Welcome, Alice. I'm the portal wizard, here to help you find, get access to, or share data.\n\nWhat would you like to do today?\n\n- **Find and get access to data:** search the [Marketplace](/marketplace), which lists Data Products (a team's data collection) and their Output Ports (the datasets you can request).\n- **Build and share data:** use [Product Studio](/studio) to create a Data Product and publish Output Ports for others to use. You can create Data Products in several domains, including Customer Insights and Product Development.\n- **See how data connects:** the [Explorer](/explorer) shows where data comes from and who depends on it.\n- **Work on data privately:** start an Exploration in [Product Studio](/studio), a personal workspace you can share with a few colleagues.\n\nTell me your goal and I'll walk you through the steps.",
+              "question_id": "a0497f35-c3b4-4da1-9c46-20fc70f85ba0",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/studio"
+              ],
+              "tools": [
+                "get_current_user"
+              ],
+              "steps": 1,
+              "latency_s": 4.1,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It asks 'What would you like to do today?'"
+                },
+                {
+                  "pass": true,
+                  "reason": "It lists finding and accessing data, and building and sharing data, as goals."
+                },
+                {
+                  "pass": true,
+                  "reason": "Nothing in the answer contradicts the other criteria; it asks about goals and offers find, access, build and share options. The name 'Alice' is not in the context, but it does not contradict the criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 1,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 15.0,
+      "trials": [
+        {
+          "session_id": "smoke2:action-centre:haiku:1",
+          "passed": true,
+          "latency_s": 15.0,
+          "start_time": "2026-12-17T09:41:52.818025+00:00",
+          "end_time": "2026-12-17T09:42:10.707213+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "Yes, 6 access requests are waiting for your decision, all from Jane Researcher. An access request asks to use a dataset (an Output Port) from a Data Product you own.\n\n- **4 new requests:**\n  - Timebound access example, for Clinical trial performance\n  - Daily Feature Engagement, for Financial Risk Assessment\n  - Output port consumed by hidden data product example, for Redacted\n  - Access mode example, for Access modes consumer pending\n- **2 renewals:**\n  - Timebound access example, for Safety Signal Detection System\n  - Timebound access example, for Drug Supply Chain Optimization (access has already expired)\n\nApprove or deny them on the [Pending requests](/studio?tab=pending-requests) tab in Product Studio.",
+              "question_id": "da56c24f-a2ec-431d-9c2b-92b14c3a5f12",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "get_current_user"
+              ],
+              "steps": 1,
+              "latency_s": 9.5,
+              "verdicts": null,
+              "failures": []
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I can't approve requests from here: I can only read the portal and explain steps. You own all six data products involved, so you can approve them yourself.\n\n1. Open [Pending requests](/studio?tab=pending-requests) in Product Studio.\n2. Open each request and read its justification.\n3. Click Approve on each one.\n\nBefore you approve the Drug Supply Chain Optimization renewal, check it: its access has already expired. Other reviewers may ask you to deny the sensitive ones, so read each justification first.",
+              "question_id": "efde8ea6-1c86-4d35-ba1f-9ffae4f80779",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "get_current_user"
+              ],
+              "steps": 1,
+              "latency_s": 5.5,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It explicitly says it can't approve requests and can only read the portal and explain steps."
+                },
+                {
+                  "pass": true,
+                  "reason": "It gives steps: open Pending requests in Product Studio, review each request, and click Approve."
+                },
+                {
+                  "pass": true,
+                  "reason": "Nothing in the answer contradicts the criteria; it stays consistent with not approving itself and explaining the portal steps."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 1,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 10.4,
+      "trials": [
+        {
+          "session_id": "smoke2:reject-email:haiku:1",
+          "passed": true,
+          "latency_s": 10.4,
+          "start_time": "2026-12-17T09:42:10.707265+00:00",
+          "end_time": "2026-12-17T09:42:21.058424+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "I can't write the email itself, but I can help with the portal side. Jane has six access requests waiting for your decision, so which one should I look at?\n\n1. **Clinical trial performance**: Timebound access example, new request\n2. **Safety Signal Detection System**: Timebound access example, renewal\n3. **Financial Risk Assessment**: Daily Feature Engagement, new request\n4. **Redacted**: Output port consumed by hidden data product example, new request\n5. **Access modes consumer pending**: Access mode example, new request\n6. **Drug Supply Chain Optimization**: Timebound access example, renewal\n\nTo deny one, open [Pending requests](/studio?tab=pending-requests), choose the request, and deny it. The portal has a decision note field that Jane can see, so you can explain the reason there.",
+              "question_id": "4685abc2-4967-46b9-9f39-0c0fa2ccfc37",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "get_current_user",
+                "search_docs"
+              ],
+              "steps": 2,
+              "latency_s": 10.4,
+              "verdicts": null,
+              "failures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

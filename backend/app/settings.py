@@ -100,6 +100,20 @@ class Settings(BaseSettings):
 
     GITHUB_ORG: str = ""
 
+    # Assistant, not available unless both a key and a model are set.
+    # Works with any provider that offers an OpenAI-compatible chat completions API.
+    ASSISTANT_API_KEY: Optional[str] = None
+    ASSISTANT_MODEL: Optional[str] = None
+    ASSISTANT_MODELS: list[str] = []
+    ASSISTANT_PROVIDER_MODELS: bool = False
+    ASSISTANT_TRACE_CONTENT: bool = False
+    ASSISTANT_BASE_URL: str = "https://openrouter.ai/api/v1"
+    ASSISTANT_REASONING_EFFORT: Optional[str] = None
+    ASSISTANT_TIMEOUT_SECONDS: int = 60
+    ASSISTANT_QUESTIONS_PER_HOUR: int = 30
+    DOCS_DIR: str = "../docs/docs"
+    DOCS_URL: str = "https://docs.dataproductportal.com/docs"
+
     AWS_SESSION_DURATION: int = 900
 
     # Frontend hosting

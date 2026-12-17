@@ -112,6 +112,34 @@ func encodeApproveOutputPortTechnicalAssetLinkRequest(
 	return nil
 }
 
+func encodeAskAssistantRequest(
+	req *AskAssistantRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeAskAssistantStreamRequest(
+	req *AskAssistantRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeBecomeAdminRequest(
 	req *BecomeAdmin,
 	r *http.Request,
@@ -532,6 +560,20 @@ func encodeDenyOutputPortTechnicalAssetLinkRequest(
 	return nil
 }
 
+func encodeGiveAssistantConsentRequest(
+	req *GiveAssistantConsentRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeGrantOutputPortAccessRequest(
 	req *GrantOutputPortAccessRequest,
 	r *http.Request,
@@ -625,6 +667,20 @@ func encodeModifyOutputPortRoleAssignmentRequest(
 
 func encodeOverwriteOutputPortDataQualitySummaryRequest(
 	req *OutputPortDataQualitySummary,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRateAssistantAnswerRequest(
+	req *RateAssistantAnswerRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

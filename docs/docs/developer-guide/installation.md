@@ -73,6 +73,57 @@ To enable Conveyor integration:
 - Pass your **Conveyor API key and secret** in `values.yaml`
 - Ensure the keys belong to a **CI/CD system user**
 
+#### Assistant
+
+The [assistant](../user-guide/assistant.md) answers users' questions about the portal. It needs an AI model from a provider with an OpenAI-compatible chat completions API, and the model has to support `tools` and `tool_choice`. Until both a key and a model are set, the assistant stays visible and tells users that it is not set up. How to get a key and choose a model is described in the [assistant README](https://github.com/conveyordata/data-product-portal/blob/main/backend/app/assistant/README.md).
+
+| Setting                        | Helm value                     | Default                        | Meaning                                                                                              |
+|--------------------------------|--------------------------------|--------------------------------|------------------------------------------------------------------------------------------------------|
+| `ASSISTANT_API_KEY`            | `assistant.api_key`            |                                | Key for the AI provider.                                                                             |
+| `ASSISTANT_MODEL`              | `assistant.model`              |                                | Name of the model, as the provider spells it.                                                        |
+| `ASSISTANT_BASE_URL`           | `assistant.base_url`           | `https://openrouter.ai/api/v1` | Address of the provider's API.                                                                       |
+| `ASSISTANT_REASONING_EFFORT`   | `assistant.reasoning_effort`   |                                | Sent as `reasoning_effort` when set. Some models only support tools with `none`.                     |
+| `ASSISTANT_QUESTIONS_PER_HOUR` | `assistant.questions_per_hour` | `30`                           | Questions one user can ask per hour, across all backend replicas.                                    |
+| `ASSISTANT_TIMEOUT_SECONDS`    | `assistant.timeout_seconds`    | `60`                           | How long one question can take in total. Keep it below the timeout of your ingress or load balancer. |
+
+Questions, and what the assistant looks up to answer them, are sent to this provider. They can contain names, email addresses and metadata of everything the user can see, including Hidden Data Products they are a Member of. Check that your agreement with the provider covers this before you turn the assistant on. Every user has to agree once per model and provider, and again after you change either. See [Privacy](../user-guide/assistant.md#privacy).
+
+##### Monitoring the assistant
+
+The backend logs one line per question, without the question or the answer:
+
+```text
+[Assistant] question=<id> model=<model> outcome=answered steps=3 input_tokens=9120 output_tokens=210 duration_ms=4300
+```
+
+The same numbers are in the table `assistant_questions`, together with who asked and whether they found the answer helpful. `outcome` is one of:
+
+| Outcome     | Meaning                                                                          |
+|-------------|----------------------------------------------------------------------------------|
+| `answered`  | The user got an answer.                                                          |
+| `declined`  | The question was not about the portal.                                           |
+| `no_answer` | The model did not come to an answer within its maximum number of steps.          |
+| `timed_out` | The question took longer than `ASSISTANT_TIMEOUT_SECONDS`.                       |
+| `failed`    | The provider returned an error or could not be reached. The backend log has why. |
+
+An empty outcome means the question is still running, or the backend stopped while answering it. Usage, cost drivers and quality per day:
+
+```sql
+SELECT
+    asked_at::date AS day,
+    model,
+    count(*) AS questions,
+    count(DISTINCT user_id) AS users,
+    count(*) FILTER (WHERE outcome NOT IN ('answered', 'declined')) AS failed,
+    count(*) FILTER (WHERE helpful) AS helpful,
+    count(*) FILTER (WHERE NOT helpful) AS not_helpful,
+    sum(input_tokens) AS input_tokens,
+    sum(output_tokens) AS output_tokens
+FROM assistant_questions
+GROUP BY day, model
+ORDER BY day DESC;
+```
+
 #### CLI
 
 A standalone CLI tool is available for interacting with the portal. You can find the executable and instructions in the CLI documentation.

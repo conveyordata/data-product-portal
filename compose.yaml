@@ -33,6 +33,13 @@ services:
       dockerfile: Dockerfile
     env_file:
       - .env.docker
+    environment:
+      - ASSISTANT_API_KEY=${ASSISTANT_API_KEY:-}
+      - ASSISTANT_MODEL=${ASSISTANT_MODEL:-}
+      - ASSISTANT_BASE_URL=${ASSISTANT_BASE_URL:-https://openrouter.ai/api/v1}
+      - ASSISTANT_REASONING_EFFORT=${ASSISTANT_REASONING_EFFORT:-}
+      - ASSISTANT_QUESTIONS_PER_HOUR=${ASSISTANT_QUESTIONS_PER_HOUR:-30}
+      - ASSISTANT_TIMEOUT_SECONDS=${ASSISTANT_TIMEOUT_SECONDS:-60}
     ports:
       - "5050:5050"
     volumes:

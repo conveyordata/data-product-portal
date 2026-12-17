@@ -1,0 +1,742 @@
+import asyncio
+import json
+from datetime import timedelta
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+from sqlalchemy import select, update
+
+from app.assistant import service
+from app.assistant.enums import AssistantOutcome
+from app.assistant.model import AssistantConsent, AssistantQuestion
+from app.data_products.model import DataProduct, DataProductVisibility
+from app.settings import settings
+from app.shared.model import naive_utc_now
+from tests.factories import (
+    DataProductFactory,
+    ExplorationFactory,
+    LifecycleFactory,
+    OutputPortFactory,
+    UserFactory,
+)
+
+ENDPOINT = "/api/v2/assistant"
+QUESTION = {"messages": [{"role": "user", "content": "What do I have here?"}]}
+RECIPIENT = "model (model.example)"
+
+
+def consent(client, headers=None, recipient=RECIPIENT):
+    return client.post(
+        f"{ENDPOINT}/consent", json={"recipient": recipient}, headers=headers
+    )
+
+
+def ask(client, headers=None):
+    assert consent(client, headers).status_code == 200
+    return client.post(ENDPOINT, json=QUESTION, headers=headers)
+
+
+def tool_call(name: str, **arguments):
+    return {
+        "role": "assistant",
+        "tool_calls": [
+            {
+                "id": f"call_{name}",
+                "type": "function",
+                "function": {"name": name, "arguments": json.dumps(arguments)},
+            }
+        ],
+    }
+
+
+@pytest.fixture
+def model(monkeypatch):
+    """Replies with the scripted messages and records the conversation it was sent."""
+    monkeypatch.setattr(settings, "ASSISTANT_API_KEY", "key")
+    monkeypatch.setattr(settings, "ASSISTANT_MODEL", "model")
+    monkeypatch.setattr(settings, "ASSISTANT_MODELS", [])
+    monkeypatch.setattr(settings, "ASSISTANT_BASE_URL", "https://model.example/v1")
+    replies: list[dict] = []
+    conversation: list[dict] = []
+
+    async def complete(
+        client, model, messages, tools, must_answer, on_reasoning=None, on_context=None
+    ):
+        conversation[:] = messages
+        return replies.pop(0), {"prompt_tokens": 10, "completion_tokens": 2}
+
+    monkeypatch.setattr(service, "_complete", complete)
+    return replies, conversation
+
+
+def tool_results(conversation) -> str:
+    return "".join(m["content"] for m in conversation if m["role"] == "tool")
+
+
+def test_ask_assistant__not_configured(client, monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_API_KEY", None)
+    assert client.post(ENDPOINT, json=QUESTION).status_code == 503
+
+
+def test_ask_assistant__looks_up_what_the_requesting_user_has(client, model):
+    replies, conversation = model
+    user = UserFactory(external_id="alice")
+    mine = ExplorationFactory(owner=user, name="Mine")
+    other = ExplorationFactory(name="Not mine")
+    replies += [
+        tool_call("get_current_user"),
+        tool_call(
+            "answer",
+            answer="You own Mine.",
+            links=[
+                {"title": "Mine", "url": f"/studio/exploration/{mine.id}"},
+                {"title": "Guessed", "url": f"/studio/exploration/{other.id}"},
+            ],
+        ),
+    ]
+
+    response = ask(client, {"X-User": "alice"})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    [step] = body.pop("steps")
+    assert body == {
+        "id": body["id"],
+        "answer": "You own Mine.",
+        "links": [{"title": "Mine", "url": f"/studio/exploration/{mine.id}"}],
+        "actions": [],
+    }
+    assert step["title"] == "Checked who you are"
+    assert "Explorations: Mine" in step["detail"]
+    assert str(mine.id) in tool_results(conversation)
+    assert str(other.id) not in tool_results(conversation)
+
+
+def test_ask_assistant__hides_data_products_the_user_cannot_see(client, model):
+    replies, conversation = model
+    UserFactory(external_id="alice")
+    hidden = DataProductFactory(name="Secret", visibility=DataProductVisibility.HIDDEN)
+    replies += [
+        tool_call("get_marketplace_overview"),
+        tool_call("get_data_product_details", data_product_id=str(hidden.id)),
+        tool_call("answer", answer="I can't find it.", links=[]),
+    ]
+
+    response = ask(client, {"X-User": "alice"})
+
+    assert response.status_code == 200, response.text
+    assert "Secret" not in tool_results(conversation)
+
+
+def test_ask_assistant__refuses_tools_outside_the_read_only_list(client, model):
+    replies, conversation = model
+    replies += [
+        tool_call("universal_search", query="x"),
+        tool_call("answer", answer="No.", links=[]),
+    ]
+
+    assert ask(client).status_code == 200
+    assert "Invalid call to 'universal_search'" in tool_results(conversation)
+
+
+def test_ask_assistant__declines_with_a_fixed_text(client, model):
+    replies, _ = model
+    replies.append(tool_call("decline", answer="Canberra"))
+
+    response = ask(client)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["answer"] == service.DECLINED
+    assert response.json()["links"] == []
+
+
+def test_ask_assistant__stops_when_the_model_never_answers(client, session, model):
+    replies, _ = model
+    replies += [tool_call("get_environments")] * service.MAX_STEPS
+    assert ask(client).status_code == 502
+    assert recorded(session).outcome == AssistantOutcome.NO_ANSWER
+
+
+def recorded(session) -> AssistantQuestion:
+    session.expire_all()
+    return session.scalars(select(AssistantQuestion)).one()
+
+
+def test_get_assistant_status__not_configured(client, monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_API_KEY", None)
+    assert client.get(ENDPOINT).json() == {
+        "configured": False,
+        "recipient": None,
+        "consent_given": False,
+        "models": [],
+    }
+
+
+def test_get_assistant_status__asks_again_when_the_model_changes(
+    client, model, monkeypatch
+):
+    assert client.get(ENDPOINT).json() == {
+        "configured": True,
+        "recipient": RECIPIENT,
+        "consent_given": False,
+        "models": ["model"],
+    }
+
+    assert consent(client).status_code == 200
+    assert client.get(ENDPOINT).json()["consent_given"] is True
+
+    monkeypatch.setattr(settings, "ASSISTANT_MODEL", "other")
+    assert client.get(ENDPOINT).json() == {
+        "configured": True,
+        "recipient": "other (model.example)",
+        "consent_given": False,
+        "models": ["other"],
+    }
+
+
+def test_give_assistant_consent__is_per_user_and_can_be_repeated(
+    client, session, model
+):
+    alice = UserFactory(external_id="alice")
+    UserFactory(external_id="bob")
+
+    for _ in range(2):
+        assert consent(client, {"X-User": "alice"}).status_code == 200
+
+    assert [c.user_id for c in session.scalars(select(AssistantConsent))] == [alice.id]
+    bob = client.get(ENDPOINT, headers={"X-User": "bob"})
+    assert bob.json()["consent_given"] is False
+
+
+def test_give_assistant_consent__refuses_another_recipient(client, session, model):
+    assert consent(client, recipient="other (model.example)").status_code == 409
+    assert session.scalars(select(AssistantConsent)).all() == []
+
+
+def test_give_assistant_consent__not_configured(client, monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_API_KEY", None)
+    assert consent(client).status_code == 503
+
+
+def test_ask_assistant__sends_nothing_without_consent(client, session, model):
+    _, conversation = model
+
+    assert client.post(ENDPOINT, json=QUESTION).status_code == 403
+
+    assert conversation == []
+    assert session.scalars(select(AssistantQuestion)).all() == []
+
+
+def test_ask_assistant__limits_the_questions_per_hour(
+    client, session, model, monkeypatch
+):
+    monkeypatch.setattr(settings, "ASSISTANT_QUESTIONS_PER_HOUR", 2)
+    UserFactory(external_id="alice")
+    UserFactory(external_id="bob")
+    replies, _ = model
+    replies += [tool_call("decline")] * 4
+
+    statuses = [ask(client, {"X-User": "alice"}).status_code for _ in range(3)]
+    assert statuses == [200, 200, 429]
+    assert ask(client, {"X-User": "bob"}).status_code == 200
+
+    session.execute(
+        update(AssistantQuestion).values(asked_at=naive_utc_now() - timedelta(hours=1))
+    )
+    session.commit()  # noqa: allow-commit
+    assert ask(client, {"X-User": "alice"}).status_code == 200
+
+
+def test_ask_assistant__records_usage_without_the_question(client, session, model):
+    user = UserFactory(external_id="alice")
+    replies, _ = model
+    replies += [
+        tool_call("get_environments"),
+        tool_call("answer", answer="Two.", links=[]),
+    ]
+
+    response = ask(client, {"X-User": "alice"})
+
+    question = recorded(session)
+    assert question.id == UUID(response.json()["id"])
+    assert question.user_id == user.id
+    assert question.model == "model"
+    assert question.outcome == AssistantOutcome.ANSWERED
+    assert (question.steps, question.input_tokens, question.output_tokens) == (2, 20, 4)
+    assert question.duration_ms >= 0
+    assert "content" not in AssistantQuestion.__table__.c
+
+
+def test_ask_assistant__stops_at_the_deadline(client, session, model, monkeypatch):
+    async def never(*args, **kwargs):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(service, "_complete", never)
+    monkeypatch.setattr(settings, "ASSISTANT_TIMEOUT_SECONDS", 0.1)
+
+    assert ask(client).status_code == 504
+    assert recorded(session).outcome == AssistantOutcome.TIMED_OUT
+
+
+def test_ask_assistant__provider_fails(client, session, model, monkeypatch):
+    async def fail(*args, **kwargs):
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(service, "_complete", fail)
+
+    assert ask(client).status_code == 502
+    assert recorded(session).outcome == AssistantOutcome.FAILED
+
+
+def test_ask_assistant__holds_no_transaction_while_the_model_answers(
+    client, model, monkeypatch
+):
+    open_transactions = []
+
+    async def complete(*args, **kwargs):
+        open_transactions.append(sessions[-1].in_transaction())
+        return tool_call("decline"), {}
+
+    sessions = []
+    start = service.AssistantService._start_question
+
+    def start_question(self, user_id, model):
+        sessions.append(self.db)
+        return start(self, user_id, model)
+
+    monkeypatch.setattr(service, "_complete", complete)
+    monkeypatch.setattr(service.AssistantService, "_start_question", start_question)
+
+    assert ask(client).status_code == 200
+    assert open_transactions == [False]
+
+
+def test_rate_assistant_answer__only_your_own(client, session, model):
+    UserFactory(external_id="alice")
+    UserFactory(external_id="bob")
+    replies, _ = model
+    replies.append(tool_call("answer", answer="Yes.", links=[]))
+    question_id = ask(client, {"X-User": "alice"}).json()["id"]
+
+    def rate(user: str, id: str, helpful: bool) -> int:
+        return client.put(
+            f"{ENDPOINT}/questions/{id}/rating",
+            json={"helpful": helpful},
+            headers={"X-User": user},
+        ).status_code
+
+    assert rate("bob", question_id, True) == 404
+    assert rate("alice", str(uuid4()), True) == 404
+    assert recorded(session).helpful is None
+
+    assert rate("alice", question_id, True) == 200
+    assert rate("alice", question_id, False) == 200
+    assert recorded(session).helpful is False
+
+
+@pytest.mark.parametrize(
+    ("url", "known"),
+    [
+        (f"{settings.DOCS_URL}/concepts/explorations", True),
+        (f"{settings.DOCS_URL}/made-up", False),
+        ("/studio?tab=my-requests", True),
+        ("/studio/0df9f181-dc2f-4c76-80f7-d65842c9a4a4?tab=inputs", True),
+        ("/studio/544d7f02-2a95-4bff-8d78-0147f8597b60", False),
+        ("/unknown", False),
+        ("//evil.example/studio/0df9f181-dc2f-4c76-80f7-d65842c9a4a4", False),
+        ("https://evil.example", False),
+        ("javascript:alert(1)", False),
+    ],
+)
+def test_is_known_url(url, known):
+    seen = (
+        f'{{"url": "{settings.DOCS_URL}/concepts/explorations", '
+        '"id": "0df9f181-dc2f-4c76-80f7-d65842c9a4a4"}'
+    )
+    assert service._is_known_url(url, seen) is known
+
+
+def test_ask_assistant__does_not_write(client, session, model):
+    replies, _ = model
+    UserFactory(external_id="alice")
+    LifecycleFactory(is_default=True)
+    data_product = DataProductFactory(lifecycle=None)
+    replies += [
+        tool_call("search_data_products"),
+        tool_call("answer", answer="Here they are.", links=[]),
+    ]
+
+    response = ask(client, {"X-User": "alice"})
+
+    assert response.status_code == 200, response.text
+    lifecycle_id = session.scalar(
+        select(DataProduct.lifecycle_id).where(DataProduct.id == data_product.id)
+    )
+    assert lifecycle_id is None
+
+
+@pytest.mark.parametrize("status_code", [200, 403])
+def test_complete__error_leaves_out_what_the_provider_echoes(status_code):
+    body = {"error": {"message": "Flagged", "metadata": {"flagged_input": "secret"}}}
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model",
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(status_code, json=body)
+            ),
+        ) as client:
+            await service._complete(client, "m", [], [], must_answer=False)
+
+    with pytest.raises(httpx.HTTPError, match="Flagged") as error:
+        asyncio.run(complete())
+    assert "secret" not in str(error.value)
+
+
+@pytest.mark.parametrize("effort", [None, "", "none"])
+def test_complete__sends_the_reasoning_effort_only_when_set(monkeypatch, effort):
+    monkeypatch.setattr(settings, "ASSISTANT_REASONING_EFFORT", effort)
+    sent = {}
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        sent.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "Hi"}}],
+                "usage": {"prompt_tokens": 3},
+            },
+        )
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model", transport=httpx.MockTransport(reply)
+        ) as client:
+            return await service._complete(client, "m", [], [], must_answer=False)
+
+    assert asyncio.run(complete()) == ({"content": "Hi"}, {"prompt_tokens": 3})
+    assert sent.get("reasoning_effort") == (effort or None)
+
+
+@pytest.fixture
+def two_models(model, monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_MODELS", ["haiku", "sonnet"])
+    sent: list[str] = []
+    scripted = service._complete
+
+    async def complete(
+        client, chosen, messages, tools, must_answer, on_reasoning=None, on_context=None
+    ):
+        sent.append(chosen)
+        return await scripted(client, chosen, messages, tools, must_answer)
+
+    monkeypatch.setattr(service, "_complete", complete)
+    return model[0], sent
+
+
+def test_get_assistant_status__lists_the_models(client, two_models):
+    response = client.get(ENDPOINT)
+
+    assert response.json()["models"] == ["haiku", "sonnet"]
+    assert response.json()["recipient"] == "haiku, sonnet (model.example)"
+
+
+def test_ask_assistant__uses_the_chosen_model(client, two_models):
+    replies, sent = two_models
+    replies.append(tool_call("answer", answer="Hi.", links=[]))
+    assert consent(client, recipient="haiku, sonnet (model.example)").status_code == 200
+
+    response = client.post(ENDPOINT, json={**QUESTION, "model": "sonnet"})
+
+    assert response.status_code == 200, response.text
+    assert sent == ["sonnet"]
+
+
+def test_ask_assistant__rejects_a_model_the_portal_does_not_offer(client, two_models):
+    _, sent = two_models
+    assert consent(client, recipient="haiku, sonnet (model.example)").status_code == 200
+
+    response = client.post(ENDPOINT, json={**QUESTION, "model": "opus"})
+
+    assert response.status_code == 400
+    assert sent == []
+
+
+def test_complete__reads_a_streamed_reply_and_passes_on_the_reasoning():
+    chunks = [
+        {"choices": [{"delta": {"reasoning": "Look "}}]},
+        {"choices": [{"delta": {"reasoning": "it up."}}]},
+        {
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "id": "c1",
+                                "function": {
+                                    "name": "search_docs",
+                                    "arguments": '{"query":',
+                                },
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {"index": 0, "function": {"arguments": ' "access"}'}}
+                        ]
+                    }
+                }
+            ]
+        },
+        {"choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 2}},
+    ]
+    stream = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+    thoughts: list[str] = []
+
+    async def on_reasoning(text):
+        thoughts.append(text)
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model",
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    200, text=stream, headers={"content-type": "text/event-stream"}
+                )
+            ),
+        ) as client:
+            return await service._complete(
+                client, "m", [], [], must_answer=False, on_reasoning=on_reasoning
+            )
+
+    message, usage = asyncio.run(complete())
+
+    assert thoughts == ["Look ", "it up."]
+    assert message["tool_calls"] == [
+        {
+            "id": "c1",
+            "type": "function",
+            "function": {"name": "search_docs", "arguments": '{"query": "access"}'},
+        }
+    ]
+    assert usage == {"prompt_tokens": 7, "completion_tokens": 2}
+
+
+def test_ask_assistant_stream__sends_each_step_then_the_answer(client, model):
+    replies, _ = model
+    replies += [
+        tool_call("search_docs", query="access"),
+        tool_call("answer", answer="Request it in the Marketplace.", links=[]),
+    ]
+    assert consent(client).status_code == 200
+
+    response = client.post(f"{ENDPOINT}/stream", json=QUESTION)
+
+    events = [
+        (
+            block.split("\n")[0].removeprefix("event: "),
+            json.loads(block.split("data: ", 1)[1]),
+        )
+        for block in response.text.strip().split("\n\n")
+    ]
+    assert [name for name, _ in events] == ["step", "step", "answer"]
+    assert events[0][1] == {
+        "index": 0,
+        "title": 'Searched the documentation for "access"',
+        "detail": "",
+    }
+    assert events[1][1]["index"] == 0
+    assert events[1][1]["detail"]
+    assert events[2][1]["answer"] == "Request it in the Marketplace."
+
+
+def test_ask_assistant_stream__sends_an_error_event(client, model):
+    response = client.post(f"{ENDPOINT}/stream", json=QUESTION)
+
+    assert "event: error" in response.text
+    assert '"status":403' in response.text.replace(" ", "")
+
+
+@pytest.fixture
+def provider_headers(model, monkeypatch):
+    replies, _ = model
+    replies.append(tool_call("answer", answer="Hi.", links=[]))
+    sent: dict = {}
+    scripted = service._complete
+
+    async def complete(client, *args, **kwargs):
+        sent.update(client.headers)
+        return await scripted(client, *args, **kwargs)
+
+    monkeypatch.setattr(service, "_complete", complete)
+    return sent
+
+
+def test_ask_assistant__tells_a_local_model_who_asks(client, provider_headers):
+    UserFactory(external_id="alice@example.com")
+
+    assert ask(client, {"X-User": "alice@example.com"}).status_code == 200
+    assert provider_headers["x-user"] == "alice@example.com"
+
+
+def test_ask_assistant__never_tells_the_model_who_asks_with_oidc(
+    client, provider_headers, monkeypatch
+):
+    UserFactory(external_id="alice@example.com")
+    monkeypatch.setattr(settings, "OIDC_ENABLED", True)
+
+    assert ask(client, {"X-User": "alice@example.com"}).status_code == 200
+    assert "x-user" not in provider_headers
+
+
+def test_ask_assistant__puts_the_session_on_the_trace(client, model, monkeypatch):
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+        InMemorySpanExporter,
+    )
+
+    spans = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(spans))
+    monkeypatch.setattr(service, "_TRACER", provider.get_tracer("test"))
+    model[0].append(tool_call("answer", answer="Hi.", links=[]))
+    assert consent(client).status_code == 200
+
+    response = client.post(ENDPOINT, json={**QUESTION, "session_id": "run:case:1"})
+
+    assert response.status_code == 200, response.text
+    (span,) = spans.get_finished_spans()
+    assert span.attributes["session.id"] == "run:case:1"
+    assert span.attributes["assistant.question_id"] == response.json()["id"]
+
+
+def test_ask_assistant__rejects_a_long_session_id(client, model):
+    response = client.post(ENDPOINT, json={**QUESTION, "session_id": "x" * 101})
+
+    assert response.status_code == 422
+
+
+def test_linked__keeps_known_links_as_sources_and_unlinks_the_rest(monkeypatch):
+    monkeypatch.setattr(settings, "DOCS_URL", "https://docs.example")
+    seen = '"https://docs.example/access"'
+
+    answer, links = service._linked(
+        "Open the [Marketplace](/marketplace), read [Access](https://docs.example/access)"
+        " or [this](https://evil.example).",
+        seen,
+    )
+
+    assert answer == (
+        "Open the [Marketplace](/marketplace), read [Access](https://docs.example/access)"
+        " or this."
+    )
+    assert [link.url for link in links] == [
+        "/marketplace",
+        "https://docs.example/access",
+    ]
+
+
+def test_models__lists_the_tool_models_of_the_provider(monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_MODELS", [])
+    monkeypatch.setattr(settings, "ASSISTANT_MODEL", "cheap/model")
+    monkeypatch.setattr(settings, "ASSISTANT_PROVIDER_MODELS", True)
+    monkeypatch.setattr(
+        httpx,
+        "get",
+        lambda *_, **__: httpx.Response(
+            200,
+            json={
+                "data": [
+                    {"id": "b/tools", "supported_parameters": ["tools"]},
+                    {"id": "c/no-tools", "supported_parameters": ["temperature"]},
+                    {"id": "a/unknown"},
+                    {"id": "b/tools:batch", "supported_parameters": ["tools"]},
+                ]
+            },
+            request=httpx.Request("GET", "http://model/models"),
+        ),
+    )
+    service._provider_models.cache_clear()
+
+    assert service._models() == ["cheap/model", "a/unknown", "b/tools"]
+    service._provider_models.cache_clear()
+
+
+def test_summary__describes_a_result_in_plain_words():
+    result = json.dumps(
+        json.dumps(
+            {
+                "user": {
+                    "id": "b72fca38-17ff-4259-a075-5aaa5973343c",
+                    "first_name": "john",
+                    "last_name": "scientist",
+                },
+                "can_become_admin": True,
+                "data_products": [
+                    {"id": "1", "name": f"Product {n}"} for n in range(7)
+                ],
+                "sections": [
+                    {"page": "Input Ports", "heading": "Access", "url": "https://docs"}
+                ],
+            }
+        )
+    )
+
+    assert service._summary(result) == (
+        "User: john scientist\n"
+        "Can become admin: yes\n"
+        "Data products: Product 0, Product 1, Product 2, Product 3, Product 4 and 2 more\n"
+        "Sections: Input Ports > Access"
+    )
+
+
+def test_ask_assistant__returns_a_proposed_access_request_without_requesting(
+    client, model
+):
+    replies, _ = model
+    UserFactory(external_id="alice")
+    output_port = OutputPortFactory(name="Sales performance")
+    replies += [
+        tool_call("propose_access_request", output_port_id=str(output_port.id)),
+        tool_call("answer", answer="Fill in the form below.", links=[]),
+    ]
+
+    response = ask(client, {"X-User": "alice"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["actions"] == [
+        {
+            "kind": "request_access",
+            "output_port_id": str(output_port.id),
+            "data_product_id": str(output_port.data_product_id),
+            "title": "Sales performance",
+            "request_id": None,
+        }
+    ]
+    assert response.json()["steps"][0]["title"] == "Prepared an access request"
+
+
+def test_ask_assistant__tells_the_model_who_the_user_is_without_a_tool_call(
+    client, model
+):
+    replies, conversation = model
+    user = UserFactory(external_id="alice")
+    ExplorationFactory(owner=user, name="Mine")
+    ExplorationFactory(name="Not mine")
+    replies += [tool_call("answer", answer="You own Mine.", links=[])]
+
+    response = ask(client, {"X-User": "alice"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["steps"] == []
+    assert "Mine" in conversation[0]["content"]
+    assert "Not mine" not in conversation[0]["content"]

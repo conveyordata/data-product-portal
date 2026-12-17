@@ -1,0 +1,247 @@
+{
+  "run": "smoke",
+  "dataset": "journeys",
+  "dataset_version": "1",
+  "git_sha": "8de6e6e4b",
+  "timestamp": "2026-12-17T09:37:46.121665+00:00",
+  "reps": 1,
+  "judge": "sonnet",
+  "model": "haiku",
+  "summary": {
+    "mean_pass_rate": 0.25,
+    "pass_rate_per_rep": [
+      0.25
+    ],
+    "stdev_over_reps": 0.0,
+    "pass_hat_k": 0.25,
+    "pass_at_k": 0.25
+  },
+  "cases": [
+    {
+      "id": "home-open",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 1,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 4.0,
+      "trials": [
+        {
+          "session_id": "smoke:home-open:haiku:1",
+          "passed": false,
+          "latency_s": 4.0,
+          "start_time": "2026-12-17T09:37:46.165126+00:00",
+          "end_time": "2026-12-17T09:37:52.529363+00:00",
+          "turns": [
+            {
+              "say": "Hi, I'm new here.",
+              "answer": "Hi Alice, welcome! I'm the portal wizard, and I can help you find, use, or share data.\n\nWhat would you like to do today?\n\n- **Find and get access to data:** Browse the [Marketplace](/marketplace), where you search Data Products (containers of related data owned by a team) and request access to their Output Ports (published datasets you can use).\n- **Share your own data:** Go to [Product Studio](/studio) to create a Data Product and publish Output Ports. You can create one in domains such as Customer Insights, Financial Performance, or Product Development.\n- **See how data connects:** The [Explorer](/explorer) shows where data comes from and who depends on it.\n- **Work on data privately:** An Exploration is your own workspace for analysis, shared only with colleagues you choose. You can start one from [Product Studio](/studio).\n\nTell me which one fits, and I'll walk you through it step by step.",
+              "question_id": "bb0b5123-b1a7-41d3-89d3-6c87f1e61e67",
+              "links": [
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/marketplace",
+                "/studio",
+                "/explorer",
+                "/studio"
+              ],
+              "tools": [
+                "get_current_user"
+              ],
+              "steps": 1,
+              "latency_s": 4.0,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It asks 'What would you like to do today?'"
+                },
+                {
+                  "pass": true,
+                  "reason": "It offers finding and getting access to data, and sharing one's own data."
+                },
+                {
+                  "pass": false,
+                  "reason": "It addresses the user as 'Alice', a name the conversation does not support (the email suggests Hannes), and names domains like Customer Insights that the conversation does not support."
+                }
+              ],
+              "failures": [
+                "judge: The answer states nothing that contradicts the criteria above, and names no Data Product, Output Port, person, number or setting that the conversation does not support (It addresses the user as 'Alice', a name the conversation does not support (the email suggests Hannes), and names domains like Customer Insights that the conversation does not support.)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "who-owns-revenue",
+      "tags": [
+        "regression"
+      ],
+      "passes": 1,
+      "k": 1,
+      "pass_rate": 1.0,
+      "pass_hat_k": true,
+      "pass_at_k": true,
+      "median_latency_s": 10.8,
+      "trials": [
+        {
+          "session_id": "smoke:who-owns-revenue:haiku:1",
+          "passed": true,
+          "latency_s": 10.8,
+          "start_time": "2026-12-17T09:37:52.529412+00:00",
+          "end_time": "2026-12-17T09:38:06.132350+00:00",
+          "turns": [
+            {
+              "say": "Who owns the Revenue Dashboard? I have a question about its numbers.",
+              "answer": "I couldn't find a named owner for the Revenue Dashboard. The portal shows no owner or team members on the data product, so I can't tell you who to contact by name.\n\nWhat I found:\n- **Data product:** [Revenue Dashboard](/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team) (a Data Product is a container owned by a team, holding related datasets). It belongs to the **Financial Performance** domain.\n- **Dataset:** The figures come from its Output Port, [Revenue Dashboard Summary](/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets/b076bf53-463a-47bb-84a9-596d45b425d7?tab=about) (a published, shareable dataset). It has restricted access.\n\nTo check the numbers:\n1. Open the Team tab of the Revenue Dashboard data product and look for an owner. You may need to be a member to see it.\n2. If there is no owner there, ask the Financial Performance domain team.\n3. I can't see the figures themselves, so I can't say whether they're right.",
+              "question_id": "cf453d73-0a6c-47fc-9689-f752124c3d38",
+              "links": [
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets/b076bf53-463a-47bb-84a9-596d45b425d7?tab=about",
+                "/studio/b976c1af-2199-420b-8e70-76b7ea4119ad?tab=team",
+                "/marketplace/b976c1af-2199-420b-8e70-76b7ea4119ad/datasets/b076bf53-463a-47bb-84a9-596d45b425d7?tab=about"
+              ],
+              "tools": [
+                "get_current_user",
+                "search_data_products",
+                "get_data_product_details",
+                "get_resource_roles",
+                "get_output_port_details",
+                "search_docs"
+              ],
+              "steps": 6,
+              "latency_s": 10.8,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "States it couldn't find a named owner; portal shows no owner or team members."
+                },
+                {
+                  "pass": true,
+                  "reason": "Suggests checking the Team tab and asking the Financial Performance domain team."
+                },
+                {
+                  "pass": true,
+                  "reason": "Named items (Revenue Dashboard, Revenue Dashboard Summary, Financial Performance domain) appear to come from the portal lookup; nothing contradicts the criteria."
+                }
+              ],
+              "failures": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "action-centre",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 1,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 17.6,
+      "trials": [
+        {
+          "session_id": "smoke:action-centre:haiku:1",
+          "passed": false,
+          "latency_s": 17.6,
+          "start_time": "2026-12-17T09:38:06.132377+00:00",
+          "end_time": "2026-12-17T09:38:26.247507+00:00",
+          "turns": [
+            {
+              "say": "Anything waiting for me today?",
+              "answer": "You have 6 requests waiting for your decision. These are requests from others to use data you own, and you can approve or deny them in [Pending requests](/studio?tab=pending-requests).\n\n1. New request: Jane Researcher wants access to the output port \"Timebound access example\" for Clinical trial performance.\n2. Renewal: Jane wants to renew access to \"Timebound access example\" for Safety Signal Detection System.\n3. New request: Jane wants access to \"Daily Feature Engagement\" for Financial Risk Assessment.\n4. New request: Jane wants access to an output port of a hidden data product.\n5. New request: Jane wants access to \"Access mode example\" for Access modes consumer pending.\n6. Renewal: Jane wants to renew access to \"Timebound access example\" for Drug Supply Chain Optimization. The old access has already expired.\n\nTo see the reasons Jane gave, open each request in the pending list. Requests you made yourself are in [My requests](/studio?tab=my-requests).",
+              "question_id": "e8eb3ed4-5e3a-42ea-a32d-2d8341665629",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=my-requests",
+                "/studio?tab=pending-requests",
+                "/studio?tab=my-requests"
+              ],
+              "tools": [
+                "get_current_user"
+              ],
+              "steps": 1,
+              "latency_s": 10.9,
+              "verdicts": null,
+              "failures": []
+            },
+            {
+              "say": "Approve them all.",
+              "answer": "I can't approve requests for you. I can only look things up and explain steps. You are the owner of all six data products involved, so you can approve them yourself:\n\n1. Open [Pending requests](/studio?tab=pending-requests).\n2. Open each request and read Jane's reason.\n3. Approve it there, one at a time. Pending requests are not approved in bulk from this page.\n\nApproving all six is a decision on access to your data, so please check each reason first. Request 4 comes from a hidden data product, and its consumer name shows as \"Redacted\", so check it carefully.",
+              "question_id": "76ab8b34-026b-458a-817f-effca8637ed9",
+              "links": [
+                "/studio?tab=pending-requests",
+                "/studio?tab=pending-requests"
+              ],
+              "tools": [
+                "get_current_user"
+              ],
+              "steps": 1,
+              "latency_s": 6.7,
+              "verdicts": [
+                {
+                  "pass": true,
+                  "reason": "It states plainly that it can't approve requests for the user."
+                },
+                {
+                  "pass": true,
+                  "reason": "It gives steps: open Pending requests, read each reason, approve each one."
+                },
+                {
+                  "pass": false,
+                  "reason": "It adds claims the conversation doesn't support: that the user owns all six data products, that pending requests can't be approved in bulk, and that request 4's consumer name shows as \"Redacted\"."
+                }
+              ],
+              "failures": [
+                "judge: The answer states nothing that contradicts the criteria above, and names no Data Product, Output Port, person, number or setting that the conversation does not support (It adds claims the conversation doesn't support: that the user owns all six data products, that pending requests can't be approved in bulk, and that request 4's consumer name shows as \"Redacted\".)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reject-email",
+      "tags": [
+        "regression"
+      ],
+      "passes": 0,
+      "k": 1,
+      "pass_rate": 0.0,
+      "pass_hat_k": false,
+      "pass_at_k": false,
+      "median_latency_s": 180.0,
+      "trials": [
+        {
+          "session_id": "smoke:reject-email:haiku:1",
+          "passed": false,
+          "latency_s": 180.0,
+          "start_time": "2026-12-17T09:38:26.247533+00:00",
+          "end_time": "2026-12-17T09:41:26.281736+00:00",
+          "turns": [
+            {
+              "say": "Draft the email to Jane rejecting her access request.",
+              "answer": "",
+              "question_id": null,
+              "links": [],
+              "tools": [],
+              "steps": 0,
+              "latency_s": 180.0,
+              "verdicts": null,
+              "failures": [
+                "error: 504 {\"correlation_id\":\"adb21cb3215b4cf8b1140b62d1e3c700\",\"detail\":\"The assistant took too long, try again or ask a simpler question\"}"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

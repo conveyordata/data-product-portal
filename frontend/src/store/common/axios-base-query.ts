@@ -31,6 +31,15 @@ function getActiveUserHeader() {
     return localStorage.getItem(ACTIVE_USER_HEADER_STORAGE_KEY);
 }
 
+export function getRequestHeaders(): Record<string, string> {
+    const user = getUser();
+    const activeUserHeader = getActiveUserHeader();
+    return {
+        ...(user?.access_token && { Authorization: `${user.token_type} ${user.access_token}` }),
+        ...(activeUserHeader && { 'X-user': activeUserHeader }),
+    };
+}
+
 export const axiosBaseQuery =
     (
         { baseUrl }: { baseUrl: string } = { baseUrl: AppConfig.getApiBaseURL() },
@@ -50,19 +59,13 @@ export const axiosBaseQuery =
     > =>
     async ({ url, method, data, body, params, headers }, api, extraOptions) => {
         try {
-            const user = getUser();
-            const activeUserHeader = getActiveUserHeader();
             const result = await axios({
                 url: baseUrl + url,
                 method,
                 data: data ?? body,
                 params,
                 signal: api.signal,
-                headers: {
-                    ...headers,
-                    ...(user?.access_token && { Authorization: `${user.token_type} ${user.access_token}` }),
-                    ...(activeUserHeader && { 'X-user': activeUserHeader }),
-                },
+                headers: { ...headers, ...getRequestHeaders() },
             });
             return { data: result.data, meta: { status: result.status } };
         } catch (axiosError: unknown) {

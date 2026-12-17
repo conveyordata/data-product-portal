@@ -134,6 +134,7 @@ select = [
 "tests/factories/**" = ["TID251"]
 "tests/seed_random_data.py" = ["TID251"]
 "app/database/alembic/versions/*.py" = ["TID251"]
+"evals/**" = ["T20"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

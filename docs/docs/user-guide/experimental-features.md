@@ -1,9 +1,12 @@
 ---
 sidebar_position: 7
-title: Using Portal's MCP server
+title: Connecting your own AI agent (MCP server)
 ---
 
-# Using the Portal's MCP server
+# Connecting your own AI agent to the portal (MCP server)
+
+You can connect your own AI agent or AI assistant, such as Claude, Cursor or GitHub Copilot, to the portal through its MCP server.
+To ask questions inside the portal instead, see [Asking the assistant](./assistant.md).
 
 As of version 0.3.5 the backend exposes several MCP tools.
 The **MCP server** is an experimental way to interact programmatically with the Data Product Portal.

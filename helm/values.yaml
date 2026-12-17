@@ -40,6 +40,13 @@ database:
   port: "!!string 5432"
   server: data-product-portal-postgresql
   username: postgres
+assistant:
+  api_key: ""
+  model: ""
+  base_url: https://openrouter.ai/api/v1
+  reasoning_effort: ""
+  questions_per_hour: 30
+  timeout_seconds: 60
 infrastructure_lambda_arn: ""
 aws_session_duration: "!!string 900"
 

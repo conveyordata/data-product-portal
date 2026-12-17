@@ -17,6 +17,7 @@ from app.abstract_data_product.background_tasks import check_stuck_deletions
 from app.abstract_data_product.input_ports.background_tasks import (
     expire_input_ports_task,
 )
+from app.assistant.docs import get_docs_index
 from app.authorization.service import AuthorizationService
 from app.core.auth.device_flows.background_tasks import cleanup_device_flow_table_task
 from app.core.auth.jwt import get_oidc
@@ -96,6 +97,8 @@ async def lifespan(app: FastAPI):
             db.commit()
 
     warm_text_embedding_model()
+    if settings.ASSISTANT_API_KEY:
+        asyncio.get_running_loop().run_in_executor(None, get_docs_index)
 
     backend_analytics(API_VERSION)
     background_tasks = [

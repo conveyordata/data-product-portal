@@ -7,6 +7,26 @@ import (
 )
 
 // setDefaults set default value of fields.
+func (s *AskAssistantResponse) setDefaults() {
+	{
+		var defaultVal0 []AssistantStep
+		s.Steps = defaultVal0
+	}
+	{
+		var defaultVal0 []AssistantAction
+		s.Actions = defaultVal0
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *AssistantStatusResponse) setDefaults() {
+	{
+		var defaultVal0 []string
+		s.Models = defaultVal0
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *BitolContractRequest) setDefaults() {
 	{
 		var defaultVal0 []SchemaObjectRequest

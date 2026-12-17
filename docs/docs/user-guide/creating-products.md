@@ -86,11 +86,11 @@ For more information about output ports, take a look at the concept page describ
 Each Output Port has an access type. Administrators define the access types of the organisation in **Settings > Access Policy**,
 and map each of them to one of three access functions:
 
-- Auto-approve: All access requests are immediately approved. Any Data Product can use your Output Port as input.
-- Approval required: Access requests are delivered to the Output Port owners. These owners are in control over which Data Products can use the data downstream.
-- Invite only (hidden): The Output Port is hidden except from members of its owning Data Product, users with direct access, and members of approved Consuming Data Products; access requests require approval.
+- Auto-approve (the default access type Unrestricted): All access requests are immediately approved. Any Data Product can use your Output Port as input.
+- Approval required (the default access type Restricted): Access requests are delivered to the Output Port owners. These owners are in control over which Data Products can use the data downstream.
+- Invite only (hidden, the default access type Private): The Output Port is hidden except from members of its owning Data Product, users with direct access, and members of approved Consuming Data Products; access requests require approval.
 
-Out of the box, Portal provides the access types Unrestricted, Restricted and Private, mapped to these functions in that order.
+Out of the box, Portal provides the access types Unrestricted, Restricted and Private. Administrators can rename them or map them to another function.
 Output Ports of hidden Data Products can only use access types mapped to Invite only, so at least one access type always stays mapped to it.
 
 ![Creating an output port](./img/output-port-modal.png)

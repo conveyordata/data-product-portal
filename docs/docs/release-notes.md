@@ -6,6 +6,11 @@ sidebar_position: 200
 
 ## Unreleased
 
+### features
+
+- **[API/UI]**: An experimental assistant in the sidebar answers questions about the portal and looks up what you have and may do, with the access you have yourself. It needs an AI model: set `ASSISTANT_API_KEY` and `ASSISTANT_MODEL`, or `assistant.api_key` and `assistant.model` in Helm. Without them it tells users that it is not set up. Users agree to a privacy notice before their first question, and can ask 30 questions per hour by default. See [Asking the assistant](./user-guide/assistant.md) and [how to set it up and monitor it](./developer-guide/installation.md#assistant).
+- **[MCP]**: New tools `search_docs`, `get_current_user`, `get_allowed_actions` and `get_enabled_integrations` let an AI agent look up the documentation, the user's own products and requests, what the user may do, and which integrations are enabled.
+
 ## 0.8.1
 
 ### breaking changes

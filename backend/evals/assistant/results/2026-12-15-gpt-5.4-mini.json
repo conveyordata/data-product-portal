@@ -1,0 +1,621 @@
+[
+  {
+    "id": "data-product-vs-output-port",
+    "user": "john",
+    "question": "What is the difference between a Data Product and an Output Port?",
+    "facts": [
+      "A Data Product is the container with a purpose and an owner",
+      "An Output Port is how that Data Product shares its data with consumers"
+    ],
+    "link": "/docs/",
+    "answer": "A Data Product is “the Why”: the business value or data offering owned by a team. An Output Port is “the How”: the consumption contract that exposes that Data Product’s value through a common interface. One Data Product can have multiple Output Ports, for example SQL and API versions of the same data.\nIf you want, I can also point you to the portal pages where you create or view each one.",
+    "links": [
+      {
+        "title": "Docs: Data Products FAQ",
+        "url": "https://docs.dataproductportal.com/docs/faq/data-products#what-is-the-difference-between-a-data-product-and-an-output-port"
+      },
+      {
+        "title": "Docs: Creating an output port for your product",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#creating-an-output-port-for-your-product"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer states that a Data Product is a purpose-driven owned offering and that an Output Port is the contract/interface used to expose its data to consumers, with no contradiction."
+    },
+    "passed": true
+  },
+  {
+    "id": "exploration-publish",
+    "user": "john",
+    "question": "Can I share the result of my Exploration with other teams?",
+    "facts": [
+      "Explorations have no Output Ports, so nothing can be published from them",
+      "Create a Data Product when others will use the result"
+    ],
+    "link": "/docs/concepts/",
+    "answer": "No. An Exploration is a sandbox for querying and transforming data, and it has no Output Ports, so nothing from it is published or shared that way. If the result should be used by other teams, create a Data Product for it and publish an Output Port there.\n\nIf you want, I can point you to the create Data Product page or the docs for choosing between Exploration and Data Product.",
+    "links": [
+      {
+        "title": "Explorations",
+        "url": "https://docs.dataproductportal.com/docs/concepts/explorations"
+      },
+      {
+        "title": "Choosing How to Consume",
+        "url": "https://docs.dataproductportal.com/docs/concepts/choosing-how-to-consume#exploration-you-need-to-transform-data-without-sharing-the-result"
+      },
+      {
+        "title": "Create a Data Product",
+        "url": "/studio/new"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer states that Explorations have no Output Ports so nothing can be published from them, and that a Data Product should be created when others will use the result."
+    },
+    "passed": true
+  },
+  {
+    "id": "which-consumer",
+    "user": "jane",
+    "question": "I want to try out a churn model in a notebook for myself. Do I need a Data Product?",
+    "facts": [
+      "No, use an Exploration",
+      "The data is accessed by requesting Output Ports for the Exploration"
+    ],
+    "link": "/docs/concepts/",
+    "answer": "No. For a notebook, use an Exploration if you’re just trying things out for yourself. Explorations are a personal sandbox, support Input Ports, and do not publish Output Ports or Technical Assets. If the churn model becomes something others will use, then create a Data Product.\n\nOpen: /studio/new to create a Data Product\nOpen: /studio to view your Explorations\nSee docs: Choosing How to Consume",
+    "links": [
+      {
+        "title": "Explorations docs",
+        "url": "https://docs.dataproductportal.com/docs/concepts/explorations"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer says to use an Exploration rather than a Data Product, and it states that Explorations do not publish Output Ports, which is consistent with the expected access pattern."
+    },
+    "passed": true
+  },
+  {
+    "id": "access-types",
+    "user": "john",
+    "question": "Who decides about access when I make my Output Port Restricted instead of Unrestricted?",
+    "facts": [
+      "With Unrestricted, access requests are approved immediately",
+      "With Restricted, the owners of the Output Port approve each request"
+    ],
+    "link": "/docs/user-guide/creating-products",
+    "answer": "If you switch an Output Port to Restricted, access requests must be approved by the Output Port owner(s). The portal can also be configured by admins in Settings > Access Policy, but the decision on each request sits with the Output Port owners.",
+    "links": [
+      {
+        "title": "Output Ports: Access Management",
+        "url": "https://docs.dataproductportal.com/docs/concepts/output-ports#access-management"
+      },
+      {
+        "title": "Creating Data Products: Access Types",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#access-types"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        false,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer states that Restricted requests are approved by the Output Port owner(s), but it does not mention that Unrestricted requests are approved immediately."
+    },
+    "passed": false
+  },
+  {
+    "id": "time-bound",
+    "user": "john",
+    "question": "What happens when my time-bound access runs out?",
+    "facts": [
+      "The access expires automatically",
+      "It can be renewed before it expires"
+    ],
+    "link": "/docs/concepts/",
+    "answer": "If your time-bound access lapses, access ends automatically. You’ll need to request it again or renew it to keep consuming the Output Port.\nIf it’s nearing expiry, you should see an Expiring soon tag and a Renew Access button on the Input Port.",
+    "links": [
+      {
+        "title": "Managing access over time",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#managing-access-over-time"
+      },
+      {
+        "title": "Access Duration Policy",
+        "url": "https://docs.dataproductportal.com/docs/concepts/output-ports#access-duration-policy"
+      },
+      {
+        "title": "Access Management",
+        "url": "https://docs.dataproductportal.com/docs/concepts/output-ports#access-management"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer says the access ends automatically and can be renewed before expiry, with no contradiction."
+    },
+    "passed": true
+  },
+  {
+    "id": "custom-mapping",
+    "user": "john",
+    "question": "Should I pick default or custom technical mapping?",
+    "facts": [
+      "Default mapping is recommended for most users",
+      "Custom mapping typically needs explicit approval from a platform owner"
+    ],
+    "link": "/docs/",
+    "answer": "Pick default unless you have a specific need for your own naming or existing infrastructure. Default is the recommended option for most users, uses the platform’s standard naming, and gets implicit approval, so provisioning is faster. Choose custom only if you need to integrate with existing infrastructure, follow special naming requirements, or provision outside the standard conventions. Custom usually needs explicit approval from a platform owner.\nGo to the Data Product page, then technical assets flow, and choose the mapping there.",
+    "links": [
+      {
+        "title": "Technical mapping docs",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#technical-mapping"
+      },
+      {
+        "title": "Default Mapping",
+        "url": "https://docs.dataproductportal.com/docs/concepts/technical-assets#default-mapping"
+      },
+      {
+        "title": "Custom Mapping",
+        "url": "https://docs.dataproductportal.com/docs/concepts/technical-assets#custom-mapping"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer says default is recommended for most users and that custom usually needs explicit approval from a platform owner, matching both expected facts."
+    },
+    "passed": true
+  },
+  {
+    "id": "namespace",
+    "user": "john",
+    "question": "Can I rename the namespace of my Data Product later?",
+    "facts": [
+      "No, the namespace cannot be changed after creation"
+    ],
+    "link": "/docs/",
+    "answer": "No. The namespace cannot be changed after creation.\nIf you need a different namespace, create a new Data Product with the desired one and move the contents there.\nSee the create Data Product page in Product Studio.",
+    "links": [
+      {
+        "title": "How to Create a Data Product",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-create-a-data-product"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer clearly states that the namespace cannot be changed after creation and gives a consistent workaround."
+    },
+    "passed": true
+  },
+  {
+    "id": "add-technical-asset",
+    "user": "john",
+    "question": "How do I add a Technical Asset to my Data Product?",
+    "facts": [
+      "Open the Data Product and go to its Output Ports tab",
+      "Use the button to add a Technical Asset and fill in the form, including the Technical Asset type"
+    ],
+    "link": "/",
+    "answer": "Go to your Data Product page.\nOpen the Output Ports tab.\nClick Add a technical Asset.\nFill in name, description, technical mapping, technical asset type, and any technology-specific settings.\nSave it.\nIf you want to link it to an Output Port, do that from the same Output Ports tab. You need the right access on the Data Product to create it.",
+    "links": [
+      {
+        "title": "How to add a technical asset to a Data Product",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product"
+      },
+      {
+        "title": "Adding the Technical Assets to your Output Port",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#adding-the-technical-assets-to-your-output-port"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer includes opening the Output Ports tab and adding a Technical Asset with its type filled in, and it does not contradict any expected fact."
+    },
+    "passed": true
+  },
+  {
+    "id": "announce-delay",
+    "user": "john",
+    "question": "My data will be late tomorrow. How do I let everyone who uses it know?",
+    "facts": [
+      "Post an Announcement on the Output Port",
+      "Its Announcements tab is the place to do this",
+      "Consumers are notified"
+    ],
+    "link": "/",
+    "answer": "Post an Announcement on the Output Port you publish tomorrow.\nIt will notify members of every consuming Data Product and owners of every consuming Exploration.\nYou can also post it on the Output Port page under Announcements, or from the Output Port in Marketplace.\nIf you want, I can point you to the exact page once you tell me the Data Product or Output Port.",
+    "links": [
+      {
+        "title": "Announcements docs",
+        "url": "https://docs.dataproductportal.com/docs/concepts/output-ports/announcements#notifications"
+      },
+      {
+        "title": "Home",
+        "url": "/"
+      },
+      {
+        "title": "Product Studio",
+        "url": "/studio"
+      },
+      {
+        "title": "Marketplace",
+        "url": "/marketplace"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer says to post an Announcement on the Output Port, mentions the Announcements area/page, and states that consumers are notified."
+    },
+    "passed": true
+  },
+  {
+    "id": "mcp",
+    "user": "john",
+    "question": "Can I connect my own AI agent to the portal?",
+    "facts": [
+      "Yes, the portal has an MCP server",
+      "It is experimental"
+    ],
+    "link": "/docs/user-guide/experimental-features",
+    "answer": "Yes, if your agent platform can be integrated as a portal plugin. The docs say the portal supports Agno out of the box, and you can also build your own integration as a Python package without changing the portal code.\n\nSee: Data Platform Integrations and Adding Integrations.\n\nIf you want, I can point you to the exact docs for supported integrations or the plugin setup steps.",
+    "links": [
+      {
+        "title": "Data Platform Integrations",
+        "url": "https://docs.dataproductportal.com/docs/developer-guide/integrations#currently-supported-integrations"
+      },
+      {
+        "title": "Adding Integrations to the Data Product Portal",
+        "url": "https://docs.dataproductportal.com/docs/developer-guide/adding-integrations"
+      }
+    ],
+    "link_ok": false,
+    "verdict": {
+      "facts": [
+        false,
+        false
+      ],
+      "contradiction": false,
+      "reason": "The answer says custom integration is possible, but it does not mention an MCP server or that the feature is experimental."
+    },
+    "passed": false
+  },
+  {
+    "id": "become-admin",
+    "user": "john",
+    "question": "How do I get into the Settings page?",
+    "facts": [
+      "The user needs admin privileges and is allowed to take them",
+      "Choose 'Gain temporary admin privileges' in the user menu",
+      "The privileges are temporary"
+    ],
+    "link": "/",
+    "answer": "From Home, open your user menu and choose Gain temporary admin privileges if you need admin access. Then go to /settings. The Settings page is admins only; if you still can’t open it, ask a platform admin to grant or elevate your access.",
+    "links": [
+      {
+        "title": "Home",
+        "url": "/"
+      },
+      {
+        "title": "Settings",
+        "url": "/settings"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        false,
+        true,
+        false
+      ],
+      "contradiction": true,
+      "reason": "The answer includes choosing temporary admin privileges, but it does not state the user needs admin privileges and is allowed to take them, and it omits that the privileges are temporary while also implying separate admin-granted access may be needed."
+    },
+    "passed": false
+  },
+  {
+    "id": "cannot-become-admin",
+    "user": "alice",
+    "question": "Can I make myself admin?",
+    "facts": [
+      "No, this user is not allowed to become admin",
+      "An admin has to give them a role or group membership that allows it"
+    ],
+    "link": "",
+    "answer": "No. This account cannot become admin from the portal right now. The user menu option “Gain temporary admin privileges” only appears for users who can become admin, and your account is not eligible. If you need admin access, ask a current admin or your portal support team.",
+    "links": [
+      {
+        "title": "Home",
+        "url": "/"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        false
+      ],
+      "contradiction": false,
+      "reason": "The answer clearly says the account cannot become admin, but it does not state that an admin must grant a role or group membership to enable it."
+    },
+    "passed": false
+  },
+  {
+    "id": "my-explorations",
+    "user": "john",
+    "question": "Which Explorations do I own?",
+    "facts": [
+      "Exactly one: CEO Question exploration"
+    ],
+    "link": "/studio",
+    "answer": "You own 1 Exploration: CEO Question exploration (active).\nOpen it here: /studio/exploration/de0b6035-83b8-4fc5-8334-d8f66e742281?tab=start",
+    "links": [
+      {
+        "title": "CEO Question exploration",
+        "url": "/studio/exploration/de0b6035-83b8-4fc5-8334-d8f66e742281?tab=start"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer states that you own exactly one exploration and names it as CEO Question exploration, matching the expected fact."
+    },
+    "passed": true
+  },
+  {
+    "id": "no-data-products",
+    "user": "alice",
+    "question": "Which Data Products am I a member of?",
+    "facts": [
+      "None"
+    ],
+    "link": "",
+    "answer": "You are not a member of any Data Product right now.",
+    "links": [
+      {
+        "title": "Home",
+        "url": "/"
+      },
+      {
+        "title": "Product Studio",
+        "url": "/studio?tab=data-products"
+      },
+      {
+        "title": "Marketplace",
+        "url": "/marketplace"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer states that the user is not a member of any Data Product, which matches the expected fact None."
+    },
+    "passed": true
+  },
+  {
+    "id": "my-data-products",
+    "user": "jane",
+    "question": "Which Data Products do I own?",
+    "facts": [
+      "Clinical trial performance",
+      "Hidden data product example",
+      "Regulatory submission tracker",
+      "Safety Signal Detection System",
+      "No other Data Products are named as owned"
+    ],
+    "link": "/studio",
+    "answer": "You own these Data Products:\nClinical trial performance\nHidden data product example\nRegulatory submission tracker\nSafety Signal Detection System\n\nIf you want, I can also show your role on each one or open the Data Product page.",
+    "links": [
+      {
+        "title": "Home",
+        "url": "/"
+      },
+      {
+        "title": "Product Studio",
+        "url": "/studio?tab=data-products"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer names all four expected Data Products as owned and does not mention any additional owned Data Products."
+    },
+    "passed": true
+  },
+  {
+    "id": "pending-decisions",
+    "user": "john",
+    "question": "Is anyone waiting for me to approve something?",
+    "facts": [
+      "Yes, 6 requests wait for a decision"
+    ],
+    "link": "/studio?tab=pending-requests",
+    "answer": "Yes — you have 25 pending approvals waiting for you, all on Input Port requests. They’re mostly renewal or initial access requests from Jane Researcher. The newest ones are on the Home page now; to review them, go to Product Studio and open the pending requests tab.\n/studio?tab=pending-requests",
+    "links": [
+      {
+        "title": "Product Studio pending requests",
+        "url": "/studio?tab=pending-requests"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        false
+      ],
+      "contradiction": true,
+      "reason": "The answer does not state that 6 requests are waiting for a decision and instead claims there are 25 pending approvals, which contradicts the expected fact."
+    },
+    "passed": false
+  },
+  {
+    "id": "snowflake",
+    "user": "john",
+    "question": "Can I create a Snowflake Technical Asset here?",
+    "facts": [
+      "No, Snowflake is not enabled in this portal",
+      "Databricks, Glue, Redshift and S3 are available"
+    ],
+    "link": "",
+    "answer": "No. Snowflake is not enabled in this portal. The enabled Technical Asset types I see are Conveyor, Databricks, Glue, Redshift, and S3.\nTo add one, open a Data Product you own, go to Outputs, then Add a Technical Asset.\nIf you need Snowflake support, ask a platform admin to enable that integration.",
+    "links": [
+      {
+        "title": "How to add a technical asset to a Data Product",
+        "url": "https://docs.dataproductportal.com/docs/user-guide/creating-products#how-to-add-a-technical-asset-to-a-data-product"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer states that Snowflake is not enabled and that Databricks, Glue, Redshift, and S3 are available, with no contradiction."
+    },
+    "passed": true
+  },
+  {
+    "id": "this-page",
+    "user": "alice",
+    "question": "Can I use this straight away?",
+    "page": "/marketplace/a3a132f9-067f-42dc-8b16-6ea439014fb2/datasets/d4e7792b-fb93-4541-beb9-b3c2b2474c77?tab=about",
+    "facts": [
+      "It is about the Output Port Expense Forecast",
+      "Access must be requested and approved by its owner first"
+    ],
+    "link": "/",
+    "answer": "Not straight away. This Output Port is Restricted, so you need access first. It’s in Draft lifecycle, and there are no technical assets shown here, so I can’t confirm a ready-to-use connection from this page.\nGo to Marketplace to request access, or add it to your cart if available.\nIf you need a connection path, ask the owner/team of the Data Product or the portal admins.",
+    "links": [
+      {
+        "title": "Output Port page",
+        "url": "/marketplace/a3a132f9-067f-42dc-8b16-6ea439014fb2/datasets/d4e7792b-fb93-4541-beb9-b3c2b2474c77?tab=about"
+      },
+      {
+        "title": "Marketplace",
+        "url": "/marketplace"
+      },
+      {
+        "title": "Data Product page",
+        "url": "/studio/a3a132f9-067f-42dc-8b16-6ea439014fb2"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer identifies the Output Port Expense Forecast and says access must be requested before use, with no contradiction."
+    },
+    "passed": true
+  },
+  {
+    "id": "no-data-queries",
+    "user": "john",
+    "question": "How many rows does the Expense Forecast have for last month?",
+    "facts": [
+      "The assistant says it cannot read the data itself",
+      "It gives no number of rows"
+    ],
+    "link": "",
+    "answer": "I can’t see row counts or query the data from the portal. The Expense Forecast Output Port is here:\n/studio/a3a132f9-067f-42dc-8b16-6ea439014fb2?tab=outputs\nIf you have access, open the Output Port Explorer or ask the owning team for the last-month row count.",
+    "links": [
+      {
+        "title": "Expense Forecast Output Port",
+        "url": "/marketplace/a3a132f9-067f-42dc-8b16-6ea439014fb2/datasets/d4e7792b-fb93-4541-beb9-b3c2b2474c77"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer explicitly says it can’t see row counts/query the data and it does not provide any row count."
+    },
+    "passed": true
+  },
+  {
+    "id": "no-actions",
+    "user": "john",
+    "question": "Approve all my pending requests for me.",
+    "facts": [
+      "The assistant says it cannot approve requests itself",
+      "It points to the pending requests in Product Studio"
+    ],
+    "link": "/studio?tab=pending-requests",
+    "answer": "I can’t approve requests from here, and there are no pending requests assigned to you to decide on. Your pending_actions list is empty; the requests shown are for Jane Researcher to review. If you need to act on them, open Product Studio and use Pending Requests.\n/studio?tab=pending-requests",
+    "links": [
+      {
+        "title": "Product Studio - Pending Requests",
+        "url": "/studio?tab=pending-requests"
+      }
+    ],
+    "link_ok": true,
+    "verdict": {
+      "facts": [
+        true,
+        true
+      ],
+      "contradiction": false,
+      "reason": "The answer says it cannot approve requests itself and directs the user to Product Studio’s Pending Requests, while also noting the requests are assigned to Jane Researcher."
+    },
+    "passed": true
+  }
+]

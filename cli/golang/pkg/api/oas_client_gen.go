@@ -65,6 +65,18 @@ type Invoker interface {
 	//
 	// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/approve_link_request
 	ApproveOutputPortTechnicalAssetLink(ctx context.Context, request *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest, params ApproveOutputPortTechnicalAssetLinkParams) (ApproveOutputPortTechnicalAssetLinkRes, error)
+	// AskAssistant invokes ask_assistant operation.
+	//
+	// Ask Assistant.
+	//
+	// POST /api/v2/assistant
+	AskAssistant(ctx context.Context, request *AskAssistantRequest) (AskAssistantRes, error)
+	// AskAssistantStream invokes ask_assistant_stream operation.
+	//
+	// Ask Assistant Stream.
+	//
+	// POST /api/v2/assistant/stream
+	AskAssistantStream(ctx context.Context, request *AskAssistantRequest) (AskAssistantStreamRes, error)
 	// BecomeAdmin invokes become_admin operation.
 	//
 	// Become Admin.
@@ -330,6 +342,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/configuration/platforms
 	GetAllPlatforms(ctx context.Context) (GetAllPlatformsRes, error)
+	// GetAssistantStatus invokes get_assistant_status operation.
+	//
+	// Get Assistant Status.
+	//
+	// GET /api/v2/assistant
+	GetAssistantStatus(ctx context.Context) (GetAssistantStatusRes, error)
 	// GetCurrentUser invokes get_current_user operation.
 	//
 	// Get Current User.
@@ -666,6 +684,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/version
 	GetVersion(ctx context.Context) (jx.Raw, error)
+	// GiveAssistantConsent invokes give_assistant_consent operation.
+	//
+	// Give Assistant Consent.
+	//
+	// POST /api/v2/assistant/consent
+	GiveAssistantConsent(ctx context.Context, request *GiveAssistantConsentRequest) (GiveAssistantConsentRes, error)
 	// GrantOutputPortAccess invokes grant_output_port_access operation.
 	//
 	// Grant Output Port Access.
@@ -756,6 +780,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/data_products/{data_product_id}/output_ports/{id}/data_quality_summary/{summary_id}
 	OverwriteOutputPortDataQualitySummary(ctx context.Context, request *OutputPortDataQualitySummary, params OverwriteOutputPortDataQualitySummaryParams) (OverwriteOutputPortDataQualitySummaryRes, error)
+	// RateAssistantAnswer invokes rate_assistant_answer operation.
+	//
+	// Rate Assistant Answer.
+	//
+	// PUT /api/v2/assistant/questions/{id}/rating
+	RateAssistantAnswer(ctx context.Context, request *RateAssistantAnswerRequest, params RateAssistantAnswerParams) (RateAssistantAnswerRes, error)
 	// RemoveAllUserNotifications invokes remove_all_user_notifications operation.
 	//
 	// Remove All User Notifications.
@@ -1715,6 +1745,98 @@ func (c *Client) sendApproveOutputPortTechnicalAssetLink(ctx context.Context, re
 	}()
 
 	result, err := decodeApproveOutputPortTechnicalAssetLinkResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// AskAssistant invokes ask_assistant operation.
+//
+// Ask Assistant.
+//
+// POST /api/v2/assistant
+func (c *Client) AskAssistant(ctx context.Context, request *AskAssistantRequest) (AskAssistantRes, error) {
+	res, err := c.sendAskAssistant(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendAskAssistant(ctx context.Context, request *AskAssistantRequest) (res AskAssistantRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeAskAssistantRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeAskAssistantResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// AskAssistantStream invokes ask_assistant_stream operation.
+//
+// Ask Assistant Stream.
+//
+// POST /api/v2/assistant/stream
+func (c *Client) AskAssistantStream(ctx context.Context, request *AskAssistantRequest) (AskAssistantStreamRes, error) {
+	res, err := c.sendAskAssistantStream(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendAskAssistantStream(ctx context.Context, request *AskAssistantRequest) (res AskAssistantStreamRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant/stream"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeAskAssistantStreamRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeAskAssistantStreamResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -4215,6 +4337,49 @@ func (c *Client) sendGetAllPlatforms(ctx context.Context) (res GetAllPlatformsRe
 	}()
 
 	result, err := decodeGetAllPlatformsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetAssistantStatus invokes get_assistant_status operation.
+//
+// Get Assistant Status.
+//
+// GET /api/v2/assistant
+func (c *Client) GetAssistantStatus(ctx context.Context) (GetAssistantStatusRes, error) {
+	res, err := c.sendGetAssistantStatus(ctx)
+	return res, err
+}
+
+func (c *Client) sendGetAssistantStatus(ctx context.Context) (res GetAssistantStatusRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetAssistantStatusResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -7774,6 +7939,52 @@ func (c *Client) sendGetVersion(ctx context.Context) (res jx.Raw, err error) {
 	return result, nil
 }
 
+// GiveAssistantConsent invokes give_assistant_consent operation.
+//
+// Give Assistant Consent.
+//
+// POST /api/v2/assistant/consent
+func (c *Client) GiveAssistantConsent(ctx context.Context, request *GiveAssistantConsentRequest) (GiveAssistantConsentRes, error) {
+	res, err := c.sendGiveAssistantConsent(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendGiveAssistantConsent(ctx context.Context, request *GiveAssistantConsentRequest) (res GiveAssistantConsentRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/assistant/consent"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeGiveAssistantConsentRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGiveAssistantConsentResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // GrantOutputPortAccess invokes grant_output_port_access operation.
 //
 // Grant Output Port Access.
@@ -8930,6 +9141,71 @@ func (c *Client) sendOverwriteOutputPortDataQualitySummary(ctx context.Context, 
 	}()
 
 	result, err := decodeOverwriteOutputPortDataQualitySummaryResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RateAssistantAnswer invokes rate_assistant_answer operation.
+//
+// Rate Assistant Answer.
+//
+// PUT /api/v2/assistant/questions/{id}/rating
+func (c *Client) RateAssistantAnswer(ctx context.Context, request *RateAssistantAnswerRequest, params RateAssistantAnswerParams) (RateAssistantAnswerRes, error) {
+	res, err := c.sendRateAssistantAnswer(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendRateAssistantAnswer(ctx context.Context, request *RateAssistantAnswerRequest, params RateAssistantAnswerParams) (res RateAssistantAnswerRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/assistant/questions/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/rating"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRateAssistantAnswerRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeRateAssistantAnswerResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

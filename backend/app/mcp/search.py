@@ -200,8 +200,9 @@ def get_consuming_products(
         "consuming_data_products": [
             {
                 "id": str(ip.consuming_abstract_data_product_id),
-                "name": ip.consuming_abstract_data_product.name,
-                "namespace": ip.consuming_abstract_data_product.namespace,
+                **ip.consuming_abstract_data_product.model_dump(
+                    include={"name", "namespace"}
+                ),
             }
             for ip in consuming_products
         ],

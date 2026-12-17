@@ -1,0 +1,138 @@
+import { api } from "@/store/api/services/generated/graphApi";
+const injectedRtkApi = api.injectEndpoints({
+  endpoints: (build) => ({
+    getAssistantStatus: build.query<
+      GetAssistantStatusApiResponse,
+      GetAssistantStatusApiArg
+    >({
+      query: () => ({ url: `/api/v2/assistant` }),
+    }),
+    askAssistant: build.mutation<AskAssistantApiResponse, AskAssistantApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/assistant`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    askAssistantStream: build.mutation<
+      AskAssistantStreamApiResponse,
+      AskAssistantStreamApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/assistant/stream`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    giveAssistantConsent: build.mutation<
+      GiveAssistantConsentApiResponse,
+      GiveAssistantConsentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/assistant/consent`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    rateAssistantAnswer: build.mutation<
+      RateAssistantAnswerApiResponse,
+      RateAssistantAnswerApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/assistant/questions/${queryArg.id}/rating`,
+        method: "PUT",
+        body: queryArg.rateAssistantAnswerRequest,
+      }),
+    }),
+  }),
+  overrideExisting: false,
+});
+export { injectedRtkApi as api };
+export type GetAssistantStatusApiResponse =
+  /** status 200 Successful Response */ AssistantStatusResponse;
+export type GetAssistantStatusApiArg = void;
+export type AskAssistantApiResponse =
+  /** status 200 Successful Response */ AskAssistantResponse;
+export type AskAssistantApiArg = AskAssistantRequest;
+export type AskAssistantStreamApiResponse =
+  /** status 200 Successful Response */ any;
+export type AskAssistantStreamApiArg = AskAssistantRequest;
+export type GiveAssistantConsentApiResponse =
+  /** status 200 Successful Response */ any;
+export type GiveAssistantConsentApiArg = GiveAssistantConsentRequest;
+export type RateAssistantAnswerApiResponse =
+  /** status 200 Successful Response */ any;
+export type RateAssistantAnswerApiArg = {
+  id: string;
+  rateAssistantAnswerRequest: RateAssistantAnswerRequest;
+};
+export type AssistantStatusResponse = {
+  configured: boolean;
+  recipient: string | null;
+  consent_given: boolean;
+  models?: string[];
+};
+export type ValidationError = {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+  input?: any;
+  ctx?: object;
+};
+export type HttpValidationError = {
+  detail?: ValidationError[];
+};
+export type AssistantLink = {
+  title: string;
+  url: string;
+};
+export type AssistantStep = {
+  title: string;
+  detail: string;
+};
+export type AssistantAction = {
+  kind: Kind;
+  title: string;
+  output_port_id?: string | null;
+  data_product_id?: string | null;
+  request_id?: string | null;
+};
+export type AskAssistantResponse = {
+  id: string;
+  answer: string;
+  links: AssistantLink[];
+  steps?: AssistantStep[];
+  actions?: AssistantAction[];
+};
+export type AssistantMessage = {
+  role: AssistantRole;
+  content: string;
+};
+export type AskAssistantRequest = {
+  messages: AssistantMessage[];
+  page?: string | null;
+  model?: string | null;
+  session_id?: string | null;
+};
+export type GiveAssistantConsentRequest = {
+  recipient: string;
+};
+export type RateAssistantAnswerRequest = {
+  helpful: boolean;
+};
+export enum Kind {
+  RequestAccess = "request_access",
+  ReviewRequest = "review_request",
+}
+export enum AssistantRole {
+  User = "user",
+  Assistant = "assistant",
+}
+export const {
+  useGetAssistantStatusQuery,
+  useLazyGetAssistantStatusQuery,
+  useAskAssistantMutation,
+  useAskAssistantStreamMutation,
+  useGiveAssistantConsentMutation,
+  useRateAssistantAnswerMutation,
+} = injectedRtkApi;

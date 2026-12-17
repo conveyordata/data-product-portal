@@ -147,6 +147,10 @@ If you want to see different data in the sandbox mode, you can either modify thi
 and reference that one in the [compose.yaml](compose.yaml) instead of the 'sample_data.sql' file. See the comments to learn how
 to pass a local file to that container.
 
+### Assistant
+
+The assistant in the sidebar needs an API key and an AI model. See [how to get and set them](backend/app/assistant/README.md).
+
 ### Limitations
 
 The default local sandbox is [configured](.env.docker) to *disable OAuth* and to *disable AWS calls*. This allows for a
