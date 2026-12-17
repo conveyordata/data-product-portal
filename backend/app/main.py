@@ -33,6 +33,9 @@ from app.core.webhooks.middleware import (
     stop_event_dispatcher,
 )
 from app.core.webhooks.webhook import register_webhooks
+from app.data_products.governance.background_tasks import (
+    daily_governance_assessments_task,
+)
 from app.database import database
 from app.mcp.mcp import mcp
 from app.mcp.middleware import LoggingMiddleware
@@ -109,6 +112,10 @@ async def lifespan(app: FastAPI):
         _create_supervised_task(
             expire_input_ports_task(),
             name="expire_input_ports_task",
+        ),
+        _create_supervised_task(
+            daily_governance_assessments_task(),
+            name="daily_governance_assessments_task",
         ),
     ]
     start_event_dispatcher(app)
