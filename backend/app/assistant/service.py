@@ -988,21 +988,16 @@ def _name(item: dict[str, Any]) -> str:
 def _linked(
     answer: str, seen: str, links: Sequence[AssistantLink] = ()
 ) -> tuple[str, list[AssistantLink]]:
-    sources = {link.url: link for link in links if _is_source(link.url)}
+    sources = {link.url: link for link in links}
 
     def check(match: re.Match[str]) -> str:
         title, url = match.groups()
         if not _is_known_url(url, seen):
             return title
-        if _is_source(url):
-            sources.setdefault(url, AssistantLink(title=title, url=url))
+        sources.setdefault(url, AssistantLink(title=title, url=url))
         return match[0]
 
     return _MARKDOWN_LINK.sub(check, answer), list(sources.values())
-
-
-def _is_source(url: str) -> bool:
-    return url.startswith(settings.DOCS_URL) or bool(_UUID.search(url))
 
 
 def _is_known_url(url: str, seen: str) -> bool:
