@@ -96,8 +96,8 @@ export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, on
     }, [messages, liveSteps, draft]);
 
     useEffect(() => {
-        if (isReady) focusQuestion();
-    }, [isReady, focusQuestion]);
+        if (isReady && !isLoading) focusQuestion();
+    }, [isReady, isLoading, focusQuestion]);
 
     const openChat = async (id?: string) => {
         if (isLoading) return;

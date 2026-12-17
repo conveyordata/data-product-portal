@@ -988,7 +988,7 @@ def test_rate_assistant_answer__keeps_the_reason_and_the_rated_chat(
     assert (question.question, question.answer) == ("Who owns it?", "Yes.")
 
 
-def test_rate_assistant_answer__keeps_no_text_of_a_helpful_answer(
+def test_rate_assistant_answer__drops_the_text_when_the_answer_turns_helpful(
     client, session, model
 ):
     UserFactory(external_id="alice")
@@ -1007,11 +1007,12 @@ def test_rate_assistant_answer__keeps_no_text_of_a_helpful_answer(
         headers={"X-User": "alice"},
     )
 
-    client.put(
-        f"{ENDPOINT}/questions/{question_id}/rating",
-        json={"helpful": True},
-        headers={"X-User": "alice"},
-    )
+    for helpful in (False, True):
+        client.put(
+            f"{ENDPOINT}/questions/{question_id}/rating",
+            json={"helpful": helpful},
+            headers={"X-User": "alice"},
+        )
 
     question = recorded(session)
     assert (question.helpful, question.question, question.answer) == (True, None, None)

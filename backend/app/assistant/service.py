@@ -401,10 +401,11 @@ class AssistantService:
         question.helpful = rating.helpful
         question.reason = rating.reason
         question.comment = rating.comment
-        if not rating.helpful:
-            question.question, question.answer = self._rated_exchange(
-                user_id, question_id
-            )
+        question.question, question.answer = (
+            (None, None)
+            if rating.helpful
+            else self._rated_exchange(user_id, question_id)
+        )
 
     async def ask(
         self,

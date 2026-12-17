@@ -169,7 +169,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
             s.drops.push({
                 x: rect.left + rect.width / 2 - (nx * size) / 2,
                 y: rect.top + rect.height / 2 - (ny * size) / 2,
-                vx: s.vx * 0.12 - nx * push - ny * side,
+                vx: Math.min(s.vx * 0.12 - nx * push - ny * side, open ? 0 : Number.POSITIVE_INFINITY),
                 vy: s.vy * 0.12 - ny * push + nx * side,
                 r: size * (0.05 + Math.random() * 0.08),
                 color: Math.random() < 0.5 ? colors.base : colors.secondary,
@@ -299,19 +299,31 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: move only when the chat opens, closes or is resized
     useEffect(() => {
-        const frame = requestAnimationFrame(() => {
+        const place = () => {
             const footer = document.querySelector('.ant-drawer-footer')?.getBoundingClientRect();
             home.current =
                 open && perchWidth
                     ? {
-                          x: -(perchWidth - CORNER_INSET + PERCH_GAP),
+                          x: Math.max(
+                              -(perchWidth - CORNER_INSET + PERCH_GAP),
+                              -(window.innerWidth - size - 2 * CORNER_INSET),
+                          ),
                           y: (footer?.top ?? window.innerHeight) - PERCH_GAP - window.innerHeight + CORNER_INSET,
                       }
                     : { x: 0, y: 0 };
             if (reduced) Object.assign(sim.current, home.current);
             run();
+        };
+        const frame = requestAnimationFrame(() => {
+            place();
+            const footer = document.querySelector('.ant-drawer-footer');
+            if (open && footer) observer.observe(footer);
         });
-        return () => cancelAnimationFrame(frame);
+        const observer = new ResizeObserver(place);
+        return () => {
+            cancelAnimationFrame(frame);
+            observer.disconnect();
+        };
     }, [open, perchWidth]);
 
     const talking = !reduced && (busy || (!!speech && speech.phase !== 'done'));
@@ -326,7 +338,7 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
         '--alive': CONFIG.aliveness * 0.05,
         '--pulse': `${talk.pulseSeconds}s`,
         '--chat-size': talk.chatSize,
-        zIndex: open ? token.zIndexPopupBase + 1 : token.zIndexBase + 10,
+        zIndex: open ? token.zIndexPopupBase : token.zIndexBase + 10,
         right: CORNER_INSET,
         bottom: CORNER_INSET,
     } as CSSProperties;
