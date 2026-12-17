@@ -254,7 +254,7 @@ Args:
     For general data discovery, prefer search_output_ports instead.
 
     A data product is a container owned by a team, grouping related output ports and technical assets.
-    To explore what a data product contains, follow up with get_data_product_details or get_data_product_analytics.
+    To explore what a data product contains, follow up with get_data_product_details.
 
     Args:
         query: Keyword search on name and description. Leave empty to list all data products.
@@ -268,10 +268,10 @@ Args:
 
     mcp.tool(
         description="""
-    Search output ports (datasets) using semantic search. This is the preferred tool for finding data in the portal.
-    Use this for any question about finding datasets, tables, or data sources — unless the user explicitly asks for a data product.
+    Search Output Ports by name, topic or description. This is the preferred tool for finding data in the portal.
+    Use it for any question about finding data, unless the user explicitly asks for a Data Product.
 
-    An output port is a published, consumable dataset exposed by a data product.
+    An Output Port is how a Data Product shares its data with consumers.
     Returns the name, description, access type, owner, and parent data product for each result.
 
     NEXT STEP: After finding relevant output ports, use get_output_port_details() to get the full details

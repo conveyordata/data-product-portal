@@ -143,6 +143,19 @@ def test_ask_assistant__hides_data_products_the_user_cannot_see(client, model):
     assert "Secret" not in tool_results(conversation)
 
 
+def test_ask_assistant__finds_output_ports_by_name(client, model):
+    replies, conversation = model
+    UserFactory(external_id="alice")
+    OutputPortFactory(name="Sales performance")
+    replies += [
+        tool_call("search_output_ports", query="Sales performance"),
+        tool_call("answer", answer="Found it.", links=[]),
+    ]
+
+    assert ask(client, {"X-User": "alice"}).status_code == 200
+    assert '"name": "Sales performance"' in tool_results(conversation)
+
+
 def test_ask_assistant__refuses_tools_outside_the_read_only_list(client, model):
     replies, conversation = model
     replies += [

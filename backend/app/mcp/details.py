@@ -66,7 +66,7 @@ def register_detail_tools(mcp) -> None:
     Use after search_data_products or search_output_ports to drill into a related data product.
 
     Args:
-        data_product_id: UUID obtained from search_data_products or universal_search.
+        data_product_id: UUID from a search result.
     """
     )(get_data_product_details)
 
@@ -84,7 +84,7 @@ def register_detail_tools(mcp) -> None:
     Also returns technical_asset_links[] with technical_asset configuration including the database name.
 
     Args:
-        output_port_id: UUID obtained from search_output_ports or universal_search.
+        output_port_id: UUID from search_output_ports.
 
     Returns:
         - data_product_links: List of consuming data products (YOUR access path!)
@@ -99,7 +99,7 @@ def register_detail_tools(mcp) -> None:
     including its type, configuration, and the data product it belongs to.
 
     Args:
-        technical_asset_id: UUID obtained from universal_search or get_data_product_analytics.
+        technical_asset_id: UUID from get_data_product_details.
     """
     )(get_technical_asset_details)
 
