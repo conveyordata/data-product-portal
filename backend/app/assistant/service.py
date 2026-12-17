@@ -5,6 +5,8 @@ import time
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import timedelta
+from functools import cache
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional, Sequence
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -719,9 +721,21 @@ def _recipient() -> str:
     return f"{', '.join(_models())} ({host})"
 
 
+@cache
+def _glossary() -> str:
+    path = Path(settings.GLOSSARY_FILE)
+    if not path.is_file():
+        return ""
+    return (
+        "\nThe portal's own glossary for this version follows. Use its terms and meanings so you are "
+        "correct, explain them in everyday words, and never use the words it lists under Avoid:\n"
+        f"{path.read_text(encoding='utf-8')}\n"
+    )
+
+
 def _instructions(page: Optional[str]) -> str:
     return (
-        f"{_INSTRUCTIONS}\nThis portal runs version {API_VERSION} and the documentation matches it. "
+        f"{_INSTRUCTIONS}{_glossary()}\nThis portal runs version {API_VERSION} and the documentation matches it. "
         f"For what changed in a version, link the [release notes]({settings.DOCS_URL}/release-notes). "
         f"Today is {utc_today().isoformat()}. "
         f"The user is looking at the page {page or 'unknown'}."

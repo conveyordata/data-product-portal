@@ -284,7 +284,8 @@ describe('AssistantDrawer', () => {
 
         await askQuestion('How many?');
         await userEvent.click(await screen.findByText('No'));
-        await userEvent.click(screen.getByText('Wrong or outdated'));
+        await userEvent.click(screen.getByRole('combobox'));
+        await userEvent.click(await screen.findByTitle('Wrong or outdated'));
         await userEvent.type(screen.getByLabelText('Anything else? (optional)'), 'There are three');
         await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
 

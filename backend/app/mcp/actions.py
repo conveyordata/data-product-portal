@@ -294,6 +294,9 @@ def register_action_tools(mcp) -> None:
             or output_port_id; only for someone whose role lets them add people), join_team
             (data_product_id; the user asks to join the team themselves and its owners approve),
             post_announcement (output_port_id).
+        There is no form to create an Exploration: an Exploration is created in the cart while
+        requesting access to an Output Port, so use propose_access_request and say to choose
+        "new Exploration" there. Never open a Data Product form for an Exploration.
         name: the name the user gave.
         description: the description the user gave.
         title: the announcement title the user gave.

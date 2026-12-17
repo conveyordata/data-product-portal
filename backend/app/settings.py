@@ -115,6 +115,7 @@ class Settings(BaseSettings):
     ASSISTANT_TIMEOUT_SECONDS: int = 60
     ASSISTANT_QUESTIONS_PER_HOUR: int = 30
     DOCS_DIR: str = "../docs/docs"
+    GLOSSARY_FILE: str = "../CONTEXT.md"
     DOCS_URL: str = "https://docs.dataproductportal.com/docs"
 
     AWS_SESSION_DURATION: int = 900
