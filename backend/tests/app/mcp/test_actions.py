@@ -140,3 +140,17 @@ def test_propose_form__opens_the_users_own_exploration(session):
     assert action["title"] == "Edit Forecast"
     assert action["path"] == f"/studio/exploration/{exploration.id}/edit"
     assert action["prefill"] == {"description": "Churn per region"}
+
+
+def test_propose_form__refuses_to_link_an_asset_of_another_data_product(session):
+    output_port = OutputPortFactory()
+
+    result = call_as(
+        UserFactory(),
+        "propose_form",
+        form="link_technical_asset",
+        output_port_id=str(output_port.id),
+        technical_asset_id=str(TechnicalAssetFactory().id),
+    )
+
+    assert "error" in result

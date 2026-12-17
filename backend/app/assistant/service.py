@@ -2,6 +2,7 @@ import asyncio
 import json
 import re
 import time
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any, Awaitable, Callable, Optional, Sequence
@@ -400,7 +401,10 @@ class AssistantService:
         question.helpful = rating.helpful
         question.reason = rating.reason
         question.comment = rating.comment
-        question.question, question.answer = self._rated_exchange(user_id, question_id)
+        if not rating.helpful:
+            question.question, question.answer = self._rated_exchange(
+                user_id, question_id
+            )
 
     async def ask(
         self,
@@ -860,10 +864,10 @@ def _partial_answer(arguments: str) -> str:
     while end < len(text) and text[end] != '"':
         end += 2 if text[end] == "\\" else 1
     body = text[: min(end, len(text))]
-    try:
-        return json.loads(f'"{body}"', strict=False)
-    except ValueError:
-        return json.loads(f'"{body[: body.rfind(chr(92))]}"', strict=False)
+    for candidate in (body, body[: body.rfind("\\")]):
+        with suppress(ValueError):
+            return json.loads(f'"{candidate}"', strict=False)
+    return ""
 
 
 def _error_message(response: httpx.Response) -> str:

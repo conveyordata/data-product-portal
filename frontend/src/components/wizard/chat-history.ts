@@ -9,6 +9,9 @@ import {
     useSaveAssistantChatMutation,
 } from '@/store/api/services/generated/assistantApi.ts';
 
+const MAX_SAVED_MESSAGES = 200;
+const MAX_SAVED_LENGTH = 20000;
+
 export type ChatMessage = AssistantMessage & {
     id?: string;
     links?: AssistantLink[];
@@ -26,8 +29,9 @@ export function useChatHistory(skip: boolean) {
             saveChat({
                 id,
                 saveAssistantChatRequest: {
-                    messages: messages.map(({ id: questionId, ...message }) => ({
+                    messages: messages.slice(-MAX_SAVED_MESSAGES).map(({ id: questionId, ...message }) => ({
                         ...message,
+                        content: message.content.slice(0, MAX_SAVED_LENGTH),
                         question_id: questionId,
                     })),
                 },

@@ -1,5 +1,5 @@
 import { Button, Checkbox, Flex, Input, List, Modal, Typography } from 'antd';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     EmptyState,
@@ -41,7 +41,8 @@ export function TechnicalAssetLinkModal({
     selected,
 }: Props) {
     const { t } = useTranslation();
-    const [selectedOutputs, setSelectedOutputs] = useState<Set<string>>(new Set(selected ? [selected] : []));
+    const [selectedOutputs, setSelectedOutputs] = useState<Set<string>>(new Set());
+    const preselected = useRef(false);
 
     const [searchTerm, setSearchTerm] = useState('');
     const { data: { plugins } = {} } = useGetPluginsQuery();
@@ -75,6 +76,12 @@ export function TechnicalAssetLinkModal({
                 : [],
         [filteredDataOutputs, plugins],
     );
+
+    useEffect(() => {
+        if (preselected.current || !selected || !selectableDataOutputs.some(({ id }) => id === selected)) return;
+        preselected.current = true;
+        setSelectedOutputs(new Set([selected]));
+    }, [selected, selectableDataOutputs]);
 
     const allSelected = selectableDataOutputs.length > 0 && selectedOutputs.size === selectableDataOutputs.length;
 

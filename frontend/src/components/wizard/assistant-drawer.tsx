@@ -14,7 +14,7 @@ import {
     Typography,
     theme,
 } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { ActionCard } from '@/components/wizard/action-card.tsx';
@@ -30,19 +30,25 @@ import {
     useGetAssistantStatusQuery,
 } from '@/store/api/services/generated/assistantApi.ts';
 import { dispatchNotification } from '@/utils/feedback.ts';
+import styles from './assistant-drawer.module.scss';
 
 const MAX_MESSAGES = 19;
 const MAX_MESSAGE_LENGTH = 4000;
-const DRAWER_WIDTH = 492;
+export const DRAWER_WIDTH = 492;
+export const DRAWER_MIN_WIDTH = 380;
+export const DRAWER_MAX_WIDTH = 960;
 const MAX_QUESTION_LENGTH = 1000;
 
 type Props = {
     title: string;
     open: boolean;
     onClose: () => void;
+    width?: number;
+    onResize?: (width: number) => void;
+    onLoadingChange?: (isLoading: boolean) => void;
 };
 
-export function AssistantDrawer({ title, open, onClose }: Props) {
+export function AssistantDrawer({ title, open, onClose, width = DRAWER_WIDTH, onResize, onLoadingChange }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const { pathname, search } = useLocation();
@@ -52,20 +58,46 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
     const [model, setModel] = useState<string>();
     const { data: status, isError, refetch } = useGetAssistantStatusQuery(undefined, { skip: !open });
     const [isLoading, setIsLoading] = useState(false);
+
+    useEffect(() => onLoadingChange?.(isLoading), [isLoading, onLoadingChange]);
+    const answerCard = {
+        background: token.colorBgContainer,
+        borderRadius: token.borderRadiusLG,
+        padding: `${token.paddingXS}px ${token.paddingSM}px`,
+    };
     const [liveSteps, setLiveSteps] = useState<AssistantStep[]>([]);
     const [draft, setDraft] = useState('');
     const isReady = status?.consent_given ?? false;
     const { chats, save, open: openStoredChat } = useChatHistory(!open || !isReady);
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<GetRef<typeof Input.TextArea>>(null);
+    const focusQuestion = useCallback(() => {
+        const active = document.activeElement;
+        if (!(active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) inputRef.current?.focus();
+    }, []);
+
+    const stickToEnd = useRef(true);
 
     useEffect(() => {
-        if (messages.length || liveSteps.length) endRef.current?.scrollIntoView?.({ block: 'end' });
-    }, [messages, liveSteps]);
+        const body = endRef.current?.closest('.ant-drawer-body');
+        if (!open || !body) return;
+        const onScroll = () => {
+            stickToEnd.current = body.scrollHeight - body.scrollTop - body.clientHeight < 48;
+        };
+        body.addEventListener('scroll', onScroll);
+        return () => body.removeEventListener('scroll', onScroll);
+    }, [open]);
 
     useEffect(() => {
-        if (isReady) inputRef.current?.focus();
-    }, [isReady]);
+        const body = endRef.current?.closest('.ant-drawer-body');
+        if (body && stickToEnd.current && (messages.length || liveSteps.length || draft)) {
+            body.scrollTop = body.scrollHeight;
+        }
+    }, [messages, liveSteps, draft]);
+
+    useEffect(() => {
+        if (isReady) focusQuestion();
+    }, [isReady, focusQuestion]);
 
     const openChat = async (id?: string) => {
         if (isLoading) return;
@@ -76,10 +108,16 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
     };
 
     useEffect(() => {
-        if (chatId !== undefined || !chats.length) return;
-        setChatId(chats[0].id);
-        openStoredChat(chats[0].id).then(setMessages);
-    }, [chatId, chats, openStoredChat]);
+        if (chatId !== undefined || !chats.length || isLoading) return;
+        const id = chats[0].id;
+        setIsLoading(true);
+        openStoredChat(id)
+            .then((stored) => {
+                setChatId(id);
+                setMessages(stored);
+            })
+            .finally(() => setIsLoading(false));
+    }, [chatId, chats, openStoredChat, isLoading]);
 
     const ask = async (content: string) => {
         if (!content.trim() || isLoading) return;
@@ -91,6 +129,7 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
         setIsLoading(true);
         setLiveSteps([]);
         setDraft('');
+        stickToEnd.current = true;
         try {
             const {
                 id: questionId,
@@ -153,7 +192,7 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                             selectedKeys: chatId ? [chatId] : [],
                             items: chats.map(({ id, title }) => ({ key: id, label: title })),
                             onClick: ({ key }) => openChat(key),
-                            style: { maxHeight: 360, overflowY: 'auto', maxWidth: DRAWER_WIDTH - 48 },
+                            style: { maxHeight: 360, overflowY: 'auto', maxWidth: width - 48 },
                         }}
                     >
                         <Tooltip title={t('Previous chats')}>
@@ -165,9 +204,15 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
             open={open}
             onClose={onClose}
             mask={false}
-            size={DRAWER_WIDTH}
+            size={width}
+            maxSize={DRAWER_MAX_WIDTH}
+            resizable={{
+                onResize: (size) => onResize?.(Math.min(Math.max(size, DRAWER_MIN_WIDTH), DRAWER_MAX_WIDTH)),
+            }}
+            classNames={{ header: styles.header }}
+            styles={{ body: { background: token.colorBgLayout }, footer: { background: token.colorBgLayout } }}
             closable={{ placement: 'end' }}
-            afterOpenChange={(isOpen) => isOpen && inputRef.current?.focus()}
+            afterOpenChange={(isOpen) => isOpen && focusQuestion()}
             footer={
                 <Flex
                     vertical
@@ -247,8 +292,8 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                 {messages.map(({ role, content, id, links, steps, actions }, index) =>
                     role === AssistantRole.User ? (
                         <Flex
-                            // biome-ignore lint/suspicious/noArrayIndexKey: messages are only ever appended
-                            key={index}
+                            // biome-ignore lint/suspicious/noArrayIndexKey: a message never moves within its chat
+                            key={`${chatId}-${index}`}
                             justify="end"
                         >
                             <Typography.Text
@@ -266,10 +311,11 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                         </Flex>
                     ) : (
                         <Flex
-                            // biome-ignore lint/suspicious/noArrayIndexKey: messages are only ever appended
-                            key={index}
+                            // biome-ignore lint/suspicious/noArrayIndexKey: a message never moves within its chat
+                            key={`${chatId}-${index}`}
                             vertical
                             gap="small"
+                            style={answerCard}
                         >
                             {steps?.length ? (
                                 <Collapse
@@ -286,7 +332,10 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                             ) : null}
                             <AnswerText text={content} />
                             {actions?.map((action) => (
-                                <ActionCard key={`${action.kind}-${action.path}`} action={action} />
+                                <ActionCard
+                                    key={`${action.kind}-${action.output_port_id ?? action.request_id ?? action.path}`}
+                                    action={action}
+                                />
                             ))}
                             {links?.length ? (
                                 <Flex vertical gap={token.marginXXS}>
@@ -301,9 +350,22 @@ export function AssistantDrawer({ title, open, onClose }: Props) {
                     ),
                 )}
                 {isLoading && (
-                    <Flex vertical gap="small">
-                        <Typography.Text type="secondary">{t('Looking it up...')}</Typography.Text>
-                        <AssistantSteps steps={liveSteps} />
+                    <Flex vertical gap="small" style={answerCard}>
+                        {liveSteps.length ? (
+                            <Collapse
+                                ghost
+                                size="small"
+                                items={[
+                                    {
+                                        key: 'steps',
+                                        label: liveSteps[liveSteps.length - 1].title,
+                                        children: <AssistantSteps steps={liveSteps} />,
+                                    },
+                                ]}
+                            />
+                        ) : (
+                            <Typography.Text type="secondary">{t('Looking it up...')}</Typography.Text>
+                        )}
                         {draft && <AnswerText text={draft} />}
                     </Flex>
                 )}

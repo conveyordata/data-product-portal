@@ -986,3 +986,32 @@ def test_rate_assistant_answer__keeps_the_reason_and_the_rated_chat(
         "It is not in Sales",
     )
     assert (question.question, question.answer) == ("Who owns it?", "Yes.")
+
+
+def test_rate_assistant_answer__keeps_no_text_of_a_helpful_answer(
+    client, session, model
+):
+    UserFactory(external_id="alice")
+    assert consent(client, {"X-User": "alice"}).status_code == 200
+    replies, _ = model
+    replies.append(tool_call("answer", answer="Yes.", links=[]))
+    question_id = ask(client, {"X-User": "alice"}).json()["id"]
+    client.put(
+        f"{ENDPOINT}/chats/{uuid4()}",
+        json={
+            "messages": [
+                {"role": "user", "content": "Who owns it?"},
+                {"role": "assistant", "content": "Yes.", "question_id": question_id},
+            ]
+        },
+        headers={"X-User": "alice"},
+    )
+
+    client.put(
+        f"{ENDPOINT}/questions/{question_id}/rating",
+        json={"helpful": True},
+        headers={"X-User": "alice"},
+    )
+
+    question = recorded(session)
+    assert (question.helpful, question.question, question.answer) == (True, None, None)

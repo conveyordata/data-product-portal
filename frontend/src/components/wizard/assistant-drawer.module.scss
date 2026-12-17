@@ -1,0 +1,7 @@
+@use "@/styles/globals";
+
+.header {
+    box-sizing: border-box;
+    height: globals.$navbar-height;
+    padding-block: 0;
+}

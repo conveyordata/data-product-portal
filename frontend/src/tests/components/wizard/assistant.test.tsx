@@ -1,41 +1,73 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, createRef } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Assistant } from '@/components/wizard/assistant.tsx';
-import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
+import { LivingPortal, type LivingPortalHandle } from '@/components/wizard/living-portal/living-portal.tsx';
+import { fireEvent, renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 
-const renderAssistant = () => renderWithProviders(<Assistant />, { routerProps: {} });
+const originalMatchMedia = window.matchMedia;
+
+function speakTo(message: string) {
+    const ref = createRef<LivingPortalHandle>();
+    renderWithProviders(<LivingPortal ref={ref} open={false} onToggle={vi.fn()} />);
+    act(() => ref.current?.speak(message));
+}
 
 describe('Assistant', () => {
-    beforeEach(() => localStorage.clear());
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+        vi.useRealTimers();
+    });
 
-    it('shows the witch by default and opens the chat when clicked', async () => {
-        renderAssistant();
+    it('opens and closes the chat when the launcher is clicked', async () => {
+        renderWithProviders(<Assistant />, { routerProps: {} });
+        const launcher = screen.getByLabelText('Open chat');
 
-        await userEvent.click(await screen.findByLabelText('Ask the witch'));
-
+        await userEvent.click(launcher);
         expect(await screen.findByLabelText('Your question')).toBeInTheDocument();
+        expect(launcher).toHaveAttribute('aria-expanded', 'true');
+
+        await userEvent.click(screen.getByLabelText('Close chat'));
+        await waitFor(() => expect(launcher).toHaveAttribute('aria-expanded', 'false'));
     });
 
-    it('shows the switch button only while the mouse is over it', async () => {
-        renderAssistant();
-        const button = screen.getByText('Switch to wizard');
-        expect(button).not.toBeVisible();
+    it('resizes the chat by dragging its edge', async () => {
+        renderWithProviders(<Assistant />, { routerProps: {} });
+        await userEvent.click(screen.getByLabelText('Open chat'));
+        await screen.findByLabelText('Your question');
+        const panel = () => document.querySelector<HTMLElement>('.ant-drawer-content-wrapper');
+        const edge = document.querySelector('.ant-drawer-resizable-dragger');
+        expect(panel()?.style.width).toBe('492px');
 
-        await userEvent.hover(button);
-        expect(button).toBeVisible();
+        fireEvent.mouseDown(edge as Element, { clientX: 1000 });
+        fireEvent.mouseMove(document, { clientX: 900 });
+        fireEvent.mouseUp(document);
 
-        await userEvent.unhover(button);
-        expect(button).not.toBeVisible();
+        await waitFor(() => expect(panel()?.style.width).toBe('592px'));
     });
 
-    it('switches to the wizard and remembers it', async () => {
-        const { unmount } = renderAssistant();
+    it('types what it speaks after the typing dots', () => {
+        vi.useFakeTimers();
+        speakTo('Hello there');
 
-        await userEvent.click(await screen.findByText('Switch to wizard'));
-        expect(await screen.findByLabelText('Ask the wizard')).toBeInTheDocument();
+        expect(screen.getByLabelText('Typing')).toBeInTheDocument();
+        expect(screen.queryByText('Hello there')).not.toBeInTheDocument();
 
-        unmount();
-        renderAssistant();
-        expect(await screen.findByLabelText('Ask the wizard')).toBeInTheDocument();
-        expect(screen.getByText('Switch to witch')).toBeInTheDocument();
+        act(() => vi.advanceTimersByTime(900));
+        expect(screen.queryByText('Hello there')).not.toBeInTheDocument();
+
+        act(() => vi.advanceTimersByTime(1000));
+        expect(screen.getByText('Hello there')).toBeInTheDocument();
+    });
+
+    it('shows the whole message at once when motion is reduced', () => {
+        window.matchMedia = ((query: string) => ({
+            ...originalMatchMedia(query),
+            matches: query === '(prefers-reduced-motion: reduce)',
+        })) as typeof window.matchMedia;
+
+        speakTo('Hello there');
+
+        expect(screen.getByText('Hello there')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Typing')).not.toBeInTheDocument();
     });
 });

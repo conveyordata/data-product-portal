@@ -100,7 +100,9 @@ def propose_form(
         asset = TechnicalAssetService(db).get_technical_asset_by_id(
             UUID(technical_asset_id)
         )
-        data_product_id = data_product_id or str(asset.owner_id)
+        if port and asset.owner_id != port.data_product_id:
+            return {"error": "This Technical Asset belongs to another Data Product"}
+        data_product_id = str(asset.owner_id)
     if data_product_id:
         product = DataProductService(db).get_data_product(UUID(data_product_id))
     if exploration_id:
