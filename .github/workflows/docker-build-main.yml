@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'main'
+      - 'inno-days/wizard'
 
 permissions:
   contents: read
