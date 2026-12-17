@@ -5,7 +5,9 @@ import { Link } from 'react-router';
 const MARKDOWN = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g;
 
 export function SourceLink({ title, url }: { title: string; url: string }) {
-    return url.startsWith('/') ? (
+    const external = /^https?:\/\//.test(url);
+    if (!external && !/^\/(?![/\\])/.test(url)) return <>{title}</>;
+    return !external ? (
         <Link to={url} style={{ fontWeight: 600 }}>
             {title}
         </Link>
