@@ -4,7 +4,6 @@ import re
 import time
 from dataclasses import dataclass, field
 from datetime import timedelta
-from functools import cache
 from typing import Any, Awaitable, Callable, Optional, Sequence
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -56,6 +55,9 @@ READ_ONLY_TOOLS = (
 )
 MAX_STEPS = 8
 THINKING = "Thinking"
+THOUGHT_CHUNK = 500
+MODELS_REFRESH_SECONDS = 3600
+MODELS_RETRY_SECONDS = 60
 TOOL_LABELS = {
     "search_docs": "Searched the documentation",
     "get_current_user": "Checked who you are",
@@ -216,22 +218,28 @@ class _Usage:
     actions: list[AssistantAction] = field(default_factory=list)
     on_step: Optional[StepHandler] = None
     waiting: list[int] = field(default_factory=list)
+    thought_sent: int = 0
 
     async def step(self, title: str, detail: str) -> int:
         self.trace.append(AssistantStep(title=title, detail=detail))
         await self._emit()
         return len(self.trace) - 1
 
+    async def noted(self, title: str) -> None:
+        self.waiting.append(await self.step(title, ""))
+
     async def think(self, text: str) -> None:
-        if text.endswith("\n"):
-            for line in filter(None, map(str.strip, text.splitlines())):
-                self.waiting.append(await self.step(line, ""))
-            return
         if self.trace and self.trace[-1].title == THINKING:
             self.trace[-1].detail += text
         else:
             self.trace.append(AssistantStep(title=THINKING, detail=text))
-        await self._emit()
+            self.thought_sent = 0
+        if (
+            len(self.trace[-1].detail) - self.thought_sent >= THOUGHT_CHUNK
+            or not self.thought_sent
+        ):
+            self.thought_sent = len(self.trace[-1].detail)
+            await self._emit()
 
     async def found(self, result: str, index: Optional[int] = None) -> None:
         data = _parse(result)
@@ -316,12 +324,13 @@ class AssistantService:
         request: AskAssistantRequest,
         on_step: Optional[StepHandler] = None,
     ) -> AskAssistantResponse:
-        _ensure_configured()
-        model = request.model or _models()[0]
-        if model not in _models():
+        await run_in_threadpool(_ensure_configured)
+        models = await run_in_threadpool(_models)
+        model = request.model or models[0]
+        if model not in models:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Choose one of the models of this portal: {', '.join(_models())}",
+                detail=f"Choose one of the models of this portal: {', '.join(models)}",
             )
         headers = await run_in_threadpool(self._provider_headers, user_id)
         usage = _Usage(
@@ -409,6 +418,7 @@ class AssistantService:
                 must_answer=step == MAX_STEPS - 1,
                 on_reasoning=usage.think,
                 on_context=usage.found,
+                on_step=usage.noted,
             )
             usage.input_tokens += tokens.get("prompt_tokens") or 0
             usage.output_tokens += tokens.get("completion_tokens") or 0
@@ -539,14 +549,19 @@ def _models() -> list[str]:
     return default
 
 
+_listing: dict[str, Any] = {"models": (), "at": None}
+
+
 def _provider_models() -> tuple[str, ...]:
-    models = _listed_models()
-    if not models:
-        _listed_models.cache_clear()
-    return models
+    at = _listing["at"]
+    wait = MODELS_REFRESH_SECONDS if _listing["models"] else MODELS_RETRY_SECONDS
+    if at is None or time.monotonic() - at > wait:
+        _listing.update(
+            models=_listed_models() or _listing["models"], at=time.monotonic()
+        )
+    return _listing["models"]
 
 
-@cache
 def _listed_models() -> tuple[str, ...]:
     try:
         response = httpx.get(
@@ -617,6 +632,7 @@ async def _complete(
     must_answer: bool,
     on_reasoning: Optional[Callable[[str], Awaitable[None]]] = None,
     on_context: Optional[Callable[[str], Awaitable[None]]] = None,
+    on_step: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     body: dict[str, Any] = {
         "model": model,
@@ -641,10 +657,15 @@ async def _complete(
     ) as span:
         async with client.stream("POST", "/chat/completions", json=body) as response:
             if "text/event-stream" in response.headers.get("content-type", ""):
-                message, usage = await _read_stream(response, on_reasoning, on_context)
+                message, usage = await _read_stream(
+                    response, on_reasoning, on_context, on_step
+                )
             else:
                 await response.aread()
                 message, usage = _read_reply(response)
+                for title in message.get("steps") or []:
+                    if on_step:
+                        await on_step(title)
                 if message.get("reasoning") and on_reasoning:
                     await on_reasoning(str(message["reasoning"]))
                 for result in message.get("context") or []:
@@ -675,6 +696,7 @@ async def _read_stream(
     response: httpx.Response,
     on_reasoning: Optional[Callable[[str], Awaitable[None]]],
     on_context: Optional[Callable[[str], Awaitable[None]]],
+    on_step: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     content: list[str] = []
     context: list[str] = []
@@ -693,6 +715,8 @@ async def _read_stream(
                 context.append(result)
                 if on_context:
                     await on_context(result)
+            if (title := delta.get("step")) and on_step:
+                await on_step(title)
             if (reasoning := delta.get("reasoning")) and on_reasoning:
                 await on_reasoning(reasoning)
             for part in delta.get("tool_calls") or []:

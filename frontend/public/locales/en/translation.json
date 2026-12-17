@@ -221,7 +221,6 @@
     "Check the<1> Input Ports </1>tab to see the status of access requests to Output Ports and explore schemas and sample rows of datasets.": "Check the<1> $t(Input Ports) </1>tab to see the status of access requests to $t(Output Ports) and explore schemas and sample rows of datasets.",
     "Checkbox": "Checkbox",
     "Choose how you want to access the data": "Choose how you want to access the data",
-    "Choose what you need it for": "Choose what you need it for",
     "Clear filters": "Clear filters",
     "Clear search": "Clear search",
     "Close": "Close",

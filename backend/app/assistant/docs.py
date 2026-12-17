@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from threading import Lock
 from typing import Iterator, Sequence
 
 import numpy as np
@@ -29,7 +30,10 @@ class DocsIndex:
         self._model = get_text_embedding_model()
         self._embeddings = np.array(
             list(
-                self._model.embed(f"{s.page}: {s.heading}\n{s.text}" for s in sections)
+                self._model.embed(
+                    (f"{s.page}: {s.heading}\n{s.text}" for s in sections),
+                    batch_size=1,
+                )
             )
         )
 
@@ -40,8 +44,16 @@ class DocsIndex:
         return [self.sections[i] for i in np.argsort(-scores)[:limit]]
 
 
-@cache
+_build_lock = Lock()
+
+
 def get_docs_index() -> DocsIndex:
+    with _build_lock:
+        return _docs_index()
+
+
+@cache
+def _docs_index() -> DocsIndex:
     return DocsIndex(list(read_sections(Path(settings.DOCS_DIR))))
 
 

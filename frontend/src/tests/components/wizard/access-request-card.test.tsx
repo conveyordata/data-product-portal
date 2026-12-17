@@ -14,6 +14,36 @@ const action = {
 };
 
 describe('AccessRequestCard', () => {
+    it('only requests the Output Ports a consumer does not have yet', async () => {
+        let sent: unknown;
+        server.use(
+            http.get('*/api/v2/data_products', () =>
+                HttpResponse.json({ data_products: [{ id: 'mine', name: 'My forecast' }] }),
+            ),
+            http.post('*/api/v2/data_products/mine/input_ports', async ({ request }) => {
+                sent = await request.json();
+                return HttpResponse.json({ input_port_ids: [] });
+            }),
+        );
+        renderWithProviders(
+            <AccessRequestCard
+                actions={[
+                    { ...action, linked_consumer_ids: ['mine'] },
+                    { ...action, output_port_id: 'port-2', title: 'Costs' },
+                ]}
+            />,
+            { currentUser: mockUsers[0], routerProps: { initialEntries: ['/'] } },
+        );
+
+        await userEvent.click(screen.getAllByRole('combobox')[0]);
+        await userEvent.click(await screen.findByText('My forecast'));
+        await userEvent.type(screen.getByLabelText('Business justification'), 'Forecast');
+        await userEvent.click(screen.getByRole('button', { name: 'Request access' }));
+
+        await screen.findByText('Your request has been sent to the owners.');
+        expect(sent).toEqual({ output_ports: [{ output_port_id: 'port-2' }], justification: 'Forecast' });
+    });
+
     it('asks for the access mode and leaves out what already has access', async () => {
         let sent: unknown;
         server.use(

@@ -1,22 +1,18 @@
 import { usePostHog } from '@posthog/react';
-import { Button, Form, type FormProps, Select, Space, Typography } from 'antd';
+import { Button, Form, type FormProps } from 'antd';
 import { t } from 'i18next';
 import { useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { PosthogEvents } from '@/constants/posthog.constants.ts';
 import { useFormPersist } from '@/hooks/use-form-persist.tsx';
+import { DataProductSelectFormItem } from '@/pages/cart/components/consumer-select-form-item.tsx';
 import { FormIssues } from '@/pages/cart/components/form-item-issues.tsx';
 import { JustificationFormItem } from '@/pages/cart/components/form-item-justification.tsx';
 import { useCartOverlapCheck } from '@/pages/cart/hooks/use-cart-overlap-check.ts';
 import { TabKeys as DataProductTabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys.ts';
 import { useAppDispatch } from '@/store';
-import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import {
-    AssignmentFilter,
-    useGetDataProductsQuery,
-    useRequestInputPortsForDataProductMutation,
-} from '@/store/api/services/generated/dataProductsApi.ts';
+import { useRequestInputPortsForDataProductMutation } from '@/store/api/services/generated/dataProductsApi.ts';
 import { clearCart, selectCartOutputPorts } from '@/store/features/cart/cart-slice.ts';
 import { createDataProductIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -114,40 +110,12 @@ export const ExistingDataProductForm = ({ setSelectedDataProductId }: Props) => 
             },
         });
     };
-    const currentUser = useSelector(selectCurrentUser);
-    const { data: { data_products: userDataProducts = [] } = {}, isFetching: isFetchingUserDataProducts } =
-        useGetDataProductsQuery(AssignmentFilter.OnlyAssigned, {
-            skip: currentUser === null || !currentUser?.id,
-        });
-    const options = userDataProducts.map((dp) => ({
-        value: dp.id,
-        label: dp.name,
-        description: dp.description,
-    }));
     return (
         <Form<CartFormData> layout="vertical" form={form} onFinish={onFinish} onValuesChange={onValuesChange}>
-            <Form.Item<CartFormData>
+            <DataProductSelectFormItem
                 name="dataProductId"
-                label={t('Data Product')}
-                rules={[{ required: true, message: t('Please select a Data Product') }]}
-            >
-                <Select
-                    placeholder={t('Search Data Products')}
-                    showSearch={{
-                        optionFilterProp: 'label',
-                    }}
-                    autoFocus={isRestored && selectedDataProductId === undefined}
-                    defaultOpen={isRestored && selectedDataProductId === undefined}
-                    loading={isFetchingUserDataProducts}
-                    options={options}
-                    optionRender={(option) => (
-                        <Space vertical>
-                            <Typography.Text>{option.data.label}</Typography.Text>
-                            <Typography.Text type="secondary">{option.data.description}</Typography.Text>
-                        </Space>
-                    )}
-                />
-            </Form.Item>
+                openOnMount={isRestored && selectedDataProductId === undefined}
+            />
             <FormIssues submitFormIssues={submitFormIssues} />
             <JustificationFormItem />
             <Form.Item label={null}>

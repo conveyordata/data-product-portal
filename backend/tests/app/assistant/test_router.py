@@ -61,7 +61,14 @@ def model(monkeypatch):
     conversation: list[dict] = []
 
     async def complete(
-        client, model, messages, tools, must_answer, on_reasoning=None, on_context=None
+        client,
+        model,
+        messages,
+        tools,
+        must_answer,
+        on_reasoning=None,
+        on_context=None,
+        on_step=None,
     ):
         conversation[:] = messages
         return replies.pop(0), {"prompt_tokens": 10, "completion_tokens": 2}
@@ -426,7 +433,14 @@ def two_models(model, monkeypatch):
     scripted = service._complete
 
     async def complete(
-        client, chosen, messages, tools, must_answer, on_reasoning=None, on_context=None
+        client,
+        chosen,
+        messages,
+        tools,
+        must_answer,
+        on_reasoning=None,
+        on_context=None,
+        on_step=None,
     ):
         sent.append(chosen)
         return await scripted(client, chosen, messages, tools, must_answer)
@@ -677,10 +691,10 @@ def test_models__lists_the_tool_models_of_the_provider(monkeypatch):
             request=httpx.Request("GET", "http://model/models"),
         ),
     )
-    service._listed_models.cache_clear()
+    service._listing.update(models=(), at=None)
 
     assert service._models() == ["cheap/model", "a/unknown", "b/tools"]
-    service._listed_models.cache_clear()
+    service._listing.update(models=(), at=None)
 
 
 def test_summary__describes_a_result_in_plain_words():
@@ -759,7 +773,8 @@ def test_ask_assistant__tells_the_model_who_the_user_is_without_a_tool_call(
 def test_usage_found__puts_each_result_under_its_own_step():
     async def run():
         usage = service._Usage(uuid4(), "m")
-        await usage.think("Checked your permissions\nSearched the Data Products\n")
+        await usage.noted("Checked your permissions")
+        await usage.noted("Searched the Data Products")
         await usage.found(json.dumps({"actions": ["a", "b"]}))
         await usage.found(json.dumps({"data_products": [{"name": "Sales"}]}))
         first = await usage.step("Opened an Output Port", "")
@@ -775,7 +790,7 @@ def test_usage_found__puts_each_result_under_its_own_step():
     ]
 
 
-def test_provider_models__does_not_keep_a_failed_listing(monkeypatch):
+def test_provider_models__retries_a_failed_listing_after_a_minute(monkeypatch):
     calls = []
 
     def get(*_, **__):
@@ -783,8 +798,32 @@ def test_provider_models__does_not_keep_a_failed_listing(monkeypatch):
         raise httpx.ConnectError("down")
 
     monkeypatch.setattr(httpx, "get", get)
-    service._listed_models.cache_clear()
+    service._listing.update(models=(), at=None)
 
     assert service._provider_models() == ()
     assert service._provider_models() == ()
+    assert len(calls) == 1
+
+    service._listing["at"] -= service.MODELS_RETRY_SECONDS + 1
+
+    assert service._provider_models() == ()
     assert len(calls) == 2
+
+
+def test_usage_think__keeps_streamed_thinking_in_one_step():
+    async def run():
+        sent = []
+
+        async def on_step(index, step):
+            sent.append(step.detail)
+
+        usage = service._Usage(uuid4(), "m", on_step=on_step)
+        for chunk in ["Let me check.\n", "x" * service.THOUGHT_CHUNK, "done"]:
+            await usage.think(chunk)
+        return usage.trace, sent
+
+    trace, sent = asyncio.run(run())
+
+    assert [step.title for step in trace] == [service.THINKING]
+    assert trace[0].detail.endswith("done")
+    assert len(sent) == 2

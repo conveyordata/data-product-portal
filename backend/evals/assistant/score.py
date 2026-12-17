@@ -9,7 +9,8 @@ replies fed back. A turn passes when its code checks pass and, if it lists facts
 passes every fact. A case passes when all its turns pass. Each case runs --reps times.
 
 The judge is any OpenAI-compatible endpoint: JUDGE_BASE_URL (default the local Claude shim,
-which runs without Portal tools for "tools": []), JUDGE_API_KEY and JUDGE_MODEL (default sonnet).
+which runs without Portal tools for "tools": []), JUDGE_API_KEY (default the assistant's key when the judge uses the same endpoint) and
+JUDGE_MODEL (default sonnet).
 For OpenRouter: JUDGE_BASE_URL=https://openrouter.ai/api/v1, JUDGE_MODEL=openai/gpt-oss-120b.
 --calibrate runs the judge on the human-labelled answers in labels.json and reports agreement.
 Results go to results/<date>-<run>-<model>.json and, unless --no-phoenix, to Phoenix as a
@@ -138,7 +139,11 @@ def judge_answer(
     conversation: list[dict[str, str]], answer: str, criteria: list[str]
 ) -> list[dict[str, Any]]:
     base_url = os.environ.get("JUDGE_BASE_URL", "http://localhost:8765/v1")
-    key = os.environ.get("JUDGE_API_KEY", settings.ASSISTANT_API_KEY or "local")
+    same_provider = base_url.rstrip("/") == settings.ASSISTANT_BASE_URL.rstrip("/")
+    key = os.environ.get(
+        "JUDGE_API_KEY",
+        (settings.ASSISTANT_API_KEY if same_provider else None) or "local",
+    )
     response = httpx.post(
         f"{base_url}/chat/completions",
         headers={"Authorization": f"Bearer {key}"},
@@ -234,7 +239,11 @@ def score(args: argparse.Namespace) -> None:
                     flush=True,
                 )
             summary = model_stats([[t["passed"] for t in r["trials"]] for r in results])
-            out = HERE / "results" / f"{stamp:%Y-%m-%d}-{run}-{model}.json"
+            out = (
+                HERE
+                / "results"
+                / f"{stamp:%Y-%m-%d}-{run}-{model.replace('/', '_')}.json"
+            )
             out.write_text(
                 json.dumps(
                     {**meta, "model": model, "summary": summary, "cases": results},

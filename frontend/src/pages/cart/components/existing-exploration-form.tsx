@@ -1,11 +1,12 @@
 import { usePostHog } from '@posthog/react';
-import { Button, Form, type FormProps, Select, Space, Typography } from 'antd';
+import { Button, Form, type FormProps, Typography } from 'antd';
 import { t } from 'i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { PosthogEvents } from '@/constants/posthog.constants.ts';
 import { useFormPersist } from '@/hooks/use-form-persist.tsx';
+import { ExplorationSelectFormItem } from '@/pages/cart/components/consumer-select-form-item.tsx';
 import { FormIssues } from '@/pages/cart/components/form-item-issues.tsx';
 import { JustificationFormItem } from '@/pages/cart/components/form-item-justification.tsx';
 import { useCartOverlapCheck } from '@/pages/cart/hooks/use-cart-overlap-check.ts';
@@ -35,10 +36,9 @@ export const ExistingExplorationForm = ({ setSelectedExplorationId }: Props) => 
     const posthog = usePostHog();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
-    const { data: { explorations: userExplorations = [] } = {}, isFetching: isFetchingUserExplorations } =
-        useGetExplorationsQuery(currentUser?.id, {
-            skip: currentUser === null || !currentUser?.id,
-        });
+    const { data: { explorations: userExplorations = [] } = {} } = useGetExplorationsQuery(currentUser?.id, {
+        skip: currentUser === null || !currentUser?.id,
+    });
 
     const [requestInputPortsForExploration, { isSuccess: requestingAccessSuccess, isLoading: isRequestingAccess }] =
         useRequestInputPortsForExplorationMutation();
@@ -124,32 +124,10 @@ export const ExistingExplorationForm = ({ setSelectedExplorationId }: Props) => 
     };
     return (
         <Form<CartFormData> layout="vertical" form={form} onFinish={onFinish} onValuesChange={onValuesChange}>
-            <Form.Item<CartFormData>
+            <ExplorationSelectFormItem
                 name="explorationId"
-                label={t('Exploration')}
-                rules={[{ required: true, message: t('Please select an Exploration') }]}
-            >
-                <Select
-                    placeholder={t('Search Exploration')}
-                    showSearch={{
-                        optionFilterProp: 'label',
-                    }}
-                    autoFocus={isRestored && selectedExplorationId === undefined}
-                    defaultOpen={isRestored && selectedExplorationId === undefined}
-                    loading={isFetchingUserExplorations}
-                    options={userExplorations.map((exp) => ({
-                        value: exp.id,
-                        label: exp.name,
-                        description: exp.description,
-                    }))}
-                    optionRender={(option) => (
-                        <Space vertical>
-                            <Typography.Text>{option.data.label}</Typography.Text>
-                            <Typography.Text type="secondary">{option.data.description}</Typography.Text>
-                        </Space>
-                    )}
-                />
-            </Form.Item>
+                openOnMount={isRestored && selectedExplorationId === undefined}
+            />
             <FormIssues submitFormIssues={submitFormIssues} />
             <JustificationFormItem
                 extra={

@@ -27,7 +27,9 @@ def get_tracer() -> Tracer:
             OTLPSpanExporter(
                 endpoint=settings.OPENTELEMETRY_TRACES_ENDPOINT,
                 insecure=settings.OPENTELEMETRY_TRACES_ENDPOINT_INSECURE,
-            )
+            ),
+            max_queue_size=256,
+            max_export_batch_size=64,
         )
     )
     return provider.get_tracer("app.assistant")
