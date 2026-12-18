@@ -126,7 +126,12 @@ export const Sidebar = () => {
                 <div>
                     <Flex className={styles.logoContainer}>
                         <ProductLogo
-                            className={clsx([styles.defaultIcon, styles.sidebarContent, styles.iconWrapper])}
+                            className={clsx([
+                                styles.defaultIcon,
+                                styles.sidebarContent,
+                                styles.iconWrapper,
+                                styles.blackIcon,
+                            ])}
                         />
                         <Flex vertical className={styles.sidebarContent}>
                             <Space className={styles.logoWrapper}>
