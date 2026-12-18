@@ -422,6 +422,10 @@ from .schema_object_response import SchemaObjectResponse
 from .schema_property_request import SchemaPropertyRequest
 from .schema_property_response import SchemaPropertyResponse
 from .scope import Scope
+from .scoped_machine_user import ScopedMachineUser
+from .scoped_machine_user_create import ScopedMachineUserCreate
+from .scoped_machine_user_token_response import ScopedMachineUserTokenResponse
+from .scoped_machine_users_get_response import ScopedMachineUsersGetResponse
 from .search_data_products_output_port import SearchDataProductsOutputPort
 from .search_data_products_response import SearchDataProductsResponse
 from .search_data_products_response_item import SearchDataProductsResponseItem
@@ -797,6 +801,10 @@ __all__ = (
     "SchemaPropertyRequest",
     "SchemaPropertyResponse",
     "Scope",
+    "ScopedMachineUser",
+    "ScopedMachineUserCreate",
+    "ScopedMachineUsersGetResponse",
+    "ScopedMachineUserTokenResponse",
     "SearchDataProductsOutputPort",
     "SearchDataProductsResponse",
     "SearchDataProductsResponseItem",

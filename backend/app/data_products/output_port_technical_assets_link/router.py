@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends
 
 from app.authorization.role_assignments.output_port.service import RoleAssignmentService
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
     DataProductResolver,
@@ -225,7 +225,7 @@ def unlink_output_port_from_technical_asset(
     output_port_id: UUID,
     link_request: UnLinkTechnicalAssetToOutputPortRequest,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     technical_asset = TechnicalAssetService(db).unlink_output_port_from_technical_asset(
         data_product_id=data_product_id,

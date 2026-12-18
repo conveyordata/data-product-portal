@@ -62,6 +62,51 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg,
       }),
     }),
+    getDataProductMachineUsers: build.query<
+      GetDataProductMachineUsersApiResponse,
+      GetDataProductMachineUsersApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg}/machine-users`,
+      }),
+    }),
+    createDataProductMachineUser: build.mutation<
+      CreateDataProductMachineUserApiResponse,
+      CreateDataProductMachineUserApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/machine-users`,
+        method: "POST",
+        body: queryArg.scopedMachineUserCreate,
+      }),
+    }),
+    rotateDataProductMachineUserToken: build.mutation<
+      RotateDataProductMachineUserTokenApiResponse,
+      RotateDataProductMachineUserTokenApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/machine-users/${queryArg.machineUserId}/rotate`,
+        method: "POST",
+      }),
+    }),
+    revokeDataProductMachineUserToken: build.mutation<
+      RevokeDataProductMachineUserTokenApiResponse,
+      RevokeDataProductMachineUserTokenApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/machine-users/${queryArg.machineUserId}/revoke`,
+        method: "POST",
+      }),
+    }),
+    deleteDataProductMachineUser: build.mutation<
+      DeleteDataProductMachineUserApiResponse,
+      DeleteDataProductMachineUserApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/machine-users/${queryArg.machineUserId}`,
+        method: "DELETE",
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -89,6 +134,31 @@ export type CreateMachineUsersBatchApiArg =
   IdentityBatchCreateRequestMachineUserCreate;
 export type DeleteMachineUsersBatchApiResponse = unknown;
 export type DeleteMachineUsersBatchApiArg = IdentityBatchDeleteRequest;
+export type GetDataProductMachineUsersApiResponse =
+  /** status 200 Successful Response */ ScopedMachineUsersGetResponse;
+export type GetDataProductMachineUsersApiArg = string;
+export type CreateDataProductMachineUserApiResponse =
+  /** status 200 Successful Response */ ScopedMachineUserTokenResponse;
+export type CreateDataProductMachineUserApiArg = {
+  id: string;
+  scopedMachineUserCreate: ScopedMachineUserCreate;
+};
+export type RotateDataProductMachineUserTokenApiResponse =
+  /** status 200 Successful Response */ ScopedMachineUserTokenResponse;
+export type RotateDataProductMachineUserTokenApiArg = {
+  id: string;
+  machineUserId: string;
+};
+export type RevokeDataProductMachineUserTokenApiResponse = unknown;
+export type RevokeDataProductMachineUserTokenApiArg = {
+  id: string;
+  machineUserId: string;
+};
+export type DeleteDataProductMachineUserApiResponse = unknown;
+export type DeleteDataProductMachineUserApiArg = {
+  id: string;
+  machineUserId: string;
+};
 export type MachineUserGet = {
   id: string;
   external_id: string;
@@ -138,6 +208,23 @@ export type IdentityBatchCreateRequestMachineUserCreate = {
 export type IdentityBatchDeleteRequest = {
   ids: string[];
 };
+export type ScopedMachineUser = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  data_product_id: string;
+  has_token: boolean;
+};
+export type ScopedMachineUsersGetResponse = {
+  machine_users: ScopedMachineUser[];
+};
+export type ScopedMachineUserTokenResponse = {
+  id: string;
+  token: string;
+};
+export type ScopedMachineUserCreate = {
+  display_name: AppSharedSchemaNonEmptyStr3;
+};
 export const {
   useGetMachineUsersQuery,
   useLazyGetMachineUsersQuery,
@@ -148,4 +235,10 @@ export const {
   useDeleteMachineUserMutation,
   useCreateMachineUsersBatchMutation,
   useDeleteMachineUsersBatchMutation,
+  useGetDataProductMachineUsersQuery,
+  useLazyGetDataProductMachineUsersQuery,
+  useCreateDataProductMachineUserMutation,
+  useRotateDataProductMachineUserTokenMutation,
+  useRevokeDataProductMachineUserTokenMutation,
+  useDeleteDataProductMachineUserMutation,
 } = injectedRtkApi;

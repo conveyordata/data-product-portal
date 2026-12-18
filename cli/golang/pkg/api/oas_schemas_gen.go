@@ -989,6 +989,7 @@ const (
 	AuthorizationAction314 AuthorizationAction = 314
 	AuthorizationAction315 AuthorizationAction = 315
 	AuthorizationAction316 AuthorizationAction = 316
+	AuthorizationAction317 AuthorizationAction = 317
 	AuthorizationAction401 AuthorizationAction = 401
 	AuthorizationAction402 AuthorizationAction = 402
 	AuthorizationAction403 AuthorizationAction = 403
@@ -1047,6 +1048,7 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction314,
 		AuthorizationAction315,
 		AuthorizationAction316,
+		AuthorizationAction317,
 		AuthorizationAction401,
 		AuthorizationAction402,
 		AuthorizationAction403,
@@ -1220,6 +1222,10 @@ func (*CreateDataProductLifeCycleResponse) createDataProductLifecycleRes() {}
 type CreateDataProductLifecycleNotFoundApplicationJSON jx.Raw
 
 func (*CreateDataProductLifecycleNotFoundApplicationJSON) createDataProductLifecycleRes() {}
+
+type CreateDataProductMachineUserNotFoundApplicationJSON jx.Raw
+
+func (*CreateDataProductMachineUserNotFoundApplicationJSON) createDataProductMachineUserRes() {}
 
 type CreateDataProductNotFoundApplicationJSON jx.Raw
 
@@ -3887,6 +3893,15 @@ type DeleteAccessModeOKApplicationJSON jx.Raw
 
 func (*DeleteAccessModeOKApplicationJSON) deleteAccessModeRes() {}
 
+// DeleteDataProductMachineUserNoContent is response for DeleteDataProductMachineUser operation.
+type DeleteDataProductMachineUserNoContent struct{}
+
+func (*DeleteDataProductMachineUserNoContent) deleteDataProductMachineUserRes() {}
+
+type DeleteDataProductMachineUserNotFoundApplicationJSON jx.Raw
+
+func (*DeleteDataProductMachineUserNotFoundApplicationJSON) deleteDataProductMachineUserRes() {}
+
 // Ref: #/components/schemas/DeleteDataProductRoleAssignmentResponse
 type DeleteDataProductRoleAssignmentResponse struct {
 	ID            uuid.UUID `json:"id"`
@@ -5106,6 +5121,10 @@ func (s *GetDataProductInputPortsResponse) SetInputPorts(val []AbstractDataProdu
 }
 
 func (*GetDataProductInputPortsResponse) getDataProductInputPortsRes() {}
+
+type GetDataProductMachineUsersNotFoundApplicationJSON jx.Raw
+
+func (*GetDataProductMachineUsersNotFoundApplicationJSON) getDataProductMachineUsersRes() {}
 
 // Ref: #/components/schemas/GetDataProductOutputPortsResponse
 type GetDataProductOutputPortsResponse struct {
@@ -7731,6 +7750,7 @@ func (*HTTPValidationError) cancelInputPortForExplorationRes()                  
 func (*HTTPValidationError) checkAccessRes()                                       {}
 func (*HTTPValidationError) createAccessModeRes()                                  {}
 func (*HTTPValidationError) createDataProductLifecycleRes()                        {}
+func (*HTTPValidationError) createDataProductMachineUserRes()                      {}
 func (*HTTPValidationError) createDataProductRes()                                 {}
 func (*HTTPValidationError) createDataProductRoleAssignmentRes()                   {}
 func (*HTTPValidationError) createDataProductSettingRes()                          {}
@@ -7756,6 +7776,7 @@ func (*HTTPValidationError) decideDataProductRoleAssignmentRes()                
 func (*HTTPValidationError) decideGlobalRoleAssignmentRes()                        {}
 func (*HTTPValidationError) decideOutputPortRoleAssignmentRes()                    {}
 func (*HTTPValidationError) deleteAccessModeRes()                                  {}
+func (*HTTPValidationError) deleteDataProductMachineUserRes()                      {}
 func (*HTTPValidationError) deleteDataProductRoleAssignmentRes()                   {}
 func (*HTTPValidationError) deleteDomainRoleAssignmentRes()                        {}
 func (*HTTPValidationError) deleteGlobalRoleAssignmentRes()                        {}
@@ -7777,6 +7798,7 @@ func (*HTTPValidationError) getCurrentUserGroupsRes()                           
 func (*HTTPValidationError) getCurrentUserRes()                                    {}
 func (*HTTPValidationError) getDataProductEventHistoryRes()                        {}
 func (*HTTPValidationError) getDataProductInputPortsRes()                          {}
+func (*HTTPValidationError) getDataProductMachineUsersRes()                        {}
 func (*HTTPValidationError) getDataProductOutputPortsRes()                         {}
 func (*HTTPValidationError) getDataProductRes()                                    {}
 func (*HTTPValidationError) getDataProductRolledUpTagsRes()                        {}
@@ -7879,9 +7901,11 @@ func (*HTTPValidationError) requestInputPortsForDataProductRes()                
 func (*HTTPValidationError) requestInputPortsForExplorationRes()                   {}
 func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()                   {}
 func (*HTTPValidationError) revokeAdminRes()                                       {}
+func (*HTTPValidationError) revokeDataProductMachineUserTokenRes()                 {}
 func (*HTTPValidationError) revokeInputPortForDataProductRes()                     {}
 func (*HTTPValidationError) revokeInputPortForExplorationRes()                     {}
 func (*HTTPValidationError) revokeOutputPortAsInputPortRes()                       {}
+func (*HTTPValidationError) rotateDataProductMachineUserTokenRes()                 {}
 func (*HTTPValidationError) sanitizeResourceNameRes()                              {}
 func (*HTTPValidationError) searchDataProductsRes()                                {}
 func (*HTTPValidationError) setValueForDataProductRes()                            {}
@@ -14850,6 +14874,16 @@ type RevokeAdminOKApplicationJSON jx.Raw
 
 func (*RevokeAdminOKApplicationJSON) revokeAdminRes() {}
 
+// RevokeDataProductMachineUserTokenNoContent is response for RevokeDataProductMachineUserToken operation.
+type RevokeDataProductMachineUserTokenNoContent struct{}
+
+func (*RevokeDataProductMachineUserTokenNoContent) revokeDataProductMachineUserTokenRes() {}
+
+type RevokeDataProductMachineUserTokenNotFoundApplicationJSON jx.Raw
+
+func (*RevokeDataProductMachineUserTokenNotFoundApplicationJSON) revokeDataProductMachineUserTokenRes() {
+}
+
 type RevokeInputPortForDataProductBadRequestApplicationJSON jx.Raw
 
 func (*RevokeInputPortForDataProductBadRequestApplicationJSON) revokeInputPortForDataProductRes() {}
@@ -14983,6 +15017,11 @@ func (s *Role) SetPrototype(val Prototype) {
 
 func (*Role) createRoleRes() {}
 func (*Role) updateRoleRes() {}
+
+type RotateDataProductMachineUserTokenNotFoundApplicationJSON jx.Raw
+
+func (*RotateDataProductMachineUserTokenNotFoundApplicationJSON) rotateDataProductMachineUserTokenRes() {
+}
 
 // Ref: #/components/schemas/SchemaObjectRequest
 type SchemaObjectRequest struct {
@@ -15517,6 +15556,126 @@ func (s *Scope) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+// Ref: #/components/schemas/ScopedMachineUser
+type ScopedMachineUser struct {
+	ID            uuid.UUID `json:"id"`
+	ExternalID    string    `json:"external_id"`
+	DisplayName   string    `json:"display_name"`
+	DataProductID uuid.UUID `json:"data_product_id"`
+	HasToken      bool      `json:"has_token"`
+}
+
+// GetID returns the value of ID.
+func (s *ScopedMachineUser) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *ScopedMachineUser) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *ScopedMachineUser) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetDataProductID returns the value of DataProductID.
+func (s *ScopedMachineUser) GetDataProductID() uuid.UUID {
+	return s.DataProductID
+}
+
+// GetHasToken returns the value of HasToken.
+func (s *ScopedMachineUser) GetHasToken() bool {
+	return s.HasToken
+}
+
+// SetID sets the value of ID.
+func (s *ScopedMachineUser) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *ScopedMachineUser) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *ScopedMachineUser) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetDataProductID sets the value of DataProductID.
+func (s *ScopedMachineUser) SetDataProductID(val uuid.UUID) {
+	s.DataProductID = val
+}
+
+// SetHasToken sets the value of HasToken.
+func (s *ScopedMachineUser) SetHasToken(val bool) {
+	s.HasToken = val
+}
+
+// Ref: #/components/schemas/ScopedMachineUserCreate
+type ScopedMachineUserCreate struct {
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *ScopedMachineUserCreate) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *ScopedMachineUserCreate) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/ScopedMachineUserTokenResponse
+type ScopedMachineUserTokenResponse struct {
+	ID    uuid.UUID `json:"id"`
+	Token string    `json:"token"`
+}
+
+// GetID returns the value of ID.
+func (s *ScopedMachineUserTokenResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetToken returns the value of Token.
+func (s *ScopedMachineUserTokenResponse) GetToken() string {
+	return s.Token
+}
+
+// SetID sets the value of ID.
+func (s *ScopedMachineUserTokenResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetToken sets the value of Token.
+func (s *ScopedMachineUserTokenResponse) SetToken(val string) {
+	s.Token = val
+}
+
+func (*ScopedMachineUserTokenResponse) createDataProductMachineUserRes()      {}
+func (*ScopedMachineUserTokenResponse) rotateDataProductMachineUserTokenRes() {}
+
+// Ref: #/components/schemas/ScopedMachineUsersGetResponse
+type ScopedMachineUsersGetResponse struct {
+	MachineUsers []ScopedMachineUser `json:"machine_users"`
+}
+
+// GetMachineUsers returns the value of MachineUsers.
+func (s *ScopedMachineUsersGetResponse) GetMachineUsers() []ScopedMachineUser {
+	return s.MachineUsers
+}
+
+// SetMachineUsers sets the value of MachineUsers.
+func (s *ScopedMachineUsersGetResponse) SetMachineUsers(val []ScopedMachineUser) {
+	s.MachineUsers = val
+}
+
+func (*ScopedMachineUsersGetResponse) getDataProductMachineUsersRes() {}
 
 // Ref: #/components/schemas/SearchDataProductsOutputPort
 type SearchDataProductsOutputPort struct {

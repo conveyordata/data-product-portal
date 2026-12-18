@@ -38,6 +38,7 @@ from app.data_products.technical_assets.router import router as technical_assets
 from app.explorations.router import router as exploration
 from app.graph.router import router as graph
 from app.groups.router import router as group
+from app.machine_users.router import data_product_router as data_product_machine_user
 from app.machine_users.router import router as machine_user
 from app.resource_names.router import router as resource_name
 from app.search_data_products.router import router as search_data_products
@@ -81,3 +82,4 @@ router.include_router(exploration)
 router.include_router(access_duration)
 router.include_router(group)
 router.include_router(machine_user)
+router.include_router(data_product_machine_user)

@@ -198,6 +198,7 @@ export type AuthorizationAction =
   | 314
   | 315
   | 316
+  | 317
   | 401
   | 402
   | 403

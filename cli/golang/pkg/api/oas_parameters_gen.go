@@ -62,6 +62,11 @@ type CheckAccessParams struct {
 	Resource OptUUID `json:",omitempty,omitzero"`
 }
 
+// CreateDataProductMachineUserParams is parameters of create_data_product_machine_user operation.
+type CreateDataProductMachineUserParams struct {
+	ID uuid.UUID
+}
+
 // CreateOutputPortParams is parameters of create_output_port operation.
 type CreateOutputPortParams struct {
 	DataProductID uuid.UUID
@@ -96,6 +101,12 @@ type DecideOutputPortRoleAssignmentParams struct {
 // DeleteAccessModeParams is parameters of delete_access_mode operation.
 type DeleteAccessModeParams struct {
 	ID uuid.UUID
+}
+
+// DeleteDataProductMachineUserParams is parameters of delete_data_product_machine_user operation.
+type DeleteDataProductMachineUserParams struct {
+	ID            uuid.UUID
+	MachineUserID uuid.UUID
 }
 
 // DeleteDataProductRoleAssignmentParams is parameters of delete_data_product_role_assignment operation.
@@ -164,6 +175,11 @@ type GetDataProductEventHistoryParams struct {
 
 // GetDataProductInputPortsParams is parameters of get_data_product_input_ports operation.
 type GetDataProductInputPortsParams struct {
+	ID uuid.UUID
+}
+
+// GetDataProductMachineUsersParams is parameters of get_data_product_machine_users operation.
+type GetDataProductMachineUsersParams struct {
 	ID uuid.UUID
 }
 
@@ -637,6 +653,12 @@ type RequestInputPortsForExplorationParams struct {
 	ID uuid.UUID
 }
 
+// RevokeDataProductMachineUserTokenParams is parameters of revoke_data_product_machine_user_token operation.
+type RevokeDataProductMachineUserTokenParams struct {
+	ID            uuid.UUID
+	MachineUserID uuid.UUID
+}
+
 // RevokeInputPortForDataProductParams is parameters of revoke_input_port_for_data_product operation.
 type RevokeInputPortForDataProductParams struct {
 	ID           uuid.UUID
@@ -653,6 +675,12 @@ type RevokeInputPortForExplorationParams struct {
 type RevokeOutputPortAsInputPortParams struct {
 	DataProductID uuid.UUID
 	OutputPortID  uuid.UUID
+}
+
+// RotateDataProductMachineUserTokenParams is parameters of rotate_data_product_machine_user_token operation.
+type RotateDataProductMachineUserTokenParams struct {
+	ID            uuid.UUID
+	MachineUserID uuid.UUID
 }
 
 // SanitizeResourceNameParams is parameters of sanitize_resource_name operation.

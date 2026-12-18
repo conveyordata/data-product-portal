@@ -23,7 +23,7 @@ from app.authorization.role_assignments.enums import AssignmentFilter, DecisionS
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.roles.service import RoleService
 from app.configuration.data_product_settings.service import DataProductSettingService
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
 from app.core.authz.resolvers import DomainResolver, EmptyResolver
 from app.data_products.schema_request import (
@@ -268,7 +268,7 @@ def update_data_product(
     id: UUID,
     data_product: DataProductUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> UpdateDataProductResponse:
     result = DataProductService(db).update_data_product(id, data_product)
     EventService(db).create_event(
@@ -311,7 +311,7 @@ def update_data_product_domain(
     id: UUID,
     data_product: DataProductDomainUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     if DataProductService(db).update_data_product_domain(id, data_product):
         EventService(db).create_event(
@@ -346,7 +346,7 @@ def update_data_product_about(
     id: UUID,
     data_product: DataProductAboutUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     DataProductService(db).update_data_product_about(id, data_product)
     EventService(db).create_event(
@@ -381,7 +381,7 @@ def update_data_product_status(
     id: UUID,
     data_product: DataProductStatusUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     DataProductService(db).update_data_product_status(id, data_product)
     EventService(db).create_event(
@@ -408,7 +408,7 @@ def update_data_product_usage(
     id: UUID,
     usage: DataProductUsageUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     DataProductService(db).update_data_product_usage(id, usage)
     EventService(db).create_event(
@@ -454,7 +454,7 @@ def set_value_for_data_product(
     setting_id: UUID,
     value: str,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     DataProductSettingService(db).set_value_for_product(setting_id, id, value)
     EventService(db).create_event(
@@ -752,7 +752,7 @@ def remove_input_port_for_data_product(
     id: UUID,
     output_port_id: UUID,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     input_port = DataProductService(db).remove_input_port(id, output_port_id)
 

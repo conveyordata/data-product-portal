@@ -53,6 +53,10 @@ type CreateDataProductLifecycleRes interface {
 	createDataProductLifecycleRes()
 }
 
+type CreateDataProductMachineUserRes interface {
+	createDataProductMachineUserRes()
+}
+
 type CreateDataProductRes interface {
 	createDataProductRes()
 }
@@ -153,6 +157,10 @@ type DeleteAccessModeRes interface {
 	deleteAccessModeRes()
 }
 
+type DeleteDataProductMachineUserRes interface {
+	deleteDataProductMachineUserRes()
+}
+
 type DeleteDataProductRoleAssignmentRes interface {
 	deleteDataProductRoleAssignmentRes()
 }
@@ -235,6 +243,10 @@ type GetDataProductEventHistoryRes interface {
 
 type GetDataProductInputPortsRes interface {
 	getDataProductInputPortsRes()
+}
+
+type GetDataProductMachineUsersRes interface {
+	getDataProductMachineUsersRes()
 }
 
 type GetDataProductOutputPortsRes interface {
@@ -645,6 +657,10 @@ type RevokeAdminRes interface {
 	revokeAdminRes()
 }
 
+type RevokeDataProductMachineUserTokenRes interface {
+	revokeDataProductMachineUserTokenRes()
+}
+
 type RevokeInputPortForDataProductRes interface {
 	revokeInputPortForDataProductRes()
 }
@@ -655,6 +671,10 @@ type RevokeInputPortForExplorationRes interface {
 
 type RevokeOutputPortAsInputPortRes interface {
 	revokeOutputPortAsInputPortRes()
+}
+
+type RotateDataProductMachineUserTokenRes interface {
+	rotateDataProductMachineUserTokenRes()
 }
 
 type SanitizeResourceNameRes interface {

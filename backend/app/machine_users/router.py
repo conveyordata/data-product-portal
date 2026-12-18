@@ -1,8 +1,9 @@
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.core.authz import Action, Authorization
+from app.core.authz import Action, Authorization, DataProductResolver
 from app.core.authz.resolvers import EmptyResolver
 from app.database.deps import DbSession
 from app.identities.schema_request import (
@@ -13,14 +14,17 @@ from app.identities.schema_response import IdentityBatchCreateResponse
 from app.machine_users.schema_request import (
     MachineUserCreate,
     MachineUserUpdate,
+    ScopedMachineUserCreate,
 )
 from app.machine_users.schema_response import (
     MachineUserCreateResponse,
     MachineUserGet,
     MachineUsersGetResponse,
     MachineUserUpdateResponse,
+    ScopedMachineUsersGetResponse,
+    ScopedMachineUserTokenResponse,
 )
-from app.machine_users.service import MachineUserService
+from app.machine_users.service import MachineUserService, ScopedMachineUserService
 
 router = APIRouter(
     tags=["Machine Users"],
@@ -180,3 +184,80 @@ def delete_machine_user(
     db: DbSession,
 ) -> None:
     MachineUserService(db).delete_machine_user(id)
+
+
+data_product_router = APIRouter(
+    tags=["Machine Users"],
+    prefix="/v2/data_products/{id}/machine-users",
+    dependencies=[
+        Depends(
+            Authorization.enforce(
+                Action.DATA_PRODUCT__MANAGE_MACHINE_USERS,
+                DataProductResolver,
+            )
+        ),
+    ],
+)
+
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {
+        "description": "Data Product or machine user not found",
+        "content": {
+            "application/json": {
+                "example": {"detail": "Required machine user does not exist"}
+            }
+        },
+    }
+}
+
+
+@data_product_router.get("", responses=_NOT_FOUND)
+def get_data_product_machine_users(
+    id: UUID,
+    db: DbSession,
+) -> ScopedMachineUsersGetResponse:
+    return ScopedMachineUserService(db).get_machine_users(id)
+
+
+@data_product_router.post("", responses=_NOT_FOUND)
+def create_data_product_machine_user(
+    id: UUID,
+    machine_user: ScopedMachineUserCreate,
+    db: DbSession,
+) -> ScopedMachineUserTokenResponse:
+    return ScopedMachineUserService(db).create_machine_user(id, machine_user)
+
+
+@data_product_router.post("/{machine_user_id}/rotate", responses=_NOT_FOUND)
+def rotate_data_product_machine_user_token(
+    id: UUID,
+    machine_user_id: UUID,
+    db: DbSession,
+) -> ScopedMachineUserTokenResponse:
+    return ScopedMachineUserService(db).rotate_token(id, machine_user_id)
+
+
+@data_product_router.post(
+    "/{machine_user_id}/revoke",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_NOT_FOUND,
+)
+def revoke_data_product_machine_user_token(
+    id: UUID,
+    machine_user_id: UUID,
+    db: DbSession,
+) -> None:
+    ScopedMachineUserService(db).revoke_token(id, machine_user_id)
+
+
+@data_product_router.delete(
+    "/{machine_user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_NOT_FOUND,
+)
+def delete_data_product_machine_user(
+    id: UUID,
+    machine_user_id: UUID,
+    db: DbSession,
+) -> None:
+    ScopedMachineUserService(db).delete_machine_user(id, machine_user_id)

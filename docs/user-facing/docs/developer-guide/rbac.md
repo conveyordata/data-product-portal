@@ -40,6 +40,7 @@ A global role that holds a domain action, such as Everyone, allows it in every d
 
 **Data Product Actions:**
 - `DATA_PRODUCT__CREATE_OUTPUT_PORT` - Add output ports to the data product
+- `DATA_PRODUCT__MANAGE_MACHINE_USERS` - Create, rotate, revoke and delete scoped machine users of the data product
 - `DATA_PRODUCT__UPDATE_PROPERTIES` - Modify data product metadata
 - `DATA_PRODUCT__UPDATE_SETTINGS` - Change data product settings
 - `DATA_PRODUCT__CREATE_USER` - Add team members

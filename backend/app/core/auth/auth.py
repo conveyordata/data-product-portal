@@ -1,7 +1,7 @@
 from typing import Annotated, Optional
 
 import httpx
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,10 +16,17 @@ from app.core.auth.sign_in import (
 )
 from app.core.logging import logger
 from app.database.database import SystemDbSession
+from app.identities.model import Identity
+from app.machine_users.model import find_machine_user_by_token_hash
+from app.machine_users.token import hash_token
 from app.settings import settings
 from app.users.model import User as UserModel
 
 SYSTEM_ACCOUNT_BOT_EXTERNAL_ID = "systemaccount_bot"
+
+MachineKey = Annotated[
+    Optional[str], Header(alias="x-machine-key", include_in_schema=False)
+]
 
 
 USER_DEACTIVATED_ERROR = HTTPException(
@@ -157,6 +164,17 @@ if settings.OIDC_ENABLED:
             return authorize_user(token, db)
         return ensure_active(result)
 
+    def get_authenticated_identity(
+        request: Request,
+        api_key: Annotated[bool, Depends(secured_api_key)],
+        jwt_token: Annotated[str, Depends(unvalidated_token)],
+        db: SystemDbSession,
+        machine_key: MachineKey = None,
+    ) -> Identity:
+        if machine_key:
+            return _authenticate_machine_user(request, machine_key, db)
+        return get_authenticated_user(api_key_authenticated(api_key, jwt_token), db)
+
 else:
 
     def unvalidated_token(token: str = "") -> str:
@@ -216,8 +234,39 @@ else:
     ) -> JWTToken:
         return secured_call(jwt_token)
 
+    def get_authenticated_identity(  # type: ignore[misc]
+        request: Request,
+        token: Annotated[JWTToken, Depends(secured_call)],
+        db: SystemDbSession,
+        machine_key: MachineKey = None,
+    ) -> Identity:
+        if machine_key:
+            return _authenticate_machine_user(request, machine_key, db)
+        return get_authenticated_user(token, db)
+
 
 AuthenticatedUser = Annotated[UserModel, Depends(get_authenticated_user)]
+AuthenticatedIdentity = Annotated[Identity, Depends(get_authenticated_identity)]
+
+
+def _authenticate_machine_user(
+    request: Request, machine_key: str, db: Session
+) -> Identity:
+    from app.core.authz.authorization import Enforcement
+
+    machine_user = find_machine_user_by_token_hash(db, hash_token(machine_key))
+    if machine_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or revoked machine user token",
+        )
+    route = request.scope["route"]
+    if not any(isinstance(d.call, Enforcement) for d in route.dependant.dependencies):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Machine user tokens can't access this endpoint",
+        )
+    return machine_user
 
 
 def _sign_in(
