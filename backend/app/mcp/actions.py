@@ -9,6 +9,9 @@ from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment,
 )
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.configuration.data_product_lifecycles.model import DataProductLifecycle
+from app.configuration.data_product_types.model import DataProductType
+from app.configuration.domains.model import Domain
 from app.core.authz import Action
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.service import DataProductService
@@ -97,9 +100,45 @@ async def propose_form(
     description: Optional[str] = None,
     title: Optional[str] = None,
     message: Optional[str] = None,
+    domain: Optional[str] = None,
+    data_product_type: Optional[str] = None,
+    status: Optional[str] = None,
+    owners: Optional[list[str]] = None,
     db: Session = Depends(get_user_db_session),
     user: UserModel = Depends(get_mcp_authenticated_user),
 ) -> dict[str, Any]:
+    chosen: dict[str, Any] = {}
+    for key, model, label, value in (
+        ("domain_id", Domain, "domain", domain),
+        ("type_id", DataProductType, "Data Product type", data_product_type),
+        ("lifecycle_id", DataProductLifecycle, "status", status),
+    ):
+        if value:
+            items: list[Any] = list(db.scalars(select(model)).all())
+            match = next(
+                (i for i in items if i.name.lower() == value.strip().lower()), None
+            )
+            if not match:
+                names = ", ".join(sorted(i.name for i in items))
+                return {
+                    "error": f"There is no {label} '{value}'. Ask the user which of these: {names}."
+                }
+            chosen[key] = str(match.id)
+    if owners:
+        people = db.scalars(select(UserModel)).all()
+        chosen["owners"] = []
+        for owner in owners:
+            wanted = owner.strip().lower()
+            person = user if wanted == "me" else None
+            for candidate in people:
+                full_name = f"{candidate.first_name} {candidate.last_name}".lower()
+                if not person and wanted in (candidate.email.lower(), full_name):
+                    person = candidate
+            if not person:
+                return {
+                    "error": f"There is no user '{owner}'. Ask the user for their full name or email."
+                }
+            chosen["owners"].append(str(person.id))
     port = asset = product = exploration = member = None
     if output_port_id:
         port = OutputPortService(db).get_output_port(id=UUID(output_port_id), user=user)
@@ -180,6 +219,7 @@ async def propose_form(
         "description": description,
         "title": title,
         "message": message,
+        **chosen,
     }
     if form == "link_technical_asset":
         given |= {
@@ -320,6 +360,9 @@ def register_action_tools(mcp) -> None:
         description: the description the user gave.
         title: the announcement title the user gave.
         message: the announcement message the user gave.
+        domain, data_product_type, status: the names the user gave, for a Data Product form.
+        owners: the full names or emails of the owners the user named, for a Data Product form;
+            "me" is the current user.
     """,
         annotations={"readOnlyHint": True},
     )(propose_form)

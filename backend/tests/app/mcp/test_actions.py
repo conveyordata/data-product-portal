@@ -8,9 +8,12 @@ from app.mcp.mcp import mcp
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
+    DataProductTypeFactory,
     DatasetRoleAssignmentFactory,
+    DomainFactory,
     ExplorationFactory,
     InputPortFactory,
+    LifecycleFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetFactory,
@@ -80,6 +83,44 @@ def test_propose_form__prefills_only_what_the_user_gave(session):
     assert action["kind"] == "create_data_product"
     assert action["path"] == "/studio/new"
     assert action["prefill"] == {"name": "Churn"}
+
+
+def test_propose_form__fills_the_choices_the_user_named(session):
+    user = UserFactory(first_name="Ann", last_name="Owner")
+    colleague = UserFactory(email="bo@example.com")
+    domain = DomainFactory(name="Customer Insights")
+    kind = DataProductTypeFactory(name="Reporting")
+    lifecycle = LifecycleFactory(name="Draft")
+
+    action = call_as(
+        user,
+        "propose_form",
+        form="create_data_product",
+        name="Test MCP App",
+        domain="customer insights",
+        data_product_type="Reporting",
+        status="Draft",
+        owners=["me", "bo@example.com"],
+    )["action"]
+
+    assert action["prefill"] == {
+        "name": "Test MCP App",
+        "domain_id": str(domain.id),
+        "type_id": str(kind.id),
+        "lifecycle_id": str(lifecycle.id),
+        "owners": [str(user.id), str(colleague.id)],
+    }
+
+
+def test_propose_form__lists_the_choices_for_an_unknown_name(session):
+    DomainFactory(name="Customer Insights")
+
+    result = call_as(
+        UserFactory(), "propose_form", form="create_data_product", domain="Sales"
+    )
+
+    assert "Customer Insights" in result["error"]
+    assert "action" not in result
 
 
 def test_propose_form__opens_the_page_of_the_item(session):
