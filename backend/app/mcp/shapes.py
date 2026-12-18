@@ -56,7 +56,7 @@ def data_product_item(data_product: Any) -> dict[str, Any]:
         "name": item["name"],
         "description": item["description"],
         "domain": _name(item["domain"]),
-        "type": _name(item["type"]),
+        "data_product_type": _name(item["type"]),
         "lifecycle": _name(item["lifecycle"]),
         "link": data_product_link(item["id"]),
     }

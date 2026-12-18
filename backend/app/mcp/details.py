@@ -48,8 +48,9 @@ def get_data_product_details(
         },
         **{
             key: (data_product[key] or {}).get("name")
-            for key in ("domain", "type", "lifecycle")
+            for key in ("domain", "lifecycle")
         },
+        "data_product_type": (data_product["type"] or {}).get("name"),
         "link": data_product_link(id),
         "output_ports": [
             {

@@ -22,6 +22,7 @@ from app.settings import settings
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
+    DataProductTypeFactory,
     DomainFactory,
     InputPortFactory,
     OutputPortFactory,
@@ -273,7 +274,7 @@ def test_get_consuming_products__redacts_hidden_data_products(session):
 
 def test_get_data_product_details__lists_what_it_shares_and_its_team(session):
     owner = UserFactory(first_name="Ann", last_name="Owner")
-    dp = DataProductFactory()
+    dp = DataProductFactory(type=DataProductTypeFactory(name="Exploration"))
     DataProductRoleAssignmentFactory(
         data_product=dp,
         identity=owner,
@@ -286,6 +287,8 @@ def test_get_data_product_details__lists_what_it_shares_and_its_team(session):
         result = get_data_product_details(data_product_id=str(dp.id), db=session)
 
     assert result["link"] == f"/studio/{dp.id}"
+    assert result["data_product_type"] == "Exploration"
+    assert "type" not in result
     assert result["output_ports"] == [
         {
             "id": str(port.id),
