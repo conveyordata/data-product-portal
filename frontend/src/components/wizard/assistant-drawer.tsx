@@ -92,6 +92,8 @@ export function AssistantDrawer({
         [HatType.Chef]: t("Chef's hat"),
         [HatType.Pirate]: t('Pirate hat'),
         [HatType.Viking]: t('Viking helmet'),
+        [HatType.PropellerBeanie]: t('Propeller beanie'),
+        [HatType.GraduationCap]: t('Graduation cap'),
         [HatType.Wig]: t('Wig'),
         [HatType.ClownWig]: t('Clown wig'),
     };

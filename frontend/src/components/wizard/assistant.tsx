@@ -25,6 +25,8 @@ export function Assistant() {
         [HatType.Chef]: t("Today's special: a freshly prepared Data Product with a side of Output Ports."),
         [HatType.Pirate]: t('Arr! The treasure be buried in the Output Ports, matey!'),
         [HatType.Viking]: t('To the data lake! We sail at dawn!'),
+        [HatType.PropellerBeanie]: t('Wheee! Thinking at full speed.'),
+        [HatType.GraduationCap]: t('I have a degree in Data Products. Ask me anything.'),
         [HatType.Wig]: t('Order, order! The court of Data Governance is now in session.'),
         [HatType.ClownWig]: t('Honk honk! Data is serious business, but I am not.'),
     };

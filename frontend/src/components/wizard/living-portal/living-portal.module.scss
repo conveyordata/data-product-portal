@@ -78,6 +78,19 @@
     transform-origin: 50% 108.7%;
 }
 
+.propeller,
+.tassel {
+    transform-box: view-box;
+}
+
+.talking .propeller {
+    animation: propeller 0.3s linear infinite;
+}
+
+.tassel {
+    animation: sway 3s ease-in-out infinite;
+}
+
 .balloon {
     position: absolute;
     bottom: 0;
@@ -205,13 +218,34 @@
     }
 }
 
+@keyframes propeller {
+    0%,
+    100% {
+        transform: scaleX(1);
+    }
+    50% {
+        transform: scaleX(-1);
+    }
+}
+
+@keyframes sway {
+    0%,
+    100% {
+        transform: rotate(-6deg);
+    }
+    50% {
+        transform: rotate(6deg);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .breath,
     .talking .breath,
     .head,
     .spark,
     .dot,
-    .cursor {
+    .cursor,
+    .tassel {
         animation: none;
     }
 }

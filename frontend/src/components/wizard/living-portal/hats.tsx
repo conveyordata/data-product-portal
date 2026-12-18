@@ -1,5 +1,6 @@
 import { type ComponentType, useId, useState } from 'react';
 import { ChristmasHat } from './christmas-hat.tsx';
+import styles from './living-portal.module.scss';
 
 export enum HatType {
     None = 'none',
@@ -13,6 +14,8 @@ export enum HatType {
     Chef = 'chef',
     Pirate = 'pirate',
     Viking = 'viking',
+    PropellerBeanie = 'propeller-beanie',
+    GraduationCap = 'graduation-cap',
     Wig = 'wig',
     ClownWig = 'clown-wig',
 }
@@ -234,6 +237,52 @@ function VikingHelmet() {
     );
 }
 
+function PropellerBeanie() {
+    const id = useId();
+    const dome = 'M28 96C28 64 46 50 65 50C84 50 102 64 102 96Z';
+    return (
+        <svg viewBox="0 0 130 115" width="100%" aria-hidden="true">
+            <defs>
+                <Shade id={`${id}-shade`} />
+            </defs>
+            <path d={dome} fill="#e8414b" />
+            <path d="M65 50C56 60 52 78 52 96H78C78 78 74 60 65 50Z" fill={GOLD} />
+            <path d="M65 50C46 52 32 70 28 96H36C38 76 48 60 65 50Z" fill="#36baea" />
+            <path d="M65 50C84 52 98 70 102 96H94C92 76 82 60 65 50Z" fill="#4cc66c" />
+            <path d={dome} fill={`url(#${id}-shade)`} />
+            <path d="M26 92C40 100 90 100 104 92V97C90 105 40 105 26 97Z" fill="#c22f3a" />
+            <path d="M63 50V38H67V50Z" fill="#9aa3b5" />
+            <g className={styles.propeller} style={{ transformOrigin: '65px 37px' }}>
+                <ellipse cx="51" cy="37" rx="14" ry="3.5" fill="#e8414b" />
+                <ellipse cx="79" cy="37" rx="14" ry="3.5" fill="#36baea" />
+            </g>
+            <circle cx="65" cy="37" r="3.5" fill={GOLD} />
+        </svg>
+    );
+}
+
+function GraduationCap() {
+    const id = useId();
+    return (
+        <svg viewBox="0 0 130 115" width="100%" aria-hidden="true">
+            <defs>
+                <Shade id={`${id}-shade`} />
+            </defs>
+            <path d="M38 94C38 82 39 72 41 66H89C91 72 92 82 92 94C76 99 54 99 38 94Z" fill="#1f1d2b" />
+            <path d="M38 94C38 82 39 72 41 66H89C91 72 92 82 92 94C76 99 54 99 38 94Z" fill={`url(#${id}-shade)`} />
+            <path d="M8 62L65 46L122 62L65 78Z" fill="#2b2938" />
+            <path d="M8 62L65 46L122 62" fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth="2" />
+            <path d="M8 62L65 78L122 62V65L65 81L8 65Z" fill="#14121c" />
+            <path d="M65 62L108 66" stroke={GOLD} strokeWidth="2" />
+            <g className={styles.tassel} style={{ transformOrigin: '108px 66px' }}>
+                <path d="M108 66V88" stroke={GOLD} strokeWidth="2" />
+                <path d="M104 86H112L114 100H102Z" fill={GOLD} />
+            </g>
+            <circle cx="65" cy="62" r="3.5" fill={GOLD} />
+        </svg>
+    );
+}
+
 const CURLS = [
     ...[14, 116].flatMap((cx) => [128, 146].map((cy) => ({ cx, cy, r: 10 }))),
     ...Array.from({ length: 11 }, (_, i) => {
@@ -316,6 +365,8 @@ export const HATS: Record<Exclude<HatType, HatType.None>, { Hat: ComponentType; 
     [HatType.Chef]: { Hat: ChefHat, tilt: 4, mirrored: false },
     [HatType.Pirate]: { Hat: PirateHat, tilt: 4, mirrored: false },
     [HatType.Viking]: { Hat: VikingHelmet, tilt: 0, mirrored: false },
+    [HatType.PropellerBeanie]: { Hat: PropellerBeanie, tilt: -4, mirrored: false },
+    [HatType.GraduationCap]: { Hat: GraduationCap, tilt: -6, mirrored: false },
     [HatType.Wig]: { Hat: Wig, tilt: 0, mirrored: false },
     [HatType.ClownWig]: { Hat: ClownWig, tilt: 0, mirrored: false },
 };
