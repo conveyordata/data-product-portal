@@ -13,6 +13,7 @@ from app.utils.singleton import Singleton
 
 from .adapter import RuleAdapter
 from .rules import MODEL_PATH, RuleFilter, by_field, new_model
+from .watchers import watcher_from_settings
 
 if TYPE_CHECKING:
     from app.core.authz.actions import AuthorizationAction
@@ -44,6 +45,11 @@ class CasbinEnforcer(metaclass=Singleton):
         self._refreshing = Lock()
         self._cache_lock = Lock()
         self._replace_cache()
+
+        # Registering with Casbin would notify the watcher for every rule refresh() changes.
+        self._watcher = watcher_from_settings()
+        if self._watcher is not None:
+            self._watcher.set_update_callback(self.reload)
 
     @cachedmethod(lambda self: self._cache, lock=lambda self: self._cache_lock)
     def allows(
@@ -111,8 +117,6 @@ class CasbinEnforcer(metaclass=Singleton):
             enforcer.add_named_domain_matching_func(ptype, util.key_match)
             enforcer.add_named_matching_func(ptype, None)
         enforcer.enable_auto_save(False)
-        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
-            enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
         return enforcer
 
     def _replace_cache(self) -> None:

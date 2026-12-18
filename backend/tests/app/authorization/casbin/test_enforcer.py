@@ -1,4 +1,5 @@
 from threading import Event, Thread
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import func, select
@@ -9,6 +10,7 @@ from app.authorization.casbin import enforcer as enforcer_module  # noqa: TID251
 from app.authorization.casbin.adapter import RuleAdapter
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.casbin.rules import (
+    MODEL_PATH,
     GlobalRole,
     Permission,
     ResourceRole,
@@ -16,12 +18,42 @@ from app.authorization.casbin.rules import (
     add_rules,
 )
 from app.core.authz.actions import AuthorizationAction
+from app.settings import settings
 from tests.session_util import holds, seed_rules
 
 ANY: str = "does_not_matter"
 casbin_rule = CasbinRule.__table__
 
 pytestmark = pytest.mark.seeds_casbin
+
+
+class TestConstruction:
+    def test_construct_enforcer__leaves_catch_up_to_the_wrapper(
+        self, enforcer: CasbinEnforcer, monkeypatch
+    ):
+        monkeypatch.setattr(settings, "AUTHORIZER_AUTOLOAD_ENABLED", True)
+
+        casbin = CasbinEnforcer._construct_enforcer(MODEL_PATH, enforcer.adapter)
+
+        assert casbin.is_auto_loading_running() is False
+        assert casbin.watcher is None
+
+    def test_init__registers_reload_on_the_watcher(
+        self, enforcer: CasbinEnforcer, monkeypatch
+    ):
+        watcher = Mock()
+        monkeypatch.setattr(enforcer_module, "watcher_from_settings", lambda: watcher)
+        monkeypatch.setattr(
+            enforcer_module, "RuleAdapter", lambda engine: enforcer.adapter
+        )
+
+        # Bypass Singleton.__call__ so the session fixture keeps its instance.
+        replica = type.__call__(CasbinEnforcer)
+
+        assert replica._watcher is watcher
+        watcher.set_update_callback.assert_called_once_with(replica.reload)
+        assert replica._enforcer.watcher is None
+        assert CasbinEnforcer() is enforcer
 
 
 class TestAllows:
@@ -189,6 +221,33 @@ class TestRefresh:
 
 
 class TestReload:
+    def test_refresh__makes_a_reload_wait_until_it_is_done(
+        self, enforcer: CasbinEnforcer, monkeypatch
+    ):
+        refreshing, release, loaded = Event(), Event(), Event()
+
+        def slow_read(filters):
+            refreshing.set()
+            release.wait(10)
+            return set()
+
+        monkeypatch.setattr(enforcer, "_stored", slow_read)
+        monkeypatch.setattr(enforcer._enforcer, "load_policy", loaded.set)
+        refresh = Thread(target=enforcer.refresh, args=([],))
+        reload = Thread(target=enforcer.reload)
+        refresh.start()
+        try:
+            assert refreshing.wait(10)
+            reload.start()
+            assert not loaded.wait(0.1)
+        finally:
+            release.set()
+            refresh.join(10)
+            if reload.ident is not None:
+                reload.join(10)
+        assert loaded.is_set()
+        assert not reload.is_alive()
+
     def test_reload__makes_a_refresh_wait_until_it_is_done(
         self, enforcer: CasbinEnforcer, monkeypatch
     ):
