@@ -3,7 +3,7 @@ import '@xyflow/react/dist/base.css';
 import { G2 } from '@ant-design/plots';
 import { type Edge, type Node, Position, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import { Flex, theme } from 'antd';
-import { parseAsBoolean, useQueryStates } from 'nuqs';
+import { parseAsArrayOf, parseAsBoolean, parseAsString, useQueryStates } from 'nuqs';
 import { type MouseEvent, useCallback, useEffect, useState } from 'react';
 import { defaultFitViewOptions, NodeEditor } from '@/components/charts/node-editor/node-editor.tsx';
 import { CustomEdgeTypes, ExplorerNodeTypes } from '@/components/charts/node-editor/node-types.ts';
@@ -184,6 +184,7 @@ function InternalFullExplorerContent() {
         explorationsEnabled: parseAsBoolean.withDefault(false),
         outputPortsEnabled: parseAsBoolean.withDefault(false),
         domainsEnabled: parseAsBoolean.withDefault(true),
+        dataProductTypeIds: parseAsArrayOf(parseAsString).withDefault([]),
     });
 
     const [nodeId, setNodeId] = useState<string | null>(null);
@@ -191,6 +192,8 @@ function InternalFullExplorerContent() {
     const { data: graph, isFetching } = useGetGraphDataQuery({
         explorationNodesEnabled: sidebarFilters.explorationsEnabled,
         outputPortNodesEnabled: sidebarFilters.outputPortsEnabled,
+        dataProductTypeIds:
+            sidebarFilters.dataProductTypeIds.length > 0 ? sidebarFilters.dataProductTypeIds : undefined,
     });
 
     // Helper function to apply highlighting logic

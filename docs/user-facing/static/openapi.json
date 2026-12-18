@@ -8524,6 +8524,26 @@
               "default": false,
               "title": "Exploration Nodes Enabled"
             }
+          },
+          {
+            "name": "data_product_type_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data Product Type Ids"
+            }
           }
         ],
         "responses": {
