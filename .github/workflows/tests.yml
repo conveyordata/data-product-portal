@@ -95,6 +95,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Python
+        id: python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: 'backend/.python-version'
@@ -104,7 +105,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: backend/.venv
-          key: backend-venv-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('backend/.python-version', 'backend/pyproject.toml', 'backend/poetry.lock', 'plugins/pyproject.toml') }}
+          key: backend-venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/.python-version', 'backend/pyproject.toml', 'backend/poetry.lock', 'plugins/pyproject.toml') }}
       - name: Install Poetry
         if: steps.venv.outputs.cache-hit != 'true'
         uses: ./.github/actions/install-poetry
@@ -147,6 +148,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Python
+        id: python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: 'backend/.python-version'
@@ -156,7 +158,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: backend/.venv
-          key: backend-venv-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('backend/.python-version', 'backend/pyproject.toml', 'backend/poetry.lock', 'plugins/pyproject.toml') }}
+          key: backend-venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/.python-version', 'backend/pyproject.toml', 'backend/poetry.lock', 'plugins/pyproject.toml') }}
       - name: Install Poetry
         if: steps.venv.outputs.cache-hit != 'true'
         uses: ./.github/actions/install-poetry
@@ -235,6 +237,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Python
+        id: python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: 'sdk/.python-version'
@@ -243,7 +246,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: sdk/.venv
-          key: sdk-venv-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('sdk/.python-version', 'sdk/pyproject.toml', 'sdk/poetry.lock') }}
+          key: sdk-venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('sdk/.python-version', 'sdk/pyproject.toml', 'sdk/poetry.lock') }}
       - name: Install Poetry
         if: steps.venv.outputs.cache-hit != 'true'
         uses: ./.github/actions/install-poetry
@@ -389,6 +392,7 @@ jobs:
     - name: Install Poetry
       uses: ./.github/actions/install-poetry
     - name: Setup Python
+      id: python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version-file: 'backend/.python-version'
@@ -409,7 +413,7 @@ jobs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: backend/.venv
-        key: backend-venv-${{ runner.os }}-${{ env.ImageVersion }}-${{ hashFiles('backend/.python-version', 'backend/pyproject.toml', 'backend/poetry.lock', 'plugins/pyproject.toml') }}
+        key: backend-venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/.python-version', 'backend/pyproject.toml', 'backend/poetry.lock', 'plugins/pyproject.toml') }}
     - name: Install Python dependencies
       if: steps.venv.outputs.cache-hit != 'true'
       run: task setup:backend
