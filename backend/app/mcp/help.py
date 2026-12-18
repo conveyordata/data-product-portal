@@ -149,10 +149,16 @@ def _short_request(request: dict[str, Any], asked: bool) -> dict[str, Any]:
     )
     data_product = request.get("data_product")
     who = request.get("identity") or request.get("requested_by") or {}
+    decider = request.get("decided_by") or {}
+    decision = request.get("decision") or request.get("status")
     short = {
-        "id": request["id"] if asked or request.get("decision") == "pending" else None,
+        "id": request["id"] if asked or decision == "pending" else None,
         "type": request.get("request_type"),
-        "decision": request.get("decision"),
+        "decision": decision,
+        "decision_note": request.get("decision_note"),
+        "decided_by": " ".join(
+            filter(None, [decider.get("first_name"), decider.get("last_name")])
+        ),
         "output_port": output_port and output_port["name"],
         "for": consumer and consumer["name"],
         "technical_asset": (request.get("technical_asset") or {}).get("name"),

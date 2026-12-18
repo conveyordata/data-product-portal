@@ -72,7 +72,9 @@ def team(db: Session, data_product_id: UUID) -> list[dict[str, Any]]:
         for member in (
             DataProductRoleAssignmentResponse.model_validate(assignment)
             for assignment in RoleAssignmentService(db).list_assignments(
-                data_product_id=data_product_id, decision=DecisionStatus.APPROVED
+                data_product_id=data_product_id,
+                decision=DecisionStatus.APPROVED,
+                users_only=True,
             )
         )
     ]

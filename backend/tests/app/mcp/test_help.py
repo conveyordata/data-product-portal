@@ -83,16 +83,19 @@ def test_get_current_user__requests_in_short(session):
     user = UserFactory()
     consumer = DataProductFactory(name="Churn model")
     port = OutputPortFactory(name="Sales performance")
-    pending, approved = (
+    owner = UserFactory(first_name="Ann", last_name="Owner")
+    pending, denied = (
         InputPortRequestFactory(
             requested_by=user,
             decision=decision,
+            decision_note=note,
+            decided_by=decider,
             input_port__consuming_abstract_data_product=consumer,
             input_port__output_port=port,
         )
-        for decision in (
-            InputPortRequestDecision.PENDING,
-            InputPortRequestDecision.APPROVED,
+        for decision, note, decider in (
+            (InputPortRequestDecision.PENDING, None, None),
+            (InputPortRequestDecision.DENIED, "Holds personal data", owner),
         )
     )
     short = {
@@ -105,7 +108,12 @@ def test_get_current_user__requests_in_short(session):
     me = call_as(user, "get_current_user")
 
     assert sorted(me["my_requests"], key=lambda r: r["decision"]) == [
-        short | {"decision": "approved"},
+        short
+        | {
+            "decision": "denied",
+            "decision_note": "Holds personal data",
+            "decided_by": "Ann Owner",
+        },
         short | {"decision": "pending", "id": str(pending.id)},
     ]
 

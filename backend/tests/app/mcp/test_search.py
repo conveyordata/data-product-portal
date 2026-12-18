@@ -24,6 +24,7 @@ from tests.factories import (
     DataProductRoleAssignmentFactory,
     DataProductTypeFactory,
     DomainFactory,
+    GroupFactory,
     InputPortFactory,
     OutputPortFactory,
     RoleFactory,
@@ -279,6 +280,11 @@ def test_get_data_product_details__lists_what_it_shares_and_its_team(session):
         data_product=dp,
         identity=owner,
         role=RoleFactory(scope=Scope.DATA_PRODUCT, name="Steward"),
+    )
+    DataProductRoleAssignmentFactory(
+        data_product=dp,
+        identity=GroupFactory(),
+        role=RoleFactory(scope=Scope.DATA_PRODUCT),
     )
     port = OutputPortFactory(data_product=dp, name="Weekly KPIs")
     asset = TechnicalAssetFactory(owner=dp, name="kpi_table")
