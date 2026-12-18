@@ -1,8 +1,10 @@
 # ruff: noqa: S311, S105
+import json
 import os
 from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any, Generator
 from unittest.mock import MagicMock, patch
 
@@ -36,13 +38,18 @@ from .factories.domain import DomainFactory
 from .factories.output_port_access_type import OutputPortAccessTypeFactory
 from .factories.user import UserFactory
 
+SHARD_DURATIONS = Path(__file__).with_name("shard_durations.json")
+_file_seconds: defaultdict[str, float] = defaultdict(float)
+
 
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
     """With PYTEST_SHARD=k/n, keep only the k-th of n shards, so CI can split the
-    suite across machines. Whole files go to a shard, the largest first to the
-    emptiest, so the shards are close in size and every machine picks the same split."""
+    suite across machines. Whole files go to a shard, the slowest first to the
+    least loaded, so the shards take about as long and every machine picks the same
+    split. A file's time comes from shard_durations.json; a file it doesn't list is
+    estimated from its number of tests."""
     shard = os.environ.get("PYTEST_SHARD")
     if not shard:
         return
@@ -50,11 +57,23 @@ def pytest_collection_modifyitems(
     files: dict[str, list[pytest.Item]] = defaultdict(list)
     for item in items:
         files[item.nodeid.split("::")[0]].append(item)
-    loads = [0] * total
+    measured = (
+        json.loads(SHARD_DURATIONS.read_text()) if SHARD_DURATIONS.exists() else {}
+    )
+    known = [name for name in files if name in measured]
+    known_tests = sum(len(files[name]) for name in known)
+    per_test = (
+        sum(measured[name] for name in known) / known_tests if known_tests else 1.0
+    )
+
+    def seconds(name: str) -> float:
+        return measured.get(name, len(files[name]) * per_test)
+
+    loads = [0.0] * total
     mine: set[str] = set()
-    for name, tests in sorted(files.items(), key=lambda f: (-len(f[1]), f[0])):
+    for name in sorted(files, key=lambda f: (-seconds(f), f)):
         emptiest = loads.index(min(loads))
-        loads[emptiest] += len(tests)
+        loads[emptiest] += seconds(name)
         if emptiest == index - 1:
             mine.add(name)
     keep = [item for item in items if item.nodeid.split("::")[0] in mine]
@@ -62,6 +81,23 @@ def pytest_collection_modifyitems(
         items=[item for item in items if item.nodeid.split("::")[0] not in mine]
     )
     items[:] = keep
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    _file_seconds[report.nodeid.split("::")[0]] += report.duration
+
+
+def pytest_sessionfinish(session: pytest.Session) -> None:
+    """With PYTEST_DURATIONS_OUT set, write how long each file's tests took, for
+    shard_durations.json. Under xdist, only the controller sees every worker's tests."""
+    out = os.environ.get("PYTEST_DURATIONS_OUT")
+    if out and not hasattr(session.config, "workerinput"):
+        Path(out).write_text(
+            json.dumps(
+                {f: round(t, 2) for f, t in sorted(_file_seconds.items())}, indent=1
+            )
+            + "\n"
+        )
 
 
 @pytest.fixture(scope="session", autouse=True)
