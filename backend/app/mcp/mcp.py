@@ -1,7 +1,7 @@
 from fastmcp import FastMCP
 
 from app.core.logging import logger
-from app.mcp.actions import register_action_tools
+from app.mcp.actions import ACTION_RULES, register_action_tools
 from app.mcp.config import register_config_tools
 from app.mcp.deps import get_auth_provider, initialize_models
 from app.mcp.details import register_detail_tools
@@ -13,7 +13,8 @@ from app.mcp.search import register_search_tools
 
 initialize_models()
 
-_BASE_INSTRUCTIONS = """
+_BASE_INSTRUCTIONS = (
+    """
 Portal for discovering and exploring data products and output ports.
 
 CORE CONCEPTS:
@@ -43,6 +44,10 @@ Tools for help with the portal itself (no credentials needed):
 - get_allowed_actions()           — what the user may do in the portal or on one resource
 - get_enabled_integrations()      — integrations enabled in this portal
 
+Doing something in the portal (the user saves every form themselves):
+"""
+    + ACTION_RULES
+    + """
 MODE 2: DATA QUERIES (Actual Data — Requires Credentials)
 ──────────────────────────────────────────────────────────────────────
 DATA QUERY FLOW — Steps 1–3 (common to all plugins)
@@ -67,6 +72,7 @@ GENERAL RULES
 ✓ TRY CONSUMING DATA PRODUCTS FIRST — most common access pattern
 ✗ Don't request credentials for pure metadata questions
 """
+)
 
 mcp = FastMCP(
     name="DataProductPortalMCP",
