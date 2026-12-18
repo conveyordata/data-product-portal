@@ -169,6 +169,27 @@ describe('DataProductForm', () => {
         });
     });
 
+    it('keeps the current user as owner when Portal AI prefills the form', async () => {
+        renderWithProviders(
+            <PostHogProvider client={posthog}>
+                <DataProductForm mode="create" />
+            </PostHogProvider>,
+            {
+                routerProps: {
+                    initialEntries: [
+                        {
+                            pathname: '/',
+                            state: { assistant: { kind: 'create_data_product', prefill: { name: 'Churn forecast' } } },
+                        },
+                    ],
+                },
+                currentUser: mockUsers[0],
+            },
+        );
+        expect(await screen.findByDisplayValue('Churn forecast')).toBeInTheDocument();
+        expect(await screen.findByText(/Alice Smith/)).toBeInTheDocument();
+    });
+
     it('prefills global defaults independently of Domain changes', async () => {
         renderForm('create');
         const picker = await getEnvironmentPicker();

@@ -215,7 +215,7 @@ export function DataProductForm({ mode, dataProductId }: Props) {
         domain_id: currentDataProduct?.domain.id,
         environment_ids: currentDataProduct?.environments.map((item) => item.environment_id),
         tag_ids: currentDataProduct?.tags.map((tag) => tag.id),
-        owners: mode === 'edit' ? ownerIds : currentUser?.id && !prefill ? [currentUser?.id] : [],
+        owners: mode === 'edit' ? ownerIds : currentUser?.id ? [currentUser?.id] : [],
         visibility: currentDataProduct?.visibility,
         ...prefill,
     };
