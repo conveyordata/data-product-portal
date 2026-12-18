@@ -464,6 +464,7 @@ class AssistantService:
                 detail=f"Choose one of the models of this portal: {', '.join(models)}",
             )
         headers = await run_in_threadpool(self._provider_headers, user_id)
+        context = (await run_in_threadpool(self.get_settings)).organisation_context
         usage = _Usage(
             await run_in_threadpool(self._start_question, user_id, model),
             model,
@@ -506,7 +507,7 @@ class AssistantService:
                     messages: list[dict[str, Any]] = [
                         {
                             "role": "system",
-                            "content": f"{_instructions(request.page, self.get_settings().organisation_context)}\n"
+                            "content": f"{_instructions(request.page, context)}\n"
                             f"Who the user is and what they have: {user}\n"
                             f"Documentation that matches the question: {docs}",
                         },
