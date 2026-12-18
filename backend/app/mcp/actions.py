@@ -282,6 +282,8 @@ def register_action_tools(mcp) -> None:
         description="""
     Propose a portal form, pre-filled. This saves nothing: the user gets a button that opens the
     form on its own page, fills in the rest and saves it themselves.
+    Propose it as soon as the user wants to create or change one of these, or asks how to, and
+    may: do not ask for the fields first, the form asks for them.
     Fill in ONLY what the user said in this conversation, word for word, and the ids of the items
     they mean, found with the other tools. Never guess, infer or default any value; leave
     everything else out.
