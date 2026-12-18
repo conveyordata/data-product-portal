@@ -3,3 +3,4 @@
 !.test.env
 /logs
 .deepeval/
+evals/assistant/results/dashboard.html
