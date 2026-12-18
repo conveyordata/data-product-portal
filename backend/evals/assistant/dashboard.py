@@ -1,13 +1,15 @@
 """Write one HTML page comparing models from the results of eval runs.
 
-python -m evals.assistant.dashboard [run ...]   default: every run, latest result per model
+python -m evals.assistant.dashboard [--split dev|holdout] [run ...]
+Per model it shows the result with the most cases, then the latest. With --split, every model
+is scored on only the cases of that split, so models run on different sets stay comparable.
 """
 
 import json
 import sys
 from html import escape
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 
 HERE = Path(__file__).parent
 RESULTS = HERE / "results"
@@ -28,13 +30,32 @@ th{color:var(--t2);font-weight:500}td.num{text-align:right;font-variant-numeric:
 """
 
 
-def load(runs: list[str]) -> dict[str, dict]:
+def load(runs: list[str], split: str | None = None) -> dict[str, dict]:
+    splits = {
+        c["id"]: c.get("split", "dev")
+        for c in json.loads((HERE / "journeys.json").read_text())["cases"]
+    }
     latest: dict[str, dict] = {}
     for path in sorted(RESULTS.glob("*.json")):
         data = json.loads(path.read_text())
         if "model" not in data or (runs and data.get("run") not in runs):
             continue
-        if data["timestamp"] >= latest.get(data["model"], {}).get("timestamp", ""):
+        if split:
+            data["cases"] = [c for c in data["cases"] if splits.get(c["id"]) == split]
+            if not data["cases"]:
+                continue
+            data["summary"] = {
+                key: mean(float(c[field]) for c in data["cases"])
+                for key, field in (
+                    ("mean_pass_rate", "pass_rate"),
+                    ("pass_hat_k", "pass_hat_k"),
+                )
+            }
+        best = latest.get(data["model"])
+        if not best or (len(data["cases"]), data["timestamp"]) >= (
+            len(best["cases"]),
+            best["timestamp"],
+        ):
             latest[data["model"]] = data
     return dict(
         sorted(latest.items(), key=lambda m: -m[1]["summary"]["mean_pass_rate"])
@@ -146,5 +167,11 @@ def page(models: dict[str, dict]) -> str:
 
 if __name__ == "__main__":
     out = RESULTS / "dashboard.html"
-    out.write_text(page(load(sys.argv[1:])))
+    args = sys.argv[1:]
+    split = None
+    if "--split" in args:
+        at = args.index("--split")
+        split = args[at + 1]
+        del args[at : at + 2]
+    out.write_text(page(load(args, split)))
     print(out)
