@@ -1,13 +1,10 @@
 """Short, named results for agents: names instead of nested objects, plus the Portal page to link."""
 
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.authorization.role_assignments.data_product.schema import (
-    DataProductRoleAssignmentResponse,
-)
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
@@ -63,18 +60,20 @@ def data_product_item(data_product: Any) -> dict[str, Any]:
 
 
 def team(db: Session, data_product_id: UUID) -> list[dict[str, Any]]:
-    return [
-        {
-            "name": f"{member.user.first_name} {member.user.last_name}",
-            "email": member.user.email,
-            "role": member.role.name if member.role else None,
-        }
-        for member in (
-            DataProductRoleAssignmentResponse.model_validate(assignment)
-            for assignment in RoleAssignmentService(db).list_assignments(
-                data_product_id=data_product_id,
-                decision=DecisionStatus.APPROVED,
-                users_only=True,
-            )
+    members = []
+    for assignment in RoleAssignmentService(db).list_assignments(
+        data_product_id=data_product_id, decision=DecisionStatus.APPROVED
+    ):
+        who = cast("Any", assignment).identity
+        member = (
+            {
+                "name": f"{getattr(who, 'first_name', '')} {getattr(who, 'last_name', '')}",
+                "email": getattr(who, "email", None),
+            }
+            if who.type == "user"
+            else {"name": getattr(who, "display_name", None), "kind": who.type}
         )
-    ]
+        members.append(
+            member | {"role": assignment.role.name if assignment.role else None}
+        )
+    return members

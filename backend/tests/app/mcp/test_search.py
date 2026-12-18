@@ -283,8 +283,8 @@ def test_get_data_product_details__lists_what_it_shares_and_its_team(session):
     )
     DataProductRoleAssignmentFactory(
         data_product=dp,
-        identity=GroupFactory(),
-        role=RoleFactory(scope=Scope.DATA_PRODUCT),
+        identity=GroupFactory(display_name="Finance Data"),
+        role=RoleFactory(scope=Scope.DATA_PRODUCT, name="Data owner"),
     )
     port = OutputPortFactory(data_product=dp, name="Weekly KPIs")
     asset = TechnicalAssetFactory(owner=dp, name="kpi_table")
@@ -304,8 +304,9 @@ def test_get_data_product_details__lists_what_it_shares_and_its_team(session):
         }
     ]
     assert [a["name"] for a in result["technical_assets"]] == [asset.name]
-    assert result["team"] == [
-        {"name": "Ann Owner", "email": owner.email, "role": "Steward"}
+    assert sorted(result["team"], key=lambda m: m["name"]) == [
+        {"name": "Ann Owner", "email": owner.email, "role": "Steward"},
+        {"name": "Finance Data", "kind": "group", "role": "Data owner"},
     ]
 
 
