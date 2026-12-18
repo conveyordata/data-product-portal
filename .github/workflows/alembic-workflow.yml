@@ -58,9 +58,10 @@ jobs:
           # The runner is thrown away after the job: removing the builder only takes time.
           cleanup: false
 
-      # The layers are cached between runs, shared with the portal's deploy. Only main
-      # writes the cache: a PR reads main's, and writing its own would cost the export
-      # and crowd main's out of the repository's cache.
+      # The layers are cached between runs. Only main writes the cache: a PR reads
+      # main's, and writing its own would cost the export and crowd main's out of the
+      # repository's cache. Its own scope: the deploy's image differs (its config.js),
+      # and a scope holds only its last writer's layers. The deploy's is a fallback.
       - name: Build the portal image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -68,8 +69,10 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: portal-portal
-          cache-from: type=gha,scope=portal
-          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=portal,mode=max' || '' }}
+          cache-from: |
+            type=gha,scope=portal-alembic
+            type=gha,scope=portal-deploy
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=portal-alembic,mode=max' || '' }}
 
       - name: Start DB and Backend
         run: docker compose up -d --no-build postgresql portal

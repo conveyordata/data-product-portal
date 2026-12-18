@@ -48,8 +48,8 @@ jobs:
           cleanup: false
       - name: Log in to Artifact Registry
         run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
-      # The layers are cached between runs, shared with the Alembic test, which builds
-      # the same Dockerfile: a change rebuilds only the layers from what it touches.
+      # The layers are cached between runs: a change rebuilds only the layers from what
+      # it touches.
       - name: Build and push the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -58,8 +58,12 @@ jobs:
           push: true
           provenance: false
           tags: ${{ env.IMAGE }}
-          cache-from: type=gha,scope=portal
-          cache-to: type=gha,scope=portal,mode=max
+          # Its own scope, as the Alembic test's image differs (config.js) and a scope
+          # holds only its last writer's layers. The Alembic test's is a fallback.
+          cache-from: |
+            type=gha,scope=portal-deploy
+            type=gha,scope=portal-alembic
+          cache-to: type=gha,scope=portal-deploy,mode=max
       - name: Deploy
         id: deploy
         run: |
