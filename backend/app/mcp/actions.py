@@ -24,6 +24,11 @@ from app.users.model import User as UserModel
 from app.users.schema_response import InputPortRequest
 from app.users.service import UserService
 
+_SHOWN = (
+    "Only when it is not shown there, give them the url as a link. "
+    "Never open the url in a browser yourself."
+)
+
 
 def propose_access_request(
     output_port_id: str,
@@ -44,10 +49,9 @@ def propose_access_request(
         "url": _portal_url(
             f"/marketplace/{output_port.data_product_id}/datasets/{output_port.id}"
         ),
-        "next_step": "Nothing has been requested yet: the user requests access themselves. "
-        "In the portal's own assistant they get a button that puts it in their cart, where they "
-        "choose an existing or new Data Product or Exploration and write the business "
-        "justification; anywhere else, send them to the url.",
+        "next_step": "Nothing has been requested yet: the request is shown to the user in the chat, "
+        "where they choose an existing or new Data Product or Exploration, write the business "
+        "justification and submit it themselves. " + _SHOWN,
     }
 
 
@@ -68,9 +72,8 @@ def propose_review(
             "request_id": str(request.id),
         },
         "url": _portal_url("/studio?tab=pending-requests"),
-        "next_step": "Nothing has been decided yet: the user approves or denies it themselves. "
-        "In the portal's own assistant they get a button that opens it; anywhere else, "
-        "send them to the url.",
+        "next_step": "Nothing has been decided yet: the request is shown to the user in the chat, "
+        "where they approve or deny it themselves. " + _SHOWN,
     }
 
 
@@ -246,9 +249,8 @@ async def propose_form(
             "prefill": {key: value for key, value in given.items() if value},
         },
         "url": _portal_url(path),
-        "next_step": "Nothing has been saved: the user opens the form, fills in what is still "
-        "empty and saves it themselves. In the portal's own assistant they get a button that "
-        "opens the form; anywhere else, send them to the url.",
+        "next_step": "Nothing has been saved: the form is shown to the user in the chat, where "
+        "they fill in what is still empty and save it themselves. " + _SHOWN,
     }
 
 
