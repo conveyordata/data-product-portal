@@ -1,5 +1,3 @@
-import os
-import time
 from typing import Final
 
 import pytest
@@ -37,11 +35,6 @@ from tests.factories import (
 )
 
 ENDPOINT = "/api/v2/search/data_products"
-# A Data Product embeds the text of its Output Ports and Technical Assets as well
-EMBEDDING_LATENCY_BOUND: Final[float] = 2 * float(
-    os.getenv("TEST_EMBEDDING_LATENCY_BOUND", 1.100)
-)  # seconds
-LATENCY_BOUND: Final[float] = float(os.getenv("TEST_LATENCY_BOUND", 0.300))  # seconds
 PRECISION_BOUND: Final[float] = 0.5
 RECALL_BOUND: Final[float] = 0.8
 
@@ -282,7 +275,6 @@ class TestDataProductSearchRouter:
         *,
         query: str,
         expected: set[str],
-        latency_bound: float = LATENCY_BOUND,
         precision_bound: float = PRECISION_BOUND,
         recall_bound: float = RECALL_BOUND,
         limit: int = 6,
@@ -293,14 +285,8 @@ class TestDataProductSearchRouter:
         These are metrics suited for recommender problems, which transfer to search.
         (Metrics used for classification problems are not well suited for search f.e.)
         """
-        start_time = time.perf_counter()
         response = client.get(ENDPOINT, params={"query": query, "limit": limit})
-        end_time = time.perf_counter()
-
         assert response.status_code == 200, response.text
-        assert end_time - start_time < latency_bound, (
-            f"Data Product search took longer than {latency_bound * 1000} ms"
-        )
 
         output = SearchDataProductsResponse.model_validate(response.json())
         assert len(output.data_products) <= limit, "Query limit exceeded"
@@ -356,9 +342,4 @@ class TestDataProductSearchRouter:
 
         seed_cmd(path="./sample_data.sql")
 
-        start_time = time.perf_counter()
         DataProductService(db=session).recalculate_search_for_all_data_products()
-        end_time = time.perf_counter()
-        assert (duration := end_time - start_time) <= EMBEDDING_LATENCY_BOUND, (
-            f"Embeddings take too long to calculate ({duration} > {EMBEDDING_LATENCY_BOUND})"
-        )

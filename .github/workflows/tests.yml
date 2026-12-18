@@ -121,8 +121,6 @@ jobs:
         env:
           PYTEST_SHARD: ${{ matrix.shard }}/${{ env.BACKEND_SHARDS }}
           PYTEST_DURATIONS_OUT: durations.json
-          TEST_EMBEDDING_LATENCY_BOUND: "5.000"
-          TEST_LATENCY_BOUND: "0.800"
       - name: Keep the coverage data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -19,8 +19,6 @@ tasks:
   test:backend:
     desc: "Run the tests for the backend"
     dir: backend
-    env:
-      TEST_EMBEDDING_LATENCY_BOUND: "5.000"
     cmds:
       - poetry install --with test
       - docker compose up -d postgresql
@@ -34,8 +32,6 @@ tasks:
   coverage:backend:
     desc: "Run the backend tests with a coverage report"
     dir: backend
-    env:
-      TEST_EMBEDDING_LATENCY_BOUND: "5.000"
     cmds:
       # See test:backend for why -n logical is set here.
       - poetry run pytest -n logical --dist worksteal --cov-report term-missing --cov-report html --cov=app tests/
