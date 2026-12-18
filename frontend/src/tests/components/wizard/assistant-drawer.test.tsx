@@ -2,6 +2,7 @@ import { cleanup } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssistantDrawer } from '@/components/wizard/assistant-drawer.tsx';
+import { HatType } from '@/components/wizard/living-portal/hats.tsx';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 
@@ -34,9 +35,12 @@ async function askQuestion(question: string) {
 }
 
 function renderDrawer() {
-    renderWithProviders(<AssistantDrawer title="Ask the witch" open onClose={vi.fn()} />, {
-        routerProps: { initialEntries: ['/studio?tab=explorations'] },
-    });
+    renderWithProviders(
+        <AssistantDrawer title="Ask the witch" open onClose={vi.fn()} hat={HatType.None} onHatChange={vi.fn()} />,
+        {
+            routerProps: { initialEntries: ['/studio?tab=explorations'] },
+        },
+    );
 }
 
 describe('AssistantDrawer', () => {
@@ -75,6 +79,24 @@ describe('AssistantDrawer', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Previous chats' }));
         await userEvent.click(await screen.findByText('What do I have?'));
         expect(await screen.findByText('You have one Exploration.')).toBeInTheDocument();
+    });
+
+    it('changes the hat from the settings', async () => {
+        mockStatus(ready);
+        const onHatChange = vi.fn();
+        renderWithProviders(
+            <AssistantDrawer
+                title="Ask the witch"
+                open
+                onClose={vi.fn()}
+                hat={HatType.None}
+                onHatChange={onHatChange}
+            />,
+            { routerProps: {} },
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        await userEvent.click(await screen.findByText('Wizard hat'));
+        expect(onHatChange).toHaveBeenCalledWith(HatType.Wizard);
     });
 
     it('sends the conversation and current page, and links to Portal and docs pages', async () => {

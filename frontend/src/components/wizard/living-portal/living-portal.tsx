@@ -10,7 +10,7 @@ import {
     useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChristmasHat } from './christmas-hat.tsx';
+import { HATS, HatType } from './hats.tsx';
 import styles from './living-portal.module.scss';
 
 const CONFIG = {
@@ -23,11 +23,10 @@ const CONFIG = {
     animationDuration: 1,
     returnToCorner: true,
     talk: { chatSize: 0.85, pulseSeconds: 0.5, charactersPerSecond: 28, keepOpen: true },
-    hat: { type: 'christmas', color: '#d6293e', tilt: 8, size: 1, mirrored: true },
+    hatSize: 1,
 } as const;
 const MIDNIGHT = { base: '#080635', secondary: '#2a1f8f', accent: '#7c66e8' };
 const BALLOON_LABEL_COLOR = '#36baea';
-const HATS = { christmas: ChristmasHat };
 const TYPING_DOTS_MS = 800;
 const CLOSE_AFTER_MS = 3000;
 const CLICK_DISTANCE = 4;
@@ -36,7 +35,7 @@ const BALLOON_WIDTH = 260;
 const CORNER_INSET = 26;
 const PERCH_GAP = 8;
 
-export type LivingPortalHandle = { speak: (message: string) => void };
+export type LivingPortalHandle = { speak: (message: string, keepOpen?: boolean) => void };
 
 type Speech = { text: string; shown: number; phase: 'dots' | 'typing' | 'done'; flipped: boolean };
 type Droplet = { x: number; y: number; vx: number; vy: number; r: number; color: string; life: number };
@@ -55,10 +54,11 @@ type Props = {
     onToggle: () => void;
     perchWidth?: number;
     busy?: boolean;
+    hat: HatType;
     ref?: Ref<LivingPortalHandle>;
 };
 
-export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: Props) {
+export function LivingPortal({ open, onToggle, perchWidth, busy = false, hat, ref }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const colors = useMidnightColors();
@@ -87,10 +87,9 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
         drops: [] as Droplet[],
         drag: null as null | { px: number; py: number; x: number; y: number; t: number; moved: boolean },
     });
-    const { size, hat, talk } = CONFIG;
-    const Hat = HATS[hat.type];
-    const showHat = new Date().getMonth() === 11;
-    const hatWidth = size * 1.3 * hat.size;
+    const { size, talk } = CONFIG;
+    const worn = hat === HatType.None ? undefined : HATS[hat];
+    const hatWidth = size * 1.3 * CONFIG.hatSize;
 
     const clearTimers = () => {
         for (const timer of timers.current) clearTimeout(timer);
@@ -107,12 +106,12 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
     }, []);
 
     useImperativeHandle(ref, () => ({
-        speak(text: string) {
+        speak(text: string, keepOpen: boolean = talk.keepOpen) {
             clearTimers();
             const rect = rootRef.current?.getBoundingClientRect();
             const flipped = !!rect && rect.left < BALLOON_WIDTH * talk.chatSize + token.margin;
             const closeLater = () => {
-                if (!talk.keepOpen) timers.current.push(setTimeout(() => setSpeech(null), CLOSE_AFTER_MS));
+                if (!keepOpen) timers.current.push(setTimeout(() => setSpeech(null), CLOSE_AFTER_MS));
             };
             if (reduced) {
                 setSpeech({ text, shown: text.length, phase: 'done', flipped });
@@ -136,8 +135,8 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
         if (bodyRef.current) {
             bodyRef.current.style.transform = `rotate(${s.ang}rad) scale(${1 + s.def}, ${1 - s.def * 0.6}) rotate(${-s.ang}rad)`;
         }
-        if (hatRef.current)
-            hatRef.current.style.transform = `translateX(-50%) rotate(${hat.tilt + s.swing}deg)${hat.mirrored ? ' scaleX(-1)' : ''}`;
+        if (hatRef.current && worn)
+            hatRef.current.style.transform = `translateX(-50%) rotate(${worn.tilt + s.swing}deg)${worn.mirrored ? ' scaleX(-1)' : ''}`;
         const canvas = canvasRef.current;
         const context = canvas?.getContext('2d');
         if (!canvas || !context) return;
@@ -381,20 +380,20 @@ export function LivingPortal({ open, onToggle, perchWidth, busy = false, ref }: 
                         </button>
                     </div>
                 </div>
-                {showHat && (
+                {worn && (
                     <div
                         ref={hatRef}
                         className={styles.hat}
                         style={{
                             width: hatWidth,
                             top: size / 2 - (hatWidth * 125) / 130,
-                            transform: `translateX(-50%) rotate(${hat.tilt}deg)${hat.mirrored ? ' scaleX(-1)' : ''}`,
+                            transform: `translateX(-50%) rotate(${worn.tilt}deg)${worn.mirrored ? ' scaleX(-1)' : ''}`,
                         }}
                     >
-                        <Hat color={hat.color} />
+                        <worn.Hat />
                     </div>
                 )}
-                {speech && !open && (
+                {speech && (
                     <div
                         role="status"
                         className={`${styles.balloon} ${speech.flipped ? styles.flipped : ''}`}

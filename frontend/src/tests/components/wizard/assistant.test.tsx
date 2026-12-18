@@ -1,6 +1,7 @@
 import { act, createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Assistant } from '@/components/wizard/assistant.tsx';
+import { HatType } from '@/components/wizard/living-portal/hats.tsx';
 import { LivingPortal, type LivingPortalHandle } from '@/components/wizard/living-portal/living-portal.tsx';
 import { fireEvent, renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 
@@ -8,7 +9,7 @@ const originalMatchMedia = window.matchMedia;
 
 function speakTo(message: string) {
     const ref = createRef<LivingPortalHandle>();
-    renderWithProviders(<LivingPortal ref={ref} open={false} onToggle={vi.fn()} />);
+    renderWithProviders(<LivingPortal ref={ref} open={false} onToggle={vi.fn()} hat={HatType.None} />);
     act(() => ref.current?.speak(message));
 }
 
@@ -43,6 +44,19 @@ describe('Assistant', () => {
         fireEvent.mouseUp(document);
 
         await waitFor(() => expect(panel()?.style.width).toBe('592px'));
+    });
+
+    it('says something in character when it gets a new hat', async () => {
+        window.matchMedia = ((query: string) => ({
+            ...originalMatchMedia(query),
+            matches: query === '(prefers-reduced-motion: reduce)',
+        })) as typeof window.matchMedia;
+        renderWithProviders(<Assistant />, { routerProps: {} });
+        await userEvent.click(screen.getByLabelText('Open chat'));
+        await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+        await userEvent.click(await screen.findByText('Pirate hat'));
+
+        expect(await screen.findByText('Arr! The treasure be buried in the Output Ports, matey!')).toBeInTheDocument();
     });
 
     it('types what it speaks after the typing dots', () => {
