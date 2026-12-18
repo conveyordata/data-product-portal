@@ -28,7 +28,8 @@ class CasbinSync:
     one advisory lock, the rules naming the invalidated ids are read from the database and
     replace the matching Casbin rules through its adapter, in the same transaction;
     after the commit this worker's memory follows the table, and other workers follow
-    on their next autoload. A rollback leaves the rules alone.
+    through their watcher (app/authorization/casbin/watchers.py). A rollback leaves
+    the rules alone.
     """
 
     def __init__(self, db: Session) -> None:
@@ -92,9 +93,9 @@ def _refresh_worker(session: Session) -> None:
                 "Casbin rules were not written: the outer transaction committed while"
                 " a savepoint was open; they stay stale until the next rebuild"
             )
-        # shortcut: a failed refresh, or one that autoload's load_policy overtakes, leaves
-        # this replica stale until its next autoload (or restart when autoload is off);
-        # upgrade with LISTEN/NOTIFY in place of autoload and a retried refresh
+        # shortcut: a failed refresh leaves this replica stale until its next reload.
+        # Other replicas lag up to AUTHORIZER_AUTOLOAD_INTERVAL seconds. Retry failed
+        # refreshes and use LISTEN/NOTIFY to remove the polling delay.
         try:
             CasbinEnforcer().refresh(filters_for(invalidated))
         except Exception:
