@@ -124,7 +124,7 @@ function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
                                       style={{ width: '100%' }}
                                       value={selectedAccessMode?.id}
                                       placeholder={t('Select access mode')}
-                                      options={(accessModes ?? []).map((accessMode) => ({
+                                      options={outputPort.access_modes.map((accessMode) => ({
                                           value: accessMode.id,
                                           label: (
                                               <Tooltip title={accessMode.description || undefined}>
