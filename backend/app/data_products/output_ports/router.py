@@ -12,7 +12,7 @@ from app.authorization.role_assignments.output_port.service import RoleAssignmen
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.roles.service import RoleService
 from app.configuration.data_product_settings.service import DataProductSettingService
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import Action, Authorization, OutputPortResolver
 from app.core.authz.resolvers import DataProductResolver
 from app.data_products.output_ports.announcements.router import (
@@ -254,7 +254,7 @@ def remove_output_port(
     data_product_id: UUID,
     id: UUID,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     dataset = OutputPortService(db).remove_output_port(id, data_product_id)
 
@@ -297,7 +297,7 @@ def update_output_port(
     id: UUID,
     update: OutputPortUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> UpdateOutputPortResponse:
     response = OutputPortService(db).update_output_port(id, data_product_id, update)
 
@@ -335,7 +335,7 @@ def update_output_port_about(
     id: UUID,
     output_port: OutputPortAboutUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     OutputPortService(db).update_output_port_about(id, data_product_id, output_port)
 
@@ -370,7 +370,7 @@ def update_output_port_status(
     id: UUID,
     output_port: OutputPortStatusUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     OutputPortService(db).update_dataset_status(id, data_product_id, output_port)
 
@@ -417,7 +417,7 @@ def set_value_for_output_port(
     setting_id: UUID,
     value: str,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     ensure_output_port_exists(id, db, data_product_id=data_product_id)
     DataProductSettingService(db).set_value_for_product(setting_id, id, value)

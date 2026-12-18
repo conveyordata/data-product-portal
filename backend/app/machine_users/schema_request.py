@@ -11,3 +11,8 @@ class MachineUserCreate(ORMModel):
 class MachineUserUpdate(ORMModel):
     model_config = ConfigDict(from_attributes=True, extra="forbid")
     display_name: NonEmptyStr
+
+
+class ScopedMachineUserCreate(ORMModel):
+    model_config = ConfigDict(extra="forbid")
+    display_name: NonEmptyStr

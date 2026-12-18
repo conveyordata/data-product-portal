@@ -19,6 +19,7 @@ from tests.factories import (
     GroupFactory,
     GroupMembershipFactory,
     InputPortFactory,
+    MachineUserFactory,
     OutputPortFactory,
     RoleFactory,
     UserFactory,
@@ -153,6 +154,84 @@ class TestHasAccess:
 
         with everyone_role_permissions(permissions=[]):
             assert not _may_create_in(session, user, str(data_product.domain_id))
+
+
+class TestHasAccessScopedMachineUser:
+    @staticmethod
+    def _machine_user_with_owner_role(data_product, **kwargs):
+        machine_user = MachineUserFactory(**kwargs)
+        DataProductRoleAssignmentFactory(
+            identity_id=machine_user.id,
+            data_product_id=data_product.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        return machine_user
+
+    @staticmethod
+    def _can_update(session, machine_user, *, obj, parent="*"):
+        return Authorization(session).has_access(
+            sub=str(machine_user.id),
+            dom="*",
+            obj=str(obj),
+            parent=str(parent),
+            act=AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES,
+        )
+
+    def test_has_access__scoped_machine_user_acts_on_its_data_product(self, session):
+        data_product = DataProductFactory()
+        machine_user = self._machine_user_with_owner_role(
+            data_product, data_product_id=data_product.id
+        )
+
+        assert self._can_update(session, machine_user, obj=data_product.id)
+
+    def test_has_access__scoped_machine_user_acts_on_output_ports_of_its_data_product(
+        self, session
+    ):
+        data_product = DataProductFactory()
+        machine_user = self._machine_user_with_owner_role(
+            data_product, data_product_id=data_product.id
+        )
+        port = OutputPortFactory(data_product=data_product)
+
+        assert Authorization(session).has_access(
+            sub=str(machine_user.id),
+            dom="*",
+            obj=str(port.id),
+            parent=str(data_product.id),
+            act=AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES,
+        )
+
+    def test_has_access__scoped_machine_user_is_denied_on_another_data_product(
+        self, session
+    ):
+        scope, other = DataProductFactory(), DataProductFactory()
+        machine_user = self._machine_user_with_owner_role(
+            other, data_product_id=scope.id
+        )
+
+        assert not self._can_update(session, machine_user, obj=other.id)
+
+    def test_has_access__scoped_machine_user_is_denied_on_everything_global(
+        self, session
+    ):
+        data_product = DataProductFactory()
+        machine_user = self._machine_user_with_owner_role(
+            data_product, data_product_id=data_product.id
+        )
+
+        assert not Authorization(session).has_access(
+            sub=str(machine_user.id),
+            dom="*",
+            obj="*",
+            act=AuthorizationAction.GLOBAL__REQUEST_DATAPRODUCT_ACCESS,
+        )
+
+    def test_has_access__unscoped_machine_user_is_not_limited(self, session):
+        data_product = DataProductFactory()
+        machine_user = self._machine_user_with_owner_role(data_product)
+
+        assert self._can_update(session, machine_user, obj=data_product.id)
 
 
 class TestCombinations:

@@ -108,6 +108,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/configuration/data_product_lifecycles
 	CreateDataProductLifecycle(ctx context.Context, request *DataProductLifeCycleCreate) (CreateDataProductLifecycleRes, error)
+	// CreateDataProductMachineUser invokes create_data_product_machine_user operation.
+	//
+	// Create Data Product Machine User.
+	//
+	// POST /api/v2/data_products/{id}/machine-users
+	CreateDataProductMachineUser(ctx context.Context, request *ScopedMachineUserCreate, params CreateDataProductMachineUserParams) (CreateDataProductMachineUserRes, error)
 	// CreateDataProductRoleAssignment invokes create_data_product_role_assignment operation.
 	//
 	// Create Data Product Role Assignment.
@@ -252,6 +258,12 @@ type Invoker interface {
 	//
 	// DELETE /api/v2/configuration/access_modes/{id}
 	DeleteAccessMode(ctx context.Context, params DeleteAccessModeParams) (DeleteAccessModeRes, error)
+	// DeleteDataProductMachineUser invokes delete_data_product_machine_user operation.
+	//
+	// Delete Data Product Machine User.
+	//
+	// DELETE /api/v2/data_products/{id}/machine-users/{machine_user_id}
+	DeleteDataProductMachineUser(ctx context.Context, params DeleteDataProductMachineUserParams) (DeleteDataProductMachineUserRes, error)
 	// DeleteDataProductRoleAssignment invokes delete_data_product_role_assignment operation.
 	//
 	// Delete Data Product Role Assignment.
@@ -384,6 +396,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/data_products/{id}/input_ports
 	GetDataProductInputPorts(ctx context.Context, params GetDataProductInputPortsParams) (GetDataProductInputPortsRes, error)
+	// GetDataProductMachineUsers invokes get_data_product_machine_users operation.
+	//
+	// Get Data Product Machine Users.
+	//
+	// GET /api/v2/data_products/{id}/machine-users
+	GetDataProductMachineUsers(ctx context.Context, params GetDataProductMachineUsersParams) (GetDataProductMachineUsersRes, error)
 	// GetDataProductOutputPorts invokes get_data_product_output_ports operation.
 	//
 	// Get Data Product Output Ports.
@@ -1014,6 +1032,12 @@ type Invoker interface {
 	//
 	// DELETE /api/v2/authz/admin
 	RevokeAdmin(ctx context.Context) (RevokeAdminRes, error)
+	// RevokeDataProductMachineUserToken invokes revoke_data_product_machine_user_token operation.
+	//
+	// Revoke Data Product Machine User Token.
+	//
+	// POST /api/v2/data_products/{id}/machine-users/{machine_user_id}/revoke
+	RevokeDataProductMachineUserToken(ctx context.Context, params RevokeDataProductMachineUserTokenParams) (RevokeDataProductMachineUserTokenRes, error)
 	// RevokeInputPortForDataProduct invokes revoke_input_port_for_data_product operation.
 	//
 	// Revoke Input Port For Data Product.
@@ -1032,6 +1056,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/input_ports/revoke
 	RevokeOutputPortAsInputPort(ctx context.Context, request *RevokeOutputPortAsInputPortRequest, params RevokeOutputPortAsInputPortParams) (RevokeOutputPortAsInputPortRes, error)
+	// RotateDataProductMachineUserToken invokes rotate_data_product_machine_user_token operation.
+	//
+	// Rotate Data Product Machine User Token.
+	//
+	// POST /api/v2/data_products/{id}/machine-users/{machine_user_id}/rotate
+	RotateDataProductMachineUserToken(ctx context.Context, params RotateDataProductMachineUserTokenParams) (RotateDataProductMachineUserTokenRes, error)
 	// SanitizeResourceName invokes sanitize_resource_name operation.
 	//
 	// Sanitize Resource Name.
@@ -2209,6 +2239,71 @@ func (c *Client) sendCreateDataProductLifecycle(ctx context.Context, request *Da
 	}()
 
 	result, err := decodeCreateDataProductLifecycleResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// CreateDataProductMachineUser invokes create_data_product_machine_user operation.
+//
+// Create Data Product Machine User.
+//
+// POST /api/v2/data_products/{id}/machine-users
+func (c *Client) CreateDataProductMachineUser(ctx context.Context, request *ScopedMachineUserCreate, params CreateDataProductMachineUserParams) (CreateDataProductMachineUserRes, error) {
+	res, err := c.sendCreateDataProductMachineUser(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendCreateDataProductMachineUser(ctx context.Context, request *ScopedMachineUserCreate, params CreateDataProductMachineUserParams) (res CreateDataProductMachineUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/data_products/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/machine-users"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCreateDataProductMachineUserRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeCreateDataProductMachineUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -3461,6 +3556,86 @@ func (c *Client) sendDeleteAccessMode(ctx context.Context, params DeleteAccessMo
 	}()
 
 	result, err := decodeDeleteAccessModeResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteDataProductMachineUser invokes delete_data_product_machine_user operation.
+//
+// Delete Data Product Machine User.
+//
+// DELETE /api/v2/data_products/{id}/machine-users/{machine_user_id}
+func (c *Client) DeleteDataProductMachineUser(ctx context.Context, params DeleteDataProductMachineUserParams) (DeleteDataProductMachineUserRes, error) {
+	res, err := c.sendDeleteDataProductMachineUser(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteDataProductMachineUser(ctx context.Context, params DeleteDataProductMachineUserParams) (res DeleteDataProductMachineUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [4]string
+	pathParts[0] = "/api/v2/data_products/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/machine-users/"
+	{
+		// Encode "machine_user_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "machine_user_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.MachineUserID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeDeleteDataProductMachineUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -4731,6 +4906,68 @@ func (c *Client) sendGetDataProductInputPorts(ctx context.Context, params GetDat
 	}()
 
 	result, err := decodeGetDataProductInputPortsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetDataProductMachineUsers invokes get_data_product_machine_users operation.
+//
+// Get Data Product Machine Users.
+//
+// GET /api/v2/data_products/{id}/machine-users
+func (c *Client) GetDataProductMachineUsers(ctx context.Context, params GetDataProductMachineUsersParams) (GetDataProductMachineUsersRes, error) {
+	res, err := c.sendGetDataProductMachineUsers(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetDataProductMachineUsers(ctx context.Context, params GetDataProductMachineUsersParams) (res GetDataProductMachineUsersRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/data_products/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/machine-users"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetDataProductMachineUsersResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -11847,6 +12084,87 @@ func (c *Client) sendRevokeAdmin(ctx context.Context) (res RevokeAdminRes, err e
 	return result, nil
 }
 
+// RevokeDataProductMachineUserToken invokes revoke_data_product_machine_user_token operation.
+//
+// Revoke Data Product Machine User Token.
+//
+// POST /api/v2/data_products/{id}/machine-users/{machine_user_id}/revoke
+func (c *Client) RevokeDataProductMachineUserToken(ctx context.Context, params RevokeDataProductMachineUserTokenParams) (RevokeDataProductMachineUserTokenRes, error) {
+	res, err := c.sendRevokeDataProductMachineUserToken(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendRevokeDataProductMachineUserToken(ctx context.Context, params RevokeDataProductMachineUserTokenParams) (res RevokeDataProductMachineUserTokenRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [5]string
+	pathParts[0] = "/api/v2/data_products/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/machine-users/"
+	{
+		// Encode "machine_user_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "machine_user_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.MachineUserID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	pathParts[4] = "/revoke"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeRevokeDataProductMachineUserTokenResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // RevokeInputPortForDataProduct invokes revoke_input_port_for_data_product operation.
 //
 // Revoke Input Port For Data Product.
@@ -12086,6 +12404,87 @@ func (c *Client) sendRevokeOutputPortAsInputPort(ctx context.Context, request *R
 	}()
 
 	result, err := decodeRevokeOutputPortAsInputPortResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RotateDataProductMachineUserToken invokes rotate_data_product_machine_user_token operation.
+//
+// Rotate Data Product Machine User Token.
+//
+// POST /api/v2/data_products/{id}/machine-users/{machine_user_id}/rotate
+func (c *Client) RotateDataProductMachineUserToken(ctx context.Context, params RotateDataProductMachineUserTokenParams) (RotateDataProductMachineUserTokenRes, error) {
+	res, err := c.sendRotateDataProductMachineUserToken(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendRotateDataProductMachineUserToken(ctx context.Context, params RotateDataProductMachineUserTokenParams) (res RotateDataProductMachineUserTokenRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [5]string
+	pathParts[0] = "/api/v2/data_products/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/machine-users/"
+	{
+		// Encode "machine_user_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "machine_user_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.MachineUserID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	pathParts[4] = "/rotate"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeRotateDataProductMachineUserTokenResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -381,6 +381,14 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                     description: t('Allows adding an Output Port to this Data Product'),
                 },
                 {
+                    type: 'Instance',
+                    id: AuthorizationAction.DATA_PRODUCT__MANAGE_MACHINE_USERS,
+                    name: t('Manage Machine Users'),
+                    description: t(
+                        'Allows creating, rotating, revoking and deleting scoped machine users of this Data Product',
+                    ),
+                },
+                {
                     type: 'Group',
                     id: 'Manage Users',
                     name: t('Manage Users'),

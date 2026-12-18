@@ -17,7 +17,7 @@ from app.authorization.role_assignments.output_port.schema import (
     UpdateOutputPortRoleAssignment,
 )
 from app.authorization.role_assignments.output_port.service import RoleAssignmentService
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
     EmptyResolver,
@@ -47,7 +47,7 @@ router = APIRouter(prefix="/v2/authz/role_assignments/output_port")
 def delete_output_port_role_assignment(
     id: UUID,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> DeleteOutputPortRoleAssignmentResponse:
     assignment = RoleAssignmentService(db).delete_assignment(id)
 

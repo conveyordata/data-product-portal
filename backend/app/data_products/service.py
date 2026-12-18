@@ -70,6 +70,7 @@ from app.database.visibility import member_of, output_port_visible_ignoring_cons
 from app.graph.edge import Edge
 from app.graph.graph import Graph
 from app.graph.node import Node, NodeData, NodeType
+from app.machine_users.service import ScopedMachineUserService
 from app.resource_names.validator import NamespaceValidator
 from app.users.model import User as UserModel
 from app.users.schema import User
@@ -263,8 +264,11 @@ class DataProductService(AbstractDataProductService):
             select(OutputPortModel).where(OutputPortModel.data_product_id == id),
             execution_options=UNFILTERED,
         ).all()
+        machine_users = ScopedMachineUserService(self.db).delete_machine_users_of(id)
         self.db.delete(data_product)
-        AuthorizationSync(self.db).invalidate(data_product, *output_ports)
+        AuthorizationSync(self.db).invalidate(
+            data_product, *output_ports, *machine_users
+        )
         return result
 
     def update_data_product(

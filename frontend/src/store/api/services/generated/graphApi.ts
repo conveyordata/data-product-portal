@@ -7,6 +7,7 @@ const injectedRtkApi = api.injectEndpoints({
         params: {
           output_port_nodes_enabled: queryArg.outputPortNodesEnabled,
           exploration_nodes_enabled: queryArg.explorationNodesEnabled,
+          data_product_type_ids: queryArg.dataProductTypeIds,
         },
       }),
     }),
@@ -19,6 +20,7 @@ export type GetGraphDataApiResponse =
 export type GetGraphDataApiArg = {
   outputPortNodesEnabled?: boolean;
   explorationNodesEnabled?: boolean;
+  dataProductTypeIds?: string[] | null;
 };
 export type Edge = {
   id: string;

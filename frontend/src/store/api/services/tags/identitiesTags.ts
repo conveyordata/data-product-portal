@@ -58,4 +58,19 @@ export const identitiesTags = {
     deleteMachineUsersBatch: {
         invalidatesTags: [TagTypes.MachineUser],
     },
+    getDataProductMachineUsers: {
+        providesTags: [TagTypes.MachineUser],
+    },
+    createDataProductMachineUser: {
+        invalidatesTags: [TagTypes.MachineUser],
+    },
+    rotateDataProductMachineUserToken: {
+        invalidatesTags: [TagTypes.MachineUser],
+    },
+    revokeDataProductMachineUserToken: {
+        invalidatesTags: [TagTypes.MachineUser],
+    },
+    deleteDataProductMachineUser: {
+        invalidatesTags: [TagTypes.MachineUser],
+    },
 } satisfies EndpointDefinitions;

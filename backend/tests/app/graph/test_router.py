@@ -6,6 +6,7 @@ from app.settings import settings
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
+    DataProductTypeFactory,
     DatasetRoleAssignmentFactory,
     DomainFactory,
     ExplorationFactory,
@@ -178,3 +179,51 @@ class TestGraphRouter:
         assert edge["target"] == str(consumer.id), (
             "Edge target should be the consumer (dataset reader)"
         )
+
+    def test_get_graph_data__filters_by_data_product_types(self, client):
+        type_a = DataProductTypeFactory()
+        type_b = DataProductTypeFactory()
+        type_c = DataProductTypeFactory()
+        dp_a = DataProductFactory(type=type_a)
+        dp_b = DataProductFactory(type=type_b)
+        DataProductFactory(type=type_c)
+        OutputPortFactory(data_product=dp_a)
+        OutputPortFactory(data_product=dp_b)
+
+        response = client.get(
+            ENDPOINT, params={"data_product_type_ids": [str(type_a.id)]}
+        )
+        assert response.status_code == 200, response.text
+        assert {n["id"] for n in response.json()["nodes"]} == {str(dp_a.id)}
+
+        response = client.get(
+            ENDPOINT,
+            params={"data_product_type_ids": [str(type_a.id), str(type_b.id)]},
+        )
+        assert {n["id"] for n in response.json()["nodes"]} == {
+            str(dp_a.id),
+            str(dp_b.id),
+        }
+
+        response = client.get(ENDPOINT)
+        assert len(response.json()["nodes"]) == 3
+
+    def test_get_graph_data__type_filter_with_output_ports(self, client):
+        type_a = DataProductTypeFactory()
+        dp_a = DataProductFactory(type=type_a)
+        dp_b = DataProductFactory()
+        port_a = OutputPortFactory(data_product=dp_a)
+        OutputPortFactory(data_product=dp_b)
+        InputPortFactory(output_port=port_a, consuming_abstract_data_product=dp_b)
+
+        response = client.get(
+            ENDPOINT,
+            params={
+                "data_product_type_ids": [str(type_a.id)],
+                "output_port_nodes_enabled": "true",
+            },
+        )
+        assert response.status_code == 200, response.text
+        node_ids = {n["id"] for n in response.json()["nodes"]}
+        assert node_ids == {str(dp_a.id), str(port_a.id)}
+        assert len(response.json()["edges"]) == 1

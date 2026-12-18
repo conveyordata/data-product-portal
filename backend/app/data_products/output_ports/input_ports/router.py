@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.service import AbstractDataProductService
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import (
     Action,
     Authorization,
@@ -310,7 +310,7 @@ def remove_output_port_as_input_port(
     output_port_id: UUID,
     body: RemoveOutputPortAsInputPortRequest,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     input_port = InputPortService(db).remove_output_port_as_input_port(
         data_product_id=data_product_id,

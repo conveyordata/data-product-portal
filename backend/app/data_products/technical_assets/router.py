@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
 from app.data_products.technical_assets.schema_request import (
     CreateTechnicalAssetRequest,
@@ -141,7 +141,7 @@ def remove_technical_asset(
     data_product_id: UUID,
     id: UUID,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     technical_asset = TechnicalAssetService(db).remove_technical_asset(
         data_product_id, id
@@ -190,7 +190,7 @@ def update_technical_asset(
     id: UUID,
     technical_asset: TechnicalAssetUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> UpdateTechnicalAssetResponse:
     result = TechnicalAssetService(db).update_technical_asset(
         data_product_id, id, technical_asset
@@ -234,7 +234,7 @@ def update_technical_asset_environment_configuration(
     id: UUID,
     environment_configuration: TechnicalAssetEnvironmentConfigurationUpdate,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> UpdateTechnicalAssetResponse:
     result = TechnicalAssetService(db).update_technical_asset_environment_configuration(
         data_product_id, id, environment_configuration
@@ -372,7 +372,7 @@ def create_technical_asset(
     data_product_id: UUID,
     technical_asset: CreateTechnicalAssetRequest,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> CreateTechnicalAssetResponse:
     technical_asset = TechnicalAssetService(db).create_technical_asset(
         data_product_id, technical_asset

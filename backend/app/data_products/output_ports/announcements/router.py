@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity, AuthenticatedUser
 from app.core.authz import Action, Authorization, OutputPortResolver
 from app.data_products.output_ports.announcements.schema_request import (
     CreateAnnouncement,
@@ -93,7 +93,7 @@ def remove_output_port_announcement(
     id: UUID,
     announcement_id: UUID,
     db: DbSession,
-    authenticated_user: AuthenticatedUser,
+    authenticated_user: AuthenticatedIdentity,
 ) -> None:
     ds = ensure_output_port_exists(id, db, data_product_id=data_product_id)
     announcement = AnnouncementService(db).remove_announcement(announcement_id, ds.id)

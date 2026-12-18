@@ -76,6 +76,22 @@ sequenceDiagram
 
 ---
 
+## Scoped machine users
+
+A machine user can be scoped to one Data Product, with a token of its own. The Settings tab of the Data Product creates, rotates, revokes and deletes them. Doing so needs the `DATA_PRODUCT__MANAGE_MACHINE_USERS` action on the Data Product, which Portal admins and the Data Product owner role hold.
+
+The token is shown once, when it is created or rotated, and the backend stores only its hash. Rotating makes the old token invalid, and a revoked token is rejected with a 401. Send the token in the `x-machine-key` header:
+
+``` bash
+curl -H "x-machine-key: $TOKEN" https://portal.example.com/api/v2/data_products/$DATA_PRODUCT_ID
+```
+
+The machine user acts only on its Data Product and the Output Ports of it. What it may do there comes from the roles it holds on the Data Product, which you assign like any other role in the Team tab. Everything outside that scope is denied, even if a role grants it, and so is any endpoint that has no authorization check. The `PORTAL_API_KEY` and its `x-key` header are not affected.
+
+Endpoints that record the acting user, such as those that create an Output Port or request access, can't be used with a machine user token yet.
+
+---
+
 ## Setting up OIDC
 
 ### Where the backend reads the user from

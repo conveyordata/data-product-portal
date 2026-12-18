@@ -7,9 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.authorization.admin.elevations import AdminElevations
 from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
-from app.core.auth.auth import AuthenticatedUser
+from app.core.auth.auth import AuthenticatedIdentity
 from app.database.deps import DbSession
 from app.database.visibility import is_member_of_consuming_data_product
+from app.machine_users.model import machine_user_scope
 
 from .actions import AuthorizationAction
 from .resolvers import SubjectResolver
@@ -46,12 +47,16 @@ class Authorization:
         act: AuthorizationAction,
         parent: str = "*",
     ) -> bool:
-        if CasbinEnforcer().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
-            return True
         try:
             user_id = UUID(sub)
         except ValueError:
+            return CasbinEnforcer().allows(
+                sub=sub, dom=dom, obj=obj, act=act, parent=parent
+            )
+        if not self._within_scope(user_id, obj, parent):
             return False
+        if CasbinEnforcer().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
+            return True
         if act == AuthorizationAction.GLOBAL__BECOME_ADMIN:
             return False
         if AdminElevations(self.db).is_admin(user_id):
@@ -64,15 +69,19 @@ class Authorization:
             return False
         return is_member_of_consuming_data_product(self.db, output_port_id, user_id)
 
+    def _within_scope(self, identity_id: UUID, obj: str, parent: str) -> bool:
+        scope = machine_user_scope(self.db, identity_id)
+        return scope is None or str(scope) in (obj, parent)
+
 
 class Enforcement(ABC):
     async def __call__(
         self,
         request: Request,
-        user: AuthenticatedUser,
+        identity: AuthenticatedIdentity,
         db: DbSession,
     ) -> None:
-        if not await self.allows(request, str(user.id), db):
+        if not await self.allows(request, str(identity.id), db):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You don't have permission to perform this action",

@@ -37,6 +37,7 @@ class AuthorizationAction(IntEnum):
     VALUE_314 = 314
     VALUE_315 = 315
     VALUE_316 = 316
+    VALUE_317 = 317
     VALUE_401 = 401
     VALUE_402 = 402
     VALUE_403 = 403

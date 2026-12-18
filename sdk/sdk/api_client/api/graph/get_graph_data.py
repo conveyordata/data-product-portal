@@ -1,5 +1,6 @@
 from http import HTTPStatus
 from typing import Any
+from uuid import UUID
 
 import httpx
 
@@ -14,6 +15,7 @@ def _get_kwargs(
     *,
     output_port_nodes_enabled: bool | Unset = False,
     exploration_nodes_enabled: bool | Unset = False,
+    data_product_type_ids: list[UUID] | None | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -21,6 +23,21 @@ def _get_kwargs(
     params["output_port_nodes_enabled"] = output_port_nodes_enabled
 
     params["exploration_nodes_enabled"] = exploration_nodes_enabled
+
+    json_data_product_type_ids: list[str] | None | Unset
+    if isinstance(data_product_type_ids, Unset):
+        json_data_product_type_ids = UNSET
+    elif isinstance(data_product_type_ids, list):
+        json_data_product_type_ids = []
+        for data_product_type_ids_type_0_item_data in data_product_type_ids:
+            data_product_type_ids_type_0_item = str(
+                data_product_type_ids_type_0_item_data
+            )
+            json_data_product_type_ids.append(data_product_type_ids_type_0_item)
+
+    else:
+        json_data_product_type_ids = data_product_type_ids
+    params["data_product_type_ids"] = json_data_product_type_ids
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -68,12 +85,14 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     output_port_nodes_enabled: bool | Unset = False,
     exploration_nodes_enabled: bool | Unset = False,
+    data_product_type_ids: list[UUID] | None | Unset = UNSET,
 ) -> Response[Graph | HTTPValidationError]:
     """Get Graph Data
 
     Args:
         output_port_nodes_enabled (bool | Unset):  Default: False.
         exploration_nodes_enabled (bool | Unset):  Default: False.
+        data_product_type_ids (list[UUID] | None | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -86,6 +105,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         output_port_nodes_enabled=output_port_nodes_enabled,
         exploration_nodes_enabled=exploration_nodes_enabled,
+        data_product_type_ids=data_product_type_ids,
     )
 
     response = client.get_httpx_client().request(
@@ -100,12 +120,14 @@ def sync(
     client: AuthenticatedClient | Client,
     output_port_nodes_enabled: bool | Unset = False,
     exploration_nodes_enabled: bool | Unset = False,
+    data_product_type_ids: list[UUID] | None | Unset = UNSET,
 ) -> Graph | HTTPValidationError | None:
     """Get Graph Data
 
     Args:
         output_port_nodes_enabled (bool | Unset):  Default: False.
         exploration_nodes_enabled (bool | Unset):  Default: False.
+        data_product_type_ids (list[UUID] | None | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -119,6 +141,7 @@ def sync(
         client=client,
         output_port_nodes_enabled=output_port_nodes_enabled,
         exploration_nodes_enabled=exploration_nodes_enabled,
+        data_product_type_ids=data_product_type_ids,
     ).parsed
 
 
@@ -127,12 +150,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     output_port_nodes_enabled: bool | Unset = False,
     exploration_nodes_enabled: bool | Unset = False,
+    data_product_type_ids: list[UUID] | None | Unset = UNSET,
 ) -> Response[Graph | HTTPValidationError]:
     """Get Graph Data
 
     Args:
         output_port_nodes_enabled (bool | Unset):  Default: False.
         exploration_nodes_enabled (bool | Unset):  Default: False.
+        data_product_type_ids (list[UUID] | None | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -145,6 +170,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         output_port_nodes_enabled=output_port_nodes_enabled,
         exploration_nodes_enabled=exploration_nodes_enabled,
+        data_product_type_ids=data_product_type_ids,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -157,12 +183,14 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     output_port_nodes_enabled: bool | Unset = False,
     exploration_nodes_enabled: bool | Unset = False,
+    data_product_type_ids: list[UUID] | None | Unset = UNSET,
 ) -> Graph | HTTPValidationError | None:
     """Get Graph Data
 
     Args:
         output_port_nodes_enabled (bool | Unset):  Default: False.
         exploration_nodes_enabled (bool | Unset):  Default: False.
+        data_product_type_ids (list[UUID] | None | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -177,5 +205,6 @@ async def asyncio(
             client=client,
             output_port_nodes_enabled=output_port_nodes_enabled,
             exploration_nodes_enabled=exploration_nodes_enabled,
+            data_product_type_ids=data_product_type_ids,
         )
     ).parsed

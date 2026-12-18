@@ -1,4 +1,5 @@
 from typing import List
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased, with_polymorphic
@@ -26,25 +27,27 @@ class GraphService:
         self,
         exploration_nodes_enabled: bool = False,
         output_port_nodes_enabled: bool = False,
+        data_product_type_ids: list[UUID] | None = None,
     ) -> Graph:
         adp = with_polymorphic(DataProduct, [])
-        data_products = (
-            self.db.execute(
-                select(
-                    adp.id.label("id"),
-                    adp.name.label("name"),
-                    adp.description.label("description"),
-                    DataProductType.icon_key.label("icon_key"),
-                    Domain.name.label("domain_name"),
-                    Domain.id.label("domain_id"),
-                )
-                .select_from(adp)
-                .join(DataProductType, adp.type_id == DataProductType.id, isouter=True)
-                .join(Domain, adp.domain_id == Domain.id, isouter=True)
+        data_product_query = (
+            select(
+                adp.id.label("id"),
+                adp.name.label("name"),
+                adp.description.label("description"),
+                DataProductType.icon_key.label("icon_key"),
+                Domain.name.label("domain_name"),
+                Domain.id.label("domain_id"),
             )
-            .mappings()
-            .all()
+            .select_from(adp)
+            .join(DataProductType, adp.type_id == DataProductType.id, isouter=True)
+            .join(Domain, adp.domain_id == Domain.id, isouter=True)
         )
+        if data_product_type_ids:
+            data_product_query = data_product_query.where(
+                adp.type_id.in_(data_product_type_ids)
+            )
+        data_products = self.db.execute(data_product_query).mappings().all()
         nodes = [
             Node(
                 id=data_product["id"],
@@ -107,27 +110,28 @@ class GraphService:
         )
 
         if output_port_nodes_enabled:
-            datasets = (
-                self.db.execute(
-                    select(
-                        OutputPort.id.label("id"),
-                        OutputPort.name.label("name"),
-                        OutputPort.data_product_id.label("data_product_id"),
-                        OutputPort.description.label("description"),
-                        Domain.name.label("domain_name"),
-                        Domain.id.label("domain_id"),
-                    )
-                    .select_from(OutputPort)
-                    .join(
-                        DataProduct,
-                        OutputPort.data_product_id == DataProduct.id,
-                        isouter=True,
-                    )
-                    .join(Domain, DataProduct.domain_id == Domain.id, isouter=True)
+            output_port_query = (
+                select(
+                    OutputPort.id.label("id"),
+                    OutputPort.name.label("name"),
+                    OutputPort.data_product_id.label("data_product_id"),
+                    OutputPort.description.label("description"),
+                    Domain.name.label("domain_name"),
+                    Domain.id.label("domain_id"),
                 )
-                .mappings()
-                .all()
+                .select_from(OutputPort)
+                .join(
+                    DataProduct,
+                    OutputPort.data_product_id == DataProduct.id,
+                    isouter=True,
+                )
+                .join(Domain, DataProduct.domain_id == Domain.id, isouter=True)
             )
+            if data_product_type_ids:
+                output_port_query = output_port_query.where(
+                    DataProduct.type_id.in_(data_product_type_ids)
+                )
+            datasets = self.db.execute(output_port_query).mappings().all()
 
             nodes.extend(
                 [

@@ -8524,6 +8524,26 @@
               "default": false,
               "title": "Exploration Nodes Enabled"
             }
+          },
+          {
+            "name": "data_product_type_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data Product Type Ids"
+            }
           }
         ],
         "responses": {
@@ -10622,6 +10642,295 @@
         }
       }
     },
+    "/api/v2/data_products/{id}/machine-users": {
+      "get": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Get Data Product Machine Users",
+        "operationId": "get_data_product_machine_users",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopedMachineUsersGetResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data Product or machine user not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required machine user does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Create Data Product Machine User",
+        "operationId": "create_data_product_machine_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScopedMachineUserCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopedMachineUserTokenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data Product or machine user not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required machine user does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{id}/machine-users/{machine_user_id}/rotate": {
+      "post": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Rotate Data Product Machine User Token",
+        "operationId": "rotate_data_product_machine_user_token",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "machine_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Machine User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopedMachineUserTokenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data Product or machine user not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required machine user does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{id}/machine-users/{machine_user_id}/revoke": {
+      "post": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Revoke Data Product Machine User Token",
+        "operationId": "revoke_data_product_machine_user_token",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "machine_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Machine User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Data Product or machine user not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required machine user does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/data_products/{id}/machine-users/{machine_user_id}": {
+      "delete": {
+        "tags": [
+          "Machine Users"
+        ],
+        "summary": "Delete Data Product Machine User",
+        "operationId": "delete_data_product_machine_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "machine_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Machine User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Data Product or machine user not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required machine user does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/authn/device/device_token": {
       "post": {
         "tags": [
@@ -11531,6 +11840,7 @@
           314,
           315,
           316,
+          317,
           401,
           402,
           403,
@@ -19854,6 +20164,89 @@
           "global"
         ],
         "title": "Scope"
+      },
+      "ScopedMachineUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "data_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Data Product Id"
+          },
+          "has_token": {
+            "type": "boolean",
+            "title": "Has Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_id",
+          "display_name",
+          "data_product_id",
+          "has_token"
+        ],
+        "title": "ScopedMachineUser"
+      },
+      "ScopedMachineUserCreate": {
+        "properties": {
+          "display_name": {
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name"
+        ],
+        "title": "ScopedMachineUserCreate"
+      },
+      "ScopedMachineUserTokenResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "token"
+        ],
+        "title": "ScopedMachineUserTokenResponse"
+      },
+      "ScopedMachineUsersGetResponse": {
+        "properties": {
+          "machine_users": {
+            "items": {
+              "$ref": "#/components/schemas/ScopedMachineUser"
+            },
+            "type": "array",
+            "title": "Machine Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "machine_users"
+        ],
+        "title": "ScopedMachineUsersGetResponse"
       },
       "SearchDataProductsOutputPort": {
         "properties": {

@@ -3,6 +3,7 @@ import { Flex, Select, Switch, Tooltip } from 'antd';
 import { type MouseEvent, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExplorerNodeTypes } from '@/components/charts/node-editor/node-types.ts';
+import { useGetDataProductsTypesQuery } from '@/store/api/services/generated/configurationDataProductTypesApi.ts';
 import type { GetDataProductResponse } from '@/store/api/services/generated/dataProductsApi.ts';
 import { defaultFitViewOptions } from '../../charts/node-editor/node-editor';
 import { NodeContext } from './node-context';
@@ -12,6 +13,7 @@ export type SidebarFilters = {
     explorationsEnabled: boolean;
     outputPortsEnabled: boolean;
     domainsEnabled: boolean;
+    dataProductTypeIds: string[];
 };
 
 type Props = {
@@ -25,6 +27,7 @@ type Props = {
 export function Sidebar({ nodes, sidebarFilters, onFilterChange, nodeId, nodeClick }: Props) {
     const { t } = useTranslation();
     const { getNode, setNodes, fitView } = useReactFlow();
+    const { data: dataProductTypes, isLoading: isLoadingTypes } = useGetDataProductsTypesQuery();
 
     useEffect(() => {
         setNodes((nodes: Node[]) =>
@@ -152,6 +155,17 @@ export function Sidebar({ nodes, sidebarFilters, onFilterChange, nodeId, nodeCli
                     {t('Show Output Ports')}
                 </Flex>
             </Tooltip>
+            <Select
+                mode="multiple"
+                allowClear
+                aria-label={t('Filter by Data Product Type')}
+                placeholder={t('Filter by Data Product Type')}
+                loading={isLoadingTypes}
+                value={sidebarFilters.dataProductTypeIds}
+                onChange={(values: string[]) => onFilterChange({ ...sidebarFilters, dataProductTypeIds: values })}
+                options={dataProductTypes?.data_product_types.map((type) => ({ label: type.name, value: type.id }))}
+                optionFilterProp="label"
+            />
             <Select
                 placeholder={t('Select a node')}
                 value={nodeId}
