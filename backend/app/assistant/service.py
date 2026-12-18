@@ -825,10 +825,9 @@ async def _complete(
             if "tool_choice" in rejected:
                 body["tool_choice"] = "auto"
                 if must_answer:
-                    body["tools"] = [
-                        tool
-                        for tool in tools
-                        if tool["function"]["name"] in ("answer", "decline")
+                    body["messages"] = [
+                        *messages,
+                        {"role": "user", "content": "Answer now with the answer tool."},
                     ]
             if "reasoning" in rejected:
                 body.pop("reasoning_effort", None)
@@ -957,7 +956,16 @@ def _rejected_option(response: httpx.Response) -> Optional[str]:
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
     text = text.lower()
-    refused = ("not supported", "unsupported", "mandatory", "cannot be disabled")
+    refused = (
+        "not supported",
+        "unsupported",
+        "mandatory",
+        "cannot be disabled",
+        "may not",
+        "unrecognized",
+        "unknown parameter",
+        "invalid",
+    )
     if not any(phrase in text for phrase in refused):
         return None
     return next(

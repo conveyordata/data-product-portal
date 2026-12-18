@@ -25,7 +25,7 @@ from app.users.schema_response import InputPortRequest
 from app.users.service import UserService
 
 _SHOWN = (
-    "Only when it is not shown there, give them the url as a link. "
+    "Where this chat shows it to the user, say so; otherwise give them the url as a link. "
     "Never open the url in a browser yourself."
 )
 
@@ -49,7 +49,7 @@ def propose_access_request(
         "url": _portal_url(
             f"/marketplace/{output_port.data_product_id}/datasets/{output_port.id}"
         ),
-        "next_step": "Nothing has been requested yet: the request is shown to the user in the chat, "
+        "next_step": "Nothing has been requested yet: the Output Port goes into the user's cart, "
         "where they choose an existing or new Data Product or Exploration, write the business "
         "justification and submit it themselves. " + _SHOWN,
     }
@@ -72,8 +72,8 @@ def propose_review(
             "request_id": str(request.id),
         },
         "url": _portal_url("/studio?tab=pending-requests"),
-        "next_step": "Nothing has been decided yet: the request is shown to the user in the chat, "
-        "where they approve or deny it themselves. " + _SHOWN,
+        "next_step": "Nothing has been decided yet: the user opens the request and approves or "
+        "denies it themselves. " + _SHOWN,
     }
 
 
@@ -249,8 +249,8 @@ async def propose_form(
             "prefill": {key: value for key, value in given.items() if value},
         },
         "url": _portal_url(path),
-        "next_step": "Nothing has been saved: the form is shown to the user in the chat, where "
-        "they fill in what is still empty and save it themselves. " + _SHOWN,
+        "next_step": "Nothing has been saved: the user fills in what is still empty in the form "
+        "and saves it themselves. " + _SHOWN,
     }
 
 
@@ -339,8 +339,8 @@ def register_action_tools(mcp) -> None:
     mcp.tool(
         description="""
     Propose to review one request that waits for the user's decision, such as an access request
-    to an output port they own. This decides nothing: the user gets the request in the chat with
-    a button to open it, and approves or denies it themselves.
+    to an output port they own. This decides nothing: the user gets the request and approves or
+    denies it themselves.
     Args:
         request_id: id of one of the pending_actions returned by get_current_user.
     """,
@@ -349,8 +349,8 @@ def register_action_tools(mcp) -> None:
 
     mcp.tool(
         description="""
-    Propose a portal form, pre-filled. This saves nothing: the user gets a button that opens the
-    form on its own page, fills in the rest and saves it themselves.
+    Propose a portal form, pre-filled. This saves nothing: the user gets the form, fills in the
+    rest and saves it themselves.
     Propose it as soon as the user wants to create or change one of these, or asks how to, and
     may: do not ask for the fields first, the form asks for them.
     Fill in ONLY what the user said in this conversation, word for word, and the ids of the items
@@ -373,8 +373,8 @@ def register_action_tools(mcp) -> None:
         title: the announcement title the user gave.
         message: the announcement message the user gave.
         domain, data_product_type, status: the names the user gave, for a Data Product form.
-        owners: the full names or emails of the owners the user named, for a Data Product form;
-            "me" is the current user.
+        owners: the full names or emails of the owners the user named, only for
+            create_data_product; "me" is the current user.
     """,
         annotations={"readOnlyHint": True},
     )(propose_form)

@@ -425,6 +425,34 @@ def test_complete__error_leaves_out_what_the_provider_echoes(status_code):
     assert "secret" not in str(error.value)
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Thinking may not be enabled when tool_choice forces tool use",
+        "Unrecognized request argument supplied: reasoning_effort",
+    ],
+)
+def test_complete__recognises_how_providers_refuse_an_option(monkeypatch, message):
+    monkeypatch.setattr(settings, "ASSISTANT_REASONING_EFFORT", "low")
+    monkeypatch.setattr(service, "_REJECTED", {})
+    replies = iter(
+        [
+            httpx.Response(400, json={"error": {"message": message}}),
+            httpx.Response(200, json={"choices": [{"message": {"content": "Hi"}}]}),
+        ]
+    )
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model",
+            transport=httpx.MockTransport(lambda request: next(replies)),
+        ) as client:
+            return await service._complete(client, "m", [], [], must_answer=False)
+
+    assert asyncio.run(complete())[0] == {"content": "Hi"}
+    assert service._REJECTED["m"]
+
+
 @pytest.mark.parametrize("effort", [None, "", "none"])
 def test_complete__sends_the_reasoning_effort_only_when_set(monkeypatch, effort):
     monkeypatch.setattr(settings, "ASSISTANT_REASONING_EFFORT", effort)
@@ -492,7 +520,8 @@ def test_complete__drops_the_options_a_model_rejects(monkeypatch):
     assert first[0] == second[0] == {"content": "Hi"}
     assert calls == 3
     assert len(sent) == 4
-    assert [t["function"]["name"] for t in sent[-1]["tools"]] == ["answer", "decline"]
+    assert sent[-1]["tools"] == tools
+    assert sent[-1]["messages"][-1]["content"] == "Answer now with the answer tool."
 
 
 def test_complete__keeps_reasoning_after_an_unrelated_error(monkeypatch):
