@@ -12,7 +12,7 @@ type Props = {
 export function SidebarLogo({ variant = 'light' }: Props) {
     const { t } = useTranslation();
     const { data: settings } = useGetThemeSettingsQuery();
-    const portalName = settings ? settings.portal_name : t('Data Product Portal');
+    const portalName = settings ? settings.portal_name : t('Friet Portal');
 
     useEffect(() => {
         document.title = portalName;

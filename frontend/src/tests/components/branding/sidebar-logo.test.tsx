@@ -15,4 +15,13 @@ describe('SidebarLogo', () => {
         expect(await screen.findByText('Acme Portal')).toBeInTheDocument();
         await waitFor(() => expect(document.title).toBe('Acme Portal'));
     });
+
+    it('falls back to the default title when no settings are loaded', async () => {
+        server.use(http.get('*/api/v2/configuration/theme_settings', () => new HttpResponse(null, { status: 500 })));
+
+        renderWithProviders(<SidebarLogo />);
+
+        expect(await screen.findByText('Friet Portal')).toBeInTheDocument();
+        await waitFor(() => expect(document.title).toBe('Friet Portal'));
+    });
 });
