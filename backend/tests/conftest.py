@@ -38,7 +38,6 @@ from .factories.domain import DomainFactory
 from .factories.output_port_access_type import OutputPortAccessTypeFactory
 from .factories.user import UserFactory
 
-
 SHARD_DURATIONS = Path(__file__).with_name("shard_durations.json")
 _file_seconds: defaultdict[str, float] = defaultdict(float)
 
@@ -63,7 +62,9 @@ def pytest_collection_modifyitems(
     )
     known = [name for name in files if name in measured]
     known_tests = sum(len(files[name]) for name in known)
-    per_test = sum(measured[name] for name in known) / known_tests if known_tests else 1.0
+    per_test = (
+        sum(measured[name] for name in known) / known_tests if known_tests else 1.0
+    )
 
     def seconds(name: str) -> float:
         return measured.get(name, len(files[name]) * per_test)
@@ -92,7 +93,9 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     out = os.environ.get("PYTEST_DURATIONS_OUT")
     if out and not hasattr(session.config, "workerinput"):
         Path(out).write_text(
-            json.dumps({f: round(t, 2) for f, t in sorted(_file_seconds.items())}, indent=1)
+            json.dumps(
+                {f: round(t, 2) for f, t in sorted(_file_seconds.items())}, indent=1
+            )
             + "\n"
         )
 
