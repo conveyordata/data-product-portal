@@ -5,6 +5,7 @@ const { getDesignToken } = theme;
 
 const token = getDesignToken();
 
+const siderBg = '#E01E1E';
 const colorPrimary = '#543EDC';
 const primaryTint = (alpha: number) =>
     new FastColor(colorPrimary).setA(alpha).onBackground(token.colorBgContainer).toHexString();
@@ -31,7 +32,7 @@ const datamindedThemeConfig: ThemeConfig = {
     algorithm: (seedToken) => ({ ...theme.defaultAlgorithm(seedToken), ...lightGreens }),
     components: {
         Layout: {
-            siderBg: '#080635',
+            siderBg,
             bodyBg: '#FFF',
             headerBg: token.colorBgContainer,
         },
@@ -41,9 +42,9 @@ const datamindedThemeConfig: ThemeConfig = {
             dangerShadow: 'none', // Remove shadow from danger buttons to align with design
         },
         Menu: {
-            darkItemBg: '#080635',
+            darkItemBg: siderBg,
             itemBorderRadius: 10,
-            darkPopupBg: '#080635',
+            darkPopupBg: siderBg,
             subMenuItemBorderRadius: 10,
             itemMarginInline: 5,
         },

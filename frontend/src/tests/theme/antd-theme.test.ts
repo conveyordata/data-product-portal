@@ -21,4 +21,12 @@ describe('datamindedThemeConfig', () => {
 
         expect([mapToken.green1, mapToken.green2, mapToken.green3]).toEqual(['#E5FAEA', '#CFF2D9', '#B6E7C4']);
     });
+
+    it('uses the same red for the sidebar and its menu popups', () => {
+        const { Layout, Menu } = datamindedThemeConfig.components ?? {};
+
+        expect(Layout?.siderBg).toBe('#E01E1E');
+        expect(Menu?.darkItemBg).toBe('#E01E1E');
+        expect(Menu?.darkPopupBg).toBe('#E01E1E');
+    });
 });
