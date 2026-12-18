@@ -1,4 +1,6 @@
 # ruff: noqa: S311, S105
+import os
+from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any, Generator
@@ -33,6 +35,33 @@ from .factories.data_product_type import DataProductTypeFactory
 from .factories.domain import DomainFactory
 from .factories.output_port_access_type import OutputPortAccessTypeFactory
 from .factories.user import UserFactory
+
+
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    """With PYTEST_SHARD=k/n, keep only the k-th of n shards, so CI can split the
+    suite across machines. Whole files go to a shard, the largest first to the
+    emptiest, so the shards are close in size and every machine picks the same split."""
+    shard = os.environ.get("PYTEST_SHARD")
+    if not shard:
+        return
+    index, total = (int(n) for n in shard.split("/"))
+    files: dict[str, list[pytest.Item]] = defaultdict(list)
+    for item in items:
+        files[item.nodeid.split("::")[0]].append(item)
+    loads = [0] * total
+    mine: set[str] = set()
+    for name, tests in sorted(files.items(), key=lambda f: (-len(f[1]), f[0])):
+        emptiest = loads.index(min(loads))
+        loads[emptiest] += len(tests)
+        if emptiest == index - 1:
+            mine.add(name)
+    keep = [item for item in items if item.nodeid.split("::")[0] in mine]
+    config.hook.pytest_deselected(
+        items=[item for item in items if item.nodeid.split("::")[0] not in mine]
+    )
+    items[:] = keep
 
 
 @pytest.fixture(scope="session", autouse=True)

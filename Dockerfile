@@ -12,8 +12,11 @@ ARG PLATFORM=linux/amd64
 FROM --platform=${PLATFORM} node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS frontend-build
 
 WORKDIR /frontend
+# Dependencies first, so a change to the frontend's code reuses the installed packages.
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
-RUN --mount=type=cache,target=/app/node_modules npm ci && npm run build:prd
+RUN npm run build:prd
 # Vite outputs to /frontend/dist
 
 ARG PLATFORM=linux/amd64
@@ -45,6 +48,18 @@ COPY plugins /plugins
 COPY sdk /sdk
 RUN poetry install --no-root
 
+# ---------------------------------------------------------------------------
+# The embedding model, downloaded once its dependencies are in: a change to the
+# backend's code doesn't download it again.
+# ---------------------------------------------------------------------------
+FROM python-build AS embedding-model
+
+ENV FASTEMBED_CACHE_PATH=/fastembed
+COPY backend/app/core/embed/model.py /embedding_model.py
+RUN mkdir $FASTEMBED_CACHE_PATH && python -c "import embedding_model; embedding_model.warm_text_embedding_model()"
+
+FROM python-build AS python-app
+
 # pyproject declares readme = "README.md", so poetry-core reads it while
 # building the package metadata.
 COPY backend/README.md /README.md
@@ -59,11 +74,11 @@ FROM python-base-image
 RUN apt-get update && apt-get upgrade -y && apt-get install -y curl
 
 # Copy installed Python packages and tools from build stage
-COPY --from=python-build /usr/local /usr/local
+COPY --from=python-app /usr/local /usr/local
 
 # portal_plugins is installed editable (path dependency), so the interpreter
 # resolves it from this path at import time, not from site-packages.
-COPY --from=python-build /plugins /plugins
+COPY --from=python-app /plugins /plugins
 
 # Copy backend application
 COPY backend/app ./app
@@ -76,7 +91,7 @@ COPY backend/sample_data.sql ./sample_data.sql
 COPY --from=frontend-build /frontend/dist ./frontend_dist
 
 ENV FASTEMBED_CACHE_PATH=/fastembed
-RUN mkdir $FASTEMBED_CACHE_PATH && python -m app.embed
+COPY --from=embedding-model /fastembed /fastembed
 
 # Enable frontend serving
 ENV SERVE_FRONTEND=true

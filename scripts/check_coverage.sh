@@ -4,7 +4,11 @@
 # Extract all router files and check their coverage
 cd ./../backend || exit
 
-if poetry run python -c "
+# Plain python3 where Poetry isn't installed, as in CI's coverage job: stdlib only.
+PYTHON=(python3)
+command -v poetry >/dev/null && PYTHON=(poetry run python)
+
+if "${PYTHON[@]}" -c "
 import xml.etree.ElementTree as ET
 
 tree = ET.parse('coverage.xml')

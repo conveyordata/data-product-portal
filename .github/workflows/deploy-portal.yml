@@ -41,11 +41,22 @@ jobs:
         run: |
           sed "s|API_BASE_URL: 'http://localhost:5050'|API_BASE_URL: ''|" frontend/config.docker.js > frontend/public/config.js
           grep -q "API_BASE_URL: ''" frontend/public/config.js
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+      # The layers are cached between runs, shared with the Alembic test, which builds
+      # the same Dockerfile: a change rebuilds only the layers from what it touches.
       - name: Build and push the image
-        run: |
-          gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
-          docker build --platform linux/amd64 -t "$IMAGE" .
-          docker push "$IMAGE"
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha,scope=portal
+          cache-to: type=gha,scope=portal,mode=max
       - name: Deploy
         id: deploy
         run: |

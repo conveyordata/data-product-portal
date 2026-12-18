@@ -14,6 +14,11 @@ export default defineConfig({
         environmentOptions: { jsdom: { url: 'http://localhost:8080' } },
         setupFiles: ['./src/tests/setup.ts'],
         testTimeout: 10000,
+        // Threads start faster than forks, and without isolation each worker imports
+        // antd and the rest once instead of once per test file: about a third of the
+        // run's time. Tests reset what they change (setup.ts), so files don't leak.
+        pool: 'threads',
+        isolate: false,
     },
     resolve: {
         alias: {

@@ -1,3 +1,8 @@
+# prek runs these (https://prek.j178.dev): hooks with the same priority run at the same
+# time, lower priorities first. Hooks that rewrite the same files get a priority of
+# their own; the generator checks run after the OpenAPI spec they read is regenerated,
+# and the plugin configurations after the SDK environment they share is installed.
+# Each mypy keeps its own cache, so the three can run side by side.
 repos:
 # Common git hooks
 - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -5,88 +10,112 @@ repos:
   hooks:
     # Git style
     - id: check-added-large-files
+      priority: 0
       exclude: ^frontend/src/assets/fonts/
     - id: check-merge-conflict
+      priority: 0
     - id: no-commit-to-branch
+      priority: 0
 
     # Common errors
     - id: end-of-file-fixer
+      priority: 1
     - id: trailing-whitespace
+      priority: 2
     - id: check-yaml
+      priority: 0
       exclude: ^(helm/templates|demo/basic/provisioner/templates/dbt)
     - id: check-merge-conflict
+      priority: 0
     - id: check-executables-have-shebangs
+      priority: 0
 
     # Cross-platform
     - id: check-case-conflict
+      priority: 0
     - id: mixed-line-ending
+      priority: 3
       args: [--fix=lf]
     - id: check-symlinks
+      priority: 0
 
     # Security
     - id: detect-aws-credentials
+      priority: 0
       args: ['--allow-missing-credentials']
     - id: detect-private-key
+      priority: 0
 
 # Python
 - repo: https://github.com/astral-sh/ruff-pre-commit
   rev: v0.15.18
   hooks:
     - id: ruff-check
+      priority: 4
       args: [ --fix, --unsafe-fixes]
     - id: ruff-format
+      priority: 5
 - repo: https://github.com/sqlfluff/sqlfluff
   rev: 3.5.0
   hooks:
     - id: sqlfluff-fix
+      priority: 10
       args: [--config, .sqlfluff]
 - repo: https://github.com/gitleaks/gitleaks
   rev: v8.27.2
   hooks:
     - id: gitleaks
+      priority: 10
 - repo: https://github.com/nvuillam/markdown-table-formatter
   rev: v2.1.0
   hooks:
     - id: markdown-table-formatter
+      priority: 10
       exclude: ^docs/user-facing/versioned_docs/
 # Splitting up the mypy checks as monorepos are not well supported:
 # https://github.com/python/mypy/issues/4008
 - repo: local
   hooks:
     - id: mypy-backend
+      priority: 10
       name: mypy (backend)
-      entry: ./scripts/mypy.sh --config-file=backend/pyproject.toml
+      entry: ./scripts/mypy.sh --config-file=backend/pyproject.toml --cache-dir=.mypy_cache/backend
       language: script
       types_or: [python, pyi]
       files: ^backend/
       require_serial: true
     - id: mypy-plugins
+      priority: 10
       name: mypy (plugins)
-      entry: ./scripts/mypy.sh --config-file=plugins/pyproject.toml
+      entry: ./scripts/mypy.sh --config-file=plugins/pyproject.toml --cache-dir=.mypy_cache/plugins
       language: script
       types_or: [python, pyi]
       files: ^plugins/
       require_serial: true
     - id: mypy-sdk
+      priority: 10
       name: mypy (sdk)
-      entry: ./scripts/mypy.sh --config-file=sdk/pyproject.toml
+      entry: ./scripts/mypy.sh --config-file=sdk/pyproject.toml --cache-dir=.mypy_cache/sdk
       language: script
       types_or: [python, pyi]
       files: ^sdk/
       exclude: ^sdk/sdk/api_client/
       require_serial: true
     - id: add-helm-version
+      priority: 10
       name: add-helm-version
       entry: ./scripts/add_helm_version.sh
       language: script
       pass_filenames: false
     - id: check-python-version
+      priority: 10
       name: Check Python version pins match the backend
       entry: ./scripts/check_python_version.sh
       language: script
       files: ^(backend/pyproject\.toml|backend/\.python-version|plugins/pyproject\.toml|Dockerfile|scripts/check_python_version\.sh)$
       pass_filenames: false
     - id: regen-openapi-spec
+      priority: 10
       name: Regen openapi spec
       entry: ./scripts/check_openapi_spec.sh
       language: script
@@ -94,6 +123,7 @@ repos:
       files: ^backend\/.*\.py$
       pass_filenames: false
     - id: check-generated-api
+      priority: 20
       name: Check generated API is up to date
       entry: ./scripts/check_generated_api.sh
       language: script
@@ -101,6 +131,7 @@ repos:
       files: ^docs/user-facing/static/openapi.json$
       pass_filenames: false
     - id: check-generated-sdk
+      priority: 20
       name: Check generated SDK is up to date
       entry: ./scripts/check_generated_sdk.sh
       language: script
@@ -108,6 +139,7 @@ repos:
       files: ^docs/user-facing/static/openapi.json$
       pass_filenames: false
     - id: check-generated-plugin-configurations
+      priority: 21
       name: Check generated SDK plugin configurations are up to date
       entry: ./scripts/check_generated_plugin_configurations.sh
       language: script
@@ -115,6 +147,7 @@ repos:
       files: ^(backend/app/technical_asset_configuration|plugins/portal_plugins)/.*/(schema|model)\.py$
       pass_filenames: false
     - id: check-generated-cli
+      priority: 20
       name: Check generated CLI is up to date
       entry: ./scripts/check_generated_cli.sh
       language: script
@@ -122,6 +155,7 @@ repos:
       files: ^docs/user-facing/static/openapi.json$
       pass_filenames: false
     - id: validate-api-errors
+      priority: 20
       name: Validate API error constants against OpenAPI
       entry: bash -c "cd frontend && npm run validate-api-errors"
       language: system
@@ -129,6 +163,7 @@ repos:
       files: ^(frontend/src/store/common/api-errors\.ts|docs/user-facing/static/openapi\.json)$
       pass_filenames: false
     - id: local-fe-check
+      priority: 10
       name: fe check
       entry: bash -c "cd frontend && npm run biome:fix"
       language: system
@@ -137,6 +172,7 @@ repos:
       exclude: ^docs/user-facing/
       pass_filenames: false
     - id: no-commit
+      priority: 10
       name: Prevent .commit() in backend tests, routers and services
       entry: '\.commit\((?![^\n]*#\s*allow-commit)'
       language: pygrep

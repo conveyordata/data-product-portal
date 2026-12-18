@@ -45,7 +45,8 @@ describe('Marketplace', () => {
     it('searches with the entered question', async () => {
         const queries: (string | null)[] = [];
         mockDataProductsSearch(mockDataProducts, (url) => queries.push(url.searchParams.get('query')));
-        const user = userEvent.setup();
+        // The search box debounces: it needs user-event's pause between keys.
+        const user = userEvent.setup({ delay: 0 });
         renderMarketplace();
 
         await user.type(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'campaign roi{enter}');
@@ -59,7 +60,8 @@ describe('Marketplace', () => {
     it('does not send a search shorter than 3 characters', async () => {
         const queries: (string | null)[] = [];
         mockDataProductsSearch(mockDataProducts, (url) => queries.push(url.searchParams.get('query')));
-        const user = userEvent.setup();
+        // The search box debounces: it needs user-event's pause between keys.
+        const user = userEvent.setup({ delay: 0 });
         renderMarketplace();
 
         await user.type(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'ab{enter}');

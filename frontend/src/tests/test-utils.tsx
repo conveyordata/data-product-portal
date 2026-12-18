@@ -2,6 +2,7 @@ import { StyleProvider } from '@ant-design/cssinjs';
 import { configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
 import { type RenderOptions, render } from '@testing-library/react';
+import baseUserEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import type { ReactElement, ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
@@ -76,4 +77,9 @@ export function renderWithProviders(ui: ReactElement, options?: RenderWithProvid
 }
 
 export { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-export { default as userEvent } from '@testing-library/user-event';
+// Without a delay, user-event doesn't wait a timer tick after every key and click,
+// which made the form tests the slowest in the suite. A test can still pass one.
+export const userEvent = {
+    ...baseUserEvent,
+    setup: (options?: Parameters<typeof baseUserEvent.setup>[0]) => baseUserEvent.setup({ delay: null, ...options }),
+};

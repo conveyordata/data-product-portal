@@ -1,7 +1,11 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { server } from './mocks/server';
+
+// findBy and waitFor wait up to 5 s, not 1: with every core busy, an antd dropdown's
+// data can take over a second to arrive, which made tests flaky in CI.
+configure({ asyncUtilTimeout: 5000 });
 
 (globalThis as Record<string, unknown>).config = {
     API_BASE_URL: 'http://localhost:8080',

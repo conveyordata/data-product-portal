@@ -68,7 +68,15 @@ async function findRow(text: string) {
 }
 
 async function selectRole(user: ReturnType<typeof userEvent.setup>, label: string, role: string) {
-    await user.click(screen.getByLabelText(label, { selector: 'input' }));
+    // A click that lands while the modal is still settling doesn't open the dropdown:
+    // open it until it is open, then pick the option once it has loaded.
+    await waitFor(async () => {
+        const input = screen.getByLabelText(label, { selector: 'input' });
+        if (input.getAttribute('aria-expanded') !== 'true') {
+            await user.click(input);
+        }
+        expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
     await user.click(await screen.findByText(role, { selector: '.ant-select-item-option-content' }));
 }
 
