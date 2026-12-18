@@ -109,6 +109,7 @@ PORTAL_PAGES = {
     "/settings",
 }
 _TRACER = get_tracer()
+_REJECTED: dict[str, set[str]] = {}
 _MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 _UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
@@ -819,13 +820,25 @@ async def _complete(
             **_content("input.mime_type", "application/json"),
         },
     ) as span:
-        async with client.stream("POST", "/chat/completions", json=body) as response:
-            if "text/event-stream" in response.headers.get("content-type", ""):
-                message, usage = await _read_stream(
-                    response, on_reasoning, on_context, on_step, on_answer
-                )
-            else:
+        rejected = _REJECTED.setdefault(model, set())
+        while True:
+            if "tool_choice" in rejected:
+                body["tool_choice"] = "auto"
+            if "reasoning" in rejected:
+                body.pop("reasoning_effort", None)
+            async with client.stream(
+                "POST", "/chat/completions", json=body
+            ) as response:
+                if "text/event-stream" in response.headers.get("content-type", ""):
+                    message, usage = await _read_stream(
+                        response, on_reasoning, on_context, on_step, on_answer
+                    )
+                    break
                 await response.aread()
+                option = _rejected_option(response)
+                if option and option not in rejected:
+                    rejected.add(option)
+                    continue
                 message, usage = _read_reply(response)
                 for title in message.get("steps") or []:
                     if on_step:
@@ -835,6 +848,7 @@ async def _complete(
                 for result in message.get("context") or []:
                     if on_context:
                         await on_context(result)
+                break
         span.set_attributes(
             {
                 "llm.token_count.prompt": usage.get("prompt_tokens") or 0,
@@ -926,6 +940,20 @@ def _partial_answer(arguments: str) -> str:
         with suppress(ValueError):
             return json.loads(f'"{candidate}"', strict=False)
     return ""
+
+
+def _rejected_option(response: httpx.Response) -> Optional[str]:
+    if response.status_code != 400:
+        return None
+    try:
+        error = response.json()["error"]
+        text = f"{error.get('message')} {(error.get('metadata') or {}).get('raw')}"
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return next(
+        (option for option in ("tool_choice", "reasoning") if option in text.lower()),
+        None,
+    )
 
 
 def _error_message(response: httpx.Response) -> str:

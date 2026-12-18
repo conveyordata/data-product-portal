@@ -450,6 +450,46 @@ def test_complete__sends_the_reasoning_effort_only_when_set(monkeypatch, effort)
     assert sent.get("reasoning_effort") == (effort or None)
 
 
+def test_complete__drops_the_options_a_model_rejects(monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_REASONING_EFFORT", "none")
+    monkeypatch.setattr(service, "_REJECTED", {})
+    sent = []
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        sent.append(body)
+        if body.get("tool_choice") != "auto":
+            raw = '{"error":{"message":"tool_choice: type \\"any\\" is not supported"}}'
+            return httpx.Response(
+                400,
+                json={
+                    "error": {
+                        "message": "Provider returned error",
+                        "metadata": {"raw": raw},
+                    }
+                },
+            )
+        if "reasoning_effort" in body:
+            return httpx.Response(
+                400, json={"error": {"message": "Reasoning is mandatory"}}
+            )
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Hi"}}]})
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model", transport=httpx.MockTransport(reply)
+        ) as client:
+            first = await service._complete(client, "m", [], [], must_answer=False)
+            calls = len(sent)
+            second = await service._complete(client, "m", [], [], must_answer=True)
+            return first, calls, second
+
+    first, calls, second = asyncio.run(complete())
+    assert first[0] == second[0] == {"content": "Hi"}
+    assert calls == 3
+    assert len(sent) == 4
+
+
 @pytest.fixture
 def two_models(model, monkeypatch):
     monkeypatch.setattr(settings, "ASSISTANT_MODELS", ["haiku", "sonnet"])
