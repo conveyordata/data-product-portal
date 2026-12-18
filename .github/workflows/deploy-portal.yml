@@ -43,6 +43,9 @@ jobs:
           grep -q "API_BASE_URL: ''" frontend/public/config.js
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The runner is thrown away after the job: removing the builder only takes time.
+          cleanup: false
       - name: Log in to Artifact Registry
         run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
       # The layers are cached between runs, shared with the Alembic test, which builds
