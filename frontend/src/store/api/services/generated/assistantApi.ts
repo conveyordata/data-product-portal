@@ -151,7 +151,7 @@ export type AssistantAction = {
   title: string;
   path: string;
   prefill?: {
-    [key: string]: string;
+    [key: string]: any;
   };
   output_port_id?: string | null;
   data_product_id?: string | null;

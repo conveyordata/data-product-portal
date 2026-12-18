@@ -1182,12 +1182,12 @@ func (s *AssistantActionKind) UnmarshalText(data []byte) error {
 	}
 }
 
-type AssistantActionPrefill map[string]string
+type AssistantActionPrefill map[string]jx.Raw
 
 func (s *AssistantActionPrefill) init() AssistantActionPrefill {
 	m := *s
 	if m == nil {
-		m = map[string]string{}
+		m = map[string]jx.Raw{}
 		*s = m
 	}
 	return m

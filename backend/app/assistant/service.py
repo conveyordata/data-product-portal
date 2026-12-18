@@ -824,6 +824,12 @@ async def _complete(
         while True:
             if "tool_choice" in rejected:
                 body["tool_choice"] = "auto"
+                if must_answer:
+                    body["tools"] = [
+                        tool
+                        for tool in tools
+                        if tool["function"]["name"] in ("answer", "decline")
+                    ]
             if "reasoning" in rejected:
                 body.pop("reasoning_effort", None)
             async with client.stream(
@@ -950,9 +956,12 @@ def _rejected_option(response: httpx.Response) -> Optional[str]:
         text = f"{error.get('message')} {(error.get('metadata') or {}).get('raw')}"
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
+    text = text.lower()
+    refused = ("not supported", "unsupported", "mandatory", "cannot be disabled")
+    if not any(phrase in text for phrase in refused):
+        return None
     return next(
-        (option for option in ("tool_choice", "reasoning") if option in text.lower()),
-        None,
+        (option for option in ("tool_choice", "reasoning") if option in text), None
     )
 
 

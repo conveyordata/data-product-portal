@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal, Optional, Sequence
+from typing import Annotated, Any, Literal, Optional, Sequence
 from uuid import UUID
 
 from pydantic import Field
@@ -36,7 +36,7 @@ class AssistantAction(ORMModel):
     ]
     title: str
     path: str
-    prefill: dict[str, str] = {}
+    prefill: dict[str, Any] = {}
     output_port_id: Optional[UUID] = None
     data_product_id: Optional[UUID] = None
     request_id: Optional[UUID] = None

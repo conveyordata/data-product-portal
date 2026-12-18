@@ -479,15 +479,39 @@ def test_complete__drops_the_options_a_model_rejects(monkeypatch):
         async with httpx.AsyncClient(
             base_url="http://model", transport=httpx.MockTransport(reply)
         ) as client:
-            first = await service._complete(client, "m", [], [], must_answer=False)
+            first = await service._complete(client, "m", [], tools, must_answer=False)
             calls = len(sent)
-            second = await service._complete(client, "m", [], [], must_answer=True)
+            second = await service._complete(client, "m", [], tools, must_answer=True)
             return first, calls, second
 
+    tools = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("search_docs", "answer", "decline")
+    ]
     first, calls, second = asyncio.run(complete())
     assert first[0] == second[0] == {"content": "Hi"}
     assert calls == 3
     assert len(sent) == 4
+    assert [t["function"]["name"] for t in sent[-1]["tools"]] == ["answer", "decline"]
+
+
+def test_complete__keeps_reasoning_after_an_unrelated_error(monkeypatch):
+    monkeypatch.setattr(settings, "ASSISTANT_REASONING_EFFORT", "low")
+    monkeypatch.setattr(service, "_REJECTED", {})
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        message = "maximum context length exceeded, including reasoning tokens"
+        return httpx.Response(400, json={"error": {"message": message}})
+
+    async def complete():
+        async with httpx.AsyncClient(
+            base_url="http://model", transport=httpx.MockTransport(reply)
+        ) as client:
+            await service._complete(client, "m", [], [], must_answer=False)
+
+    with pytest.raises(httpx.HTTPError):
+        asyncio.run(complete())
+    assert service._REJECTED["m"] == set()
 
 
 @pytest.fixture
@@ -863,6 +887,20 @@ def test_ask_assistant__returns_a_proposed_access_request_without_requesting(
         }
     ]
     assert response.json()["steps"][-1]["title"] == "Prepared an access request"
+
+
+def test_ask_assistant__prefills_the_owners_the_user_named(client, model):
+    replies, _ = model
+    alice = UserFactory(external_id="alice")
+    replies += [
+        tool_call("propose_form", form="create_data_product", owners=["me"]),
+        tool_call("answer", answer="Fill in the form below.", links=[]),
+    ]
+
+    response = ask(client, {"X-User": "alice"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["actions"][0]["prefill"] == {"owners": [str(alice.id)]}
 
 
 def test_ask_assistant__tells_the_model_who_the_user_is_without_a_tool_call(

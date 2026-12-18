@@ -11269,9 +11269,7 @@
             "title": "Path"
           },
           "prefill": {
-            "additionalProperties": {
-              "type": "string"
-            },
+            "additionalProperties": true,
             "type": "object",
             "title": "Prefill",
             "default": {}

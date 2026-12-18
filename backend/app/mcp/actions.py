@@ -108,6 +108,16 @@ async def propose_form(
     user: UserModel = Depends(get_mcp_authenticated_user),
 ) -> dict[str, Any]:
     chosen: dict[str, Any] = {}
+    if (domain or data_product_type or status) and form not in (
+        "create_data_product",
+        "edit_data_product",
+    ):
+        return {"error": "Domain, type and status only exist on a Data Product form."}
+    if owners and form != "create_data_product":
+        return {
+            "error": "Owners can only be filled in when creating a Data Product. "
+            "To add someone to an existing team, use add_team_member."
+        }
     for key, model, label, value in (
         ("domain_id", Domain, "domain", domain),
         ("type_id", DataProductType, "Data Product type", data_product_type),

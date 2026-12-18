@@ -179,7 +179,12 @@ describe('DataProductForm', () => {
                     initialEntries: [
                         {
                             pathname: '/',
-                            state: { assistant: { kind: 'create_data_product', prefill: { name: 'Churn forecast' } } },
+                            state: {
+                                assistant: {
+                                    kind: 'create_data_product',
+                                    prefill: { name: 'Churn forecast', owners: [mockUsers[1].id] },
+                                },
+                            },
                         },
                     ],
                 },
@@ -188,6 +193,7 @@ describe('DataProductForm', () => {
         );
         expect(await screen.findByDisplayValue('Churn forecast')).toBeInTheDocument();
         expect(await screen.findByText(/Alice Smith/)).toBeInTheDocument();
+        expect(await screen.findByText(/Bob/)).toBeInTheDocument();
     });
 
     it('prefills global defaults independently of Domain changes', async () => {

@@ -112,6 +112,21 @@ def test_propose_form__fills_the_choices_the_user_named(session):
     }
 
 
+def test_propose_form__fills_owners_only_on_a_new_data_product(session):
+    product = DataProductFactory()
+
+    result = call_as(
+        UserFactory(),
+        "propose_form",
+        form="edit_data_product",
+        data_product_id=str(product.id),
+        owners=["me"],
+    )
+
+    assert "add_team_member" in result["error"]
+    assert "action" not in result
+
+
 def test_propose_form__lists_the_choices_for_an_unknown_name(session):
     DomainFactory(name="Customer Insights")
 
