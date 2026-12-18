@@ -2,3 +2,4 @@
 *.env
 !.test.env
 /logs
+.deepeval/

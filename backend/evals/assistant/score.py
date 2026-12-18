@@ -1,42 +1,47 @@
 """Score the assistant on a golden dataset, against a portal with the sample data and OIDC off.
 
-python -m evals.assistant.score [--cases journeys.json] [--models haiku,sonnet] [--reps 3]
-                                [--only id,id] [--run name] [--no-judge] [--no-phoenix]
-python -m evals.assistant.score --calibrate
+Run it from backend/ with DeepEval, telemetry off and the judge key in the env:
+
+DEEPEVAL_TELEMETRY_OPT_OUT=YES JUDGE_API_KEY=... deepeval test run evals/assistant \
+    [--cases evals/assistant/journeys.json] [--models anthropic/claude-haiku-5.5,openai/gpt-5.4-mini]
+    [--reps 3] [--only id,id] [--split dev|holdout] [--run name] [--no-judge] [--no-phoenix]
+DEEPEVAL_TELEMETRY_OPT_OUT=YES JUDGE_API_KEY=... python -m evals.assistant.score --calibrate
 
 Each case is a scripted conversation: the user turns are replayed and the assistant's real
-replies fed back. A turn passes when its code checks pass and, if it lists facts, the judge
-passes every fact. A case passes when all its turns pass. Each case runs --reps times.
+replies fed back. One test runs per model, case and rep. Every turn is a DeepEval test case
+with the tools it called, graded by the Portal checks metric and, when those pass and the turn
+lists facts, one strict GEval per fact plus a no-contradiction criterion. A case passes when
+all its turns pass. Cases without a split count as dev.
 
-The judge is any OpenAI-compatible endpoint: JUDGE_BASE_URL (default the local Claude shim,
-which runs without Portal tools for "tools": []), JUDGE_API_KEY (default the assistant's key when the judge uses the same endpoint) and
-JUDGE_MODEL (default sonnet).
-For OpenRouter: JUDGE_BASE_URL=https://openrouter.ai/api/v1, JUDGE_MODEL=openai/gpt-oss-120b.
+The judge is any OpenAI-compatible endpoint: JUDGE_BASE_URL (default OpenRouter), JUDGE_API_KEY
+and JUDGE_MODEL (default openai/gpt-oss-120b).
 --calibrate runs the judge on the human-labelled answers in labels.json and reports agreement.
 Results go to results/<date>-<run>-<model>.json and, unless --no-phoenix, to Phoenix as a
 dataset with one experiment per model. Every turn sends session_id, so a trial is one
-Phoenix session in the "assistant" project.
+Phoenix session in the "assistant" project. Run without -n: the summary needs one process.
 """
 
 import argparse
 import json
-import os
-import subprocess
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
+from deepeval import assert_test
+from deepeval.models import DeepEvalBaseLLM
+from deepeval.test_case import LLMTestCase, ToolCall
 
-from app.settings import settings
 from evals.assistant.grading import (
-    NO_CONTRADICTION,
+    PortalChecks,
     agreement,
+    fact_metrics,
     grade_turn,
+    judge_model,
     links_of,
     model_stats,
-    parse_verdict,
     tools_of,
     trial_stats,
 )
@@ -47,11 +52,6 @@ USERS = {
     "jane": "jane.researcher@pharma.com",
     "john": "john.scientist@pharma.com",
 }
-JUDGE = """You grade the answer of a help assistant for a data portal against a rubric.
-Judge each criterion on its own, as pass or fail: pass only when the final answer clearly meets it,
-in any wording. Use the conversation for context, but grade only the final answer.
-Reply with JSON only, one verdict per criterion, in order:
-{"verdicts": [{"pass": true or false, "reason": "one short sentence"}]}"""
 
 
 def load_cases(path: Path) -> tuple[str, list[dict[str, Any]]]:
@@ -68,13 +68,37 @@ def _as_case(case: dict[str, Any]) -> dict[str, Any]:
     return {**case, "turns": [turn], "tags": ["regression"]}
 
 
+def select_cases(
+    cases: list[dict[str, Any]], only: str | None, split: str | None
+) -> list[dict[str, Any]]:
+    return [
+        c
+        for c in cases
+        if (not only or c["id"] in only.split(","))
+        and (not split or c.get("split", "dev") == split)
+    ]
+
+
+def trial_params(cases: list[dict[str, Any]], models: str, reps: int) -> list[Any]:
+    return [
+        pytest.param(model, case, rep, id=f"{model}:{case['id']}:{rep}")
+        for model in models.split(",")
+        for case in cases
+        for rep in range(1, reps + 1)
+    ]
+
+
 def run_trial(
-    client: httpx.Client, case: dict[str, Any], model: str, session_id: str, judge: bool
+    client: httpx.Client,
+    case: dict[str, Any],
+    model: str,
+    session_id: str,
+    judge: DeepEvalBaseLLM | None,
 ) -> dict[str, Any]:
     messages: list[dict[str, str]] = []
     turns = []
     started = datetime.now(UTC)
-    for turn in case["turns"]:
+    for number, turn in enumerate(case["turns"], start=1):
         messages.append({"role": "user", "content": turn["say"]})
         clock = time.monotonic()
         response = client.post(
@@ -94,20 +118,22 @@ def run_trial(
             else response.json()
         )
         failures = grade_turn(turn, reply)
-        verdicts = None
+        metrics: list[Any] = [PortalChecks(turn)]
         if turn.get("facts") and not failures and judge:
-            criteria = [*turn["facts"], NO_CONTRADICTION]
-            try:
-                verdicts = judge_answer(messages, reply["answer"], criteria)
-            except (httpx.HTTPError, ValueError, KeyError) as e:
-                verdicts = [{"pass": False, "reason": f"judge failed: {e!r}"}] * len(
-                    criteria
-                )
-            failures += [
-                f"judge: {c} ({v['reason']})"
-                for c, v in zip(criteria, verdicts, strict=True)
-                if not v["pass"]
-            ]
+            metrics += fact_metrics(turn["facts"], judge)
+        try:
+            assert_test(
+                LLMTestCase(
+                    name=f"{session_id}:{number}",
+                    input="\n\n".join(f"{m['role']}: {m['content']}" for m in messages),
+                    actual_output=reply["answer"] or "(no answer)",
+                    tools_called=[ToolCall(name=name) for name in tools_of(reply)],
+                    additional_metadata={"reply": reply},
+                ),
+                metrics,
+            )
+        except Exception as e:  # noqa: BLE001
+            failures = failures or [f"judge: {e}"]
         turns.append(
             {
                 "say": turn["say"],
@@ -117,7 +143,6 @@ def run_trial(
                 "tools": tools_of(reply),
                 "steps": len(reply.get("steps") or []),
                 "latency_s": latency,
-                "verdicts": verdicts,
                 "failures": failures,
             }
         )
@@ -135,44 +160,6 @@ def run_trial(
     }
 
 
-def judge_answer(
-    conversation: list[dict[str, str]], answer: str, criteria: list[str]
-) -> list[dict[str, Any]]:
-    base_url = os.environ.get("JUDGE_BASE_URL", "http://localhost:8765/v1")
-    same_provider = base_url.rstrip("/") == settings.ASSISTANT_BASE_URL.rstrip("/")
-    key = os.environ.get(
-        "JUDGE_API_KEY",
-        (settings.ASSISTANT_API_KEY if same_provider else None) or "local",
-    )
-    response = httpx.post(
-        f"{base_url}/chat/completions",
-        headers={"Authorization": f"Bearer {key}"},
-        timeout=300,
-        json={
-            "model": os.environ.get("JUDGE_MODEL", "sonnet"),
-            "temperature": 0,
-            "tools": [],
-            "messages": [
-                {"role": "system", "content": JUDGE},
-                {
-                    "role": "user",
-                    "content": json.dumps(
-                        {
-                            "conversation": conversation,
-                            "final_answer": answer,
-                            "criteria": criteria,
-                        }
-                    ),
-                },
-            ],
-        },
-    )
-    response.raise_for_status()
-    return parse_verdict(
-        response.json()["choices"][0]["message"]["content"], len(criteria)
-    )
-
-
 def give_consent(client: httpx.Client, user: str) -> None:
     headers = {"X-User": user}
     status = client.get("/api/v2/assistant", headers=headers).raise_for_status().json()
@@ -183,82 +170,51 @@ def give_consent(client: httpx.Client, user: str) -> None:
     ).raise_for_status()
 
 
-def score(args: argparse.Namespace) -> None:
-    version, dataset = load_cases(args.cases)
-    cases = [c for c in dataset if not args.only or c["id"] in args.only.split(",")]
-    stamp = datetime.now(UTC)
-    run = args.run or f"{stamp:%H%M}"
-    meta = {
-        "run": run,
-        "dataset": args.cases.stem,
-        "dataset_version": version,
-        "git_sha": subprocess.run(  # noqa: S603
-            ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607
-            capture_output=True,
-            text=True,
-        ).stdout.strip(),
-        "timestamp": stamp.isoformat(),
-        "reps": args.reps,
-        "judge": os.environ.get("JUDGE_MODEL", "sonnet") if args.judge else None,
-    }
-    with httpx.Client(base_url=args.portal, timeout=600) as client:
-        for user in {USERS[c["user"]] for c in cases}:
-            give_consent(client, user)
-        for model in args.models.split(","):
-            results = []
-            for case in cases:
-                trials = [
-                    run_trial(
-                        client,
-                        case,
-                        model,
-                        f"{run}:{case['id']}:{model}:{rep}",
-                        args.judge,
-                    )
-                    for rep in range(1, args.reps + 1)
-                ]
-                stats = trial_stats([t["passed"] for t in trials])
-                latency = sorted(t["latency_s"] for t in trials)[len(trials) // 2]
-                results.append(
-                    {
-                        "id": case["id"],
-                        "tags": case.get("tags", []),
-                        **stats,
-                        "median_latency_s": latency,
-                        "trials": trials,
-                    }
-                )
-                failures = "; ".join(
-                    f for t in trials for u in t["turns"] for f in u["failures"]
-                )
-                print(
-                    f"{model:7} {case['id']:24} {stats['passes']}/{stats['k']} "
-                    f"pass^k={'Y' if stats['pass_hat_k'] else 'N'} "
-                    f"pass@k={'Y' if stats['pass_at_k'] else 'N'} {latency:6.1f}s  "
-                    f"{failures[:140]}",
-                    flush=True,
-                )
-            summary = model_stats([[t["passed"] for t in r["trials"]] for r in results])
-            out = (
-                HERE
-                / "results"
-                / f"{stamp:%Y-%m-%d}-{run}-{model.replace('/', '_')}.json"
-            )
-            out.write_text(
-                json.dumps(
-                    {**meta, "model": model, "summary": summary, "cases": results},
-                    indent=2,
-                    ensure_ascii=False,
-                )
-            )
-            print(
-                f"{model}: mean pass rate {summary['mean_pass_rate']:.0%} "
-                f"(sd {summary['stdev_over_reps']:.0%} over {args.reps} reps), "
-                f"pass^k {summary['pass_hat_k']:.0%}, pass@k {summary['pass_at_k']:.0%}, "
-                f"see {out}"
-            )
-            if args.phoenix:
-                upload(args.phoenix_url, meta, model, dataset, results)
+def report(
+    meta: dict[str, Any],
+    model: str,
+    cases: list[dict[str, Any]],
+    trials: dict[str, list[dict[str, Any]]],
+    phoenix_url: str | None,
+) -> None:
+    results = []
+    for case in cases:
+        if case["id"] not in trials:
+            continue
+        runs = trials[case["id"]]
+        stats = trial_stats([t["passed"] for t in runs])
+        latency = sorted(t["latency_s"] for t in runs)[len(runs) // 2]
+        results.append(
+            {
+                "id": case["id"],
+                "tags": case.get("tags", []),
+                **stats,
+                "median_latency_s": latency,
+                "trials": runs,
+            }
+        )
+    summary = model_stats([[t["passed"] for t in r["trials"]] for r in results])
+    stamp = datetime.fromisoformat(meta["timestamp"])
+    out = (
+        HERE
+        / "results"
+        / f"{stamp:%Y-%m-%d}-{meta['run']}-{model.replace('/', '_')}.json"
+    )
+    out.write_text(
+        json.dumps(
+            {**meta, "model": model, "summary": summary, "cases": results},
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+    print(
+        f"\n{model}: mean pass rate {summary['mean_pass_rate']:.0%} "
+        f"(sd {summary['stdev_over_reps']:.0%} over {meta['reps']} reps), "
+        f"pass^k {summary['pass_hat_k']:.0%}, pass@k {summary['pass_at_k']:.0%}, "
+        f"see {out}"
+    )
+    if phoenix_url:
+        upload(phoenix_url, meta, model, cases, results)
 
 
 def upload(
@@ -365,21 +321,22 @@ def _dataset_id(
     )
 
 
-def calibrate(_: argparse.Namespace) -> None:
+def calibrate() -> None:
+    judge = judge_model()
     pairs = []
     for label in json.loads((HERE / "labels.json").read_text()):
-        criteria = [*label["facts"], NO_CONTRADICTION]
-        verdicts = judge_answer(
-            [{"role": "user", "content": label["question"]}], label["answer"], criteria
+        test_case = LLMTestCase(
+            input=f"user: {label['question']}", actual_output=label["answer"]
         )
-        for criterion, verdict, human in zip(
-            criteria, verdicts, label["human"], strict=True
-        ):
-            pairs.append((verdict["pass"], human))
-            if verdict["pass"] != human:
+        metrics = fact_metrics(label["facts"], judge)
+        for metric in metrics:
+            metric.measure(test_case)
+        for metric, human in zip(metrics, label["human"], strict=True):
+            pairs.append((bool(metric.success), human))
+            if metric.success != human:
                 print(
-                    f"DISAGREE {label['id']}: {criterion} judge={verdict['pass']} "
-                    f"human={human} ({verdict['reason']})"
+                    f"DISAGREE {label['id']}: {metric.name} judge={metric.success} "
+                    f"human={human} ({metric.reason})"
                 )
     result = agreement(pairs)
     print(
@@ -390,19 +347,12 @@ def calibrate(_: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--portal", default="http://localhost:5050")
-    parser.add_argument("--cases", type=Path, default=HERE / "journeys.json")
-    parser.add_argument("--models", default="haiku,sonnet")
-    parser.add_argument("--reps", type=int, default=3)
-    parser.add_argument("--only")
-    parser.add_argument("--run")
-    parser.add_argument("--no-judge", dest="judge", action="store_false")
-    parser.add_argument("--no-phoenix", dest="phoenix", action="store_false")
-    parser.add_argument("--phoenix-url", default="http://localhost:6006")
-    parser.add_argument("--calibrate", action="store_true")
-    args = parser.parse_args()
-    (calibrate if args.calibrate else score)(args)
+    parser = argparse.ArgumentParser(
+        epilog="Run the eval itself with: deepeval test run evals/assistant"
+    )
+    parser.add_argument("--calibrate", action="store_true", required=True)
+    parser.parse_args()
+    calibrate()
 
 
 if __name__ == "__main__":

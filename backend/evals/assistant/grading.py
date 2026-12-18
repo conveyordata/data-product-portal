@@ -1,11 +1,15 @@
-import json
+import os
 import re
 import statistics
 from typing import Any
 
+from deepeval.metrics import BaseMetric, GEval
+from deepeval.models import OpenRouterModel
+from deepeval.test_case import LLMTestCase, SingleTurnParams
+
 from app.assistant.service import DECLINED, TOOL_LABELS
 
-NO_CONTRADICTION = "The answer states nothing that contradicts the criteria above"
+NO_CONTRADICTION = "The answer states nothing that contradicts these facts: {facts}"
 _DECLINE_TEXT = re.compile(r"\bonly help with\b[^.]*\bportal\b", re.IGNORECASE)
 _URL = re.compile(
     r"https?://[^\s)\]\"'<>]+|(?<![\w/.])/(?:studio|marketplace|explorer|people|settings|docs)\b[^\s)\]\"'<>]*"
@@ -83,16 +87,56 @@ def grade_turn(turn: dict[str, Any], reply: dict[str, Any]) -> list[str]:
     return failures
 
 
-def parse_verdict(content: str, criteria: int) -> list[dict[str, Any]]:
-    match = re.search(r"\{.*\}", content, re.DOTALL)
-    if not match:
-        raise ValueError("The judge gave no JSON")
-    verdicts = json.loads(match.group(0))["verdicts"]
-    if len(verdicts) != criteria or not all(
-        isinstance(v.get("pass"), bool) for v in verdicts
-    ):
-        raise ValueError(f"The judge gave {len(verdicts)} verdicts for {criteria}")
-    return verdicts
+class PortalChecks(BaseMetric):
+    def __init__(self, turn: dict[str, Any], threshold: float = 1):
+        self.turn = turn
+        self.threshold = threshold
+        self.strict_mode = True
+
+    def measure(self, test_case: LLMTestCase, *args: Any, **kwargs: Any) -> float:
+        failures = grade_turn(self.turn, (test_case.additional_metadata or {})["reply"])
+        self.score = float(not failures)
+        self.success = not failures
+        self.reason = "; ".join(failures) or "All checks pass"
+        return self.score
+
+    async def a_measure(
+        self, test_case: LLMTestCase, *args: Any, **kwargs: Any
+    ) -> float:
+        return self.measure(test_case)
+
+    def is_successful(self) -> bool:
+        return bool(self.success)
+
+    @property
+    def __name__(self) -> str:
+        return "Portal checks"
+
+
+def judge_model() -> OpenRouterModel:
+    return OpenRouterModel(
+        model=os.environ.get("JUDGE_MODEL", "openai/gpt-oss-120b"),
+        api_key=os.environ["JUDGE_API_KEY"],
+        base_url=os.environ.get("JUDGE_BASE_URL", "https://openrouter.ai/api/v1"),
+        temperature=0,
+    )
+
+
+def fact_metrics(facts: list[str], model: OpenRouterModel) -> list[GEval]:
+    criteria = [*facts, NO_CONTRADICTION.format(facts="; ".join(facts))]
+    return [
+        GEval(
+            name=criterion,
+            evaluation_steps=[
+                "Use the input conversation only as context and grade only the actual output.",
+                f"Pass only when the actual output clearly meets this, in any wording: {criterion}",
+            ],
+            evaluation_params=[SingleTurnParams.INPUT, SingleTurnParams.ACTUAL_OUTPUT],
+            model=model,
+            strict_mode=True,
+        )
+        for criterion in criteria
+    ]
 
 
 def trial_stats(passed: list[bool]) -> dict[str, Any]:

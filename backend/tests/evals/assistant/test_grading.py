@@ -1,18 +1,28 @@
 import json
 
+import httpx
 import pytest
+from deepeval.models import DeepEvalBaseLLM
+from deepeval.test_case import LLMTestCase
 
 from app.assistant.service import DECLINED
 from evals.assistant.grading import (
+    PortalChecks,
     agreement,
+    fact_metrics,
     grade_turn,
     links_of,
     model_stats,
-    parse_verdict,
     tools_of,
     trial_stats,
 )
-from evals.assistant.score import HERE, load_cases
+from evals.assistant.score import (
+    HERE,
+    load_cases,
+    run_trial,
+    select_cases,
+    trial_params,
+)
 
 CHECKS = {
     "say",
@@ -29,6 +39,20 @@ CHECKS = {
     "not_prefill_keys",
 }
 PORT = "/marketplace/86b74246-734f-4cea-a984-3dd0d27fc565/datasets/3d27da13"
+
+
+class FakeJudge(DeepEvalBaseLLM):
+    def load_model(self):
+        return self
+
+    def generate(self, prompt, schema=None):
+        raise AssertionError("no judge calls in unit tests")
+
+    async def a_generate(self, prompt, schema=None):
+        raise AssertionError("no judge calls in unit tests")
+
+    def get_model_name(self):
+        return "fake"
 
 
 def reply(answer="", links=(), steps=()):
@@ -138,23 +162,88 @@ def test_grade_turn__an_error_fails_without_other_checks():
     ]
 
 
-def test_parse_verdict__takes_the_json_out_of_the_text():
-    content = 'Here: {"verdicts": [{"pass": true, "reason": "ok"}, {"pass": false, "reason": "no"}]}'
+def test_portal_checks__is_binary_and_gives_the_failed_checks_as_reason():
+    metric = PortalChecks({"mentions": ["Glue"], "tools_any": ["search_docs"]})
+    case = LLMTestCase(
+        input="q", actual_output="a", additional_metadata={"reply": reply("No.")}
+    )
 
-    assert [v["pass"] for v in parse_verdict(content, 2)] == [True, False]
+    assert metric.measure(case) == 0.0
+    assert not metric.is_successful()
+    assert metric.threshold == 1
+    assert metric.reason == "does not mention /Glue/; called none of ['search_docs']"
+
+    case.additional_metadata = {"reply": reply("Glue", steps=["search_docs"])}
+    assert metric.measure(case) == 1.0
+    assert metric.is_successful()
 
 
-@pytest.mark.parametrize(
-    "content",
-    [
-        "no json",
-        '{"verdicts": [{"pass": true}]}',
-        '{"verdicts": [{"pass": "yes"}, {"pass": true}]}',
-    ],
-)
-def test_parse_verdict__refuses_an_incomplete_verdict(content):
-    with pytest.raises(ValueError, match="judge"):
-        parse_verdict(content, 2)
+def test_fact_metrics__one_strict_judge_per_fact_and_one_for_contradictions():
+    metrics = fact_metrics(["A", "B"], model=FakeJudge())
+
+    assert [m.strict_mode for m in metrics] == [True, True, True]
+    assert [m.threshold for m in metrics] == [1, 1, 1]
+    assert metrics[2].evaluation_steps[1].endswith("contradicts these facts: A; B")
+
+
+def test_select_cases__filters_on_ids_and_split_and_counts_a_missing_split_as_dev():
+    cases = [{"id": "a"}, {"id": "b", "split": "holdout"}, {"id": "c", "split": "dev"}]
+
+    assert [c["id"] for c in select_cases(cases, None, "dev")] == ["a", "c"]
+    assert [c["id"] for c in select_cases(cases, None, "holdout")] == ["b"]
+    assert [c["id"] for c in select_cases(cases, "a,b", None)] == ["a", "b"]
+
+
+def test_trial_params__one_test_per_model_case_and_rep():
+    params = trial_params([{"id": "a"}, {"id": "b"}], "m1,m2", 2)
+
+    assert [p.id for p in params][:3] == ["m1:a:1", "m1:a:2", "m1:b:1"]
+    assert len(params) == 8
+    assert params[0].values == ("m1", {"id": "a"}, 1)
+
+
+def test_run_trial__replays_the_turns_and_feeds_the_answers_back():
+    sent = []
+
+    def portal(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        sent.append(body["messages"])
+        answer = "Sales performance" if len(sent) == 1 else "Ask Glue"
+        return httpx.Response(
+            200, json=reply(answer, steps=["Searched the Data Products"])
+        )
+
+    case = {
+        "id": "c",
+        "user": "alice",
+        "turns": [
+            {"say": "Which data?", "mentions": ["Sales performance"]},
+            {"say": "Who owns it?", "mentions": ["John"]},
+        ],
+    }
+    with httpx.Client(
+        transport=httpx.MockTransport(portal), base_url="http://portal"
+    ) as client:
+        trial = run_trial(client, case, "m", "s", judge=None)
+
+    assert sent[1][1] == {"role": "assistant", "content": "Sales performance"}
+    assert [t["failures"] for t in trial["turns"]] == [[], ["does not mention /John/"]]
+    assert trial["turns"][0]["tools"] == ["search_data_products"]
+    assert not trial["passed"]
+
+
+def test_run_trial__stops_at_an_error():
+    def portal(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(502, text="down")
+
+    case = {"id": "c", "user": "john", "turns": [{"say": "a"}, {"say": "b"}]}
+    with httpx.Client(
+        transport=httpx.MockTransport(portal), base_url="http://portal"
+    ) as client:
+        trial = run_trial(client, case, "m", "s", judge=None)
+
+    assert [t["failures"] for t in trial["turns"]] == [["error: 502 down"]]
+    assert not trial["passed"]
 
 
 def test_trial_stats__pass_hat_k_needs_all_and_pass_at_k_one():
@@ -225,6 +314,7 @@ def test_load_cases__journeys_are_well_formed():
     assert len({c["id"] for c in cases}) == len(cases)
     for case in cases:
         assert case["user"] in {"alice", "jane", "john"}
+        assert case.get("split", "dev") in {"dev", "holdout"}
         assert {"capability", "regression"} & set(case["tags"])
         assert all(t["say"] for t in case["turns"])
         assert all(set(t) <= CHECKS for t in case["turns"]), case["id"]
