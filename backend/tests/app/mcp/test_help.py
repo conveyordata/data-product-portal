@@ -3,6 +3,7 @@ import asyncio
 import pytest
 from fastmcp.exceptions import ToolError
 
+from app.abstract_data_product.input_ports.enums import InputPortRequestDecision
 from app.core.authz import Action
 from app.data_products.model import DataProductVisibility
 from app.mcp.deps import mcp_acting_as
@@ -14,6 +15,8 @@ from tests.factories import (
     GlobalRoleAssignmentFactory,
     GroupFactory,
     GroupMembershipFactory,
+    InputPortRequestFactory,
+    OutputPortFactory,
     RoleFactory,
     UserFactory,
 )
@@ -74,6 +77,37 @@ def test_get_current_user__counts_requests(session):
     me = call_as(UserFactory(), "get_current_user")
 
     assert (me["pending_actions_count"], me["my_requests_count"]) == (0, 0)
+
+
+def test_get_current_user__requests_in_short(session):
+    user = UserFactory()
+    consumer = DataProductFactory(name="Churn model")
+    port = OutputPortFactory(name="Sales performance")
+    pending, approved = (
+        InputPortRequestFactory(
+            requested_by=user,
+            decision=decision,
+            input_port__consuming_abstract_data_product=consumer,
+            input_port__output_port=port,
+        )
+        for decision in (
+            InputPortRequestDecision.PENDING,
+            InputPortRequestDecision.APPROVED,
+        )
+    )
+    short = {
+        "type": "InputPort",
+        "output_port": "Sales performance",
+        "for": "Churn model",
+        "link": f"/marketplace/{port.data_product_id}/datasets/{port.id}",
+    }
+
+    me = call_as(user, "get_current_user")
+
+    assert sorted(me["my_requests"], key=lambda r: r["decision"]) == [
+        short | {"decision": "approved"},
+        short | {"decision": "pending", "id": str(pending.id)},
+    ]
 
 
 def test_get_allowed_actions__follows_the_role_on_that_data_product(session):

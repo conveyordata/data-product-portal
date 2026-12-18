@@ -61,7 +61,7 @@ def test_get_data_product_details(session):
     user = UserFactory()
     with as_user(session, user.id):
         result = get_data_product_details(data_product_id=str(dp.id), db=session)
-    assert result["id"] == dp.id
+    assert result["id"] == str(dp.id)
 
 
 def test_get_output_port_details(session):
@@ -69,7 +69,7 @@ def test_get_output_port_details(session):
     user = UserFactory()
     with as_user(session, user.id):
         result = get_output_port_details(output_port_id=str(ds.id), db=session)
-    assert result["id"] == ds.id
+    assert result["id"] == str(ds.id)
 
 
 def test_get_technical_asset_details(session):
@@ -126,7 +126,7 @@ def test_search_data_products_by_domain(session):
 
     assert "data_products" in result
     returned_ids = {dp["id"] for dp in result["data_products"]}
-    assert dp_in_domain.id in returned_ids
+    assert str(dp_in_domain.id) in returned_ids
     assert result["count"] == 1
 
 
@@ -144,7 +144,7 @@ def test_search_data_products_by_status(session):
 
     assert "data_products" in result
     returned_ids = {dp["id"] for dp in result["data_products"]}
-    assert active_dp.id in returned_ids
+    assert str(active_dp.id) in returned_ids
     for dp in result["data_products"]:
         assert dp["status"] == "active"
 
@@ -186,7 +186,7 @@ def test_search_data_products__filters_out_hidden(session):
         result = search_data_products(db=session)
 
     assert len(result["data_products"]) == 1
-    assert result["data_products"][0]["id"] == dp1.id
+    assert result["data_products"][0]["id"] == str(dp1.id)
 
 
 def test_search_data_products_matches_description(session):
@@ -198,7 +198,7 @@ def test_search_data_products_matches_description(session):
         result = search_data_products(query="unique_needle_xyz", db=session)
 
     assert result["count"] == 1
-    assert result["data_products"][0]["id"] == dp.id
+    assert result["data_products"][0]["id"] == str(dp.id)
 
 
 def test_universal_search(session):
@@ -269,3 +269,82 @@ def test_get_consuming_products__redacts_hidden_data_products(session):
         str(visible.id): visible.name,
         str(hidden.id): REDACTION_VALUE,
     }
+
+
+def test_get_data_product_details__lists_what_it_shares_and_its_team(session):
+    owner = UserFactory(first_name="Ann", last_name="Owner")
+    dp = DataProductFactory()
+    DataProductRoleAssignmentFactory(
+        data_product=dp,
+        identity=owner,
+        role=RoleFactory(scope=Scope.DATA_PRODUCT, name="Steward"),
+    )
+    port = OutputPortFactory(data_product=dp, name="Weekly KPIs")
+    asset = TechnicalAssetFactory(owner=dp, name="kpi_table")
+
+    with as_user(session, owner.id):
+        result = get_data_product_details(data_product_id=str(dp.id), db=session)
+
+    assert result["link"] == f"/studio/{dp.id}"
+    assert result["output_ports"] == [
+        {
+            "id": str(port.id),
+            "name": "Weekly KPIs",
+            "access_type": port.access_type.name,
+            "link": f"/marketplace/{dp.id}/datasets/{port.id}",
+        }
+    ]
+    assert [a["name"] for a in result["technical_assets"]] == [asset.name]
+    assert result["team"] == [
+        {"name": "Ann Owner", "email": owner.email, "role": "Steward"}
+    ]
+
+
+def test_get_output_port_details__names_its_data_product_and_team(session):
+    owner = UserFactory(first_name="Ann", last_name="Owner")
+    dp = DataProductFactory(name="Sales model")
+    DataProductRoleAssignmentFactory(
+        data_product=dp,
+        identity=owner,
+        role=RoleFactory(scope=Scope.DATA_PRODUCT, name="Steward"),
+    )
+    port = OutputPortFactory(data_product=dp)
+
+    with as_user(session, owner.id):
+        result = get_output_port_details(output_port_id=str(port.id), db=session)
+
+    assert result["data_product"] == "Sales model"
+    assert result["link"] == f"/marketplace/{dp.id}/datasets/{port.id}"
+    assert result["data_product_team"] == [
+        {"name": "Ann Owner", "email": owner.email, "role": "Steward"}
+    ]
+
+
+def test_search_output_ports__short_named_items_with_a_link(session):
+    port = OutputPortFactory(name="Sales performance")
+    with as_user(session, UserFactory().id):
+        OutputPortService(db=session).recalculate_search_for_all_output_ports()
+        item = search_output_ports(query="sales", db=session)["output_ports"][0]
+
+    assert item["link"] == f"/marketplace/{port.data_product_id}/datasets/{port.id}"
+    assert not any(isinstance(value, (dict, list)) for value in item.values())
+
+
+def test_search_data_products__matches_every_word_anywhere(session):
+    churn = DataProductFactory(
+        name="Customer Churn Prediction", description="Who leaves us"
+    )
+    DataProductFactory(name="Customer Segments", description="Groups")
+
+    with as_user(session, UserFactory().id):
+        result = search_data_products(query="churn customers", db=session)
+
+    assert [dp["name"] for dp in result["data_products"]] == [churn.name]
+    assert result["data_products"][0]["link"] == f"/studio/{churn.id}"
+
+
+def test_get_data_product_details__says_what_id_it_needs(session):
+    with as_user(session, UserFactory().id):
+        result = get_data_product_details(data_product_id="Sales model", db=session)
+
+    assert "search_data_products" in result["error"]

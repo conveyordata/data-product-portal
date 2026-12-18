@@ -121,18 +121,57 @@ def get_current_user(
             for exploration in explorations
         ],
         "pending_actions_count": len(pending_actions.pending_actions),
-        **pending_actions.model_dump(
-            mode="json",
-            include={"pending_actions": {"__all__": _REQUEST}},
-            exclude_none=True,
-        ),
+        "pending_actions": [
+            _short_request(request, asked=True)
+            for request in pending_actions.model_dump(
+                mode="json",
+                include={"pending_actions": {"__all__": _REQUEST}},
+                exclude_none=True,
+            )["pending_actions"]
+        ],
         "my_requests_count": len(my_requests.my_requests),
-        **my_requests.model_dump(
-            mode="json",
-            include={"my_requests": {"__all__": _REQUEST}},
-            exclude_none=True,
+        "my_requests": [
+            _short_request(request, asked=False)
+            for request in my_requests.model_dump(
+                mode="json",
+                include={"my_requests": {"__all__": _REQUEST}},
+                exclude_none=True,
+            )["my_requests"]
+        ],
+    }
+
+
+def _short_request(request: dict[str, Any], asked: bool) -> dict[str, Any]:
+    input_port = request.get("input_port") or {}
+    output_port = request.get("output_port") or input_port.get("output_port")
+    consumer = input_port.get("consuming_abstract_data_product") or request.get(
+        "data_product"
+    )
+    data_product = request.get("data_product")
+    who = request.get("identity") or request.get("requested_by") or {}
+    short = {
+        "id": request["id"] if asked or request.get("decision") == "pending" else None,
+        "type": request.get("request_type"),
+        "decision": request.get("decision"),
+        "output_port": output_port and output_port["name"],
+        "for": consumer and consumer["name"],
+        "technical_asset": (request.get("technical_asset") or {}).get("name"),
+        "role": (request.get("role") or {}).get("name"),
+        "requested_by": asked
+        and (
+            who.get("display_name")
+            or " ".join(filter(None, [who.get("first_name"), who.get("last_name")]))
+        ),
+        "justification": asked and request.get("justification"),
+        "valid_until": request.get("valid_until"),
+        "renewal": input_port.get("renewal_status"),
+        "link": (
+            f"/marketplace/{output_port['data_product_id']}/datasets/{output_port['id']}"
+            if output_port
+            else data_product and f"/studio/{data_product['id']}"
         ),
     }
+    return {key: value for key, value in short.items() if value}
 
 
 def _allowed(user: UserModel, action: Action) -> bool:

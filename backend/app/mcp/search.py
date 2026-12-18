@@ -17,6 +17,7 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.service import TechnicalAssetService
 from app.mcp.deps import get_mcp_authenticated_user, get_user_db_session
+from app.mcp.shapes import data_product_item, output_port_item
 from app.search_output_ports.schema_response import SearchOutputPortsResponseItem
 from app.users.model import User as UserModel
 
@@ -144,26 +145,22 @@ def search_data_products(
         current_user=user,
         assignment_filter=AssignmentFilter.ALL,
     )
+    words = [word.rstrip("s") for word in (query or "").lower().split()]
     filtered_data_products = []
-
     for dp in all_data_products:
-        if (
-            query
-            and query.lower() not in dp.name.lower()
-            and (not dp.description or query.lower() not in dp.description.lower())
-        ):
+        text = f"{dp.name} {dp.description or ''}".lower()
+        if not all(word in text for word in words):
             continue
         if domain_id and str(dp.domain_id) != domain_id:
             continue
         if status and dp.status != status:
             continue
-
-        filtered_data_products.append(GetDataProductsResponseItem.model_validate(dp))
+        filtered_data_products.append(dp)
         if len(filtered_data_products) >= limit:
             break
     return {
         "data_products": [
-            GetDataProductsResponseItem.model_validate(dp).model_dump()
+            data_product_item(dp) | {"status": dp.status}
             for dp in filtered_data_products
         ],
         "count": len(filtered_data_products),
@@ -181,16 +178,11 @@ def get_consuming_products(
     db: Session = Depends(get_user_db_session),
     user: UserModel = Depends(get_mcp_authenticated_user),
 ) -> dict[str, Any]:
-    """Get consuming data products for a specific output port.
-
-    Essential for understanding who has access to the data and how users
-    typically access it.
+    """List the Data Products and Explorations that consume an Output Port, that is, who uses its data.
 
     Args:
-        output_port_id: UUID of the output port (dataset) to check.
-        data_product_id: UUID of the owning data product of the output port.
-    Returns:
-        List of consuming data products with their namespaces and descriptions.
+        output_port_id: id of the Output Port, from search_output_ports.
+        data_product_id: data_product_id of that same Output Port, in the same search result.
     """
     consuming_products = InputPortService(db).get_consuming_data_products(
         user, UUID(output_port_id), UUID(data_product_id)
@@ -211,7 +203,7 @@ def get_consuming_products(
 
 def search_output_ports(
     query: Optional[str] = None,
-    limit: int = 20,
+    limit: int = 10,
     db: Session = Depends(get_user_db_session),
     user: UserModel = Depends(get_mcp_authenticated_user),
 ) -> dict[str, Any]:
@@ -222,10 +214,7 @@ def search_output_ports(
         assignment_filter=AssignmentFilter.ALL,
     )
     return {
-        "output_ports": [
-            SearchOutputPortsResponseItem.model_validate(ds).model_dump()
-            for ds in all_output_ports
-        ],
+        "output_ports": [output_port_item(port) for port in all_output_ports],
         "count": len(all_output_ports),
         "filters_applied": {
             "query": query,
@@ -268,17 +257,14 @@ Args:
 
     mcp.tool(
         description="""
-    Search Output Ports by name, topic or description. This is the preferred tool for finding data in the portal.
-    Use it for any question about finding data, unless the user explicitly asks for a Data Product.
-
+    Find data: search Output Ports by topic, name or description, best match first.
+    Use it for any question about finding data, unless the user asks for a Data Product.
     An Output Port is how a Data Product shares its data with consumers.
-    Returns the name, description, access type, owner, and parent data product for each result.
-
-    NEXT STEP: After finding relevant output ports, use get_output_port_details() to get the full details
-    including data_product_links (consuming data products) which are essential for querying the data.
+    Each result has its Data Product, access type, quality status, number of consumers and the page link.
+    Next: get_output_port_details for its owners and Technical Assets, propose_access_request to get access.
 
     Args:
-        query: Natural language or keyword search. Leave empty to list all accessible output ports.
-        limit: Maximum number of results to return.
+        query: the topic in the user's words. Leave empty to list Output Ports.
+        limit: maximum number of results.
     """
     )(search_output_ports)

@@ -263,7 +263,7 @@ def register_action_tools(mcp) -> None:
     business justification and submit it themselves.
     Use when the user wants access to an output port they found.
     Args:
-        output_port_id: UUID obtained from search_data_products or get_output_port_details.
+        output_port_id: id of the Output Port, from search_output_ports or get_data_product_details.
     """,
         annotations={"readOnlyHint": True},
     )(propose_access_request)

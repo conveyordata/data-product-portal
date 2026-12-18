@@ -17,17 +17,59 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.service import TechnicalAssetService
 from app.mcp.deps import get_mcp_authenticated_user, get_user_db_session
+from app.mcp.shapes import data_product_link, output_port_link, team
 from app.users.model import User as UserModel
+
+
+def _id_or_error(value: str, of: str, source: str) -> UUID | dict[str, str]:
+    try:
+        return UUID(value)
+    except ValueError:
+        return {"error": f"'{value}' is not the id of {of}. Take the id from {source}."}
 
 
 def get_data_product_details(
     data_product_id: str,
     db: Session = Depends(get_user_db_session),
+    user: UserModel = Depends(get_mcp_authenticated_user),
 ) -> dict[str, Any]:
-    data_product = DataProductService(db).get_data_product(
-        id=UUID(data_product_id),
+    id = _id_or_error(
+        data_product_id, "a Data Product", "search_data_products or get_current_user"
     )
-    return GetDataProductResponse.model_validate(data_product).model_dump()
+    if isinstance(id, dict):
+        return id
+    data_product = GetDataProductResponse.model_validate(
+        DataProductService(db).get_data_product(id=id)
+    ).model_dump(mode="json")
+    return {
+        **{
+            key: data_product[key]
+            for key in ("id", "name", "description", "namespace", "status", "about")
+        },
+        **{
+            key: (data_product[key] or {}).get("name")
+            for key in ("domain", "type", "lifecycle")
+        },
+        "link": data_product_link(id),
+        "output_ports": [
+            {
+                "id": str(port.id),
+                "name": port.name,
+                "access_type": port.access_type.name,
+                "link": output_port_link(id, port.id),
+            }
+            for port in OutputPortService(db).get_output_ports(
+                data_product_id=id, user=user
+            )
+        ],
+        "technical_assets": [
+            {"id": str(asset.id), "name": asset.name}
+            for asset in TechnicalAssetService(
+                db
+            ).get_technical_assets_for_data_product(id)
+        ],
+        "team": team(db, id),
+    }
 
 
 def get_output_port_details(
@@ -35,8 +77,35 @@ def get_output_port_details(
     db: Session = Depends(get_user_db_session),
     user: UserModel = Depends(get_mcp_authenticated_user),
 ) -> dict[str, Any]:
-    dataset = OutputPortService(db).get_output_port(id=UUID(output_port_id), user=user)
-    return GetOutputPortResponse.model_validate(dataset).model_dump()
+    id = _id_or_error(output_port_id, "an Output Port", "search_output_ports")
+    if isinstance(id, dict):
+        return id
+    port = OutputPortService(db).get_output_port(id=id, user=user)
+    details = GetOutputPortResponse.model_validate(port).model_dump(mode="json")
+    data_product = DataProductService(db).get_data_product(id=port.data_product_id)
+    return {
+        **{
+            key: details[key]
+            for key in ("id", "name", "description", "namespace", "status", "about")
+        },
+        **{
+            key: (details[key] or {}).get("name")
+            for key in ("access_type", "domain", "lifecycle")
+        },
+        "data_product": data_product.name,
+        "data_product_id": str(port.data_product_id),
+        "link": output_port_link(port.data_product_id, id),
+        "data_product_team": team(db, port.data_product_id),
+        "technical_assets": [
+            {
+                "id": link["technical_asset"]["id"],
+                "name": link["technical_asset"]["name"],
+                "status": link["status"],
+                "configuration": link["technical_asset"].get("configuration"),
+            }
+            for link in details["technical_asset_links"]
+        ],
+    }
 
 
 def get_technical_asset_details(
@@ -61,9 +130,9 @@ def get_domain_details(
 def register_detail_tools(mcp) -> None:
     mcp.tool(
         description="""
-    Get full details of a single data product by its UUID, including its description,
-    domain, lifecycle status, owners, output ports, and technical assets.
-    Use after search_data_products or search_output_ports to drill into a related data product.
+    Get one Data Product: its description, domain, type, lifecycle, page link,
+    the Output Ports it shares, its Technical Assets and its team with their roles.
+    Use it for who owns or works on a Data Product, and for what it offers.
 
     Args:
         data_product_id: UUID from a search result.
@@ -72,24 +141,12 @@ def register_detail_tools(mcp) -> None:
 
     mcp.tool(
         description="""
-    Get full details of a single output port by its UUID, including schema, access type,
-    the data product it belongs to, and owner contact information.
-    Use after search_output_ports to get complete information about a specific dataset.
-
-    CRITICAL FOR DATA QUERIES: This returns data_product_links[], which contains the consuming
-    data products that have access to this output port. These are typically YOUR access path to
-    query the data. Extract the namespace from each data_product_links[].data_product.namespace
-    and try those FIRST when getting credentials.
-
-    Also returns technical_asset_links[] with technical_asset configuration including the database name.
+    Get one Output Port: its description, access type, lifecycle, page link, the Data Product
+    it belongs to with that team (who to ask, who approves access), and its Technical Assets
+    with their configuration.
 
     Args:
-        output_port_id: UUID from search_output_ports.
-
-    Returns:
-        - data_product_links: List of consuming data products (YOUR access path!)
-        - technical_asset_links: Technical assets with database configuration
-        - namespace: Owner data product namespace (try as fallback only)
+        output_port_id: id of the Output Port, from search_output_ports or get_data_product_details.
     """
     )(get_output_port_details)
 

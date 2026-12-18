@@ -15,7 +15,6 @@ from app.data_products.output_ports.schema import OutputPort
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.schema_response import (
     GetDataProductResponse,
-    GetDataProductsResponseItem,
 )
 from app.data_products.service import DataProductService
 from app.data_products.technical_assets.schema_response import (
@@ -23,7 +22,7 @@ from app.data_products.technical_assets.schema_response import (
 )
 from app.data_products.technical_assets.service import TechnicalAssetService
 from app.mcp.deps import get_mcp_authenticated_user, get_user_db_session
-from app.search_output_ports.schema_response import SearchOutputPortsResponseItem
+from app.mcp.shapes import data_product_item, output_port_item
 from app.users.model import User as UserModel
 
 
@@ -90,18 +89,22 @@ def register_config_tools(mcp) -> None:
             },
             "featured_content": {
                 "popular_data_products": [
-                    GetDataProductsResponseItem.model_validate(
-                        GetDataProductsResponseItem.model_validate(dp)
-                    ).model_dump()
-                    for dp in popular_data_products
+                    data_product_item(dp) for dp in popular_data_products
                 ],
                 "popular_output_ports": [
-                    SearchOutputPortsResponseItem.model_validate(ds).model_dump()
-                    for ds in popular_datasets
+                    output_port_item(port) for port in popular_datasets
                 ],
             },
             "domains": [
-                GetDomainsItem.model_validate(domain).model_dump()
+                GetDomainsItem.model_validate(domain).model_dump(
+                    mode="json",
+                    include={
+                        "id",
+                        "name",
+                        "description",
+                        "abstract_data_product_count",
+                    },
+                )
                 for domain in all_domains
             ],
         }

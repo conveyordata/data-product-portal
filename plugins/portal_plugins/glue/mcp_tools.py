@@ -91,7 +91,7 @@ def register_tools(mcp: FastMCP) -> None:
         Validates that the authenticated user has access to the data product.
 
         WORKFLOW: Try credentials in this order:
-        1. FIRST: Each consuming data product namespace from data_product_links[]
+        1. FIRST: Each consuming data product namespace from get_consuming_products
         2. LAST:  The owner data product namespace (fallback only)
 
         The namespace that successfully returns credentials MUST be used for ALL
