@@ -187,6 +187,12 @@ class ReconcileManager:
                 return
             try:
                 await self._process(key)
+            except Exception:
+                logger.exception(
+                    "Unexpected error processing %s %s",
+                    key.resource_type.value,
+                    key.id,
+                )
             finally:
                 await self._queue.done(key)
 
