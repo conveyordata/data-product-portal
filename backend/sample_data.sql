@@ -224,7 +224,7 @@ INSERT INTO public.roles (id, name, scope, prototype, description, permissions, 
 
 INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('{{ product_member_id }}'::uuid, 'Member', 'data_product', 0, 'A regular team member of a Data Product', ARRAY[313, 314, 315], timezone('utc'::text, current_timestamp + interval '2 seconds'), NULL, NULL);
 
-INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('2ae1b4e3-5b13-491a-912b-984e2e90b858', 'Solution Architect', 'dataset', 0, 'The Solution Architect for a Dataset', ARRAY[403, 409, 410], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('2ae1b4e3-5b13-491a-912b-984e2e90b858', 'Solution Architect', 'dataset', 0, 'The Solution Architect for a Dataset', ARRAY[403, 410], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
 
 INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY[413], timezone('utc'::text, current_timestamp + interval '2 seconds'), NULL, NULL);
 
@@ -531,7 +531,7 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
     WHERE lower(ps.name) = 'parameterstore'
 ), '{{ customer_segmentation_id }}'::uuid, NULL, '6b3cfee2-387b-4350-bbf7-a2b567f92d6c', timezone('utc'::text, current_timestamp), NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, '{{ customer_segmentation_weekly_output_port_id }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, '{{ customer_segmentation_weekly_output_port_id }}'::uuid, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
 INSERT INTO public.tags_datasets (dataset_id, tag_id) VALUES ('{{ customer_segmentation_weekly_output_port_id }}'::uuid, '{{ tag_sensitive_id }}'::uuid);
 
@@ -651,9 +651,9 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ) AND ps.name = 'Glue'
 ), '{{ sales_performance_model }}'::uuid, NULL, 'e8129149-bdb5-4c15-8211-4b6b83fcb64a', '2025-10-28 18:20:01.401722', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '93556532-e5e5-4c8a-b0f6-e269a9e290cd', '{{ sales_performance_model_output_port }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '93556532-e5e5-4c8a-b0f6-e269a9e290cd', '{{ sales_performance_model_output_port }}'::uuid, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '2845c506-a944-484e-a9b5-3f93d9f1532c', '{{ sales_performance_model_output_port }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '2845c506-a944-484e-a9b5-3f93d9f1532c', '{{ sales_performance_model_output_port }}'::uuid, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
 -- Revenue dashboard
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ revenue_dashboard }}'::uuid, 'active', '{}', 'Revenue Dashboard', 'revenue_dashboard', 'data_products', 'Tracks revenue by product line, region, and period.', '{{ financial_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
@@ -903,8 +903,8 @@ VALUES
 ('{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ access_mode_read }}'::uuid),
 ('{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ access_mode_write }}'::uuid);
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at)
-VALUES (gen_random_uuid(), '{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ dei_access_modes_example_output_port }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp), '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at)
+VALUES (gen_random_uuid(), '{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ dei_access_modes_example_output_port }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_output_configurations (id, configuration_type)
 VALUES ('6c8d4df0-a65a-4967-a40e-f0fffbf90231', 'RedshiftTechnicalAssetConfiguration');

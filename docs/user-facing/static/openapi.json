@@ -4420,166 +4420,6 @@
         }
       }
     },
-    "/api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/approve_link_request": {
-      "post": {
-        "tags": [
-          "Data Products - Technical assets"
-        ],
-        "summary": "Approve Output Port Technical Asset Link",
-        "operationId": "approve_output_port_technical_asset_link",
-        "parameters": [
-          {
-            "name": "data_product_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Data Product Id"
-            }
-          },
-          {
-            "name": "output_port_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Output Port Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveLinkBetweenTechnicalAssetAndOutputPortRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "400": {
-            "description": "Possible errors",
-            "content": {
-              "application/json": {
-                "examples": {
-                  "cannot_link_technical_asset_that_is_not_active": {
-                    "value": {
-                      "detail": "Cannot link technical asset that is not active"
-                    }
-                  },
-                  "technical_asset_already_exists_in_output_port": {
-                    "value": {
-                      "detail": "Technical Asset already exists in output port"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Possible errors",
-            "content": {
-              "application/json": {
-                "examples": {
-                  "access_modes_of_technical_asset_are_incompatible_with_access_modes_of_output_port": {
-                    "value": {
-                      "detail": "Access modes of technical asset are incompatible with access modes of output port"
-                    }
-                  },
-                  "technical_assets_of_this_type_are_not_shareable_and_cannot_be_linked_to_an_output_port": {
-                    "value": {
-                      "detail": "Technical assets of this type are not shareable and cannot be linked to an Output Port"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/deny_link_request": {
-      "post": {
-        "tags": [
-          "Data Products - Technical assets"
-        ],
-        "summary": "Deny Output Port Technical Asset Link",
-        "operationId": "deny_output_port_technical_asset_link",
-        "parameters": [
-          {
-            "name": "data_product_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Data Product Id"
-            }
-          },
-          {
-            "name": "output_port_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Output Port Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DenyLinkBetweenTechnicalAssetAndOutputPortRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/add": {
       "post": {
         "tags": [
@@ -4640,12 +4480,40 @@
               }
             }
           },
-          "409": {
-            "description": "Technical assets of this type are not shareable and cannot be linked to an Output Port",
+          "400": {
+            "description": "Possible errors",
             "content": {
               "application/json": {
-                "example": {
-                  "detail": "Technical assets of this type are not shareable and cannot be linked to an Output Port"
+                "examples": {
+                  "cannot_link_technical_asset_that_is_not_active": {
+                    "value": {
+                      "detail": "Cannot link technical asset that is not active"
+                    }
+                  },
+                  "technical_asset_already_exists_in_output_port": {
+                    "value": {
+                      "detail": "Technical Asset already exists in output port"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Possible errors",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "access_modes_of_technical_asset_are_incompatible_with_access_modes_of_output_port": {
+                    "value": {
+                      "detail": "Access modes of technical asset are incompatible with access modes of output port"
+                    }
+                  },
+                  "technical_assets_of_this_type_are_not_shareable_and_cannot_be_linked_to_an_output_port": {
+                    "value": {
+                      "detail": "Technical assets of this type are not shareable and cannot be linked to an Output Port"
+                    }
+                  }
                 }
               }
             }
@@ -11446,20 +11314,6 @@
         ],
         "title": "AnnouncementType"
       },
-      "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest": {
-        "properties": {
-          "technical_asset_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Technical Asset Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "technical_asset_id"
-        ],
-        "title": "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest"
-      },
       "ApproveOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
@@ -11539,7 +11393,6 @@
           406,
           407,
           408,
-          409,
           410,
           411,
           412,
@@ -14082,20 +13935,6 @@
           "output_port_id"
         ],
         "title": "DeleteOutputPortRoleAssignmentResponse"
-      },
-      "DenyLinkBetweenTechnicalAssetAndOutputPortRequest": {
-        "properties": {
-          "technical_asset_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Technical Asset Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "technical_asset_id"
-        ],
-        "title": "DenyLinkBetweenTechnicalAssetAndOutputPortRequest"
       },
       "DenyOutputPortAsInputPortRequest": {
         "properties": {
@@ -17525,9 +17364,6 @@
                   "$ref": "#/components/schemas/InputPortRequest"
                 },
                 {
-                  "$ref": "#/components/schemas/TechnicalAssetOutputPortRequest"
-                },
-                {
                   "$ref": "#/components/schemas/DataProductRoleAssignmentRequest"
                 }
               ]
@@ -18319,9 +18155,6 @@
             "format": "uuid",
             "title": "Technical Asset Id"
           },
-          "status": {
-            "$ref": "#/components/schemas/DecisionStatus"
-          },
           "output_port": {
             "$ref": "#/components/schemas/OutputPort"
           }
@@ -18331,7 +18164,6 @@
           "id",
           "output_port_id",
           "technical_asset_id",
-          "status",
           "output_port"
         ],
         "title": "OutputPortLink"
@@ -18753,9 +18585,6 @@
               "anyOf": [
                 {
                   "$ref": "#/components/schemas/InputPortRequest"
-                },
-                {
-                  "$ref": "#/components/schemas/TechnicalAssetOutputPortRequest"
                 },
                 {
                   "$ref": "#/components/schemas/DataProductRoleAssignmentRequest"
@@ -20244,9 +20073,6 @@
             "format": "uuid",
             "title": "Technical Asset Id"
           },
-          "status": {
-            "$ref": "#/components/schemas/DecisionStatus"
-          },
           "technical_asset": {
             "$ref": "#/components/schemas/TechnicalAsset"
           }
@@ -20256,112 +20082,9 @@
           "id",
           "output_port_id",
           "technical_asset_id",
-          "status",
           "technical_asset"
         ],
         "title": "TechnicalAssetLink"
-      },
-      "TechnicalAssetOutputPortRequest": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "output_port_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Output Port Id"
-          },
-          "output_port": {
-            "$ref": "#/components/schemas/OutputPort"
-          },
-          "technical_asset_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Technical Asset Id"
-          },
-          "technical_asset": {
-            "$ref": "#/components/schemas/TechnicalAsset"
-          },
-          "status": {
-            "$ref": "#/components/schemas/DecisionStatus"
-          },
-          "requested_on": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Requested On"
-          },
-          "denied_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Denied On"
-          },
-          "approved_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved On"
-          },
-          "requested_by": {
-            "$ref": "#/components/schemas/User"
-          },
-          "denied_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/User"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "approved_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/User"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "request_type": {
-            "type": "string",
-            "const": "TechnicalAssetOutputPort",
-            "title": "Request Type",
-            "default": "TechnicalAssetOutputPort"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "output_port_id",
-          "output_port",
-          "technical_asset_id",
-          "technical_asset",
-          "status",
-          "requested_on",
-          "denied_on",
-          "approved_on",
-          "requested_by",
-          "denied_by",
-          "approved_by"
-        ],
-        "title": "TechnicalAssetOutputPortRequest"
       },
       "TechnicalAssetStatus": {
         "type": "string",

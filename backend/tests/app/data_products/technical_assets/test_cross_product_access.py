@@ -6,7 +6,6 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.core.authz import Action
 from app.data_products.output_port_technical_assets_link.model import (
@@ -17,7 +16,6 @@ from app.settings import settings
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
-    DatasetRoleAssignmentFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetFactory,
@@ -50,8 +48,6 @@ ROUTES: list[tuple[str, str, Callable[[UUID], Any]]] = [
     ("DELETE", ASSET, lambda _: None),
     ("POST", f"{LINK}/add", _link_request_body),
     ("DELETE", f"{LINK}/remove", _link_request_body),
-    ("POST", f"{LINK}/approve_link_request", _link_request_body),
-    ("POST", f"{LINK}/deny_link_request", _link_request_body),
 ]
 ROUTES_WITHOUT_TECHNICAL_ASSET_ID = {
     ("GET", f"{ASSETS}/"),
@@ -96,19 +92,11 @@ def test_technical_asset_route__asset_of_other_data_product(
             ],
         ).id,
     )
-    DatasetRoleAssignmentFactory(
-        user_id=user.id,
-        output_port=my_output_port,
-        role_id=RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        ).id,
-    )
     asset = TechnicalAssetFactory(owner=DataProductFactory())
     # The API never links a port to another data product's asset; this link only
-    # gives remove/approve/deny something to wrongly act on.
+    # gives remove something to wrongly act on.
     link = TechnicalAssetOutputPortAssociationFactory(
-        technical_asset=asset, output_port=my_output_port, status=DecisionStatus.PENDING
+        technical_asset=asset, output_port=my_output_port
     )
     before = (asset.name, asset.description, asset.status)
 
@@ -127,10 +115,7 @@ def test_technical_asset_route__asset_of_other_data_product(
     asset = session.get(TechnicalAsset, asset.id)
     assert asset is not None
     assert (asset.name, asset.description, asset.status) == before
-    assert (
-        session.get(TechnicalAssetOutputPortAssociation, link.id).status
-        == DecisionStatus.PENDING
-    )
+    assert session.get(TechnicalAssetOutputPortAssociation, link.id) is not None
     assert (
         session.scalar(
             select(func.count()).where(

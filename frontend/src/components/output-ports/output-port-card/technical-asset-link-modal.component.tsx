@@ -14,7 +14,6 @@ import { DATA_OUTPUTS_TABLE_PAGINATION } from '@/constants/table.constants';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import type { TechnicalAssetLink } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
-    useApproveOutputPortTechnicalAssetLinkMutation,
     useGetDataProductTechnicalAssetsQuery,
     useLinkOutputPortToTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
@@ -38,7 +37,6 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     const [searchTerm, setSearchTerm] = useState('');
     const { data: { plugins } = {} } = useGetPluginsQuery();
     const [linkDatasets, { isLoading: isLinking }] = useLinkOutputPortToTechnicalAssetMutation();
-    const [approveLink] = useApproveOutputPortTechnicalAssetLinkMutation();
 
     const technicalAssetsQuery = useGetDataProductTechnicalAssetsQuery(dataProductId, { skip: !dataProductId });
     const { currentData: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
@@ -96,23 +94,15 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
 
     const handleSubmit = async () => {
         try {
-            const linkPromises = Array.from(selectedOutputs).map(async (outputId) => {
-                const result = await linkDatasets({
+            const linkPromises = Array.from(selectedOutputs).map((outputId) =>
+                linkDatasets({
                     dataProductId,
                     outputPortId: datasetId,
                     linkTechnicalAssetToOutputPortRequest: {
                         technical_asset_id: outputId,
                     },
-                }).unwrap();
-                await approveLink({
-                    dataProductId,
-                    outputPortId: datasetId,
-                    approveLinkBetweenTechnicalAssetAndOutputPortRequest: {
-                        technical_asset_id: outputId,
-                    },
-                }).unwrap();
-                return result;
-            });
+                }).unwrap(),
+            );
 
             await Promise.all(linkPromises);
 

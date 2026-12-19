@@ -6,6 +6,10 @@ sidebar_position: 200
 
 ## Unreleased
 
+### breaking changes
+
+- **[API/SDK/UI]**: Linking a Technical Asset to an Output Port of the same Data Product no longer needs approval. Anyone with the Link Technical Asset permission (`DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK`, formerly Request Technical Asset Link) links it at once. The `approve_link_request` and `deny_link_request` endpoints, their SDK and CLI functions, and the Accept Technical Asset link permission (`OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST`) are removed; the upgrade takes that permission out of every role. The `add` response only carries `link_id`, links no longer have a `status`, and Technical Asset links no longer appear in pending actions or my requests. The upgrade deletes links that were still pending or denied, and keeps one link per Technical Asset and Output Port.
+
 ### features
 
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.

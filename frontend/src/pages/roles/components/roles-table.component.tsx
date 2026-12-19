@@ -437,10 +437,8 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK,
-                    name: t('Request Technical Asset Link'),
-                    description: t(
-                        'Allows to request that a Technical Asset of Data Product gets linked to an Output Port',
-                    ),
+                    name: t('Link Technical Asset'),
+                    description: t('Allows linking a Technical Asset of this Data Product to its Output Ports'),
                 },
                 {
                     type: 'Group',
@@ -536,12 +534,6 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                     type: 'Group',
                     id: 'Manage Technical Assets',
                     name: t('Manage Technical Assets'),
-                },
-                {
-                    type: 'Instance',
-                    id: AuthorizationAction.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-                    name: t('Accept Technical Asset link'),
-                    description: t('Allows accepting a request to link a Technical Asset to the Output Port'),
                 },
                 {
                     type: 'Instance',
