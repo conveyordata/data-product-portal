@@ -2,7 +2,7 @@ import { Badge, Flex, Space, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { AccessModesField } from '@/components/access-modes/access-modes-field.component.tsx';
 import { EnvironmentsField } from '@/components/environments/environments-field.component.tsx';
-import { NoConsumersTag } from '@/components/technical-assets/no-consumers-tag/no-consumers-tag.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import type {
     AccessMode,
     DataProductEnvironment,
@@ -11,7 +11,7 @@ import type {
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
 import type { TagModel } from '@/types/tag';
 import { getBadgeStatus, getStatusLabel } from '@/utils/status.helper.ts';
-import { getTechnicalAssetType, technicalAssetAllowsConsumers } from '@/utils/technical-asset-type.helper.ts';
+import { getAllowedConsumers, getTechnicalAssetType } from '@/utils/technical-asset-type.helper.ts';
 
 type Props = {
     status: TechnicalAssetStatus;
@@ -49,7 +49,7 @@ export function TechnicalAssetDescription({
                 <Space>
                     <Typography.Text strong>{t('Type')}</Typography.Text>
                     <Typography.Text>{getTechnicalAssetType(type, plugins, t)}</Typography.Text>
-                    {!technicalAssetAllowsConsumers(type, plugins) && <NoConsumersTag />}
+                    <AllowedConsumersLabel allowedConsumers={getAllowedConsumers(type, plugins)} />
                 </Space>
                 <AccessModesField accessModes={accessModes} />
             </Flex>

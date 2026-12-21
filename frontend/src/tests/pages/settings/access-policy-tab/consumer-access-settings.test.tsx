@@ -49,4 +49,16 @@ describe('ConsumerAccessSettings', () => {
         );
         expect(await screen.findByText('Allowed Consumers saved')).toBeInTheDocument();
     });
+
+    it('shows the consumers a setting would cut off', async () => {
+        const user = userEvent.setup();
+        const detail = 'This would cut off current consumers: Marketing';
+        server.use(http.put(`${ENDPOINT}/:technicalAssetType`, () => HttpResponse.json({ detail }, { status: 409 })));
+        renderWithProviders(<ConsumerAccessSettings />);
+
+        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByText('None', OPTION));
+
+        expect(await screen.findByText(detail)).toBeInTheDocument();
+    });
 });

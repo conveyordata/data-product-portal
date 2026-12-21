@@ -3,10 +3,11 @@ import type { TFunction } from 'i18next';
 
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import type { TechnicalAssetLink } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import type { UiElementMetadataResponse } from '@/store/api/services/generated/pluginsApi';
 import { createDataOutputIdPath } from '@/types/navigation.ts';
-import { getTechnicalAssetIcon } from '@/utils/technical-asset-type.helper.ts';
+import { getAllowedConsumers, getTechnicalAssetIcon } from '@/utils/technical-asset-type.helper.ts';
 
 type Props = {
     t: TFunction;
@@ -44,6 +45,11 @@ export const getDatasetDataProductsColumns = ({
                             />
                         }
                         title={technical_asset.name}
+                        subtitle={
+                            <AllowedConsumersLabel
+                                allowedConsumers={getAllowedConsumers(technical_asset.configuration.name, plugins)}
+                            />
+                        }
                     />
                 );
             },
