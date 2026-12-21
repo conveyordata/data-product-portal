@@ -668,3 +668,51 @@ class TestRevokeOverlappingGrants:
         assert len(link.requests) == 2
         assert all(request.revoked_at is not None for request in link.requests)
         assert all(request.revoked_by_id == actor.id for request in link.requests)
+
+
+class TestOtherConsumerAlsoConsumesRequester:
+    def _requester_and_wanted_port(self, visibility=DataProductVisibility.DISCOVERABLE):
+        requester = DataProductFactory(visibility=visibility)
+        wanted = OutputPortFactory()
+        other_consumer = DataProductFactory()
+        for port in (wanted, OutputPortFactory(data_product=requester)):
+            InputPortFactory(
+                consuming_abstract_data_product=other_consumer, output_port=port
+            )
+        return requester, wanted
+
+    def test_request_input_ports(self, session):
+        requester, wanted = self._requester_and_wanted_port()
+
+        [ip] = AbstractDataProductService(session).request_input_ports(
+            requester.id,
+            [
+                RequestInputPortsForAbstractDataProductRequestItem(
+                    output_port_id=wanted.id
+                )
+            ],
+            "need access",
+            actor=UserFactory(),
+        )
+
+        assert ip.output_port_id == wanted.id
+
+    @pytest.mark.parametrize("visibility", DataProductVisibility)
+    def test_grant_output_port_access(self, visibility, session):
+        requester, wanted = self._requester_and_wanted_port(visibility)
+        owner_id, requester_id = UserFactory().id, requester.id
+        producer_id, wanted_id = wanted.data_product_id, wanted.id
+        session.expunge_all()
+
+        with as_user(session, owner_id):
+            ip = AbstractDataProductService(session).grant_output_port_access(
+                requester_id,
+                producer_id,
+                wanted_id,
+                "granted",
+                None,
+                actor=session.get(User, owner_id),
+            )
+
+        assert ip.consuming_abstract_data_product_id == requester_id
+        assert ip.active_grant is not None

@@ -15,6 +15,7 @@ sidebar_position: 200
 
 - **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
+- **[API]**: Requesting access to an Output Port, or granting it directly, no longer returns a 500 when another consumer of that Output Port also consumes an Output Port of the requesting Data Product.
 
 ## 0.9.0
 
