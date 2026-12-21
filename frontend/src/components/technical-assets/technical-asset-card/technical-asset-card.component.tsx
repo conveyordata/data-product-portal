@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
-import { NoConsumersTag } from '@/components/technical-assets/no-consumers-tag/no-consumers-tag.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type GetTechnicalAssetsResponseItem,
@@ -17,7 +17,11 @@ import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createDataOutputIdPath } from '@/types/navigation';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { getDecisionStatusBadgeStatus } from '@/utils/status.helper';
-import { getTechnicalAssetIcon, technicalAssetAllowsConsumers } from '@/utils/technical-asset-type.helper.ts';
+import {
+    getAllowedConsumers,
+    getTechnicalAssetIcon,
+    technicalAssetAllowsConsumers,
+} from '@/utils/technical-asset-type.helper.ts';
 import styles from './technical-asset-card.module.scss';
 
 type Props = {
@@ -166,7 +170,7 @@ export function TechnicalAssetCard({ technicalAsset, dataProductId, onDragStart,
                             <CustomSvgIconLoader
                                 iconComponent={getTechnicalAssetIcon(technicalAsset.configuration.name, plugins)}
                             />
-                            <Flex>
+                            <Flex vertical>
                                 <Link to={createDataOutputIdPath(technicalAsset.id, technicalAsset.owner_id)}>
                                     <Typography.Title
                                         level={5}
@@ -179,8 +183,10 @@ export function TechnicalAssetCard({ technicalAsset, dataProductId, onDragStart,
                                         {technicalAsset.name}
                                     </Typography.Text>
                                 </Link>
+                                <AllowedConsumersLabel
+                                    allowedConsumers={getAllowedConsumers(technicalAsset.configuration.name, plugins)}
+                                />
                             </Flex>
-                            {!allowsConsumers && <NoConsumersTag />}
                         </Flex>
                         <Popconfirm
                             title={t('Remove Technical Asset')}

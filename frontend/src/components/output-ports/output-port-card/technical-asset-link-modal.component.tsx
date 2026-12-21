@@ -9,7 +9,7 @@ import {
 } from '@/components/empty-state/empty-state.component.tsx';
 import { TechnicalAssetOutlined } from '@/components/icons';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
-import { NoConsumersTag } from '@/components/technical-assets/no-consumers-tag/no-consumers-tag.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import { DATA_OUTPUTS_TABLE_PAGINATION } from '@/constants/table.constants';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import type { TechnicalAssetLink } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
@@ -19,9 +19,13 @@ import {
     useLinkOutputPortToTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
-import { isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
+import { getConsumersCutOffDetail, isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
-import { getTechnicalAssetIcon, technicalAssetAllowsConsumers } from '@/utils/technical-asset-type.helper.ts';
+import {
+    getAllowedConsumers,
+    getTechnicalAssetIcon,
+    technicalAssetAllowsConsumers,
+} from '@/utils/technical-asset-type.helper.ts';
 
 type Props = {
     onClose: () => void;
@@ -127,11 +131,13 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
             onClose();
         } catch (error) {
             dispatchMessage({
-                content: isTechnicalAssetAllowsNoConsumersError(error)
-                    ? t(
-                          "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
-                      )
-                    : t('Failed to link Technical Assets'),
+                content:
+                    getConsumersCutOffDetail(error) ??
+                    (isTechnicalAssetAllowsNoConsumersError(error)
+                        ? t(
+                              "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
+                          )
+                        : t('Failed to link Technical Assets')),
                 type: 'error',
             });
         }
@@ -220,13 +226,13 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                                     iconComponent={getTechnicalAssetIcon(output.configuration.name, plugins)}
                                 />
                                 <Flex vertical style={{ flex: 1 }}>
-                                    <Flex gap="small" align="center">
-                                        <Typography.Text strong disabled={!allowsConsumers}>
-                                            {output.result_string}
-                                        </Typography.Text>
-                                        {!allowsConsumers && <NoConsumersTag />}
-                                    </Flex>
+                                    <Typography.Text strong disabled={!allowsConsumers}>
+                                        {output.result_string}
+                                    </Typography.Text>
                                     <Typography.Text type="secondary">{output.name}</Typography.Text>
+                                    <AllowedConsumersLabel
+                                        allowedConsumers={getAllowedConsumers(output.configuration.name, plugins)}
+                                    />
                                 </Flex>
                             </Flex>
                         </List.Item>

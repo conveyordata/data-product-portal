@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { OutputPortCard } from '@/components/output-ports/output-port-card/output-port-card.component.tsx';
 import {
     AccessDurationType,
+    AllowedConsumers,
     type GetOutputPortResponse,
     OutputPortAccessFunction,
     OutputPortStatus,
@@ -47,6 +48,7 @@ const dataset: GetOutputPortResponse = {
     rolled_up_tags: [],
     data_product_settings: [],
     technical_asset_links: [],
+    allowed_consumers: AllowedConsumers.All,
 };
 
 const technicalAsset: GetTechnicalAssetsResponseItem = {
@@ -136,5 +138,49 @@ describe('OutputPortCard', () => {
             expect(within(modal).getByText(/Orders output port/i)).toBeInTheDocument();
             expect(within(modal).getByText(/Orders asset/i)).toBeInTheDocument();
         });
+    });
+
+    it('shows who may consume the Output Port under its description', async () => {
+        allowAllAuth();
+        server.use(
+            http.get('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId', () =>
+                HttpResponse.json({ ...dataset, allowed_consumers: AllowedConsumers.Identities }),
+            ),
+        );
+
+        renderWithProviders(<OutputPortCard outputPortId={dataset.id} dataProductId={dataset.data_product_id} />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+
+        expect(await screen.findByText('Not allowsConsumers with:')).toBeInTheDocument();
+    });
+
+    it('shows the consumers a link would cut off', async () => {
+        allowAllAuth();
+        const detail = 'This would cut off current consumers: Marketing, Finance';
+        server.use(
+            http.get('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId', () =>
+                HttpResponse.json(dataset),
+            ),
+            http.get('*/api/v2/data_products/:dataProductId/technical_assets/:technicalAssetId', () =>
+                HttpResponse.json(technicalAsset),
+            ),
+            http.post('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/technical_assets/add', () =>
+                HttpResponse.json({ detail }, { status: 409 }),
+            ),
+        );
+
+        renderWithProviders(<OutputPortCard outputPortId={dataset.id} dataProductId={dataset.data_product_id} />, {
+            routerProps: { initialEntries: ['/'] },
+        });
+
+        const card = await screen.findByText(dataset.name);
+        fireEvent.drop(card.closest('.ant-card') as HTMLElement, {
+            dataTransfer: {
+                getData: () => JSON.stringify({ type: 'data-output', id: 'ta-1', name: 'Orders asset' }),
+            },
+        });
+
+        expect(await screen.findByText(detail)).toBeInTheDocument();
     });
 });

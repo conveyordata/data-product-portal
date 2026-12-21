@@ -18580,9 +18580,13 @@ func (s *GetOutputPortResponse) encodeFields(e *jx.Encoder) {
 		}
 		e.ArrEnd()
 	}
+	{
+		e.FieldStart("allowed_consumers")
+		s.AllowedConsumers.Encode(e)
+	}
 }
 
-var jsonFieldsNameOfGetOutputPortResponse = [18]string{
+var jsonFieldsNameOfGetOutputPortResponse = [19]string{
 	0:  "id",
 	1:  "namespace",
 	2:  "name",
@@ -18601,6 +18605,7 @@ var jsonFieldsNameOfGetOutputPortResponse = [18]string{
 	15: "rolled_up_tags",
 	16: "data_product_settings",
 	17: "technical_asset_links",
+	18: "allowed_consumers",
 }
 
 // Decode decodes GetOutputPortResponse from json.
@@ -18842,6 +18847,16 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"technical_asset_links\"")
 			}
+		case "allowed_consumers":
+			requiredBitSet[2] |= 1 << 2
+			if err := func() error {
+				if err := s.AllowedConsumers.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"allowed_consumers\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -18854,7 +18869,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 	for i, mask := range [3]uint8{
 		0b11111111,
 		0b11111111,
-		0b00000011,
+		0b00000111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

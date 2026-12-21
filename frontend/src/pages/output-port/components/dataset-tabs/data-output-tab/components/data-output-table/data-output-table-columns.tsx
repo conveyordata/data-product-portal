@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import type { TechnicalAssetLink } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import type {
     ApproveOutputPortTechnicalAssetLinkApiArg,
@@ -12,7 +13,7 @@ import type { UiElementMetadataResponse } from '@/store/api/services/generated/p
 import { createDataOutputIdPath } from '@/types/navigation.ts';
 import { DecisionStatus } from '@/types/roles';
 import { getDecisionStatusBadgeStatus, getDecisionStatusLabel } from '@/utils/status.helper';
-import { getTechnicalAssetIcon } from '@/utils/technical-asset-type.helper.ts';
+import { getAllowedConsumers, getTechnicalAssetIcon } from '@/utils/technical-asset-type.helper.ts';
 import styles from './data-output-table.module.scss';
 
 type Props = {
@@ -59,11 +60,16 @@ export const getDatasetDataProductsColumns = ({
                         }
                         title={technical_asset.name}
                         subtitle={
-                            <Badge
-                                status={getDecisionStatusBadgeStatus(status)}
-                                text={getDecisionStatusLabel(t, status)}
-                                className={styles.noSelect}
-                            />
+                            <Flex vertical>
+                                <Badge
+                                    status={getDecisionStatusBadgeStatus(status)}
+                                    text={getDecisionStatusLabel(t, status)}
+                                    className={styles.noSelect}
+                                />
+                                <AllowedConsumersLabel
+                                    allowedConsumers={getAllowedConsumers(technical_asset.configuration.name, plugins)}
+                                />
+                            </Flex>
                         }
                     />
                 );

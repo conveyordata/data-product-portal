@@ -85,6 +85,25 @@ def ensure_technical_asset_allows_consumers(
         raise TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR
 
 
+def ensure_link_cuts_off_no_consumers(
+    db: Session, technical_asset: TechnicalAssetModel, output_port_id: UUID
+) -> None:
+    service = AllowedConsumersService(db)
+    technical_asset_type = technical_asset.configuration.configuration_type
+    service.ensure_no_consumers_cut_off(
+        {
+            output_port_id: AllowedConsumers.strictest(
+                [
+                    service.get_output_port_allowed_consumers(output_port_id),
+                    service.get_allowed_consumers([technical_asset_type])[
+                        technical_asset_type
+                    ],
+                ]
+            )
+        }
+    )
+
+
 class TechnicalAssetService:
     def __init__(self, db: Session):
         self.db = db
@@ -367,6 +386,7 @@ class TechnicalAssetService:
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
         ensure_technical_asset_allows_consumers(self.db, technical_asset)
+        ensure_link_cuts_off_no_consumers(self.db, technical_asset, output_port.id)
 
         if output_port.id in [
             link.output_port_id
