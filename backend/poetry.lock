@@ -387,18 +387,18 @@ files = [
 
 [[package]]
 name = "boto3"
-version = "1.44.21"
+version = "1.45.1"
 description = "The AWS SDK for Python (Boto3)"
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "plugins"]
 files = [
-    {file = "boto3-1.44.21-py3-none-any.whl", hash = "sha256:a205e807ca85035f6984b2b10da71085e8bb0f7641e849f496bcddff9a3232a2"},
-    {file = "boto3-1.44.21.tar.gz", hash = "sha256:4fd91567b81c77f45ef55843998a1f8a9afe1cd76b5696564911ad8ef7917803"},
+    {file = "boto3-1.45.1-py3-none-any.whl", hash = "sha256:d8fbe5594a579a03c796b0639ee73186c625c7ed631b157294fce5aa7c1d5bc7"},
+    {file = "boto3-1.45.1.tar.gz", hash = "sha256:ce56e9005d56212cfc99b19a19c762d4bf21cf2a282db3a9762d10acf3e2ea2c"},
 ]
 
 [package.dependencies]
-botocore = ">=1.44.21,<1.45.0"
+botocore = ">=1.45.1,<1.46.0"
 jmespath = ">=0.7.1,<2.0.0"
 s3transfer = ">=0.19.0,<0.20.0"
 
@@ -407,19 +407,19 @@ crt = ["botocore[crt] (>=1.21.0,<2.0a0)"]
 
 [[package]]
 name = "botocore"
-version = "1.44.23"
+version = "1.45.5"
 description = "Low-level, data-driven core of boto 3."
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "plugins"]
 files = [
-    {file = "botocore-1.44.23-py3-none-any.whl", hash = "sha256:881ae605df66fd9e45da8c8147ca20807a553bdf253da7432321db5c51b4bac8"},
-    {file = "botocore-1.44.23.tar.gz", hash = "sha256:839b05f77d46b7c2fda003c7274ae55bc3751516ad6213b707abf1687c3a6f4b"},
+    {file = "botocore-1.45.5-py3-none-any.whl", hash = "sha256:61c8dfd2c779b772305c3abb41f070424215eec602fb6ef2449ae5843982c3e4"},
+    {file = "botocore-1.45.5.tar.gz", hash = "sha256:7f9ce313e76d13cd78b6f32ad4de12e8e4e9d025f31c29df97dfd12ee688bda9"},
 ]
 
 [package.dependencies]
 jmespath = ">=0.7.1,<2.0.0"
-python-dateutil = ">=2.1,<3.0.0"
+python-dateutil = ">=2.1,<5"
 urllib3 = ">=1.25.4,!=2.2.0,<3"
 
 [package.extras]
@@ -6132,4 +6132,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "0dbbef81b6032a353ef0abf418304248c42bc5244126148da220ae6eb230fe48"
+content-hash = "bc64389a694fe4f030d1de94c386997c192330fb22f6eea694f972096d87052d"
