@@ -1,5 +1,5 @@
 import { TeamOutlined } from '@ant-design/icons';
-import { Space, Tooltip, Typography } from 'antd';
+import { Flex, Space, Tag, Tooltip } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DataProductOutlined, ExplorationOutlined } from '@/components/icons';
@@ -13,7 +13,11 @@ export function AllowedConsumersLabel({ allowedConsumers }: Props) {
     const { t } = useTranslation();
 
     if (allowedConsumers === AllowedConsumers.None) {
-        return <Typography.Text type="secondary">{t('No consumers allowed')}</Typography.Text>;
+        return (
+            <Flex>
+                <Tag>{t('No consumers allowed')}</Tag>
+            </Flex>
+        );
     }
 
     const excludedBySharing: Partial<Record<AllowedConsumers, { explanation: string; icons: ReactNode }>> = {
@@ -38,13 +42,15 @@ export function AllowedConsumersLabel({ allowedConsumers }: Props) {
     }
 
     return (
-        <Tooltip title={excluded.explanation}>
-            <Typography.Text type="secondary" aria-label={excluded.explanation}>
-                <Space size={4}>
-                    {t('Not allowsConsumers with:')}
-                    {excluded.icons}
-                </Space>
-            </Typography.Text>
-        </Tooltip>
+        <Flex>
+            <Tooltip title={excluded.explanation}>
+                <Tag aria-label={excluded.explanation}>
+                    <Space size={4}>
+                        {t('Not allowsConsumers with:')}
+                        {excluded.icons}
+                    </Space>
+                </Tag>
+            </Tooltip>
+        </Flex>
     );
 }
