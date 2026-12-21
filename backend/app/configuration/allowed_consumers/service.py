@@ -1,14 +1,26 @@
-from typing import Iterable
+from typing import Iterable, cast
+from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.abstract_data_product.input_ports.enums import InputPortStatus
+from app.abstract_data_product.input_ports.model import InputPort
+from app.abstract_data_product.model import AbstractDataProduct
 from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.configuration.allowed_consumers.model import TechnicalAssetTypeAllowedConsumers
+from app.data_products.output_port_technical_assets_link.model import (
+    TechnicalAssetOutputPortAssociation,
+)
+from app.data_products.technical_assets.model import (
+    TechnicalAsset as TechnicalAssetModel,
+)
+from app.database.database import UNFILTERED
 from app.database.deps import DbSession
 from app.plugins.registry import plugin_registry
 from app.shared.model import utcnow
+from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
 
 DEFAULT_ALLOWED_CONSUMERS = AllowedConsumers.ALL
 
@@ -16,6 +28,25 @@ TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR = HTTPException(
     status_code=status.HTTP_404_NOT_FOUND,
     detail="Technical asset type does not exist or is not enabled",
 )
+
+
+CONSUMERS_CUT_OFF_MESSAGE = "This would cut off current consumers"
+NAMED_CONSUMERS = 5
+
+
+def consumers_cut_off_error(visible_names: list[str], total: int) -> HTTPException:
+    named = visible_names[:NAMED_CONSUMERS]
+    unnamed = total - len(named)
+    if not named:
+        listed = f"{unnamed} you can't see"
+    elif unnamed:
+        listed = f"{', '.join(named)} and {unnamed} more"
+    else:
+        listed = ", ".join(named)
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=f"{CONSUMERS_CUT_OFF_MESSAGE}: {listed}",
+    )
 
 
 class AllowedConsumersService:
@@ -41,6 +72,94 @@ class AllowedConsumersService:
             for technical_asset_type in types
         }
 
+    def _linked_types(self) -> Select[str, UUID]:
+        return cast(
+            "Select[str, UUID]",
+            select(
+                TechnicalAssetConfiguration.configuration_type,
+                TechnicalAssetOutputPortAssociation.output_port_id,
+            )
+            .join(
+                TechnicalAssetModel,
+                TechnicalAssetModel.configuration_id == TechnicalAssetConfiguration.id,
+            )
+            .join(
+                TechnicalAssetOutputPortAssociation,
+                TechnicalAssetOutputPortAssociation.technical_asset_id
+                == TechnicalAssetModel.id,
+            ),
+        )
+
+    def get_output_port_allowed_consumers(
+        self, output_port_id: UUID
+    ) -> AllowedConsumers:
+        types = self.db.scalars(
+            self._linked_types().where(
+                TechnicalAssetOutputPortAssociation.output_port_id == output_port_id
+            ),
+            execution_options=UNFILTERED,
+        ).all()
+        return AllowedConsumers.strictest(self.get_allowed_consumers(types).values())
+
+    def _allowed_consumers_by_output_port_after_update(
+        self, technical_asset_type: str, allowed_consumers: AllowedConsumers
+    ) -> dict[UUID, AllowedConsumers]:
+        affected = (
+            self._linked_types()
+            .where(
+                TechnicalAssetConfiguration.configuration_type == technical_asset_type
+            )
+            .with_only_columns(TechnicalAssetOutputPortAssociation.output_port_id)
+        )
+        rows = self.db.execute(
+            self._linked_types().where(
+                TechnicalAssetOutputPortAssociation.output_port_id.in_(affected)
+            ),
+            execution_options=UNFILTERED,
+        ).all()
+        saved = self.get_allowed_consumers({row.configuration_type for row in rows})
+        saved[technical_asset_type] = allowed_consumers
+        types_by_output_port: dict[UUID, set[str]] = {}
+        for row in rows:
+            types_by_output_port.setdefault(row.output_port_id, set()).add(
+                row.configuration_type
+            )
+        return {
+            output_port_id: AllowedConsumers.strictest(
+                saved[technical_asset_type] for technical_asset_type in types
+            )
+            for output_port_id, types in types_by_output_port.items()
+        }
+
+    def ensure_no_consumers_cut_off(
+        self, allowed_consumers_by_output_port: dict[UUID, AllowedConsumers]
+    ) -> None:
+        cut_off = [
+            output_port_id
+            for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
+            if not allowed_consumers.allows_data_products
+        ]
+        if not cut_off:
+            return
+        consumers = (
+            select(AbstractDataProduct.id, AbstractDataProduct.name)
+            .join(
+                InputPort,
+                InputPort.consuming_abstract_data_product_id == AbstractDataProduct.id,
+            )
+            .where(
+                InputPort.output_port_id.in_(cut_off),
+                InputPort.status.in_(
+                    [InputPortStatus.PENDING, InputPortStatus.APPROVED]
+                ),
+            )
+            .distinct()
+        )
+        total = len(self.db.execute(consumers, execution_options=UNFILTERED).all())
+        if total:
+            visible_names = sorted(row.name for row in self.db.execute(consumers))
+            raise consumers_cut_off_error(visible_names, total)
+
     def update_allowed_consumers(
         self, technical_asset_type: str, allowed_consumers: AllowedConsumers
     ) -> AllowedConsumers:
@@ -48,6 +167,11 @@ class AllowedConsumersService:
             plugin.name for plugin in plugin_registry.enabled()
         }:
             raise TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR
+        self.ensure_no_consumers_cut_off(
+            self._allowed_consumers_by_output_port_after_update(
+                technical_asset_type, allowed_consumers
+            )
+        )
         stmt = insert(TechnicalAssetTypeAllowedConsumers).values(
             technical_asset_type=technical_asset_type,
             allowed_consumers=allowed_consumers,

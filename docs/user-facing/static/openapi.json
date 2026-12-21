@@ -15784,6 +15784,9 @@
             },
             "type": "array",
             "title": "Technical Asset Links"
+          },
+          "allowed_consumers": {
+            "$ref": "#/components/schemas/AllowedConsumers"
           }
         },
         "type": "object",
@@ -15805,7 +15808,8 @@
           "about",
           "rolled_up_tags",
           "data_product_settings",
-          "technical_asset_links"
+          "technical_asset_links",
+          "allowed_consumers"
         ],
         "title": "GetOutputPortResponse"
       },

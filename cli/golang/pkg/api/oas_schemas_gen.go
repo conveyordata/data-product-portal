@@ -6151,6 +6151,7 @@ type GetOutputPortResponse struct {
 	RolledUpTags                  []Tag                    `json:"rolled_up_tags"`
 	DataProductSettings           []OutputPortSettingValue `json:"data_product_settings"`
 	TechnicalAssetLinks           []TechnicalAssetLink     `json:"technical_asset_links"`
+	AllowedConsumers              AllowedConsumers         `json:"allowed_consumers"`
 }
 
 // GetID returns the value of ID.
@@ -6243,6 +6244,11 @@ func (s *GetOutputPortResponse) GetTechnicalAssetLinks() []TechnicalAssetLink {
 	return s.TechnicalAssetLinks
 }
 
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *GetOutputPortResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
 // SetID sets the value of ID.
 func (s *GetOutputPortResponse) SetID(val uuid.UUID) {
 	s.ID = val
@@ -6331,6 +6337,11 @@ func (s *GetOutputPortResponse) SetDataProductSettings(val []OutputPortSettingVa
 // SetTechnicalAssetLinks sets the value of TechnicalAssetLinks.
 func (s *GetOutputPortResponse) SetTechnicalAssetLinks(val []TechnicalAssetLink) {
 	s.TechnicalAssetLinks = val
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *GetOutputPortResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
 func (*GetOutputPortResponse) getOutputPortRes() {}

@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.access_duration_type import AccessDurationType
+from ..models.allowed_consumers import AllowedConsumers
 from ..models.output_port_status import OutputPortStatus
 
 if TYPE_CHECKING:
@@ -45,6 +46,7 @@ class GetOutputPortResponse:
         rolled_up_tags (list[Tag]):
         data_product_settings (list[OutputPortSettingValue]):
         technical_asset_links (list[TechnicalAssetLink]):
+        allowed_consumers (AllowedConsumers):
     """
 
     id: UUID
@@ -65,6 +67,7 @@ class GetOutputPortResponse:
     rolled_up_tags: list[Tag]
     data_product_settings: list[OutputPortSettingValue]
     technical_asset_links: list[TechnicalAssetLink]
+    allowed_consumers: AllowedConsumers
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -129,6 +132,8 @@ class GetOutputPortResponse:
             technical_asset_links_item = technical_asset_links_item_data.to_dict()
             technical_asset_links.append(technical_asset_links_item)
 
+        allowed_consumers = self.allowed_consumers.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -151,6 +156,7 @@ class GetOutputPortResponse:
                 "rolled_up_tags": rolled_up_tags,
                 "data_product_settings": data_product_settings,
                 "technical_asset_links": technical_asset_links,
+                "allowed_consumers": allowed_consumers,
             }
         )
 
@@ -265,6 +271,8 @@ class GetOutputPortResponse:
 
             technical_asset_links.append(technical_asset_links_item)
 
+        allowed_consumers = AllowedConsumers(d.pop("allowed_consumers"))
+
         get_output_port_response = cls(
             id=id,
             namespace=namespace,
@@ -284,6 +292,7 @@ class GetOutputPortResponse:
             rolled_up_tags=rolled_up_tags,
             data_product_settings=data_product_settings,
             technical_asset_links=technical_asset_links,
+            allowed_consumers=allowed_consumers,
         )
 
         get_output_port_response.additional_properties = d

@@ -28,6 +28,9 @@ from app.authorization.role_assignments.output_port.service import (
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import AccessDuration
 from app.configuration.access_durations.service import AccessDurationService
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.core.authz import Action
 from app.core.logging.posthog_analytics import (
     PosthogAnalyticsClient,
@@ -47,6 +50,11 @@ from app.database.database import (
 )
 from app.database.visibility import restrict_to_visible_input_ports
 from app.users.model import User
+
+OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="This Output Port can't be consumed by Data Products and Explorations",
+)
 
 
 class AbstractDataProductService:
@@ -77,6 +85,13 @@ class AbstractDataProductService:
             data_product_id,
         )
         return self.db.scalars(query).unique().all()
+
+    def _ensure_allowed_for_data_products(self, output_port: OutputPortModel) -> None:
+        allowed_consumers = AllowedConsumersService(
+            self.db
+        ).get_output_port_allowed_consumers(output_port.id)
+        if not allowed_consumers.allows_data_products:
+            raise OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR
 
     def _resolve_access_duration(
         self, adp: AbstractDataProduct, output_port: OutputPortModel
@@ -128,6 +143,7 @@ class AbstractDataProductService:
         *,
         actor: User,
     ) -> InputPortModel:
+        self._ensure_allowed_for_data_products(output_port)
         access_duration = self._resolve_access_duration(adp, output_port)
         request = InputPortRequestModel(
             justification=justification,
@@ -409,6 +425,7 @@ class AbstractDataProductService:
                 detail="This input port already has permanent access; there is nothing to renew",
             )
 
+        self._ensure_allowed_for_data_products(current_link.output_port)
         previous_request = current_link.latest_request
         access_duration = self._resolve_access_duration(
             current_link.consuming_abstract_data_product, current_link.output_port
