@@ -1,12 +1,13 @@
 from base64 import b64decode
 from enum import Enum
-from typing import ClassVar, Optional
+from typing import Annotated, ClassVar, Optional
 
 import pytest
-from pydantic import create_model
+from pydantic import Field, create_model
 
 from app.configuration.environments.model import Environment
 from app.technical_asset_configuration.base_schema import (
+    Editable,
     EnvironmentSettings,
     PlatformMetadata,
     SelectOption,
@@ -125,3 +126,20 @@ class TestEnvironmentSettings:
             (option.label, option.value, option.disabled)
             for option in element.radio.options
         ] == [("Red", "red", False), ("Blue", "blue", True)]
+
+
+class TestEditableFields:
+    def test_editable_fields__reads_annotated_markers(self):
+        class PluginWithEditableFields(TechnicalAssetPlugin):
+            name: ClassVar[str] = "PluginWithEditableFields"
+            fixed: str
+            flag: Annotated[bool, Editable] = False
+            instantiated: Annotated[str, Editable()] = ""
+            bounded: Annotated[Optional[int], Editable] = Field(default=None, ge=1)
+
+        assert PluginWithEditableFields.editable_fields() == frozenset(
+            {"flag", "instantiated", "bounded"}
+        )
+
+    def test_editable_fields__empty_by_default(self):
+        assert PluginWithBundledIcon.editable_fields() == frozenset()

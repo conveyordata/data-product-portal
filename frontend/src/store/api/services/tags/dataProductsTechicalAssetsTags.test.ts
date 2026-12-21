@@ -8,14 +8,14 @@ describe('dataProductTechnicalAssetsTags', () => {
         });
     });
 
-    it('suppresses the generic toast when validating Environment Settings', () => {
-        expect(dataProductTechnicalAssetsTags.validateTechnicalAssetEnvironmentConfiguration.extraOptions).toEqual({
+    it('suppresses the generic toast when validating Technical Asset configuration', () => {
+        expect(dataProductTechnicalAssetsTags.validateTechnicalAssetConfiguration.extraOptions).toEqual({
             suppressErrorToast: true,
         });
     });
 
-    it('suppresses the generic toast when validating Environment Settings of a new Technical Asset', () => {
-        expect(dataProductTechnicalAssetsTags.validateNewTechnicalAssetEnvironmentConfiguration.extraOptions).toEqual({
+    it('suppresses the generic toast when validating configuration of a new Technical Asset', () => {
+        expect(dataProductTechnicalAssetsTags.validateNewTechnicalAssetConfiguration.extraOptions).toEqual({
             suppressErrorToast: true,
         });
     });

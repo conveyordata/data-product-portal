@@ -6,12 +6,13 @@ from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
 from app.data_products.technical_assets.schema_request import (
     CreateTechnicalAssetRequest,
-    NewTechnicalAssetEnvironmentConfigurationValidation,
-    TechnicalAssetEnvironmentConfigurationUpdate,
+    NewTechnicalAssetConfigurationValidation,
+    TechnicalAssetConfigurationUpdate,
     TechnicalAssetStatusUpdate,
     TechnicalAssetUpdate,
 )
 from app.data_products.technical_assets.schema_response import (
+    INVALID_CONFIGURATION_RESPONSE,
     INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     CreateTechnicalAssetResponse,
     GetTechnicalAssetResponse,
@@ -207,7 +208,7 @@ def update_technical_asset(
 
 
 @router.put(
-    "/{id}/environment_configuration",
+    "/{id}/configuration",
     responses={
         404: {
             "description": "Technical asset not found",
@@ -217,7 +218,7 @@ def update_technical_asset(
                 }
             },
         },
-        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -229,15 +230,15 @@ def update_technical_asset(
         ),
     ],
 )
-def update_technical_asset_environment_configuration(
+def update_technical_asset_configuration(
     data_product_id: UUID,
     id: UUID,
-    environment_configuration: TechnicalAssetEnvironmentConfigurationUpdate,
+    configuration: TechnicalAssetConfigurationUpdate,
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> UpdateTechnicalAssetResponse:
-    result = TechnicalAssetService(db).update_technical_asset_environment_configuration(
-        data_product_id, id, environment_configuration
+    result = TechnicalAssetService(db).update_technical_asset_configuration(
+        data_product_id, id, configuration
     )
     EventService(db).create_event(
         CreateEvent(
@@ -251,7 +252,7 @@ def update_technical_asset_environment_configuration(
 
 
 @router.post(
-    "/{id}/environment_configuration/validate",
+    "/{id}/configuration/validate",
     responses={
         404: {
             "description": "Technical asset not found",
@@ -261,7 +262,7 @@ def update_technical_asset_environment_configuration(
                 }
             },
         },
-        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -273,14 +274,14 @@ def update_technical_asset_environment_configuration(
         ),
     ],
 )
-def validate_technical_asset_environment_configuration(
+def validate_technical_asset_configuration(
     data_product_id: UUID,
     id: UUID,
-    environment_configuration: TechnicalAssetEnvironmentConfigurationUpdate,
+    configuration: TechnicalAssetConfigurationUpdate,
     db: DbSession,
 ) -> None:
-    TechnicalAssetService(db).validate_technical_asset_environment_configuration(
-        data_product_id, id, environment_configuration
+    TechnicalAssetService(db).validate_technical_asset_configuration(
+        data_product_id, id, configuration
     )
 
 
@@ -394,7 +395,7 @@ def create_technical_asset(
 
 
 @router.post(
-    "/environment_configuration/validate",
+    "/configuration/validate",
     responses={
         404: {
             "description": "Data product not found",
@@ -404,7 +405,7 @@ def create_technical_asset(
                 }
             },
         },
-        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+        400: INVALID_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -416,11 +417,11 @@ def create_technical_asset(
         ),
     ],
 )
-def validate_new_technical_asset_environment_configuration(
+def validate_new_technical_asset_configuration(
     data_product_id: UUID,
-    validation: NewTechnicalAssetEnvironmentConfigurationValidation,
+    validation: NewTechnicalAssetConfigurationValidation,
     db: DbSession,
 ) -> None:
-    TechnicalAssetService(db).validate_new_technical_asset_environment_configuration(
+    TechnicalAssetService(db).validate_new_technical_asset_configuration(
         data_product_id, validation
     )

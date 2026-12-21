@@ -19269,7 +19269,7 @@ func decodeUpdateTechnicalAssetResponse(resp *http.Response) (res UpdateTechnica
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
-func decodeUpdateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Response) (res UpdateTechnicalAssetEnvironmentConfigurationRes, _ error) {
+func decodeUpdateTechnicalAssetConfigurationResponse(resp *http.Response) (res UpdateTechnicalAssetConfigurationRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -19320,7 +19320,7 @@ func decodeUpdateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Respo
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response InvalidEnvironmentConfigurationResponse
+			var response InvalidConfigurationResponse
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19364,7 +19364,7 @@ func decodeUpdateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Respo
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON
+			var response UpdateTechnicalAssetConfigurationNotFoundApplicationJSON
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19638,7 +19638,7 @@ func decodeUpdateThemeSettingsResponse(resp *http.Response) (res UpdateThemeSett
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
-func decodeValidateNewTechnicalAssetEnvironmentConfigurationResponse(resp *http.Response) (res ValidateNewTechnicalAssetEnvironmentConfigurationRes, _ error) {
+func decodeValidateNewTechnicalAssetConfigurationResponse(resp *http.Response) (res ValidateNewTechnicalAssetConfigurationRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -19654,7 +19654,7 @@ func decodeValidateNewTechnicalAssetEnvironmentConfigurationResponse(resp *http.
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON
+			var response ValidateNewTechnicalAssetConfigurationOKApplicationJSON
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19689,7 +19689,7 @@ func decodeValidateNewTechnicalAssetEnvironmentConfigurationResponse(resp *http.
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response InvalidEnvironmentConfigurationResponse
+			var response InvalidConfigurationResponse
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19733,7 +19733,7 @@ func decodeValidateNewTechnicalAssetEnvironmentConfigurationResponse(resp *http.
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON
+			var response ValidateNewTechnicalAssetConfigurationNotFoundApplicationJSON
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19896,7 +19896,7 @@ func decodeValidateResourceNameResponse(resp *http.Response) (res ValidateResour
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
-func decodeValidateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Response) (res ValidateTechnicalAssetEnvironmentConfigurationRes, _ error) {
+func decodeValidateTechnicalAssetConfigurationResponse(resp *http.Response) (res ValidateTechnicalAssetConfigurationRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -19912,7 +19912,7 @@ func decodeValidateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Res
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON
+			var response ValidateTechnicalAssetConfigurationOKApplicationJSON
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19947,7 +19947,7 @@ func decodeValidateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Res
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response InvalidEnvironmentConfigurationResponse
+			var response InvalidConfigurationResponse
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err
@@ -19991,7 +19991,7 @@ func decodeValidateTechnicalAssetEnvironmentConfigurationResponse(resp *http.Res
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON
+			var response ValidateTechnicalAssetConfigurationNotFoundApplicationJSON
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err

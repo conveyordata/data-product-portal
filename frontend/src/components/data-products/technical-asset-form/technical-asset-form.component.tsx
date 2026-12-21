@@ -20,7 +20,7 @@ import { useGetDataProductQuery } from '@/store/api/services/generated/dataProdu
 import {
     type CreateTechnicalAssetRequest,
     useCreateTechnicalAssetMutation,
-    useValidateNewTechnicalAssetEnvironmentConfigurationMutation,
+    useValidateNewTechnicalAssetConfigurationMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import {
     type PlatformTile,
@@ -96,7 +96,7 @@ export function TechnicalAssetForm({ mode, dataProductId, onCreated, onCancel, d
         return pluginMetadata?.environment_ui_metadata?.filter((item) => ids.has(item.environment_id)) ?? [];
     }, [pluginMetadata, environments]);
     const [environmentErrors, setEnvironmentErrors] = useState<EnvironmentSettingsError[]>([]);
-    const [validateEnvironmentValues] = useValidateNewTechnicalAssetEnvironmentConfigurationMutation();
+    const [validateEnvironmentValues] = useValidateNewTechnicalAssetConfigurationMutation();
     const accessModesForSelectedPlugin = useMemo(() => {
         if (!pluginMetadata || !accessModes) {
             return [];
@@ -366,7 +366,7 @@ export function TechnicalAssetForm({ mode, dataProductId, onCreated, onCancel, d
             try {
                 await validateEnvironmentValues({
                     dataProductId,
-                    newTechnicalAssetEnvironmentConfigurationValidation: {
+                    newTechnicalAssetConfigurationValidation: {
                         namespace: values.namespace ?? '',
                         technical_mapping: values.technical_mapping ?? TechnicalMapping.Default,
                         configuration: values.configuration,

@@ -36,6 +36,7 @@ class UIElementMetadata:
         radio (None | UIElementRadio | Unset):
         depends_on (list[FieldDependency] | None | Unset):
         disabled (bool | None | Unset):
+        editable (bool | Unset):  Default: False.
         use_namespace_when_not_source_aligned (bool | None | Unset):
     """
 
@@ -51,6 +52,7 @@ class UIElementMetadata:
     radio: None | UIElementRadio | Unset = UNSET
     depends_on: list[FieldDependency] | None | Unset = UNSET
     disabled: bool | None | Unset = UNSET
+    editable: bool | Unset = False
     use_namespace_when_not_source_aligned: bool | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -130,6 +132,8 @@ class UIElementMetadata:
         else:
             disabled = self.disabled
 
+        editable = self.editable
+
         use_namespace_when_not_source_aligned: bool | None | Unset
         if isinstance(self.use_namespace_when_not_source_aligned, Unset):
             use_namespace_when_not_source_aligned = UNSET
@@ -164,6 +168,8 @@ class UIElementMetadata:
             field_dict["depends_on"] = depends_on
         if disabled is not UNSET:
             field_dict["disabled"] = disabled
+        if editable is not UNSET:
+            field_dict["editable"] = editable
         if use_namespace_when_not_source_aligned is not UNSET:
             field_dict["use_namespace_when_not_source_aligned"] = (
                 use_namespace_when_not_source_aligned
@@ -307,6 +313,8 @@ class UIElementMetadata:
 
         disabled = _parse_disabled(d.pop("disabled", UNSET))
 
+        editable = d.pop("editable", UNSET)
+
         def _parse_use_namespace_when_not_source_aligned(
             data: object,
         ) -> bool | None | Unset:
@@ -335,6 +343,7 @@ class UIElementMetadata:
             radio=radio,
             depends_on=depends_on,
             disabled=disabled,
+            editable=editable,
             use_namespace_when_not_source_aligned=use_namespace_when_not_source_aligned,
         )
 

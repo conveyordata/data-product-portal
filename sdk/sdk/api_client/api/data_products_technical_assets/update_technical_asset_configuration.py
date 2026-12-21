@@ -8,12 +8,11 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.http_validation_error import HTTPValidationError
-from ...models.invalid_environment_configuration_response import (
-    InvalidEnvironmentConfigurationResponse,
+from ...models.invalid_configuration_response import InvalidConfigurationResponse
+from ...models.technical_asset_configuration_update import (
+    TechnicalAssetConfigurationUpdate,
 )
-from ...models.technical_asset_environment_configuration_update import (
-    TechnicalAssetEnvironmentConfigurationUpdate,
-)
+from ...models.update_technical_asset_response import UpdateTechnicalAssetResponse
 from ...types import Response
 
 
@@ -21,13 +20,13 @@ def _get_kwargs(
     data_product_id: UUID,
     id: UUID,
     *,
-    body: TechnicalAssetEnvironmentConfigurationUpdate,
+    body: TechnicalAssetConfigurationUpdate,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
     _kwargs: dict[str, Any] = {
-        "method": "post",
-        "url": "/api/v2/data_products/{data_product_id}/technical_assets/{id}/environment_configuration/validate".format(
+        "method": "put",
+        "url": "/api/v2/data_products/{data_product_id}/technical_assets/{id}/configuration".format(
             data_product_id=quote(str(data_product_id), safe=""),
             id=quote(str(id), safe=""),
         ),
@@ -43,15 +42,20 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | None:
+) -> (
+    Any
+    | HTTPValidationError
+    | InvalidConfigurationResponse
+    | UpdateTechnicalAssetResponse
+    | None
+):
     if response.status_code == 200:
-        response_200 = response.json()
+        response_200 = UpdateTechnicalAssetResponse.from_dict(response.json())
+
         return response_200
 
     if response.status_code == 400:
-        response_400 = InvalidEnvironmentConfigurationResponse.from_dict(
-            response.json()
-        )
+        response_400 = InvalidConfigurationResponse.from_dict(response.json())
 
         return response_400
 
@@ -72,7 +76,12 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]:
+) -> Response[
+    Any
+    | HTTPValidationError
+    | InvalidConfigurationResponse
+    | UpdateTechnicalAssetResponse
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -86,21 +95,26 @@ def sync_detailed(
     id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    body: TechnicalAssetEnvironmentConfigurationUpdate,
-) -> Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]:
-    """Validate Technical Asset Environment Configuration
+    body: TechnicalAssetConfigurationUpdate,
+) -> Response[
+    Any
+    | HTTPValidationError
+    | InvalidConfigurationResponse
+    | UpdateTechnicalAssetResponse
+]:
+    """Update Technical Asset Configuration
 
     Args:
         data_product_id (UUID):
         id (UUID):
-        body (TechnicalAssetEnvironmentConfigurationUpdate):
+        body (TechnicalAssetConfigurationUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]
+        Response[Any | HTTPValidationError | InvalidConfigurationResponse | UpdateTechnicalAssetResponse]
     """
 
     kwargs = _get_kwargs(
@@ -121,21 +135,27 @@ def sync(
     id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    body: TechnicalAssetEnvironmentConfigurationUpdate,
-) -> Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | None:
-    """Validate Technical Asset Environment Configuration
+    body: TechnicalAssetConfigurationUpdate,
+) -> (
+    Any
+    | HTTPValidationError
+    | InvalidConfigurationResponse
+    | UpdateTechnicalAssetResponse
+    | None
+):
+    """Update Technical Asset Configuration
 
     Args:
         data_product_id (UUID):
         id (UUID):
-        body (TechnicalAssetEnvironmentConfigurationUpdate):
+        body (TechnicalAssetConfigurationUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse
+        Any | HTTPValidationError | InvalidConfigurationResponse | UpdateTechnicalAssetResponse
     """
 
     return sync_detailed(
@@ -151,21 +171,26 @@ async def asyncio_detailed(
     id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    body: TechnicalAssetEnvironmentConfigurationUpdate,
-) -> Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]:
-    """Validate Technical Asset Environment Configuration
+    body: TechnicalAssetConfigurationUpdate,
+) -> Response[
+    Any
+    | HTTPValidationError
+    | InvalidConfigurationResponse
+    | UpdateTechnicalAssetResponse
+]:
+    """Update Technical Asset Configuration
 
     Args:
         data_product_id (UUID):
         id (UUID):
-        body (TechnicalAssetEnvironmentConfigurationUpdate):
+        body (TechnicalAssetConfigurationUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse]
+        Response[Any | HTTPValidationError | InvalidConfigurationResponse | UpdateTechnicalAssetResponse]
     """
 
     kwargs = _get_kwargs(
@@ -184,21 +209,27 @@ async def asyncio(
     id: UUID,
     *,
     client: AuthenticatedClient | Client,
-    body: TechnicalAssetEnvironmentConfigurationUpdate,
-) -> Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | None:
-    """Validate Technical Asset Environment Configuration
+    body: TechnicalAssetConfigurationUpdate,
+) -> (
+    Any
+    | HTTPValidationError
+    | InvalidConfigurationResponse
+    | UpdateTechnicalAssetResponse
+    | None
+):
+    """Update Technical Asset Configuration
 
     Args:
         data_product_id (UUID):
         id (UUID):
-        body (TechnicalAssetEnvironmentConfigurationUpdate):
+        body (TechnicalAssetConfigurationUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse
+        Any | HTTPValidationError | InvalidConfigurationResponse | UpdateTechnicalAssetResponse
     """
 
     return (

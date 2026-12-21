@@ -803,8 +803,8 @@ type UpdateTechnicalAssetParams struct {
 	ID            uuid.UUID
 }
 
-// UpdateTechnicalAssetEnvironmentConfigurationParams is parameters of update_technical_asset_environment_configuration operation.
-type UpdateTechnicalAssetEnvironmentConfigurationParams struct {
+// UpdateTechnicalAssetConfigurationParams is parameters of update_technical_asset_configuration operation.
+type UpdateTechnicalAssetConfigurationParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 }
@@ -815,8 +815,8 @@ type UpdateTechnicalAssetStatusParams struct {
 	ID            uuid.UUID
 }
 
-// ValidateNewTechnicalAssetEnvironmentConfigurationParams is parameters of validate_new_technical_asset_environment_configuration operation.
-type ValidateNewTechnicalAssetEnvironmentConfigurationParams struct {
+// ValidateNewTechnicalAssetConfigurationParams is parameters of validate_new_technical_asset_configuration operation.
+type ValidateNewTechnicalAssetConfigurationParams struct {
 	DataProductID uuid.UUID
 }
 
@@ -828,8 +828,8 @@ type ValidateResourceNameParams struct {
 	TechnicalAssetType OptString `json:",omitempty,omitzero"`
 }
 
-// ValidateTechnicalAssetEnvironmentConfigurationParams is parameters of validate_technical_asset_environment_configuration operation.
-type ValidateTechnicalAssetEnvironmentConfigurationParams struct {
+// ValidateTechnicalAssetConfigurationParams is parameters of validate_technical_asset_configuration operation.
+type ValidateTechnicalAssetConfigurationParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 }

@@ -138,18 +138,18 @@ export const dataProductTechnicalAssetsTags = {
     updateTechnicalAsset: {
         invalidatesTags: invalidateTagsTechnicalAsset,
     },
-    updateTechnicalAssetEnvironmentConfiguration: {
+    updateTechnicalAssetConfiguration: {
         extraOptions: {
             suppressErrorToast: true,
         },
         invalidatesTags: invalidateTagsTechnicalAsset,
     },
-    validateTechnicalAssetEnvironmentConfiguration: {
+    validateTechnicalAssetConfiguration: {
         extraOptions: {
             suppressErrorToast: true,
         },
     },
-    validateNewTechnicalAssetEnvironmentConfiguration: {
+    validateNewTechnicalAssetConfiguration: {
         extraOptions: {
             suppressErrorToast: true,
         },

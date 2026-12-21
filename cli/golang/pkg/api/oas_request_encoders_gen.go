@@ -1183,8 +1183,8 @@ func encodeUpdateTechnicalAssetRequest(
 	return nil
 }
 
-func encodeUpdateTechnicalAssetEnvironmentConfigurationRequest(
-	req *TechnicalAssetEnvironmentConfigurationUpdate,
+func encodeUpdateTechnicalAssetConfigurationRequest(
+	req *TechnicalAssetConfigurationUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -1225,8 +1225,8 @@ func encodeUpdateThemeSettingsRequest(
 	return nil
 }
 
-func encodeValidateNewTechnicalAssetEnvironmentConfigurationRequest(
-	req *NewTechnicalAssetEnvironmentConfigurationValidation,
+func encodeValidateNewTechnicalAssetConfigurationRequest(
+	req *NewTechnicalAssetConfigurationValidation,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -1239,8 +1239,8 @@ func encodeValidateNewTechnicalAssetEnvironmentConfigurationRequest(
 	return nil
 }
 
-func encodeValidateTechnicalAssetEnvironmentConfigurationRequest(
-	req *TechnicalAssetEnvironmentConfigurationUpdate,
+func encodeValidateTechnicalAssetConfigurationRequest(
+	req *TechnicalAssetConfigurationUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

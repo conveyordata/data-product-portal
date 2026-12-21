@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { EnvironmentChangesModal } from '@/components/environment-settings/environment-changes-modal.component';
 import { EnvironmentSettingsFields } from '@/components/environment-settings/environment-settings-section.component';
+import { SharedConfigurationFields } from '@/components/environment-settings/shared-configuration-fields.component';
 import { useEnvironmentSettings } from '@/components/environment-settings/use-environment-settings';
 import { ResourceNameFormItem } from '@/components/resource-name/resource-name-form-item.tsx';
 import { FORM_GRID_WRAPPER_COLS, MAX_DESCRIPTION_INPUT_LENGTH } from '@/constants/form.constants.ts';
@@ -90,7 +91,7 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
     };
 
     const onSubmit: FormProps<TechnicalAssetsCreateForm>['onFinish'] = async (values) => {
-        if (environmentSettings.changedEnvironments.length > 0) {
+        if (environmentSettings.hasChanges) {
             if (await environmentSettings.validateNow()) setPendingValues(values);
             return;
         }
@@ -105,27 +106,42 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
                     return;
                 }
 
-                if (environmentSettings.changedEnvironments.length > 0 && !(await environmentSettings.save())) {
+                if (environmentSettings.hasChanges) {
+                    const saved = await environmentSettings.save();
                     setPendingValues(undefined);
-                    return;
+                    if (!saved) {
+                        return;
+                    }
                 }
-                const response = await updateTechnicalAsset({
-                    id: technicalAssetId,
-                    dataProductId: currentTechnicalAsset.owner_id,
-                    technicalAssetUpdate: {
-                        name: values.name,
-                        description: values.description,
-                        tag_ids: values.tag_ids ?? [],
-                    },
-                }).unwrap();
+
+                const existingTagIds = currentTechnicalAsset.tags.map((tag) => tag.id);
+                const submittedTagIds = values.tag_ids ?? [];
+                const metadataChanged =
+                    values.name !== currentTechnicalAsset.name ||
+                    values.description !== currentTechnicalAsset.description ||
+                    existingTagIds.length !== submittedTagIds.length ||
+                    existingTagIds.some((id, index) => id !== submittedTagIds[index]);
+
+                if (!environmentSettings.hasChanges || metadataChanged) {
+                    await updateTechnicalAsset({
+                        id: technicalAssetId,
+                        dataProductId: currentTechnicalAsset.owner_id,
+                        technicalAssetUpdate: {
+                            name: values.name,
+                            description: values.description,
+                            tag_ids: submittedTagIds,
+                        },
+                    }).unwrap();
+                }
+
                 dispatchMessage({ content: t('Technical Asset updated successfully'), type: 'success' });
 
-                navigate(createDataOutputIdPath(response.id, currentTechnicalAsset.owner.id));
+                navigate(createDataOutputIdPath(technicalAssetId, currentTechnicalAsset.owner.id));
             }
 
             form.resetFields();
         } catch (_e) {
-            const errorMessage = 'Failed to create Technical Asset';
+            const errorMessage = t('Failed to update Technical Asset');
             dispatchMessage({ content: errorMessage, type: 'error' });
         }
     };
@@ -213,7 +229,20 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
                     showSearch={{ filterOption: selectFilterOptionByLabel }}
                 />
             </Form.Item>
-            {environmentSettings.metadata.length > 0 && (
+            {environmentSettings.hasEditableSharedFields && (
+                <Form.Item label={t('Configuration')}>
+                    <SharedConfigurationFields
+                        uiMetadata={environmentSettings.sharedMetadata}
+                        values={environmentSettings.sharedValues}
+                        onChange={environmentSettings.setSharedValue}
+                        disabled={isLoading || !canEdit || environmentSettings.isSaving}
+                        generalError={environmentSettings.sharedGeneralError}
+                        fieldErrors={environmentSettings.sharedFieldErrors}
+                        idPrefix="edit-technical-asset-config"
+                    />
+                </Form.Item>
+            )}
+            {environmentSettings.hasEnvironmentSettings && (
                 <Form.Item label={t('Environment Settings')}>
                     <EnvironmentSettingsFields
                         settings={environmentSettings}
@@ -225,6 +254,7 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
                 open={pendingValues !== undefined}
                 environments={environmentSettings.environments}
                 changes={environmentSettings.changes}
+                sharedChanges={environmentSettings.sharedChanges}
                 loading={isUpdating || environmentSettings.isSaving}
                 onConfirm={() => pendingValues && save(pendingValues)}
                 onCancel={() => setPendingValues(undefined)}
@@ -266,7 +296,7 @@ export function TechnicalAssetForm({ mode, dataProductId, technicalAssetId }: Pr
                             type="primary"
                             htmlType="submit"
                             loading={isUpdating || environmentSettings.isValidating}
-                            disabled={isLoading || !canEdit || environmentSettings.errors.length > 0}
+                            disabled={isLoading || !canEdit || environmentSettings.hasErrors}
                         >
                             {t('Save')}
                         </Button>

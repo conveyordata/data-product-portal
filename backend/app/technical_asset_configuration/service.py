@@ -66,8 +66,13 @@ class PluginService:
         """Build a complete metadata response for a plugin"""
         try:
             platform_meta = plugin_class.get_platform_metadata()
+            editable_fields = plugin_class.editable_fields()
+            ui_metadata = [
+                element.model_copy(update={"editable": element.name in editable_fields})
+                for element in plugin_class.get_ui_metadata(self.db)
+            ]
             return UIElementMetadataResponse(
-                ui_metadata=plugin_class.get_ui_metadata(self.db),
+                ui_metadata=ui_metadata,
                 environment_ui_metadata=self._environment_ui_metadata(plugin_class),
                 plugin=plugin_class.name,
                 icon_data_uri=plugin_class.get_icon_data_uri(),

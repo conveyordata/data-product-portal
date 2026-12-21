@@ -95,6 +95,7 @@ class UIElementMetadata(ORMModel):
     disabled: Optional[bool] = (
         None  # Whether this field is disabled in the UI, useful to show generated values
     )
+    editable: bool = False
     use_namespace_when_not_source_aligned: Optional[bool] = (
         None  # Whether to use the data product namespace as default value when the data product is not source aligned
     )
@@ -160,16 +161,25 @@ class PluginContext(ORMModel):
         )
 
 
-class EnvironmentFieldError(ORMModel):
-    environment_id: UUID
+class ConfigurationFieldError(ORMModel):
+    environment_id: Optional[UUID] = None
     field: Optional[str] = None
     message: str
+
+
+class EnvironmentFieldError(ConfigurationFieldError):
+    environment_id: UUID
 
 
 class EnvironmentConfigurationError(Exception):
     def __init__(self, errors: list[EnvironmentFieldError]):
         super().__init__("Invalid environment configuration")
         self.errors = errors
+
+
+@dataclass(frozen=True)
+class Editable:
+    pass
 
 
 @dataclass(frozen=True)
@@ -394,6 +404,16 @@ class TechnicalAssetPlugin(ORMModel, ABC):
             SelectOption(label=option, value=option)
             for option in PlatformServiceConfiguration.model_validate(config).config
         ]
+
+    @classmethod
+    def editable_fields(cls) -> frozenset[str]:
+        return frozenset(
+            name
+            for name, info in cls.model_fields.items()
+            if any(
+                item is Editable or isinstance(item, Editable) for item in info.metadata
+            )
+        )
 
     @classmethod
     def get_ui_metadata(cls, db: Session) -> list[UIElementMetadata]:
