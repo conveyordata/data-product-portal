@@ -19,6 +19,7 @@ sidebar_position: 200
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
 - **[UI/Plugins]**: Text fields and checkboxes in the Technical Asset form are read-only when the plugin sets `disabled`, or, for text fields, when `use_namespace_when_not_source_aligned` fills them in. Before, only dropdowns and radio buttons were. All plugin fields, including dropdowns and radio buttons, are now also locked while the form is loading or the Technical Asset is being created.
 - **[UI]**: The access mode dropdown in the cart only lists the access modes of the Output Port. Before, it listed every access mode configured in the portal. If the cart holds an access mode that the Output Port does not have, you pick a valid one before you can submit.
+- **[API/SDK/CLI]**: Updating the access duration configuration with `days` or `alternative_days` below 1 returns a 422. Before, these values were accepted: a time-bound grant approved with a negative value was already expired, and one with zero expired at the end of the day. Values that are already stored are not changed: check them under **Settings → Access Policy → Access Durations**.
 
 ## 0.9.0
 
