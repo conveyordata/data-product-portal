@@ -11,7 +11,7 @@ sidebar_position: 200
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
 - **[Plugins]**: `technical_info_template` can use `{platform_config}`, the platform settings of the environment.
-- **[API/SDK/Plugins]**: BigQuery datasets can be registered as Technical Assets. Add `BigQueryTechnicalAssetConfiguration` to `ENABLED_PLUGINS` to turn it on, and set the Google Cloud project and dataset location of each environment as described in [BigQuery setup](./developer-guide/integrations.md#bigquery-setup).
+- **[API/SDK/Plugins]**: BigQuery datasets can be registered as Technical Assets. Add `BigQueryTechnicalAssetConfiguration` to `ENABLED_PLUGINS` to turn it on, choose how datasets are named with `BIGQUERY_DATASET_FORMAT` and `BIGQUERY_DATA_PRODUCT_DATASET_FORMAT`, and set the Google Cloud project and dataset location of each environment as described in [BigQuery setup](./developer-guide/integrations.md#bigquery-setup).
 - **[Plugins]**: Plugins can check a new Technical Asset with the custom technical mapping by overriding `validate_custom_configuration`. By default everything is accepted, as before.
 
 ### bugfixes

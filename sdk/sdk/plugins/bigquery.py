@@ -7,4 +7,5 @@ from sdk.plugins.base import TechnicalAssetConfiguration
 class BigQueryTechnicalAssetConfiguration(TechnicalAssetConfiguration):
     name: ClassVar[str] = "BigQueryTechnicalAssetConfiguration"
 
+    dataset_naming: str = "asset"
     dataset_id: str = ""

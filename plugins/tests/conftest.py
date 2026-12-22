@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.ext.compiler import compiles
 
 import app.main  # noqa: F401
 from app.configuration.data_product_types.enums import DataProductIconKey
@@ -9,10 +10,16 @@ from app.configuration.domains.schema import Domain
 from app.data_products.schema import DataProduct
 from app.data_products.status import AbstractDataProductStatus
 from app.data_products.technical_assets.enums import TechnicalMapping
+from app.shared.model import utcnow
 from app.technical_asset_configuration.base_schema import (
     PluginContext,
     TechnicalAssetContext,
 )
+
+
+@compiles(utcnow, "sqlite")
+def utcnow_sqlite(element, compiler, **kw):
+    return "CURRENT_TIMESTAMP"
 
 
 @pytest.fixture

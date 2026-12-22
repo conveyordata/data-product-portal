@@ -23,6 +23,7 @@ def upgrade() -> None:
             sa.ForeignKey("data_output_configurations.id", ondelete="CASCADE"),
             primary_key=True,
         ),
+        sa.Column("dataset_naming", sa.String(), nullable=False),
         sa.Column("dataset_id", sa.String(), nullable=False),
         sa.Column("created_on", sa.DateTime(timezone=False), server_default=utcnow()),
         sa.Column("updated_on", sa.DateTime(timezone=False), onupdate=utcnow()),

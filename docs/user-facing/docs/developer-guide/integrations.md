@@ -62,10 +62,25 @@ Here's how the core concepts of the Data Product Portal map to AWS resources:
 
 Enable `BigQueryTechnicalAssetConfiguration` in `ENABLED_PLUGINS`. A Technical Asset of this type is one BigQuery dataset.
 
-- By default, the dataset is named `<Data Product namespace>__<Technical Asset namespace>`. Characters BigQuery doesn't allow, such as hyphens, become underscores. Underscores at the start are dropped, because BigQuery hides those datasets.
-- Different namespaces can lead to the same name: `raw-v1` and `raw_v1` both become `raw_v1`. The portal refuses a generated name that another Technical Asset already has, and, with either technical mapping, a filled-in dataset that a Technical Asset of another Data Product already has. It can't know about datasets that were never registered in the portal. Technical Assets of one Data Product can share a dataset by filling it in.
-- An owner can fill in another dataset. With the default technical mapping, it must start with the Data Product's namespace, written with the same underscores, and a double underscore.
-- With the custom technical mapping, the owner has to fill in the dataset.
+The owner chooses what the dataset is named after:
+
+| Choice                           | Dataset, for Data Product `sales` and Technical Asset `orders` in `prd`  |
+|----------------------------------|--------------------------------------------------------------------------|
+| Data Product and Technical Asset | `sales__prd__orders`                                                     |
+| Data Product only                | For example `sales_prd`. Only offered when you configure a format for it |
+| Own name                         | What the owner fills in, for example `old_sales_{environment}`           |
+
+Set the formats with environment variables on the portal's container, before the first Technical Asset is created:
+
+| Variable                               | Default                                  | Placeholders                                        |
+|----------------------------------------|------------------------------------------|-----------------------------------------------------|
+| `BIGQUERY_DATASET_FORMAT`              | `{data_product}__{environment}__{asset}` | `{data_product}` and `{asset}`, and `{environment}` |
+| `BIGQUERY_DATA_PRODUCT_DATASET_FORMAT` | Empty: the choice isn't offered          | `{data_product}`, and `{environment}`               |
+
+- `{data_product}` and `{asset}` are namespaces and `{environment}` is the acronym of the environment, in lowercase. Characters BigQuery doesn't allow, such as hyphens, become underscores, and underscores at the start and end are dropped.
+- `{environment}` is optional. Leave it out only when every environment has its own Google Cloud project; otherwise the environments share one dataset.
+- The name is stored when the Technical Asset is created, with `{environment}` still open. Changing a format later doesn't rename existing datasets, and an environment that is added later gets its name automatically. `dataset_id` in the configuration holds the stored name; a provisioner replaces `{environment}` in it.
+- The portal refuses a generated name that another Technical Asset already has, and an own name that a Technical Asset of another Data Product already has. Technical Assets of one Data Product can share a dataset with an own name. The portal can't know about datasets that were never registered in it.
 
 To show the full `project.dataset` name per environment and let the GCP tile open the right project, tell the portal which Google Cloud project each environment uses, and where its datasets live:
 

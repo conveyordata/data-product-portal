@@ -28,7 +28,9 @@ def _context(data_product) -> PluginContext:
 def test_validate_configuration__counts_assets_of_a_hidden_data_product(session):
     hidden = TechnicalAssetFactory(
         owner=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
-        configuration=BigQueryModel(dataset_id="sales__raw"),
+        configuration=BigQueryModel(
+            dataset_naming="asset", dataset_id="sales__{environment}__raw"
+        ),
     )
     context = _context(DataProductFactory(namespace="sales"))
 
@@ -62,7 +64,9 @@ def test_validate_configuration__refuses_a_dataset_claimed_while_waiting(session
                 status=TechnicalAssetStatus.ACTIVE,
                 technical_mapping=TechnicalMapping.Default,
                 owner_id=owner_id,
-                configuration=BigQueryModel(dataset_id="sales__raw"),
+                configuration=BigQueryModel(
+                    dataset_naming="asset", dataset_id="sales__{environment}__raw"
+                ),
             )
         )
         first.flush()
