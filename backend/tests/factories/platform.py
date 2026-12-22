@@ -2,11 +2,12 @@ import factory
 from faker import Faker
 
 from app.configuration.platforms.model import Platform
+from tests.factories.model_factory import ModelFactory
 
 fake = Faker()
 
 
-class PlatformFactory(factory.alchemy.SQLAlchemyModelFactory):
+class PlatformFactory(ModelFactory[Platform]):
     class Meta:
         model = Platform
 

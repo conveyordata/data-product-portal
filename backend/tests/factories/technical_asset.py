@@ -8,12 +8,13 @@ from tests.factories import (
     PlatformServiceFactory,
     TagFactory,
 )
+from tests.factories.model_factory import ModelFactory
 from tests.factories.technical_asset_configuration import (
     TechnicalAssetConfigurationFactory,
 )
 
 
-class TechnicalAssetFactory(factory.alchemy.SQLAlchemyModelFactory):
+class TechnicalAssetFactory(ModelFactory[TechnicalAsset]):
     class Meta:
         model = TechnicalAsset
 

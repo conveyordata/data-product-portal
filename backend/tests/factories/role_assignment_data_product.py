@@ -5,11 +5,11 @@ from app.authorization.role_assignments.data_product.model import (
 )
 from app.authorization.role_assignments.enums import DecisionStatus
 from tests.factories import RoleFactory
-from tests.factories.model_factory import AuthorizationSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory, ModelFactory
 
 
 class DataProductRoleAssignmentFactory(
-    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+    AuthorizationSyncedFactory, ModelFactory[DataProductRoleAssignment]
 ):
     class Meta:
         model = DataProductRoleAssignment

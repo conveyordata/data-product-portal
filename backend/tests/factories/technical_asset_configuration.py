@@ -1,5 +1,6 @@
 import factory
 
+from tests.factories.model_factory import ModelFactory
 from tests.fixtures.fake_plugin.model import FakeTechnicalAssetConfiguration
 from tests.fixtures.sizing_plugin.model import (
     SizingConfiguration,
@@ -7,7 +8,7 @@ from tests.fixtures.sizing_plugin.model import (
 )
 
 
-class TechnicalAssetConfigurationFactory(factory.alchemy.SQLAlchemyModelFactory):
+class TechnicalAssetConfigurationFactory(ModelFactory[FakeTechnicalAssetConfiguration]):
     class Meta:
         model = FakeTechnicalAssetConfiguration
 
@@ -17,7 +18,9 @@ class TechnicalAssetConfigurationFactory(factory.alchemy.SQLAlchemyModelFactory)
     table = ""
 
 
-class SizingTechnicalAssetConfigurationFactory(factory.alchemy.SQLAlchemyModelFactory):
+class SizingTechnicalAssetConfigurationFactory(
+    ModelFactory[SizingTechnicalAssetConfiguration]
+):
     class Meta:
         model = SizingTechnicalAssetConfiguration
 
@@ -25,6 +28,6 @@ class SizingTechnicalAssetConfigurationFactory(factory.alchemy.SQLAlchemyModelFa
     path = "path"
 
 
-class SizingConfigurationFactory(factory.alchemy.SQLAlchemyModelFactory):
+class SizingConfigurationFactory(ModelFactory[SizingConfiguration]):
     class Meta:
         model = SizingConfiguration

@@ -4,11 +4,11 @@ from app.authorization.role_assignments.domain.model import DomainRoleAssignment
 from app.authorization.roles.schema import Scope
 from app.core.authz.actions import AuthorizationAction
 from tests.factories import RoleFactory
-from tests.factories.model_factory import AuthorizationSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory, ModelFactory
 
 
 class DomainRoleAssignmentFactory(
-    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+    AuthorizationSyncedFactory, ModelFactory[DomainRoleAssignment]
 ):
     class Meta:
         model = DomainRoleAssignment

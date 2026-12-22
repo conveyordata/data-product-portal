@@ -2,10 +2,11 @@ import factory
 
 from app.data_products.output_ports.announcements.enums import AnnouncementType
 from app.data_products.output_ports.announcements.model import Announcement
+from tests.factories.model_factory import ModelFactory
 from tests.factories.output_port import OutputPortFactory
 
 
-class AnnouncementFactory(factory.alchemy.SQLAlchemyModelFactory):
+class AnnouncementFactory(ModelFactory[Announcement]):
     class Meta:
         model = Announcement
 

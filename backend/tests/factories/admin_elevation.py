@@ -3,9 +3,10 @@ from datetime import UTC, datetime, timedelta
 import factory
 
 from app.authorization.admin.model import AdminElevation
+from tests.factories.model_factory import ModelFactory
 
 
-class AdminElevationFactory(factory.alchemy.SQLAlchemyModelFactory):
+class AdminElevationFactory(ModelFactory[AdminElevation]):
     class Meta:
         model = AdminElevation
 
