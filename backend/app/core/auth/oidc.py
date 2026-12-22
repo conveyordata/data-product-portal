@@ -71,6 +71,7 @@ class OIDCIdentity(BaseModel):
     preferred_username: Optional[str] = None
 
     @model_validator(mode="before")
+    @classmethod
     def populate_username(cls, values):
         if not isinstance(values, dict):
             return values
