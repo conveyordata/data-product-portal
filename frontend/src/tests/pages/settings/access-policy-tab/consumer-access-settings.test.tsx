@@ -56,7 +56,7 @@ describe('ConsumerAccessSettings', () => {
         server.use(http.put(`${ENDPOINT}/:technicalAssetType`, () => HttpResponse.json({ detail }, { status: 409 })));
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByLabelText('S3 allowed consumers'));
         await user.click(await screen.findByText('None', OPTION));
 
         expect(await screen.findByText(detail)).toBeInTheDocument();

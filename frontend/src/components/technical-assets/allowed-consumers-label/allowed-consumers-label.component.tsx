@@ -1,56 +1,69 @@
-import { TeamOutlined } from '@ant-design/icons';
-import { Flex, Space, Tag, Tooltip } from 'antd';
-import type { ReactNode } from 'react';
+import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
+import { Flex, Space, Tag, Tooltip, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { DataProductOutlined, ExplorationOutlined } from '@/components/icons';
 import { AllowedConsumers } from '@/store/api/services/generated/pluginsApi.ts';
 
 type Props = {
     allowedConsumers: AllowedConsumers | undefined;
+    asField?: boolean;
 };
 
-export function AllowedConsumersLabel({ allowedConsumers }: Props) {
+export function AllowedConsumersLabel({ allowedConsumers, asField }: Props) {
     const { t } = useTranslation();
 
-    if (allowedConsumers === AllowedConsumers.None) {
-        return (
-            <Flex>
-                <Tag>{t('No consumers allowed')}</Tag>
-            </Flex>
-        );
-    }
-
-    const excludedBySharing: Partial<Record<AllowedConsumers, { explanation: string; icons: ReactNode }>> = {
-        [AllowedConsumers.DataProductsAndExplorations]: {
-            explanation: t('Not allowsConsumers with Users and groups'),
-            icons: <TeamOutlined />,
-        },
-        [AllowedConsumers.Identities]: {
-            explanation: t('Not allowsConsumers with Data Products and Explorations'),
-            icons: (
-                <>
-                    <DataProductOutlined />
-                    <ExplorationOutlined />
-                </>
-            ),
-        },
-    };
-    const excluded = allowedConsumers && excludedBySharing[allowedConsumers];
-
-    if (!excluded) {
+    if (!allowedConsumers || (!asField && allowedConsumers === AllowedConsumers.All)) {
         return null;
     }
 
-    return (
-        <Flex>
-            <Tooltip title={excluded.explanation}>
-                <Tag aria-label={excluded.explanation}>
-                    <Space size={4}>
-                        {t('Not allowsConsumers with:')}
-                        {excluded.icons}
-                    </Space>
-                </Tag>
-            </Tooltip>
-        </Flex>
+    const valueByAllowedConsumers: Record<AllowedConsumers, string> = {
+        [AllowedConsumers.All]: t('All'),
+        [AllowedConsumers.None]: t('None'),
+        [AllowedConsumers.DataProductsAndExplorations]: t('Data Products and Explorations'),
+        [AllowedConsumers.Identities]: t('Users and groups'),
+    };
+    const value = valueByAllowedConsumers[allowedConsumers];
+    const allowsDataProducts = [AllowedConsumers.All, AllowedConsumers.DataProductsAndExplorations].includes(
+        allowedConsumers,
     );
+    const consumers = [
+        { name: t('Data Products'), allowed: allowsDataProducts },
+        { name: t('Explorations'), allowed: allowsDataProducts },
+        {
+            name: t('Users and groups'),
+            allowed: [AllowedConsumers.All, AllowedConsumers.Identities].includes(allowedConsumers),
+        },
+    ];
+
+    const label = (
+        <Tooltip
+            title={
+                <Flex vertical>
+                    {t('Allowed Consumers')}
+                    {consumers.map(({ name, allowed }) => (
+                        <Space key={name} size="small">
+                            {allowed ? <CheckOutlined /> : <CloseOutlined />}
+                            {name}
+                        </Space>
+                    ))}
+                </Flex>
+            }
+        >
+            {asField ? (
+                <Typography.Text>{value}</Typography.Text>
+            ) : (
+                <Tag style={{ whiteSpace: 'normal' }}>{t('Allowed Consumers: {{value}}', { value })}</Tag>
+            )}
+        </Tooltip>
+    );
+
+    if (asField) {
+        return (
+            <Space>
+                <Typography.Text strong>{t('Allowed Consumers')}</Typography.Text>
+                {label}
+            </Space>
+        );
+    }
+
+    return <Flex>{label}</Flex>;
 }

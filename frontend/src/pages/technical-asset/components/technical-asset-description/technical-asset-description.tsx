@@ -49,8 +49,8 @@ export function TechnicalAssetDescription({
                 <Space>
                     <Typography.Text strong>{t('Type')}</Typography.Text>
                     <Typography.Text>{getTechnicalAssetType(type, plugins, t)}</Typography.Text>
-                    <AllowedConsumersLabel allowedConsumers={getAllowedConsumers(type, plugins)} />
                 </Space>
+                <AllowedConsumersLabel allowedConsumers={getAllowedConsumers(type, plugins)} asField />
                 <AccessModesField accessModes={accessModes} />
             </Flex>
             <EnvironmentsField environments={environments} />

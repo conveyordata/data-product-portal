@@ -218,7 +218,7 @@ describe('OutputPortCard', () => {
             routerProps: { initialEntries: ['/'] },
         });
 
-        expect(await screen.findByText('Not allowsConsumers with:')).toBeInTheDocument();
+        expect(await screen.findByText('Allowed Consumers: Users and groups')).toBeInTheDocument();
     });
 
     it('shows the consumers a link would cut off', async () => {
