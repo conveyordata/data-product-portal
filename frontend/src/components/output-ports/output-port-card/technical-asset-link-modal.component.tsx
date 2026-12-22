@@ -40,7 +40,8 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
 
     const [searchTerm, setSearchTerm] = useState('');
     const { data: { plugins } = {} } = useGetPluginsQuery();
-    const [linkDatasets, { isLoading: isLinking }] = useLinkOutputPortToTechnicalAssetMutation();
+    const [isLinking, setIsLinking] = useState(false);
+    const [linkDatasets] = useLinkOutputPortToTechnicalAssetMutation();
 
     const technicalAssetsQuery = useGetDataProductTechnicalAssetsQuery(dataProductId, { skip: !dataProductId });
     const { currentData: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
@@ -100,6 +101,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
 
     const handleSubmit = async () => {
         const outputIds = Array.from(selectedOutputs);
+        setIsLinking(true);
         const results = await Promise.allSettled(
             outputIds.map(async (outputId) => {
                 await linkDatasets({
@@ -111,6 +113,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                 }).unwrap();
             }),
         );
+        setIsLinking(false);
         const failedIds = outputIds.filter((_, index) => results[index].status === 'rejected');
         const linkedCount = outputIds.length - failedIds.length;
 
@@ -121,19 +124,18 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
             });
         }
 
-        const failure = results.find((result) => result.status === 'rejected');
-        if (!failure) {
+        const errors = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []));
+        if (errors.length === 0) {
             setSelectedOutputs(new Set());
             onClose();
             return;
         }
 
         setSelectedOutputs(new Set(failedIds));
-        const error = failure.reason;
         dispatchMessage({
             content:
-                getConsumersCutOffDetail(error) ??
-                (isTechnicalAssetAllowsNoConsumersError(error)
+                errors.map(getConsumersCutOffDetail).find(Boolean) ??
+                (errors.some(isTechnicalAssetAllowsNoConsumersError)
                     ? t(
                           "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
                       )
@@ -175,7 +177,11 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                     <Typography.Text type="secondary">
                         {t('{{count}} linkable Technical Assets', { count: selectableDataOutputs.length })}
                     </Typography.Text>
-                    <Button type="link" onClick={handleSelectAll} disabled={selectableDataOutputs.length === 0}>
+                    <Button
+                        type="link"
+                        onClick={handleSelectAll}
+                        disabled={isLinking || selectableDataOutputs.length === 0}
+                    >
                         {allSelected ? t('Deselect All') : t('Select All')}
                     </Button>
                 </Flex>
@@ -218,7 +224,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                             <Flex align="center" gap="medium" style={{ width: '100%' }}>
                                 <Checkbox
                                     checked={selectedOutputs.has(output.id)}
-                                    disabled={!plugins || !allowsConsumers}
+                                    disabled={isLinking || !plugins || !allowsConsumers}
                                     onChange={() => handleOutputToggle(output.id)}
                                 />
                                 <CustomSvgIconLoader
