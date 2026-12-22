@@ -21,6 +21,8 @@ from app.data_products.technical_assets.model import (
 )
 from app.database.database import UNFILTERED
 from app.database.deps import DbSession
+from app.identities.model import Identity
+from app.identities.service import get_identity_display_name
 from app.plugins.registry import plugin_registry
 from app.shared.model import utcnow
 from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
@@ -53,6 +55,15 @@ def consumers_cut_off_error(visible_names: list[str], total: int) -> HTTPExcepti
 
 
 CONSUMERS_CUT_OFF_ERROR = consumers_cut_off_error(["Sales Forecast"], 3)
+
+
+def _is_current_consumer():
+    return or_(
+        InputPort.status.in_([InputPortStatus.PENDING, InputPortStatus.APPROVED]),
+        InputPort.requests.any(
+            InputPortRequest.decision == InputPortRequestDecision.PENDING
+        ),
+    )
 
 
 class AllowedConsumersService:
@@ -140,35 +151,48 @@ class AllowedConsumersService:
     def ensure_no_consumers_cut_off(
         self, allowed_consumers_by_output_port: dict[UUID, AllowedConsumers]
     ) -> None:
-        cut_off = [
+        cut_off_for_data_products = [
             output_port_id
             for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
             if not allowed_consumers.allows_data_products
         ]
-        if not cut_off:
-            return
-        consumers = (
+        cut_off_for_identities = [
+            output_port_id
+            for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
+            if not allowed_consumers.allows_identities
+        ]
+        data_products = (
             select(AbstractDataProduct.id, AbstractDataProduct.name)
             .join(
                 InputPort,
                 InputPort.consuming_abstract_data_product_id == AbstractDataProduct.id,
             )
             .where(
-                InputPort.output_port_id.in_(cut_off),
-                or_(
-                    InputPort.status.in_(
-                        [InputPortStatus.PENDING, InputPortStatus.APPROVED]
-                    ),
-                    InputPort.requests.any(
-                        InputPortRequest.decision == InputPortRequestDecision.PENDING
-                    ),
-                ),
+                InputPort.output_port_id.in_(cut_off_for_data_products),
+                _is_current_consumer(),
             )
             .distinct()
         )
-        total = len(self.db.execute(consumers, execution_options=UNFILTERED).all())
+        identities = (
+            self.db.scalars(
+                select(Identity)
+                .join(InputPort, InputPort.consuming_identity_id == Identity.id)
+                .where(
+                    InputPort.output_port_id.in_(cut_off_for_identities),
+                    _is_current_consumer(),
+                )
+            )
+            .unique()
+            .all()
+        )
+        total = len(
+            self.db.execute(data_products, execution_options=UNFILTERED).all()
+        ) + len(identities)
         if total:
-            visible_names = sorted(row.name for row in self.db.execute(consumers))
+            visible_names = sorted(
+                [row.name for row in self.db.execute(data_products)]
+                + [get_identity_display_name(identity) for identity in identities]
+            )
             raise consumers_cut_off_error(visible_names, total)
 
     def update_allowed_consumers(

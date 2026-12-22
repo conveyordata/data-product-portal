@@ -4262,11 +4262,20 @@
             }
           },
           "409": {
-            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "description": "Possible errors",
             "content": {
               "application/json": {
-                "example": {
-                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                "examples": {
+                  "this_output_port_can_t_be_consumed_by_data_products_and_explorations": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                    }
+                  },
+                  "this_output_port_can_t_be_consumed_by_users_and_groups": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by users and groups"
+                    }
+                  }
                 }
               }
             }
@@ -10980,6 +10989,9 @@
                     "$ref": "#/components/schemas/CloudEvent_InputPortEvent"
                   },
                   {
+                    "$ref": "#/components/schemas/CloudEvent_IdentityInputPortEvent"
+                  },
+                  {
                     "$ref": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent"
                   },
                   {
@@ -11012,6 +11024,7 @@
                     "data_product.event": "#/components/schemas/CloudEvent_DataProductEvent",
                     "data_product.environment_added": "#/components/schemas/CloudEvent_DataProductEnvironmentAddedEvent",
                     "input_port.event": "#/components/schemas/CloudEvent_InputPortEvent",
+                    "identity_input_port.event": "#/components/schemas/CloudEvent_IdentityInputPortEvent",
                     "data_product_role_assignment.event": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent",
                     "domain_role_assignment.event": "#/components/schemas/CloudEvent_DomainRoleAssignmentEvent",
                     "output_port_role_assignment.event": "#/components/schemas/CloudEvent_OutputPortRoleAssignmentEvent",
@@ -12104,6 +12117,50 @@
           "data"
         ],
         "title": "CloudEvent_ExplorationEvent"
+      },
+      "CloudEvent_IdentityInputPortEvent": {
+        "properties": {
+          "specversion": {
+            "type": "string",
+            "title": "Specversion",
+            "description": "The CloudEvents specification version.",
+            "default": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A unique UUID identifier for this specific event instance."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Identifies the context in which an event happened.",
+            "default": "data-product-portal"
+          },
+          "type": {
+            "type": "string",
+            "const": "identity_input_port.event",
+            "title": "Type",
+            "description": "The unique type string belonging to this event.",
+            "default": "identity_input_port.event"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "Timestamp of when the event occurred in ISO 8601 UTC format."
+          },
+          "data": {
+            "$ref": "#/components/schemas/IdentityInputPortEvent",
+            "description": "The specific data payload corresponding to this event type."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "data"
+        ],
+        "title": "CloudEvent_IdentityInputPortEvent"
       },
       "CloudEvent_InputPortEvent": {
         "properties": {
@@ -16762,9 +16819,28 @@
       "GrantOutputPortAccessRequest": {
         "properties": {
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "justification": {
             "type": "string",
@@ -16785,7 +16861,6 @@
         },
         "type": "object",
         "required": [
-          "consuming_abstract_data_product_id",
           "justification"
         ],
         "title": "GrantOutputPortAccessRequest"
@@ -17267,6 +17342,47 @@
           }
         },
         "title": "IdentityGet"
+      },
+      "IdentityInputPortEvent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "consuming_identity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consuming Identity Id"
+          },
+          "consuming_identity_type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "group"
+            ],
+            "title": "Consuming Identity Type"
+          },
+          "output_port_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Port Id"
+          },
+          "producing_data_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Producing Data Product Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "consuming_identity_id",
+          "consuming_identity_type",
+          "output_port_id",
+          "producing_data_product_id"
+        ],
+        "title": "IdentityInputPortEvent"
       },
       "IdentityType": {
         "type": "string",
@@ -18666,21 +18782,55 @@
             ]
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product": {
-            "$ref": "#/components/schemas/AbstractDataProductInfo"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
+          },
+          "consuming_identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityGet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
           "status",
-          "current_request",
-          "consuming_abstract_data_product_id",
-          "consuming_abstract_data_product"
+          "current_request"
         ],
         "title": "OutputPortInputPort"
       },
@@ -19773,15 +19923,31 @@
       "RevokeOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           }
         },
         "type": "object",
-        "required": [
-          "consuming_data_product_id"
-        ],
         "title": "RevokeOutputPortAsInputPortRequest"
       },
       "Role": {
