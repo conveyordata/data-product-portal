@@ -547,9 +547,9 @@ class OutputPortService:
         ensure_data_product_exists(data_product_id, self.db)
         return (
             self.db.scalars(
-                select(OutputPortModel).filter(
-                    OutputPortModel.data_product_id == data_product_id
-                )
+                select(OutputPortModel)
+                .filter(OutputPortModel.data_product_id == data_product_id)
+                .order_by(OutputPortModel.name)
             )
             .unique()
             .all()

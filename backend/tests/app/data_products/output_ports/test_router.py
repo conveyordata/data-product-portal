@@ -262,6 +262,18 @@ class TestOutputPortRouter:
         assert len(data) == 1
         assert data[0]["id"] == str(ds.id)
 
+    def test_get_output_ports__sorted_by_name(self, client):
+        sales = OutputPortFactory(name="Sales Data")
+        OutputPortFactory(name="Customer Data", data_product=sales.data_product)
+
+        response = client.get(ENDPOINT.format(sales.data_product.id))
+
+        assert response.status_code == 200, response.text
+        assert [op["name"] for op in response.json()["output_ports"]] == [
+            "Customer Data",
+            "Sales Data",
+        ]
+
     def test_get_output_ports__filters_private(self, client):
         unrestricted_output_port = OutputPortFactory(
             access_function=OutputPortAccessFunction.UNRESTRICTED

@@ -1,20 +1,20 @@
-import { EditOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
-import { Col, Flex, Row, Typography, theme } from 'antd';
+import { EditOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
+import { Button, Col, Flex, Row, Tooltip, Typography, theme } from 'antd';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { CircleIconButton } from '@/components/buttons/circle-icon-button/circle-icon-button.tsx';
 
 type Props = {
     icon: ReactNode;
     title: string;
     titleExtra?: ReactNode;
-    edit?: { path: string; tooltip: string };
+    editPath?: string;
+    actions?: ReactNode;
     sidebar?: ReactNode;
     children: ReactNode;
 };
 
-export function DetailPageLayout({ icon, title, titleExtra, edit, sidebar, children }: Props) {
+export function DetailPageLayout({ icon, title, titleExtra, editPath, actions, sidebar, children }: Props) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -24,7 +24,7 @@ export function DetailPageLayout({ icon, title, titleExtra, edit, sidebar, child
         <Row wrap={false} gutter={token.paddingLG}>
             <Col flex="auto">
                 <Flex vertical gap="medium">
-                    <Flex justify="space-between" align="flex-start" gap="medium">
+                    <Flex justify="space-between" align="center" gap="medium">
                         <Flex gap="medium" align="center">
                             {icon}
                             <Typography.Title level={3} ellipsis={{ tooltip: title, rows: 2 }} style={{ margin: 0 }}>
@@ -33,19 +33,20 @@ export function DetailPageLayout({ icon, title, titleExtra, edit, sidebar, child
                             {titleExtra}
                         </Flex>
                         <Flex gap="small">
-                            {edit && (
-                                <CircleIconButton
-                                    icon={<EditOutlined />}
-                                    tooltip={edit.tooltip}
-                                    onClick={() => navigate(edit.path)}
-                                />
+                            {actions}
+                            {editPath && (
+                                <Button icon={<EditOutlined />} onClick={() => navigate(editPath)}>
+                                    {t('Edit')}
+                                </Button>
                             )}
                             {sidebar && (
-                                <CircleIconButton
-                                    icon={sidebarCollapsed ? <LeftOutlined /> : <RightOutlined />}
-                                    tooltip={sidebarCollapsed ? t('Show sidebar') : t('Hide sidebar')}
-                                    onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                                />
+                                <Tooltip title={sidebarCollapsed ? t('Show sidebar') : t('Hide sidebar')}>
+                                    <Button
+                                        type="text"
+                                        icon={sidebarCollapsed ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+                                        onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                                    />
+                                </Tooltip>
                             )}
                         </Flex>
                     </Flex>
