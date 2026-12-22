@@ -18,7 +18,7 @@ import wizardSlice from '@/store/features/wizard/wizard-slice.ts';
 import i18n from './i18n';
 
 type TestStorePreloadedState = {
-    cart?: { DatasetIds: string[] };
+    cart?: { DatasetIds: string[]; accessModeId?: string };
 };
 
 export function createTestStore() {
@@ -50,7 +50,9 @@ export function renderWithProviders(ui: ReactElement, options?: RenderWithProvid
     }
     if (preloadedState?.cart?.DatasetIds) {
         for (const datasetId of preloadedState.cart.DatasetIds) {
-            store.dispatch(addOutputPortToCart({ outputPortId: datasetId }));
+            store.dispatch(
+                addOutputPortToCart({ outputPortId: datasetId, accessModeId: preloadedState.cart.accessModeId }),
+            );
         }
     }
 

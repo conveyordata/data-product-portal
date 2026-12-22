@@ -21,7 +21,7 @@ import {
     useLazySanitizeResourceNameQuery,
     useLazyValidateResourceNameQuery,
 } from '@/store/api/services/generated/resourceNamesApi.ts';
-import { clearCart, selectCartOutputPorts } from '@/store/features/cart/cart-slice.ts';
+import { type CartOutputPort, clearCart } from '@/store/features/cart/cart-slice.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createExplorationIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -33,8 +33,12 @@ type CreateExplorationRequestForm = {
     justification: string;
 };
 
-export const NewExplorationForm = () => {
-    const cartOutputPorts = useSelector(selectCartOutputPorts);
+type Props = {
+    cartOutputPorts: CartOutputPort[];
+    submitBlocked: boolean;
+};
+
+export const NewExplorationForm = ({ cartOutputPorts, submitBlocked }: Props) => {
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
     const navigate = useNavigate();
@@ -210,7 +214,8 @@ export const NewExplorationForm = () => {
                             !!blockedReason ||
                             sanitizingResourceName ||
                             validatingResourceName ||
-                            isResourceNamePending
+                            isResourceNamePending ||
+                            submitBlocked
                         }
                     >
                         {t('Create')}

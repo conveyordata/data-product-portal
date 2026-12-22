@@ -18,6 +18,7 @@ sidebar_position: 200
 - **[SDK]**: `ReconcileManager` waits for the exponential backoff delay before retrying a failed reconcile, instead of retrying immediately. A long run of failures (1025 with the default settings) no longer stops the worker, so other resources keep reconciling. An event for a resource that is being reconciled now runs `default_delay` after it arrived, or as soon as the reconcile finishes if that is later, instead of always as soon as the reconcile finishes.
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
 - **[UI/Plugins]**: Text fields and checkboxes in the Technical Asset form are read-only when the plugin sets `disabled`, or, for text fields, when `use_namespace_when_not_source_aligned` fills them in. Before, only dropdowns and radio buttons were. All plugin fields, including dropdowns and radio buttons, are now also locked while the form is loading or the Technical Asset is being created.
+- **[UI]**: The access mode dropdown in the cart only lists the access modes of the Output Port. Before, it listed every access mode configured in the portal. If the cart holds an access mode that the Output Port does not have, you pick a valid one before you can submit.
 
 ## 0.9.0
 
