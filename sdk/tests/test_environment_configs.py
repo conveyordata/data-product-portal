@@ -1,9 +1,11 @@
+from uuid import uuid4
+
 import pytest
 from sdk.api_client.models.environment_configs_get_item import (
     EnvironmentConfigsGetItem,
 )
 
-ID = "00000000-0000-0000-0000-000000000001"
+ID = str(uuid4())
 
 
 @pytest.mark.parametrize(
