@@ -4,11 +4,8 @@ import AccessMode from '@/components/access-modes/access-mode.component.tsx';
 import EllipsisParagraph from '@/components/ellipsis-paragraph/ellipsis-paragraph.component.tsx';
 import { canRenewAccess, ExpiryDate, IsExpiringSoonTag, RenewalTag } from '@/components/input-port/access-status.tsx';
 import { ConsumerColumn } from '@/components/input-port/consumer-column.tsx';
-import {
-    InputPortStatus,
-    type OutputPortInputPort,
-    RenewalStatus,
-} from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
+import type { DataProductInputPort } from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
+import { InputPortStatus, RenewalStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { getInputPortStatusBadgeStatus, getInputPortStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper';
 import { Sorter } from '@/utils/table-sorter.helper';
@@ -16,7 +13,7 @@ import { Sorter } from '@/utils/table-sorter.helper';
 type Props = {
     t: TFunction;
     outputPortId: string;
-    dataProductLinks: OutputPortInputPort[];
+    dataProductLinks: DataProductInputPort[];
     showAccessMode: boolean;
     onRevokeInputPort: (name: string, consumingDataProductId: string) => void;
     onRenewInputPort: (name: string, consumingDataProductId: string) => void;
@@ -38,8 +35,8 @@ export const getConsumerColumns = ({
     setReviewingOutputPortInputPortId,
     isLoading,
     expiringSoonThresholdDays,
-}: Props): TableColumnsType<OutputPortInputPort> => {
-    const sorter = new Sorter<OutputPortInputPort>();
+}: Props): TableColumnsType<DataProductInputPort> => {
+    const sorter = new Sorter<DataProductInputPort>();
     return [
         {
             title: t('Id'),

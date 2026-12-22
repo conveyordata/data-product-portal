@@ -7,7 +7,7 @@ type EndpointDefinitions = Parameters<typeof api.enhanceEndpoints>[0]['endpoints
 const invalidateOutputPortAsInputPort = (
     dataProductId: string,
     outputPortId: string,
-    consumingDataProductId: string,
+    consumingDataProductId?: string | null,
 ) => [
     {
         type: TagTypes.OutputPort,
@@ -30,21 +30,16 @@ const invalidateOutputPortAsInputPort = (
         id: dataProductId,
     },
     {
-        type: TagTypes.History,
-        id: consumingDataProductId,
-    },
-    {
         type: TagTypes.OutputPortInputPorts,
         id: outputPortId,
     },
-    {
-        type: TagTypes.DataProductInputPorts,
-        id: consumingDataProductId,
-    },
-    {
-        type: TagTypes.ExplorationInputPorts,
-        id: consumingDataProductId,
-    },
+    ...(consumingDataProductId
+        ? [
+              { type: TagTypes.History, id: consumingDataProductId },
+              { type: TagTypes.DataProductInputPorts, id: consumingDataProductId },
+              { type: TagTypes.ExplorationInputPorts, id: consumingDataProductId },
+          ]
+        : []),
     ...requestListTags,
 ];
 

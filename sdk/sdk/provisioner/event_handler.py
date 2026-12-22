@@ -12,6 +12,7 @@ from sdk.api_client.models import (
     CloudEventDomainEvent,
     CloudEventDomainRoleAssignmentEvent,
     CloudEventExplorationEvent,
+    CloudEventIdentityInputPortEvent,
     CloudEventInputPortEvent,
     CloudEventOutputPortEvent,
     CloudEventOutputPortRoleAssignmentEvent,
@@ -24,6 +25,7 @@ from sdk.api_client.models import (
     DomainEvent,
     DomainRoleAssignmentEvent,
     ExplorationEvent,
+    IdentityInputPortEvent,
     InputPortEvent,
     OutputPortEvent,
     OutputPortRoleAssignmentEvent,
@@ -71,6 +73,9 @@ class AbstractEventHandler(ABC):
         elif event_type == "exploration.event":
             parsed_event = CloudEventExplorationEvent.from_dict(payload)
             return await self.on_exploration_event(parsed_event.data)
+        elif event_type == "identity_input_port.event":
+            parsed_event = CloudEventIdentityInputPortEvent.from_dict(payload)
+            return await self.on_identity_input_port_event(parsed_event.data)
         elif event_type == "input_port.event":
             parsed_event = CloudEventInputPortEvent.from_dict(payload)
             return await self.on_input_port_event(parsed_event.data)
@@ -126,6 +131,11 @@ class AbstractEventHandler(ABC):
         pass
 
     @abstractmethod
+    async def on_identity_input_port_event(self, data: IdentityInputPortEvent) -> Any:
+        """Handler for the parsed payload of 'identity_input_port.event'"""
+        pass
+
+    @abstractmethod
     async def on_input_port_event(self, data: InputPortEvent) -> Any:
         """Handler for the parsed payload of 'input_port.event'"""
         pass
@@ -176,6 +186,9 @@ class EmptyEventHandler(AbstractEventHandler):
         pass
 
     async def on_exploration_event(self, data: ExplorationEvent) -> Any:
+        pass
+
+    async def on_identity_input_port_event(self, data: IdentityInputPortEvent) -> Any:
         pass
 
     async def on_input_port_event(self, data: InputPortEvent) -> Any:

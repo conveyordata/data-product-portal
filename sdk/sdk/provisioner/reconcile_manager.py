@@ -17,6 +17,7 @@ from sdk.api_client.models import (
     DomainEvent,
     DomainRoleAssignmentEvent,
     ExplorationEvent,
+    IdentityInputPortEvent,
     InputPortEvent,
     OutputPortEvent,
     OutputPortRoleAssignmentEvent,
@@ -299,6 +300,11 @@ class ReconcileEventHandler(AbstractEventHandler):
                             data.consuming_abstract_data_product_id,
                         )
         return {"status": "ignored", "reason": "Input port has no reconcile target"}
+
+    async def on_identity_input_port_event(self, data: IdentityInputPortEvent):
+        return await self._enqueue(
+            ResourceType.DATA_PRODUCT, data.producing_data_product_id
+        )
 
     async def on_data_product_role_assignment_event(
         self, data: DataProductRoleAssignmentEvent
