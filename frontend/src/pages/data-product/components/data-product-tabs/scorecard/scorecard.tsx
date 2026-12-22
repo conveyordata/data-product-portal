@@ -1,31 +1,41 @@
 import {
-    ApiOutlined,
-    CheckCircleFilled,
-    CheckCircleOutlined,
-    CloseCircleFilled,
-    ExclamationCircleFilled,
-    FileSearchOutlined,
+    DashboardOutlined,
+    ExperimentOutlined,
     InfoCircleOutlined,
-    MinusCircleOutlined,
-    QuestionCircleOutlined,
-    SafetyCertificateOutlined,
-    ShareAltOutlined,
+    NodeIndexOutlined,
+    ReadOutlined,
+    RetweetOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Card, Col, Empty, Flex, Row, Segmented, Table, Tag, Tooltip, Typography, theme } from 'antd';
+import {
+    Alert,
+    Button,
+    Card,
+    Col,
+    ConfigProvider,
+    Empty,
+    Flex,
+    Row,
+    Segmented,
+    Table,
+    Tooltip,
+    Typography,
+    theme,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
+import { ScoreIndicator } from '@/components/governance/governance-score.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys.ts';
+import { CheckDetails } from '@/pages/data-product/components/data-product-tabs/scorecard/check-details.component.tsx';
 import {
-    ScoreIndicator,
-    useScoreColor,
-} from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
+    CheckResult,
+    QualityStatus,
+} from '@/pages/data-product/components/data-product-tabs/scorecard/check-result.component.tsx';
 import {
-    AssessmentHistory,
     HistoryPeriodSelect,
     HistoryWindow,
     ScoreHistoryChart,
@@ -33,21 +43,21 @@ import {
 } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
+    CheckKey,
+    CheckReason,
+    DataQualityStatus,
     type GovernanceCheckResponse,
     type GovernanceQualityObservation,
     useGetGovernanceQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import {
-    DataQualityStatus,
-    useGetDataProductOutputPortsQuery,
-} from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import { useGetDataProductOutputPortsQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { ApplicationPaths, createOutputPortPath, DynamicPathParams } from '@/types/navigation';
 import { formatDateToNowFromISOString } from '@/utils/date.helper';
-import { SUPPORTED_GOVERNANCE_REVISIONS } from '@/utils/governance-check.helper.ts';
+import { getGovernanceCheckLabels, SUPPORTED_GOVERNANCE_REVISIONS } from '@/utils/governance-check.helper.ts';
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
-const PARTIAL_CHECKS = ['reported_quality'];
+const PARTIAL_CHECKS = [CheckKey.ReportedQuality];
 
 type Props = {
     dataProductId: string;
@@ -60,7 +70,7 @@ type EvidenceRow = {
 };
 
 type CheckRow = {
-    key: string;
+    key: CheckKey;
     title: string;
     description: string;
     action: ReactNode;
@@ -78,7 +88,7 @@ type Area = {
 };
 
 function checkFraction(check: GovernanceCheckResponse) {
-    return check.redacted || check.reason === 'inapplicable' ? null : (check.earned_fraction ?? null);
+    return check.redacted || check.reason === CheckReason.Inapplicable ? null : (check.earned_fraction ?? null);
 }
 
 export function Scorecard({ dataProductId, onNavigate }: Props) {
@@ -102,9 +112,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
 
     if (isAwaitingData(query)) return <LoadingSpinner />;
     if (hasFailed(query) || !query.currentData) {
-        return (
-            <EmptyState icon={<CheckCircleOutlined />} title={t('Governance score')} error onRetry={query.refetch} />
-        );
+        return <EmptyState icon={<DashboardOutlined />} title={t('Governance score')} error onRetry={query.refetch} />;
     }
 
     const { assessment, stale, interrupted, last_failure_at } = query.currentData;
@@ -121,56 +129,40 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             {label}
         </Button>
     );
-    const checkDefinitions: Record<string, Omit<CheckRow, 'key' | 'check'>> = {
-        description: {
-            title: t('Description'),
-            description: t('The Data Product has a non-empty description.'),
-            action: editLink,
-        },
-        about: {
-            title: t('About'),
-            description: t('The About page of the Data Product has content.'),
-            action: tabLink(TabKeys.About, t('Go to About')),
-        },
-        published_output_port: {
-            title: t('Published Output Port'),
-            description: t('The Data Product has at least one active Output Port.'),
-            action: tabLink(TabKeys.OutputPorts, t('Go to Output Ports')),
-        },
-        reported_quality: {
-            title: t('Reported quality'),
-            description: t('Active Output Ports pass when their latest reported quality status is success.'),
-            action: tabLink(TabKeys.OutputPorts, t('Go to Output Ports')),
-        },
+    const checkActions: Record<CheckKey, ReactNode> = {
+        [CheckKey.Description]: editLink,
+        [CheckKey.About]: tabLink(TabKeys.About, t('Go to About')),
+        [CheckKey.PublishedOutputPort]: tabLink(TabKeys.OutputPorts, t('Go to Output Ports')),
+        [CheckKey.ReportedQuality]: tabLink(TabKeys.OutputPorts, t('Go to Output Ports')),
     };
     const areaDefinitions = [
         {
             key: 'discoverability',
             title: t('Discoverability'),
             description: t('Can people understand how to use this Data Product?'),
-            icon: <FileSearchOutlined />,
-            checks: ['description', 'about'],
+            icon: <ReadOutlined />,
+            checks: [CheckKey.Description, CheckKey.About],
         },
         {
             key: 'interoperability',
             title: t('Interoperability'),
             description: t('Can consumers discover and use its Output Ports?'),
-            icon: <ApiOutlined />,
-            checks: ['published_output_port'],
+            icon: <NodeIndexOutlined />,
+            checks: [CheckKey.PublishedOutputPort],
         },
         {
             key: 'reliability',
             title: t('Reliability'),
             description: t('What quality has been reported for its Output Ports?'),
-            icon: <SafetyCertificateOutlined />,
-            checks: ['reported_quality'],
+            icon: <ExperimentOutlined />,
+            checks: [CheckKey.ReportedQuality],
         },
         {
             key: 'reuse',
             title: t('Reuse'),
             description: t('Do other Data Products build on it?'),
-            icon: <ShareAltOutlined />,
-            checks: [],
+            icon: <RetweetOutlined />,
+            checks: [] as CheckKey[],
         },
     ];
     const needsAttention = (check: GovernanceCheckResponse) => {
@@ -180,7 +172,8 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     const areas: Area[] = areaDefinitions.flatMap(({ checks, ...area }) => {
         const all = checks.flatMap((key) => {
             const check = assessment?.checks.find((item) => item.key === key);
-            if (!check) return [];
+            const labels = assessment && getGovernanceCheckLabels(t, assessment.assessment_revision, key);
+            if (!check || !labels) return [];
             const failing = check.redacted
                 ? []
                 : (check.quality_observations ?? []).filter(
@@ -193,7 +186,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                           key: `${key}-${observation.output_port_id}`,
                           observation,
                       }));
-            return [{ key, check, ...checkDefinitions[key], rows: evidence }];
+            return [{ key, check, ...labels, action: checkActions[key], rows: evidence }];
         });
         const fractions = all.map(({ check }) => checkFraction(check)).filter((value) => value != null);
         const rows = filter === 'attention' ? all.filter(({ check }) => needsAttention(check)) : all;
@@ -216,6 +209,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         borderRadius: token.borderRadiusLG,
     };
     const topAligned = () => ({ style: { verticalAlign: 'top' as const } });
+    const resultCell = () => ({ style: { verticalAlign: 'top' as const, whiteSpace: 'nowrap' as const } });
     const portName = (observation: GovernanceQualityObservation) => {
         const port = portsQuery.currentData?.output_ports.find((item) => item.id === observation.output_port_id);
         if (port) return <Link to={createOutputPortPath(dataProductId, port.id)}>{port.name}</Link>;
@@ -235,17 +229,18 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                     portName(row.observation)
                 ) : (
                     <CheckDetails
-                        row={row}
+                        title={row.title}
+                        description={row.description}
+                        check={row.check}
                         partial={PARTIAL_CHECKS.includes(row.key)}
-                        showAction={needsAttention(row.check)}
+                        action={needsAttention(row.check) ? row.action : undefined}
                     />
                 ),
         },
         {
             title: t('Result'),
             key: 'result',
-            width: 120,
-            onCell: topAligned,
+            onCell: resultCell,
             render: (_, row) =>
                 'observation' in row ? (
                     <QualityStatus status={row.observation.overall_status} />
@@ -270,7 +265,9 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         <Flex vertical>
             <Flex align="center" gap="small">
                 {area.icon}
-                <Typography.Text strong>{area.title}</Typography.Text>
+                <Typography.Title level={5} style={{ margin: 0 }}>
+                    {area.title}
+                </Typography.Title>
             </Flex>
             <Typography.Text type="secondary" style={{ fontWeight: 'normal' }}>
                 {area.description}
@@ -278,20 +275,22 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         </Flex>
     );
     const checksTable = (rows: CheckRow[]) => (
-        <Table<CheckRow | EvidenceRow>
-            size="small"
-            pagination={false}
-            columns={columns}
-            dataSource={rows}
-            rowKey="key"
-            showHeader={false}
-            expandable={{
-                defaultExpandAllRows: true,
-                childrenColumnName: 'rows',
-                expandIcon: () => null,
-                indentSize: token.padding,
-            }}
-        />
+        <ConfigProvider theme={{ components: { Table: { cellPaddingInlineSM: token.paddingLG } } }}>
+            <Table<CheckRow | EvidenceRow>
+                size="small"
+                pagination={false}
+                columns={columns}
+                dataSource={rows}
+                rowKey="key"
+                showHeader={false}
+                expandable={{
+                    defaultExpandAllRows: true,
+                    childrenColumnName: 'rows',
+                    expandIcon: () => null,
+                    indentSize: token.padding,
+                }}
+            />
+        </ConfigProvider>
     );
 
     return (
@@ -316,7 +315,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             )}
             {!assessment ? (
                 <EmptyState
-                    icon={<CheckCircleOutlined />}
+                    icon={<DashboardOutlined />}
                     title={t('No assessment yet')}
                     description={t('The first governance assessment will run as part of the daily assessment.')}
                 />
@@ -348,7 +347,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             />
                         }
                     >
-                        <Row gutter={[32, 24]} align="middle">
+                        <Row gutter={[token.paddingXL, token.paddingLG]} align="middle">
                             <Col xs={24} lg={8}>
                                 <Flex vertical align="center" gap="middle" style={{ textAlign: 'center' }}>
                                     {assessment.score === null ? (
@@ -410,125 +409,34 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             {filter === 'attention' && areas.length === 0 && (
                                 <Typography.Text>{t('No visible checks need attention.')}</Typography.Text>
                             )}
-                            <Row gutter={[16, 16]}>
+                            <Flex wrap="wrap" gap="middle">
                                 {areas.map((area) => (
-                                    <Col key={area.key} xs={24} xl={12}>
-                                        <Card
-                                            title={areaTitle(area)}
-                                            extra={area.rows.length === 0 ? null : areaScore(area)}
-                                            style={{ height: '100%' }}
-                                            styles={{
-                                                header: { paddingBlock: token.paddingSM },
-                                                title: { whiteSpace: 'normal' },
-                                                body: {
-                                                    padding: `0 ${token.padding}px ${token.paddingXS}px`,
-                                                },
-                                            }}
-                                        >
-                                            {area.rows.length === 0 ? (
-                                                <Empty
-                                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                                    description={t('No checks in this area yet.')}
-                                                />
-                                            ) : (
-                                                checksTable(area.rows)
-                                            )}
-                                        </Card>
-                                    </Col>
+                                    <Card
+                                        key={area.key}
+                                        title={areaTitle(area)}
+                                        extra={area.rows.length === 0 ? null : areaScore(area)}
+                                        style={{ flex: '1 1 360px', minWidth: 0 }}
+                                        styles={{
+                                            header: { paddingBlock: token.paddingSM, background: token.colorFillAlter },
+                                            title: { whiteSpace: 'normal' },
+                                            body: { padding: 0, paddingTop: token.lineWidth },
+                                        }}
+                                    >
+                                        {area.rows.length === 0 ? (
+                                            <Empty
+                                                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                                description={t('No checks in this area yet.')}
+                                            />
+                                        ) : (
+                                            checksTable(area.rows)
+                                        )}
+                                    </Card>
                                 ))}
-                            </Row>
+                            </Flex>
                         </Flex>
                     )}
-                    <AssessmentHistory dataProductId={dataProductId} period={period} />
                 </Flex>
             )}
-        </Flex>
-    );
-}
-
-function CheckDetails({ row, partial, showAction = false }: { row: CheckRow; partial: boolean; showAction?: boolean }) {
-    const { t } = useTranslation();
-    const { check } = row;
-    return (
-        <Flex vertical gap="small">
-            <Flex vertical>
-                <Typography.Text strong>{row.title}</Typography.Text>
-                <Typography.Text type="secondary">{row.description}</Typography.Text>
-            </Flex>
-            {check.redacted && (
-                <Typography.Text type="secondary">{t('Some check details are restricted.')}</Typography.Text>
-            )}
-            {check.reason === 'inapplicable' && (
-                <Typography.Text>{t('There are no active Output Ports to assess.')}</Typography.Text>
-            )}
-            {partial &&
-                !check.redacted &&
-                check.earned_fraction != null &&
-                check.observed_count != null &&
-                check.eligible_count != null && (
-                    <Typography.Text>
-                        {t('{{observed}} of {{eligible}} Output Ports have passing reports.', {
-                            observed: check.observed_count,
-                            eligible: check.eligible_count,
-                        })}
-                    </Typography.Text>
-                )}
-            {showAction && row.action && <div>{row.action}</div>}
-        </Flex>
-    );
-}
-
-function CheckResult({ check }: { check: GovernanceCheckResponse }) {
-    const { t } = useTranslation();
-    const { token } = theme.useToken();
-    const scoreColor = useScoreColor();
-    if (check.redacted) return <Tag>{t('Restricted')}</Tag>;
-    if (check.reason === 'inapplicable') return <Tag>{t('Not applicable')}</Tag>;
-    if (check.earned_fraction == null) return <Tag>{t('Unavailable')}</Tag>;
-    if (check.earned_fraction === 1) {
-        return (
-            <Flex gap="small">
-                <CheckCircleFilled style={{ color: token.colorSuccess }} />
-                <Typography.Text>{t('Passed')}</Typography.Text>
-            </Flex>
-        );
-    }
-    if (check.earned_fraction === 0) {
-        return (
-            <Flex gap="small">
-                <CloseCircleFilled style={{ color: token.colorError }} />
-                <Typography.Text>{t('Failed')}</Typography.Text>
-            </Flex>
-        );
-    }
-    const percent = Math.round(check.earned_fraction * 100);
-    return (
-        <Typography.Text strong style={{ color: scoreColor(percent).stroke }}>
-            {t('{{percent}}% passed', { percent })}
-        </Typography.Text>
-    );
-}
-
-function QualityStatus({ status }: { status: string | null }) {
-    const { t } = useTranslation();
-    const { token } = theme.useToken();
-    const middle = useScoreColor()(50).stroke;
-    let icon = <MinusCircleOutlined style={{ color: token.colorTextTertiary }} />;
-    let label = t('No report');
-    if (status === DataQualityStatus.Failure || status === DataQualityStatus.Error) {
-        icon = <CloseCircleFilled style={{ color: token.colorError }} />;
-        label = status === DataQualityStatus.Failure ? t('Failure') : t('Error');
-    } else if (status === DataQualityStatus.Warning) {
-        icon = <ExclamationCircleFilled style={{ color: middle }} />;
-        label = t('Warning');
-    } else if (status !== null) {
-        icon = <QuestionCircleOutlined style={{ color: token.colorTextTertiary }} />;
-        label = t('Unknown');
-    }
-    return (
-        <Flex gap="small">
-            {icon}
-            <Typography.Text type={status === null ? 'secondary' : undefined}>{label}</Typography.Text>
         </Flex>
     );
 }

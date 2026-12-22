@@ -8,6 +8,8 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.check_key import CheckKey
+from ..models.check_reason import CheckReason
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -21,10 +23,10 @@ T = TypeVar("T", bound="GovernanceCheckResponse")
 class GovernanceCheckResponse:
     """
     Attributes:
-        key (str):
+        key (CheckKey):
         redacted (bool):
         earned_fraction (float | None | Unset):
-        reason (None | str | Unset):
+        reason (CheckReason | None | Unset):
         observed_at (datetime.datetime | None | Unset):
         observed_count (int | None | Unset):
         eligible_count (int | None | Unset):
@@ -32,10 +34,10 @@ class GovernanceCheckResponse:
         quality_observations (list[GovernanceQualityObservation] | None | Unset):
     """
 
-    key: str
+    key: CheckKey
     redacted: bool
     earned_fraction: float | None | Unset = UNSET
-    reason: None | str | Unset = UNSET
+    reason: CheckReason | None | Unset = UNSET
     observed_at: datetime.datetime | None | Unset = UNSET
     observed_count: int | None | Unset = UNSET
     eligible_count: int | None | Unset = UNSET
@@ -44,7 +46,7 @@ class GovernanceCheckResponse:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        key = self.key
+        key = self.key.value
 
         redacted = self.redacted
 
@@ -57,6 +59,8 @@ class GovernanceCheckResponse:
         reason: None | str | Unset
         if isinstance(self.reason, Unset):
             reason = UNSET
+        elif isinstance(self.reason, CheckReason):
+            reason = self.reason.value
         else:
             reason = self.reason
 
@@ -138,7 +142,7 @@ class GovernanceCheckResponse:
         )
 
         d = dict(src_dict)
-        key = d.pop("key")
+        key = CheckKey(d.pop("key"))
 
         redacted = d.pop("redacted")
 
@@ -151,12 +155,20 @@ class GovernanceCheckResponse:
 
         earned_fraction = _parse_earned_fraction(d.pop("earned_fraction", UNSET))
 
-        def _parse_reason(data: object) -> None | str | Unset:
+        def _parse_reason(data: object) -> CheckReason | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
-            return cast(None | str | Unset, data)
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                reason_type_0 = CheckReason(data)
+
+                return reason_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(CheckReason | None | Unset, data)
 
         reason = _parse_reason(d.pop("reason", UNSET))
 

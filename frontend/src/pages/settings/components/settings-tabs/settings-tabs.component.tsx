@@ -1,4 +1,4 @@
-import Icon, { InfoCircleOutlined, SafetyOutlined, SettingOutlined, TeamOutlined } from '@ant-design/icons';
+import Icon, { FileTextOutlined, IdcardOutlined, SafetyOutlined, SettingOutlined } from '@ant-design/icons';
 import { Tabs } from 'antd';
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,7 +60,7 @@ export function SettingsTabs() {
                 label: t('Metadata'),
                 key: TabKeys.Metadata,
                 children: <MetadataTab />,
-                icon: <InfoCircleOutlined />,
+                icon: <FileTextOutlined />,
             },
             {
                 label: t('Platform'),
@@ -73,7 +73,7 @@ export function SettingsTabs() {
                 label: t('Roles'),
                 key: TabKeys.Roles,
                 children: <RolesTab />,
-                icon: <TeamOutlined />,
+                icon: <IdcardOutlined />,
             },
             {
                 label: t('Access Policy'),

@@ -27,6 +27,14 @@ api.enhanceEndpoints({
                 TagTypes.Access,
             ],
         },
+        getGovernanceHistory: {
+            extraOptions: { suppressErrorToast: true },
+            providesTags: (_, __, { id }) => [
+                { type: TagTypes.DataProductOutputPorts, id },
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
+        },
         checkAccess: {
             providesTags: [TagTypes.Access],
         },

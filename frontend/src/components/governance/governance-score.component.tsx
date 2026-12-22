@@ -1,6 +1,7 @@
-import { Flex, Progress, Tag, Tooltip, Typography, theme } from 'antd';
+import { Flex, Progress, Tag, Tooltip, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useScoreColor } from '@/hooks/use-score-color.ts';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys';
 import { useGetGovernanceQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { createDataProductIdPath } from '@/types/navigation';
@@ -9,28 +10,6 @@ type Props = {
     dataProductId: string;
     prominent?: boolean;
 };
-
-export enum ScoreBracket {
-    Low = 'low',
-    Middle = 'middle',
-    High = 'high',
-}
-
-export function getScoreBracket(score: number) {
-    if (score < 33) return ScoreBracket.Low;
-    if (score < 66) return ScoreBracket.Middle;
-    return ScoreBracket.High;
-}
-
-export function useScoreColor() {
-    const { token } = theme.useToken();
-    const colors = {
-        [ScoreBracket.Low]: { stroke: token.colorError, tag: 'error' },
-        [ScoreBracket.Middle]: { stroke: token.orange6, tag: 'orange' },
-        [ScoreBracket.High]: { stroke: token.colorSuccess, tag: 'success' },
-    };
-    return (score: number) => colors[getScoreBracket(score)];
-}
 
 export function ScoreIndicator({
     score,

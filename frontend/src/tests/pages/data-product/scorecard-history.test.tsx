@@ -1,16 +1,15 @@
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import {
-    AssessmentHistory,
     HistoryWindow,
     ScoreHistoryChart,
 } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
-import type { GovernanceHistoryResponse } from '@/store/api/services/generated/dataProductsApi.ts';
+import { CheckKey, type GovernanceHistoryResponse } from '@/store/api/services/generated/dataProductsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 
-const passing = (key: string) => ({ key, redacted: false, earned_fraction: 1 });
-const failing = (key: string) => ({ key, redacted: false, earned_fraction: 0 });
+const passing = (key: CheckKey) => ({ key, redacted: false, earned_fraction: 1 });
+const failing = (key: CheckKey) => ({ key, redacted: false, earned_fraction: 0 });
 
 const history = {
     assessments: [
@@ -19,10 +18,10 @@ const history = {
             score: 100,
             assessment_revision: 2,
             checks: [
-                passing('description'),
-                passing('about'),
-                passing('published_output_port'),
-                passing('reported_quality'),
+                passing(CheckKey.Description),
+                passing(CheckKey.About),
+                passing(CheckKey.PublishedOutputPort),
+                passing(CheckKey.ReportedQuality),
             ],
         },
         {
@@ -30,23 +29,31 @@ const history = {
             score: 66.7,
             assessment_revision: 2,
             checks: [
-                passing('description'),
-                failing('about'),
-                passing('published_output_port'),
-                passing('reported_quality'),
+                passing(CheckKey.Description),
+                failing(CheckKey.About),
+                passing(CheckKey.PublishedOutputPort),
+                passing(CheckKey.ReportedQuality),
             ],
         },
         {
             evaluated_at: '2026-11-20T04:00:00Z',
             score: 100,
             assessment_revision: 1,
-            checks: [passing('description'), passing('published_output_port'), passing('reported_quality')],
+            checks: [
+                passing(CheckKey.Description),
+                passing(CheckKey.PublishedOutputPort),
+                passing(CheckKey.ReportedQuality),
+            ],
         },
         {
             evaluated_at: '2026-10-10T04:00:00Z',
             score: 66.7,
             assessment_revision: 1,
-            checks: [passing('description'), passing('published_output_port'), failing('reported_quality')],
+            checks: [
+                passing(CheckKey.Description),
+                passing(CheckKey.PublishedOutputPort),
+                failing(CheckKey.ReportedQuality),
+            ],
         },
     ],
 } satisfies GovernanceHistoryResponse;
@@ -55,15 +62,9 @@ function renderHistory(response: GovernanceHistoryResponse) {
     server.use(
         http.get('*/api/v2/data_products/:id/computational_governance/history', () => HttpResponse.json(response)),
     );
-    return renderWithProviders(
-        <>
-            <ScoreHistoryChart dataProductId="product-1" period={HistoryWindow.SixMonths} />
-            <AssessmentHistory dataProductId="product-1" period={HistoryWindow.SixMonths} />
-        </>,
-        {
-            routerProps: { initialEntries: ['/'] },
-        },
-    );
+    return renderWithProviders(<ScoreHistoryChart dataProductId="product-1" period={HistoryWindow.SixMonths} />, {
+        routerProps: { initialEntries: ['/'] },
+    });
 }
 
 describe('Governance score history', () => {
@@ -82,14 +83,14 @@ describe('Governance score history', () => {
         ).toBeInTheDocument();
     });
 
-    it('only names checks it knows when a newer revision changes the checks', async () => {
+    it('names a removed check with the labels of the revision it was part of', async () => {
         renderHistory({
             assessments: [
                 {
                     ...history.assessments[0],
                     evaluated_at: '2026-12-20T04:00:00Z',
                     assessment_revision: 3,
-                    checks: [...history.assessments[0].checks, passing('upstream_stability')],
+                    checks: history.assessments[0].checks.filter((check) => check.key !== CheckKey.About),
                 },
                 history.assessments[0],
             ],
@@ -97,34 +98,9 @@ describe('Governance score history', () => {
 
         expect(
             await screen.findByText(
-                'Rules changed on 20th Dec 2026 (revision 3). Part of the score change comes from the new rules.',
+                'Rules changed on 20th Dec 2026 (revision 3). The About check was removed. Part of the score change comes from the new rules.',
             ),
         ).toBeInTheDocument();
-    });
-
-    it('explains what changed between assessments using the definitions of their own revision', async () => {
-        renderHistory(history);
-
-        expect(await screen.findByText('About: Failed → Passed')).toBeInTheDocument();
-        expect(screen.getByText('Assessment rules updated to revision 2')).toBeInTheDocument();
-        expect(screen.getByText('Reported quality: Failed → Passed')).toBeInTheDocument();
-        expect(screen.getByText('First assessment in this period')).toBeInTheDocument();
-    });
-
-    it('does not reveal changes of restricted checks', async () => {
-        renderHistory({
-            assessments: [
-                {
-                    ...history.assessments[3],
-                    evaluated_at: '2026-10-11T04:00:00Z',
-                    checks: [{ key: 'reported_quality', redacted: true }],
-                },
-                { ...history.assessments[3], checks: [{ key: 'reported_quality', redacted: true }] },
-            ],
-        });
-
-        expect(await screen.findByText('No change')).toBeInTheDocument();
-        expect(screen.queryByText(/Reported quality/)).not.toBeInTheDocument();
     });
 
     it('leaves a missing score out of the line instead of drawing zero', async () => {

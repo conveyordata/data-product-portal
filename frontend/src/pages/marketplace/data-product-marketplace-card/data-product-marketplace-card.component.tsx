@@ -1,4 +1,4 @@
-import { BarChartOutlined, CheckCircleOutlined, ShareAltOutlined } from '@ant-design/icons';
+import { BarChartOutlined, DashboardOutlined } from '@ant-design/icons';
 import {
     Button,
     type ButtonProps,
@@ -17,10 +17,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
-import { OutputPortOutlined } from '@/components/icons';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
+import { DomainOutlined, OutputPortOutlined } from '@/components/icons';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
 import { AppConfig } from '@/config/app-config.ts';
-import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { useAppDispatch } from '@/store';
 import type {
     SearchDataProductsOutputPort,
@@ -77,26 +77,28 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
             key: 'domain',
             label: (
                 <Space>
-                    <ShareAltOutlined />
+                    <DomainOutlined />
                     {t('Domain')}
                 </Space>
             ),
             children: <Typography.Text ellipsis={{ tooltip: true }}>{dataProduct.domain.name}</Typography.Text>,
         },
-        ...(AppConfig.isGovernanceEnabled()
-            ? [
-                  {
-                      key: 'governance',
-                      label: (
-                          <Space>
-                              <CheckCircleOutlined />
-                              {t('Score')}
-                          </Space>
-                      ),
-                      children: <GovernanceScore dataProductId={dataProduct.id} />,
-                  },
-              ]
-            : []),
+        AppConfig.isGovernanceEnabled()
+            ? {
+                  key: 'governance',
+                  label: (
+                      <Space>
+                          <DashboardOutlined />
+                          {t('Score')}
+                      </Space>
+                  ),
+                  children: <GovernanceScore dataProductId={dataProduct.id} />,
+              }
+            : {
+                  key: 'type',
+                  label: t('Type'),
+                  children: <Typography.Text ellipsis={{ tooltip: true }}>{dataProduct.type.name}</Typography.Text>,
+              },
         {
             key: 'usage',
             label: (

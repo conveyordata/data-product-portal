@@ -2,6 +2,7 @@ import factory
 from faker import Faker
 
 from app.groups.model import Group, GroupMembership
+from tests.factories.model_factory import ModelFactory
 
 from .identity import IdentityFactory
 from .model_factory import AuthorizationSyncedFactory
@@ -17,9 +18,7 @@ class GroupFactory(IdentityFactory[Group]):
     display_name = factory.Sequence(lambda n: f"Group {n}")
 
 
-class GroupMembershipFactory(
-    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
-):
+class GroupMembershipFactory(AuthorizationSyncedFactory, ModelFactory[GroupMembership]):
     class Meta:
         model = GroupMembership
 

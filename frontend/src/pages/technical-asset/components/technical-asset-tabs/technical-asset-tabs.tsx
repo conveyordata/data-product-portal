@@ -1,4 +1,4 @@
-import { CodeOutlined, CompassOutlined, HistoryOutlined, SettingOutlined } from '@ant-design/icons';
+import { CompassOutlined, ControlOutlined, HistoryOutlined, SettingOutlined } from '@ant-design/icons';
 import { Tabs } from 'antd';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,7 +74,7 @@ export function TechnicalAssetTabs({ technicalAsset, dataProductId, canEdit, isL
             {
                 label: t('Technical information'),
                 key: TabKeys.Technologies,
-                icon: <CodeOutlined />,
+                icon: <ControlOutlined />,
                 children: <TechnologiesTab technicalAssetId={technicalAssetId} dataProductId={dataProductId} />,
             },
             {

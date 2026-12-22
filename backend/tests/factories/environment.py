@@ -2,11 +2,12 @@ import factory
 from faker import Faker
 
 from app.configuration.environments.model import Environment
+from tests.factories.model_factory import ModelFactory
 
 fake = Faker()
 
 
-class EnvironmentFactory(factory.alchemy.SQLAlchemyModelFactory):
+class EnvironmentFactory(ModelFactory[Environment]):
     class Meta:
         model = Environment
 

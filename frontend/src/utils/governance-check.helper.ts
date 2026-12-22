@@ -1,25 +1,26 @@
 import type { TFunction } from 'i18next';
+import { CheckKey } from '@/store/api/services/generated/dataProductsApi.ts';
 
 export const SUPPORTED_GOVERNANCE_REVISIONS = [1, 2];
 
-export function getGovernanceCheckLabels(t: TFunction, revision: number, checkKey: string) {
+export function getGovernanceCheckLabels(t: TFunction, revision: number, checkKey: CheckKey) {
     if (!SUPPORTED_GOVERNANCE_REVISIONS.includes(revision)) return undefined;
     switch (checkKey) {
-        case 'description':
-            return { title: t('Description'), description: t('A description is present.') };
-        case 'about':
+        case CheckKey.Description:
+            return { title: t('Description'), description: t('The Data Product has a non-empty description.') };
+        case CheckKey.About:
             return revision >= 2
                 ? { title: t('About'), description: t('The About page of the Data Product has content.') }
                 : undefined;
-        case 'published_output_port':
+        case CheckKey.PublishedOutputPort:
             return {
                 title: t('Published Output Port'),
-                description: t('At least one Output Port is active.'),
+                description: t('The Data Product has at least one active Output Port.'),
             };
-        case 'reported_quality':
+        case CheckKey.ReportedQuality:
             return {
                 title: t('Reported quality'),
-                description: t('The fraction of active Output Ports with successful quality reports.'),
+                description: t('Active Output Ports pass when their latest reported quality status is success.'),
             };
     }
     return undefined;

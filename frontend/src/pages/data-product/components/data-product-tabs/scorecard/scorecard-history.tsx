@@ -1,16 +1,13 @@
 import { HistoryOutlined } from '@ant-design/icons';
-import { Alert, Card, Empty, Flex, Select, Table, Typography, theme } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Alert, Empty, Flex, Select, theme } from 'antd';
 import { eachMonthOfInterval, format, parseISO, subMonths } from 'date-fns';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
+import { useScoreColor } from '@/hooks/use-score-color.ts';
 import {
-    ScoreIndicator,
-    useScoreColor,
-} from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
-import {
+    type CheckKey,
     type GovernanceAssessmentResponse,
     useGetGovernanceHistoryQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
@@ -45,7 +42,7 @@ function describeRevisionChange(
 ) {
     const keysBefore = before.checks.map((check) => check.key);
     const keysAfter = after.checks.map((check) => check.key);
-    const title = (assessment: GovernanceAssessmentResponse, key: string) =>
+    const title = (assessment: GovernanceAssessmentResponse, key: CheckKey) =>
         getGovernanceCheckLabels(t, assessment.assessment_revision, key)?.title;
     const added = keysAfter.flatMap((key) => {
         const check = keysBefore.includes(key) ? undefined : title(after, key);
@@ -56,35 +53,6 @@ function describeRevisionChange(
         return check ? [t('The {{check}} check was removed.', { check })] : [];
     });
     return [...added, ...removed];
-}
-
-function formatFraction(t: TFunction, fraction: number | null | undefined) {
-    if (fraction == null) return t('Not applicable');
-    if (fraction === 1) return t('Passed');
-    if (fraction === 0) return t('Failed');
-    return `${Math.round(fraction * 100)}%`;
-}
-
-function describeChanges(t: TFunction, assessment: GovernanceAssessmentResponse, older?: GovernanceAssessmentResponse) {
-    if (!older) return [t('First assessment in this period')];
-    if (older.assessment_revision !== assessment.assessment_revision) {
-        return [t('Assessment rules updated to revision {{revision}}', { revision: assessment.assessment_revision })];
-    }
-    const changes = assessment.checks.flatMap((check) => {
-        const previous = older.checks.find((item) => item.key === check.key);
-        if (!previous || check.redacted || previous.redacted) return [];
-        if (previous.earned_fraction === check.earned_fraction) return [];
-        const title = getGovernanceCheckLabels(t, assessment.assessment_revision, check.key)?.title;
-        if (!title) return [];
-        return [
-            t('{{check}}: {{before}} → {{after}}', {
-                check: title,
-                before: formatFraction(t, previous.earned_fraction),
-                after: formatFraction(t, check.earned_fraction),
-            }),
-        ];
-    });
-    return changes.length > 0 ? changes : [t('No change')];
 }
 
 export function useScoreHistory(dataProductId: string, period: HistoryWindow) {
@@ -287,66 +255,5 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
                 />
             ))}
         </Flex>
-    );
-}
-
-export function AssessmentHistory({ dataProductId, period }: { dataProductId: string; period: HistoryWindow }) {
-    const { t } = useTranslation();
-    const query = useScoreHistory(dataProductId, period);
-    const assessments = query.currentData?.assessments ?? [];
-    if (assessments.length === 0) return null;
-
-    const changes = new Map(
-        assessments.map((assessment, index) => [
-            assessment.evaluated_at,
-            describeChanges(t, assessment, assessments[index + 1]),
-        ]),
-    );
-    const columns: ColumnsType<GovernanceAssessmentResponse> = [
-        {
-            title: t('Evaluated'),
-            key: 'evaluated',
-            render: (_, assessment) => formatDate(assessment.evaluated_at, DateFormat.DD_MMM_YYYY_HH_MM),
-        },
-        {
-            title: t('Score'),
-            key: 'score',
-            width: 100,
-            render: (_, assessment) =>
-                assessment.score == null ? (
-                    <Typography.Text type="secondary">—</Typography.Text>
-                ) : (
-                    <ScoreIndicator score={Math.round(assessment.score)} />
-                ),
-        },
-        {
-            title: t('What changed'),
-            key: 'changes',
-            render: (_, assessment) => (
-                <Flex vertical>
-                    {(changes.get(assessment.evaluated_at) ?? []).map((change) => (
-                        <Typography.Text key={change}>{change}</Typography.Text>
-                    ))}
-                </Flex>
-            ),
-        },
-        {
-            title: t('Revision'),
-            key: 'revision',
-            width: 100,
-            render: (_, assessment) => assessment.assessment_revision,
-        },
-    ];
-
-    return (
-        <Card title={t('Assessments')} styles={{ body: { padding: 0 } }}>
-            <Table<GovernanceAssessmentResponse>
-                size="small"
-                columns={columns}
-                dataSource={assessments}
-                rowKey="evaluated_at"
-                pagination={{ pageSize: 10, hideOnSinglePage: true }}
-            />
-        </Card>
     );
 }

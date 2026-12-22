@@ -73,7 +73,7 @@ Principle: every icon has one meaning and is never the only way to trigger an im
 - Action icons carry a text label. Icon-only buttons are only for universally recognised actions (delete with confirmation) and always have a tooltip.
 - Use one icon set: `@ant-design/icons`, plus the portal's own icons under `frontend/src/components/icons/` and the assets they load. Same stroke, radius and fill style.
 - Icons of the same semantic weight have the same size.
-- One icon shape never carries two meanings. Search the frontend for the icon before introducing it, and reuse the icon that already represents the concept.
+- One icon shape never carries two meanings. Look the concept up in the Icons table of `GLOSSARY.md` before introducing an icon, reuse the icon listed there, and add a row when you give a new concept an icon.
 - Icon colour follows the colour rules in section 9.
 
 ## 7. Terminology

@@ -1,9 +1,10 @@
 import factory
 
 from app.configuration.data_product_lifecycles.model import DataProductLifecycle
+from tests.factories.model_factory import ModelFactory
 
 
-class LifecycleFactory(factory.alchemy.SQLAlchemyModelFactory):
+class LifecycleFactory(ModelFactory[DataProductLifecycle]):
     class Meta:
         model = DataProductLifecycle
 
