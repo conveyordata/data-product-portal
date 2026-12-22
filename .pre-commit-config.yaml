@@ -48,6 +48,7 @@ repos:
   rev: v2.1.0
   hooks:
     - id: markdown-table-formatter
+      language_version: 22.22.0
       exclude: ^docs/user-facing/versioned_docs/
 # Splitting up the mypy checks as monorepos are not well supported:
 # https://github.com/python/mypy/issues/4008
