@@ -219,16 +219,16 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             />
         );
     const areaTitle = (area: Area) => (
-        <Flex vertical>
-            <Typography.Title
-                level={4}
-                style={{ margin: 0, fontSize: (Number(token.fontSizeHeading4) + Number(token.fontSizeHeading5)) / 2 }}
-            >
+        <Flex align="center" gap="small">
+            <Typography.Title level={4} style={{ margin: 0 }}>
                 {area.title}
             </Typography.Title>
-            <Typography.Text type="secondary" style={{ fontWeight: 'normal' }}>
-                {area.description}
-            </Typography.Text>
+            <Tooltip title={area.description}>
+                <InfoCircleOutlined
+                    aria-label={t('About {{area}}', { area: area.title })}
+                    style={{ color: token.colorTextSecondary }}
+                />
+            </Tooltip>
         </Flex>
     );
     const checksTable = (rows: CheckRow[]) => (
@@ -338,14 +338,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                         title={areaTitle(area)}
                                         extra={area.rows.length === 0 ? null : areaScore(area)}
                                         style={{ flex: '1 1 360px', minWidth: 0 }}
-                                        styles={{
-                                            header: {
-                                                paddingBlock: token.paddingSM,
-                                                borderBottom: `${token.lineWidthBold}px solid ${token.colorBorder}`,
-                                            },
-                                            title: { whiteSpace: 'normal' },
-                                            body: { padding: 0, paddingTop: token.lineWidth },
-                                        }}
+                                        styles={{ body: { padding: 0, paddingTop: token.lineWidth } }}
                                     >
                                         {area.rows.length === 0 ? (
                                             <Empty
