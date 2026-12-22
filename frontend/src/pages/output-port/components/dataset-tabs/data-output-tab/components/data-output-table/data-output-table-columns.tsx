@@ -1,4 +1,4 @@
-import { Button, Popconfirm, type TableColumnsType } from 'antd';
+import { Button, Flex, Popconfirm, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
@@ -35,22 +35,22 @@ export const getDatasetDataProductsColumns = ({
             dataIndex: 'name',
             render: (_, { technical_asset }) => {
                 return (
-                    <TableCellAvatar
-                        popover={{ title: technical_asset.name, content: technical_asset.description }}
-                        linkTo={createDataOutputIdPath(technical_asset.id, technical_asset.owner_id)}
-                        icon={
-                            <CustomSvgIconLoader
-                                iconComponent={getTechnicalAssetIcon(technical_asset.configuration.name, plugins)}
-                                size="default"
-                            />
-                        }
-                        title={technical_asset.name}
-                        subtitle={
-                            <AllowedConsumersLabel
-                                allowedConsumers={getAllowedConsumers(technical_asset.configuration.name, plugins)}
-                            />
-                        }
-                    />
+                    <Flex vertical>
+                        <TableCellAvatar
+                            popover={{ title: technical_asset.name, content: technical_asset.description }}
+                            linkTo={createDataOutputIdPath(technical_asset.id, technical_asset.owner_id)}
+                            icon={
+                                <CustomSvgIconLoader
+                                    iconComponent={getTechnicalAssetIcon(technical_asset.configuration.name, plugins)}
+                                    size="default"
+                                />
+                            }
+                            title={technical_asset.name}
+                        />
+                        <AllowedConsumersLabel
+                            allowedConsumers={getAllowedConsumers(technical_asset.configuration.name, plugins)}
+                        />
+                    </Flex>
                 );
             },
             width: '100%',
