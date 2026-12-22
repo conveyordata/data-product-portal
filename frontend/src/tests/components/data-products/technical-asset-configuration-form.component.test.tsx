@@ -6,10 +6,18 @@ import { UIElementType, type UiElementMetadata } from '@/store/api/services/gene
 import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 import type { TechnicalAssetsCreateForm } from '@/types/technical-asset';
 
-function TestForm({ field, mapping }: { field: Partial<UiElementMetadata>; mapping: TechnicalMapping }) {
+function TestForm({
+    field,
+    mapping,
+    formDisabled,
+}: {
+    field: Partial<UiElementMetadata>;
+    mapping: TechnicalMapping;
+    formDisabled?: boolean;
+}) {
     const [form] = Form.useForm<TechnicalAssetsCreateForm>();
     return (
-        <Form form={form}>
+        <Form form={form} disabled={formDisabled}>
             <TechnicalAssetConfigurationForm
                 form={form}
                 namespace="sales"
@@ -51,5 +59,15 @@ describe('TechnicalAssetConfigurationForm disabled fields', () => {
             <TestForm field={{ use_namespace_when_not_source_aligned: true }} mapping={TechnicalMapping.Custom} />,
         );
         expect(screen.getByLabelText('Schema')).toBeEnabled();
+    });
+
+    it.each([
+        { type: UIElementType.String, label: 'Schema' },
+        { type: UIElementType.Checkbox, label: 'Schema' },
+        { type: UIElementType.Select, label: 'Schema' },
+        { type: UIElementType.Radio, label: 'Option', radio: { options: [{ label: 'Option', value: 'option' }] } },
+    ])('disables a $type field while the form is disabled', ({ label, ...field }) => {
+        renderWithProviders(<TestForm field={field} mapping={TechnicalMapping.Custom} formDisabled />);
+        expect(screen.getByLabelText(label)).toBeDisabled();
     });
 });

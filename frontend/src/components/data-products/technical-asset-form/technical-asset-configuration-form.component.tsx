@@ -102,13 +102,15 @@ export function TechnicalAssetConfigurationForm({
 
         // Determine if field should be disabled
         const isDisabled =
-            disabled || (use_namespace_when_not_source_aligned && technical_mapping === TechnicalMapping.Default);
+            disabled ||
+            (use_namespace_when_not_source_aligned && technical_mapping === TechnicalMapping.Default) ||
+            undefined;
 
         // Render the appropriate input component based on type
         let inputComponent: ReactElement;
         switch (type) {
             case 'checkbox':
-                inputComponent = <Checkbox disabled={isDisabled ?? false}>{label}</Checkbox>;
+                inputComponent = <Checkbox disabled={isDisabled}>{label}</Checkbox>;
                 break;
 
             case 'select': {
@@ -126,7 +128,7 @@ export function TechnicalAssetConfigurationForm({
                         showSearch
                         mode={maxCountGreaterThanOne ? 'multiple' : undefined}
                         maxCount={maxCountGreaterThanOne ? (select?.max_count ?? 0) : undefined}
-                        disabled={isDisabled ?? false}
+                        disabled={isDisabled}
                         options={selectOptions}
                     />
                 );
@@ -138,13 +140,11 @@ export function TechnicalAssetConfigurationForm({
                         label: option.label,
                         value: option.value.toString(),
                     })) ?? [];
-                inputComponent = <Radio.Group disabled={isDisabled ?? false} options={radioOptions} />;
+                inputComponent = <Radio.Group disabled={isDisabled} options={radioOptions} />;
                 break;
             }
             default:
-                inputComponent = (
-                    <Input disabled={isDisabled ?? false} placeholder={string?.placeholder ?? undefined} />
-                );
+                inputComponent = <Input disabled={isDisabled} placeholder={string?.placeholder ?? undefined} />;
                 break;
         }
         return (
