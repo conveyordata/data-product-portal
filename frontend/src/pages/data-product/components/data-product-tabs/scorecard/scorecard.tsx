@@ -6,7 +6,7 @@ import {
     ReadOutlined,
     RetweetOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Card, Col, Empty, Flex, Row, Segmented, Table, Tooltip, Typography, theme } from 'antd';
+import { Alert, Button, Card, ConfigProvider, Empty, Flex, Segmented, Table, Tooltip, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -182,6 +182,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     });
 
     const topAligned = () => ({ style: { verticalAlign: 'top' as const } });
+    const resultCell = () => ({ style: { verticalAlign: 'top' as const, whiteSpace: 'nowrap' as const } });
     const portName = (observation: GovernanceQualityObservation) => {
         const port = portsQuery.currentData?.output_ports.find((item) => item.id === observation.output_port_id);
         if (port) return <Link to={createOutputPortPath(dataProductId, port.id)}>{port.name}</Link>;
@@ -212,8 +213,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         {
             title: t('Result'),
             key: 'result',
-            width: 120,
-            onCell: topAligned,
+            onCell: resultCell,
             render: (_, row) =>
                 'observation' in row ? (
                     <QualityStatus status={row.observation.overall_status} />
@@ -238,7 +238,9 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         <Flex vertical>
             <Flex align="center" gap="small">
                 {area.icon}
-                <Typography.Text strong>{area.title}</Typography.Text>
+                <Typography.Title level={5} style={{ margin: 0 }}>
+                    {area.title}
+                </Typography.Title>
             </Flex>
             <Typography.Text type="secondary" style={{ fontWeight: 'normal' }}>
                 {area.description}
@@ -246,20 +248,22 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         </Flex>
     );
     const checksTable = (rows: CheckRow[]) => (
-        <Table<CheckRow | EvidenceRow>
-            size="small"
-            pagination={false}
-            columns={columns}
-            dataSource={rows}
-            rowKey="key"
-            showHeader={false}
-            expandable={{
-                defaultExpandAllRows: true,
-                childrenColumnName: 'rows',
-                expandIcon: () => null,
-                indentSize: token.padding,
-            }}
-        />
+        <ConfigProvider theme={{ components: { Table: { cellPaddingInlineSM: token.paddingLG } } }}>
+            <Table<CheckRow | EvidenceRow>
+                size="small"
+                pagination={false}
+                columns={columns}
+                dataSource={rows}
+                rowKey="key"
+                showHeader={false}
+                expandable={{
+                    defaultExpandAllRows: true,
+                    childrenColumnName: 'rows',
+                    expandIcon: () => null,
+                    indentSize: token.padding,
+                }}
+            />
+        </ConfigProvider>
     );
 
     return (
@@ -370,33 +374,30 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             {filter === 'attention' && areas.length === 0 && (
                                 <Typography.Text>{t('No visible checks need attention.')}</Typography.Text>
                             )}
-                            <Row gutter={[16, 16]}>
+                            <Flex wrap="wrap" gap="middle">
                                 {areas.map((area) => (
-                                    <Col key={area.key} xs={24} xl={12}>
-                                        <Card
-                                            title={areaTitle(area)}
-                                            extra={area.rows.length === 0 ? null : areaScore(area)}
-                                            style={{ height: '100%' }}
-                                            styles={{
-                                                header: { paddingBlock: token.paddingSM },
-                                                title: { whiteSpace: 'normal' },
-                                                body: {
-                                                    padding: `0 ${token.padding}px ${token.paddingXS}px`,
-                                                },
-                                            }}
-                                        >
-                                            {area.rows.length === 0 ? (
-                                                <Empty
-                                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                                    description={t('No checks in this area yet.')}
-                                                />
-                                            ) : (
-                                                checksTable(area.rows)
-                                            )}
-                                        </Card>
-                                    </Col>
+                                    <Card
+                                        key={area.key}
+                                        title={areaTitle(area)}
+                                        extra={area.rows.length === 0 ? null : areaScore(area)}
+                                        style={{ flex: '1 1 360px', minWidth: 0 }}
+                                        styles={{
+                                            header: { paddingBlock: token.paddingSM, background: token.colorFillAlter },
+                                            title: { whiteSpace: 'normal' },
+                                            body: { padding: 0, paddingTop: token.lineWidth },
+                                        }}
+                                    >
+                                        {area.rows.length === 0 ? (
+                                            <Empty
+                                                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                                description={t('No checks in this area yet.')}
+                                            />
+                                        ) : (
+                                            checksTable(area.rows)
+                                        )}
+                                    </Card>
                                 ))}
-                            </Row>
+                            </Flex>
                         </Flex>
                     )}
                 </Flex>
