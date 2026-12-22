@@ -45,7 +45,7 @@ class TestPluginEndpoints:
             assert "result_tooltip" in plugin
             assert isinstance(plugin["ui_metadata"], list)
 
-    def test_list_plugins__sharing_defaults_to_all(self, client: TestClient):
+    def test_list_plugins__allowed_consumers_defaults_to_all(self, client: TestClient):
         TechnicalAssetTypeAllowedConsumersFactory(
             technical_asset_type="FakeTechnicalAssetConfiguration",
             allowed_consumers="none",
@@ -54,10 +54,10 @@ class TestPluginEndpoints:
         response = client.get(ENDPOINT)
 
         assert response.status_code == 200
-        sharing = {
+        allowed_consumers = {
             p["plugin"]: p["allowed_consumers"] for p in response.json()["plugins"]
         }
-        assert sharing == {
+        assert allowed_consumers == {
             "FakeTechnicalAssetConfiguration": "none",
             "FakeLinkPlugin": "all",
             "SizingTechnicalAssetConfiguration": "all",

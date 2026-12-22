@@ -323,7 +323,7 @@ def capture_events() -> Iterator["CapturedEventsMock"]:
 
 
 @pytest.fixture
-def unshareable_fake_plugin():
+def fake_plugin_without_consumers():
     TechnicalAssetTypeAllowedConsumersFactory(
         technical_asset_type=FakeTechnicalAssetConfiguration.name,
         allowed_consumers=AllowedConsumers.NONE,

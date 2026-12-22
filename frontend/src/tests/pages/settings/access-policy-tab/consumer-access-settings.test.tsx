@@ -19,7 +19,7 @@ describe('ConsumerAccessSettings', () => {
         const user = userEvent.setup();
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 shareable with'));
+        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
 
         expect(await screen.findByText('All', OPTION)).toBeInTheDocument();
         expect(screen.getByText('None', OPTION)).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('ConsumerAccessSettings', () => {
         );
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 shareable with'));
+        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
         await user.click(await screen.findByText('Users and groups', OPTION));
 
         await waitFor(() =>
@@ -55,6 +55,6 @@ describe('ConsumerAccessSettings', () => {
                 allowed_consumers: AllowedConsumers.Identities,
             }),
         );
-        expect(await screen.findByText('Sharing setting saved')).toBeInTheDocument();
+        expect(await screen.findByText('Allowed Consumers saved')).toBeInTheDocument();
     });
 });

@@ -20,7 +20,9 @@ from app.data_products.service import DataProductService
 from app.data_products.technical_assets.model import (
     TechnicalAsset as TechnicalAssetModel,
 )
-from app.data_products.technical_assets.service import ensure_technical_asset_shareable
+from app.data_products.technical_assets.service import (
+    ensure_technical_asset_allows_consumers,
+)
 from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER, UNFILTERED
 from app.database.visibility import acting_as, member_of
 from app.users.model import User as UserModel
@@ -89,7 +91,7 @@ class TechnicalAssetOutputPortService:
             technical_asset_id=technical_asset_id,
             output_port_id=output_port_id,
         )
-        ensure_technical_asset_shareable(self.db, current_link.technical_asset)
+        ensure_technical_asset_allows_consumers(self.db, current_link.technical_asset)
 
         current_link.status = DecisionStatus.APPROVED
         current_link.approved_by = actor

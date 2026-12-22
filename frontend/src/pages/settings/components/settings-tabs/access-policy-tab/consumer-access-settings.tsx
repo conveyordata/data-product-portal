@@ -23,15 +23,15 @@ export default function ConsumerAccessSettings() {
         { label: t('Data Products and Explorations'), value: AllowedConsumers.DataProductsAndExplorations },
     ];
 
-    const save = async (technicalAssetType: string, sharing: AllowedConsumers) => {
+    const save = async (technicalAssetType: string, allowedConsumers: AllowedConsumers) => {
         try {
             await updateAllowedConsumers({
                 technicalAssetType,
-                allowedConsumersUpdate: { allowed_consumers: sharing },
+                allowedConsumersUpdate: { allowed_consumers: allowedConsumers },
             }).unwrap();
-            dispatchMessage({ content: t('Sharing setting saved'), type: 'success' });
+            dispatchMessage({ content: t('Allowed Consumers saved'), type: 'success' });
         } catch {
-            dispatchMessage({ content: t('Failed to update the sharing setting'), type: 'error' });
+            dispatchMessage({ content: t('Failed to update the Allowed Consumers'), type: 'error' });
         }
     };
 
@@ -60,11 +60,11 @@ export default function ConsumerAccessSettings() {
                         dataIndex: 'display_name',
                     },
                     {
-                        title: t('Shareable with'),
+                        title: t('Allowed Consumers'),
                         key: 'allowed_consumers',
                         render: ({ plugin, display_name, allowed_consumers }: UiElementMetadataResponse) => (
                             <Select
-                                aria-label={t('{{type}} shareable with', { type: display_name })}
+                                aria-label={t('{{type}} allowsConsumers with', { type: display_name })}
                                 options={options}
                                 value={allowed_consumers}
                                 disabled={isSaving}

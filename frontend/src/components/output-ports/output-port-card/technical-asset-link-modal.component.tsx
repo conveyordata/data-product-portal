@@ -9,7 +9,7 @@ import {
 } from '@/components/empty-state/empty-state.component.tsx';
 import { TechnicalAssetOutlined } from '@/components/icons';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
-import { NotShareableTag } from '@/components/technical-assets/not-shareable-tag/not-shareable-tag.component.tsx';
+import { NoConsumersTag } from '@/components/technical-assets/no-consumers-tag/no-consumers-tag.component.tsx';
 import { DATA_OUTPUTS_TABLE_PAGINATION } from '@/constants/table.constants';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import type { TechnicalAssetLink } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
@@ -19,9 +19,9 @@ import {
     useLinkOutputPortToTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
-import { isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
+import { isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
-import { getTechnicalAssetIcon, isTechnicalAssetShareable } from '@/utils/technical-asset-type.helper.ts';
+import { getTechnicalAssetIcon, technicalAssetAllowsConsumers } from '@/utils/technical-asset-type.helper.ts';
 
 type Props = {
     onClose: () => void;
@@ -63,7 +63,9 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     const selectableDataOutputs = useMemo(
         () =>
             plugins
-                ? filteredDataOutputs.filter((output) => isTechnicalAssetShareable(output.configuration.name, plugins))
+                ? filteredDataOutputs.filter((output) =>
+                      technicalAssetAllowsConsumers(output.configuration.name, plugins),
+                  )
                 : [],
         [filteredDataOutputs, plugins],
     );
@@ -125,9 +127,9 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
             onClose();
         } catch (error) {
             dispatchMessage({
-                content: isTechnicalAssetNotShareableError(error)
+                content: isTechnicalAssetAllowsNoConsumersError(error)
                     ? t(
-                          "You can't link these Technical Assets to an Output Port because one of their types is not shareable",
+                          "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
                       )
                     : t('Failed to link Technical Assets'),
                 type: 'error',
@@ -166,7 +168,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
             {filteredDataOutputs.length > 0 && (
                 <Flex justify="space-between" align="center">
                     <Typography.Text type="secondary">
-                        {t('{{count}} shareable Technical Assets', { count: selectableDataOutputs.length })}
+                        {t('{{count}} linkable Technical Assets', { count: selectableDataOutputs.length })}
                     </Typography.Text>
                     <Button type="link" onClick={handleSelectAll} disabled={selectableDataOutputs.length === 0}>
                         {allSelected ? t('Deselect All') : t('Select All')}
@@ -205,13 +207,13 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                     ),
                 }}
                 renderItem={(output) => {
-                    const shareable = isTechnicalAssetShareable(output.configuration.name, plugins);
+                    const allowsConsumers = technicalAssetAllowsConsumers(output.configuration.name, plugins);
                     return (
                         <List.Item data-cy="technical-asset-link-item">
                             <Flex align="center" gap="medium" style={{ width: '100%' }}>
                                 <Checkbox
                                     checked={selectedOutputs.has(output.id)}
-                                    disabled={!plugins || !shareable}
+                                    disabled={!plugins || !allowsConsumers}
                                     onChange={() => handleOutputToggle(output.id)}
                                 />
                                 <CustomSvgIconLoader
@@ -219,10 +221,10 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                                 />
                                 <Flex vertical style={{ flex: 1 }}>
                                     <Flex gap="small" align="center">
-                                        <Typography.Text strong disabled={!shareable}>
+                                        <Typography.Text strong disabled={!allowsConsumers}>
                                             {output.result_string}
                                         </Typography.Text>
-                                        {!shareable && <NotShareableTag />}
+                                        {!allowsConsumers && <NoConsumersTag />}
                                     </Flex>
                                     <Typography.Text type="secondary">{output.name}</Typography.Text>
                                 </Flex>

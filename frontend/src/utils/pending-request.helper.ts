@@ -16,7 +16,7 @@ import {
     useApproveOutputPortTechnicalAssetLinkMutation,
     useDenyOutputPortTechnicalAssetLinkMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
-import { isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
+import { isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
 import { DecisionStatus } from '@/types/roles';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
@@ -91,8 +91,8 @@ export const usePendingActionHandlers = () => {
                 });
             } catch (error) {
                 dispatchMessage({
-                    content: isTechnicalAssetNotShareableError(error)
-                        ? t("You can't approve this link because the Technical Asset type is not shareable")
+                    content: isTechnicalAssetAllowsNoConsumersError(error)
+                        ? t("You can't approve this link because the Technical Asset type allows no consumers")
                         : t('Failed to approve Technical Asset Output Port link'),
                     type: 'error',
                 });

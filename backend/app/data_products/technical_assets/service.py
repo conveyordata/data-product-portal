@@ -66,21 +66,23 @@ TECHNICAL_ASSET_NOT_ACTIVE_ERROR = HTTPException(
     detail="Cannot link technical asset that is not active",
 )
 
-TECHNICAL_ASSET_NOT_SHAREABLE_ERROR = HTTPException(
+TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
-    detail="Technical assets of this type are not shareable and cannot be linked to an Output Port",
+    detail="Technical assets of this type allow no consumers and cannot be linked to an Output Port",
 )
 
 
-def ensure_technical_asset_shareable(
+def ensure_technical_asset_allows_consumers(
     db: Session, technical_asset: TechnicalAssetModel
 ) -> None:
     technical_asset_type = plugin_registry.get(
         technical_asset.configuration.configuration_type
     ).name
-    sharing = AllowedConsumersService(db).get_allowed_consumers([technical_asset_type])
-    if sharing[technical_asset_type] == AllowedConsumers.NONE:
-        raise TECHNICAL_ASSET_NOT_SHAREABLE_ERROR
+    allowed_consumers = AllowedConsumersService(db).get_allowed_consumers(
+        [technical_asset_type]
+    )
+    if allowed_consumers[technical_asset_type] == AllowedConsumers.NONE:
+        raise TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR
 
 
 class TechnicalAssetService:
@@ -364,7 +366,7 @@ class TechnicalAssetService:
         technical_asset = self.get_technical_asset(data_product_id, id)
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
-        ensure_technical_asset_shareable(self.db, technical_asset)
+        ensure_technical_asset_allows_consumers(self.db, technical_asset)
 
         if output_port.id in [
             link.output_port_id

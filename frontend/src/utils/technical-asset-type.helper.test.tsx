@@ -6,7 +6,11 @@ import {
     type UiElementMetadataResponse,
 } from '@/store/api/services/generated/pluginsApi';
 import { render } from '@/tests/test-utils.tsx';
-import { getPlatformTileIcon, getTechnicalAssetIcon, isTechnicalAssetShareable } from './technical-asset-type.helper';
+import {
+    getPlatformTileIcon,
+    getTechnicalAssetIcon,
+    technicalAssetAllowsConsumers,
+} from './technical-asset-type.helper';
 
 const DATA_URI = 'data:image/svg+xml;base64,PHN2Zy8+';
 
@@ -81,21 +85,21 @@ describe('getPlatformTileIcon', () => {
     });
 });
 
-describe('isTechnicalAssetShareable', () => {
-    it('is shareable when shared with Data Products and Explorations', () => {
-        expect(isTechnicalAssetShareable('SomePlugin', [plugin()])).toBe(true);
+describe('technicalAssetAllowsConsumers', () => {
+    it('allows consumers when its type allows Data Products and Explorations', () => {
+        expect(technicalAssetAllowsConsumers('SomePlugin', [plugin()])).toBe(true);
     });
 
-    it('is not shareable when its type is shared with none', () => {
-        expect(isTechnicalAssetShareable('SomePlugin', [plugin({ allowed_consumers: AllowedConsumers.None })])).toBe(
-            false,
-        );
+    it('allows no consumers when its type allows none', () => {
+        expect(
+            technicalAssetAllowsConsumers('SomePlugin', [plugin({ allowed_consumers: AllowedConsumers.None })]),
+        ).toBe(false);
     });
 
-    it('is shareable for an unknown plugin or before plugins load', () => {
-        expect(isTechnicalAssetShareable('NoSuchPlugin', [plugin({ allowed_consumers: AllowedConsumers.None })])).toBe(
-            true,
-        );
-        expect(isTechnicalAssetShareable('SomePlugin', undefined)).toBe(true);
+    it('allows consumers for an unknown plugin or before plugins load', () => {
+        expect(
+            technicalAssetAllowsConsumers('NoSuchPlugin', [plugin({ allowed_consumers: AllowedConsumers.None })]),
+        ).toBe(true);
+        expect(technicalAssetAllowsConsumers('SomePlugin', undefined)).toBe(true);
     });
 });
