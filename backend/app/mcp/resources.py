@@ -43,9 +43,8 @@ def register_resources(mcp) -> None:
 **Description:** {dp_data.description or "No description available"}
 
 ## Metadata
-- **Created:** {dp_data.created_at}
-- **Updated:** {dp_data.updated_at}
-- **Owner:** {dp_data.owner_email or "N/A"}
+- **Created:** {data_product.created_on}
+- **Updated:** {data_product.updated_on or "N/A"}
 
 """
 
@@ -75,13 +74,12 @@ def register_resources(mcp) -> None:
 **Description:** {ds_data.description or "No description available"}
 
 ## Metadata
-- **Created:** {ds_data.created_at}
-- **Updated:** {ds_data.updated_at}
-- **Owner:** {ds_data.owner_email or "N/A"}
+- **Created:** {output_port.created_on}
+- **Updated:** {output_port.updated_on or "N/A"}
 
 ## Data Product
 **ID:** {ds_data.data_product_id}
-**Name:** {ds_data.data_product_name}
+**Name:** {output_port.data_product_name}
 """
 
     @mcp.resource(

@@ -120,7 +120,6 @@ module = [
     "app.explorations.router",
     "app.main",
     "app.mcp.permissions",
-    "app.mcp.resources",
     "app.mcp.search",
     "app.plugins.registry",
     "app.seed",
