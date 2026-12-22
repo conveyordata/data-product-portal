@@ -23,7 +23,6 @@ import {
     DataProductChoiceOptions,
     ExistingOrNew,
     removeOutputPortFromCart,
-    selectAccessModeForOutputPortInCart,
     selectCartDataProductTypeChoice,
     selectCartExistingOrNewChoice,
     selectCartOutputPortIds,
@@ -85,7 +84,7 @@ function ExplorationsCart() {
         data: { output_ports: outputPorts = [] } = {},
         isFetching: fetchingOutputPorts,
         isSuccess,
-    } = useGetOutputPortsQuery(AssignmentFilter.All);
+    } = useGetOutputPortsQuery(AssignmentFilter.All, { refetchOnMountOrArgChange: true });
     const cartOutputPortIds = useSelector(selectCartOutputPortIds);
     const cartItems = useSelector(selectCartOutputPorts);
 
@@ -103,19 +102,6 @@ function ExplorationsCart() {
             dispatch(removeOutputPortFromCart({ outputPortId }));
         });
     }, [cartOutputPortIds, dispatch, isSuccess, outputPorts]);
-
-    useEffect(() => {
-        if (!isSuccess) {
-            return;
-        }
-
-        cartItems.forEach(({ outputPortId, accessModeId }) => {
-            const outputPort = outputPorts.find(({ id }) => id === outputPortId);
-            if (accessModeId && outputPort && !outputPort.access_modes.some(({ id }) => id === accessModeId)) {
-                dispatch(selectAccessModeForOutputPortInCart({ outputPortId, accessModeId: undefined }));
-            }
-        });
-    }, [cartItems, dispatch, isSuccess, outputPorts]);
 
     const cartOutputPorts = useMemo(() => {
         if (cartOutputPortIds.length === 0) {

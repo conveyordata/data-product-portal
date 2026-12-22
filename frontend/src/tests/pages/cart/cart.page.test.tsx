@@ -2,11 +2,13 @@ import { HttpResponse, http } from 'msw';
 import { Link, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cart from '@/pages/cart/cart.page.tsx';
+import { useAppDispatch } from '@/store';
 import {
     AccessDurationType,
     type GetOutputPortAccessDurationsResponse,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { ResourceNameValidityType } from '@/store/api/services/generated/resourceNamesApi.ts';
+import { selectAccessModeForOutputPortInCart } from '@/store/features/cart/cart-slice.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { mockAccessModes, mockAccessModesHttp } from '@/tests/mocks/configurationAccessModes.ts';
 import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
@@ -34,6 +36,18 @@ afterEach(() => {
 const createNewExploration = async (user: ReturnType<typeof userEvent.setup>) => {
     const existingChoice = await screen.findByText('Create a new Exploration');
     await user.click(existingChoice);
+};
+
+const PickAccessMode = ({ accessModeId }: { accessModeId: string }) => {
+    const dispatch = useAppDispatch();
+    return (
+        <Link
+            to="/cart"
+            onClick={() => dispatch(selectAccessModeForOutputPortInCart({ outputPortId: 'op-1', accessModeId }))}
+        >
+            Pick access mode
+        </Link>
+    );
 };
 
 describe('Cart', () => {
@@ -722,9 +736,48 @@ describe('Cart', () => {
             expect(screen.queryByText('Admin')).not.toBeInTheDocument();
         });
 
+        it('should keep an access mode that was added to the output port after the cart was last opened', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            const [readOnly, readWrite] = mockAccessModes.map(({ id, name, description }) => ({
+                id,
+                name,
+                description,
+            }));
+            mockGetOutputPorts([{ ...mockOutputPorts[0], access_modes: [readOnly] }]);
+            renderWithProviders(
+                <Routes>
+                    <Route
+                        path="/cart"
+                        element={
+                            <>
+                                <Link to="/marketplace">Go to marketplace</Link>
+                                <Cart />
+                            </>
+                        }
+                    />
+                    <Route path="/marketplace" element={<PickAccessMode accessModeId={readWrite.id} />} />
+                </Routes>,
+                {
+                    routerProps: { initialEntries: ['/cart'] },
+                    preloadedState: { cart: { DatasetIds: ['op-1'], accessModeId: readOnly.id } },
+                    currentUser: mockUsers[0],
+                },
+            );
+            await screen.findByText('op1');
+
+            await user.click(screen.getByText('Go to marketplace'));
+            mockGetOutputPorts([{ ...mockOutputPorts[0], access_modes: [readOnly, readWrite] }]);
+            await user.click(await screen.findByText('Pick access mode'));
+
+            await user.click(await screen.findByText('op1'));
+            await screen.findByText('Read Write');
+        });
+
         it.each([
             {
-                scenario: 'block submission until a replacement is selected for a cleared access mode',
+                scenario:
+                    'block submission until a replacement is selected for an access mode the output port does not define',
                 saved: '3',
                 initialText: 'Select access mode',
                 replacement: 'Read Only',

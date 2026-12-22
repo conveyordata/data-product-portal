@@ -109,7 +109,7 @@ const cartSlice = createSlice({
                 payload: { outputPortId, accessModeId },
             }: PayloadAction<{
                 outputPortId: string;
-                accessModeId?: string;
+                accessModeId: string;
             }>,
         ) => {
             const outputPortExists = state.outputPortIds.some((item) => item.outputPortId === outputPortId);
