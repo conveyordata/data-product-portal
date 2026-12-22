@@ -108,7 +108,7 @@ export function TechnicalAssetConfigurationForm({
         let inputComponent: ReactElement;
         switch (type) {
             case 'checkbox':
-                inputComponent = <Checkbox>{label}</Checkbox>;
+                inputComponent = <Checkbox disabled={isDisabled ?? false}>{label}</Checkbox>;
                 break;
 
             case 'select': {
@@ -142,7 +142,9 @@ export function TechnicalAssetConfigurationForm({
                 break;
             }
             default:
-                inputComponent = <Input placeholder={string?.placeholder ?? undefined} />;
+                inputComponent = (
+                    <Input disabled={isDisabled ?? false} placeholder={string?.placeholder ?? undefined} />
+                );
                 break;
         }
         return (
