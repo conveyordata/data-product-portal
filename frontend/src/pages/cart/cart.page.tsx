@@ -23,7 +23,6 @@ import {
     DataProductChoiceOptions,
     ExistingOrNew,
     removeOutputPortFromCart,
-    selectAccessModeForOutputPortInCart,
     selectCartDataProductTypeChoice,
     selectCartExistingOrNewChoice,
     selectCartOutputPortIds,
@@ -104,15 +103,6 @@ function ExplorationsCart() {
         });
     }, [cartOutputPortIds, dispatch, isSuccess, outputPorts]);
 
-    useEffect(() => {
-        cartItems.forEach(({ outputPortId, accessModeId }) => {
-            const outputPort = outputPorts.find(({ id }) => id === outputPortId);
-            if (accessModeId && outputPort?.access_modes.length === 0) {
-                dispatch(selectAccessModeForOutputPortInCart({ outputPortId, accessModeId: undefined }));
-            }
-        });
-    }, [cartItems, dispatch, outputPorts]);
-
     const cartOutputPorts = useMemo(() => {
         if (cartOutputPortIds.length === 0) {
             return [];
@@ -131,38 +121,40 @@ function ExplorationsCart() {
             }),
         [cartItems, outputPorts],
     );
+    const requestedOutputPorts = useMemo(
+        () =>
+            cartItems.map(({ outputPortId, accessModeId }) => {
+                const outputPort = outputPorts.find(({ id }) => id === outputPortId);
+                return { outputPortId, accessModeId: outputPort?.access_modes.length === 0 ? undefined : accessModeId };
+            }),
+        [cartItems, outputPorts],
+    );
     const form = useMemo(() => {
         if (!dataProductTypeChoice || !existingOrNewChoice) {
             return null;
         }
+        const submitProps = {
+            cartOutputPorts: requestedOutputPorts,
+            submitBlocked: fetchingOutputPorts || hasMissingAccessMode,
+        };
         if (dataProductTypeChoice === DataProductChoiceOptions.data_product) {
             if (existingOrNewChoice === ExistingOrNew.existing) {
-                return (
-                    <ExistingDataProductForm
-                        setSelectedDataProductId={setSelectedDataProductId}
-                        hasMissingAccessMode={hasMissingAccessMode}
-                    />
-                );
+                return <ExistingDataProductForm setSelectedDataProductId={setSelectedDataProductId} {...submitProps} />;
             }
             if (existingOrNewChoice === ExistingOrNew.new) {
-                return <NewDataProductForm hasMissingAccessMode={hasMissingAccessMode} />;
+                return <NewDataProductForm {...submitProps} />;
             }
         }
         if (dataProductTypeChoice === DataProductChoiceOptions.exploration) {
             if (existingOrNewChoice === ExistingOrNew.new) {
-                return <NewExplorationForm hasMissingAccessMode={hasMissingAccessMode} />;
+                return <NewExplorationForm {...submitProps} />;
             }
             if (existingOrNewChoice === ExistingOrNew.existing) {
-                return (
-                    <ExistingExplorationForm
-                        setSelectedExplorationId={setSelectedExplorationId}
-                        hasMissingAccessMode={hasMissingAccessMode}
-                    />
-                );
+                return <ExistingExplorationForm setSelectedExplorationId={setSelectedExplorationId} {...submitProps} />;
             }
         }
         return null;
-    }, [dataProductTypeChoice, existingOrNewChoice, hasMissingAccessMode]);
+    }, [dataProductTypeChoice, existingOrNewChoice, fetchingOutputPorts, hasMissingAccessMode, requestedOutputPorts]);
     if (cartOutputPortIds?.length === 0) {
         return (
             <EmptyState

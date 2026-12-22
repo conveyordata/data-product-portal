@@ -55,7 +55,7 @@ function renderForm(mode: 'create' | 'edit') {
 }
 
 function renderCartForm() {
-    return render(<NewDataProductForm hasMissingAccessMode={false} />, true);
+    return render(<NewDataProductForm cartOutputPorts={[{ outputPortId: 'op-1' }]} submitBlocked={false} />, true);
 }
 
 function mockOwner(identity: object) {

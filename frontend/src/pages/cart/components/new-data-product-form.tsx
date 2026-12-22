@@ -19,7 +19,7 @@ import {
     DataProductVisibility,
     useCreateDataProductMutation,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { clearCart, selectCartOutputPorts } from '@/store/features/cart/cart-slice.ts';
+import { type CartOutputPort, clearCart } from '@/store/features/cart/cart-slice.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createDataProductIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -29,11 +29,11 @@ type NewDataProductCartFormData = DataProductCreate & {
 };
 
 type Props = {
-    hasMissingAccessMode: boolean;
+    cartOutputPorts: CartOutputPort[];
+    submitBlocked: boolean;
 };
 
-export const NewDataProductForm = ({ hasMissingAccessMode }: Props) => {
-    const cartOutputPorts = useSelector(selectCartOutputPorts);
+export const NewDataProductForm = ({ cartOutputPorts, submitBlocked }: Props) => {
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
     const navigate = useNavigate();
@@ -113,7 +113,7 @@ export const NewDataProductForm = ({ hasMissingAccessMode }: Props) => {
                             type="primary"
                             htmlType={visibility === DataProductVisibility.Hidden ? 'button' : 'submit'}
                             loading={submitting}
-                            disabled={areFormItemsLoading || !!blockedReason || hasMissingAccessMode}
+                            disabled={areFormItemsLoading || !!blockedReason || submitBlocked}
                         >
                             {t('Create')}
                         </Button>

@@ -736,15 +736,52 @@ describe('Cart', () => {
             expect(screen.queryByText('Admin')).not.toBeInTheDocument();
         });
 
-        it('should keep an access mode that was added to the output port after the cart was last opened', async () => {
+        it.each([
+            { scenario: 'some access modes', initialModes: mockAccessModes.slice(0, 1) },
+            { scenario: 'no access modes', initialModes: [] },
+        ])(
+            'should keep an access mode added after the cart was last opened with $scenario',
+            async ({ initialModes }) => {
+                const user = userEvent.setup();
+                allowAllAuth();
+                const [readOnly, readWrite] = mockAccessModes;
+                mockGetOutputPorts([{ ...mockOutputPorts[0], access_modes: initialModes }]);
+                renderWithProviders(
+                    <Routes>
+                        <Route
+                            path="/cart"
+                            element={
+                                <>
+                                    <Link to="/marketplace">Go to marketplace</Link>
+                                    <Cart />
+                                </>
+                            }
+                        />
+                        <Route path="/marketplace" element={<PickAccessMode accessModeId={readWrite.id} />} />
+                    </Routes>,
+                    {
+                        routerProps: { initialEntries: ['/cart'] },
+                        preloadedState: { cart: { DatasetIds: ['op-1'], accessModeId: readOnly.id } },
+                        currentUser: mockUsers[0],
+                    },
+                );
+                await screen.findByText('op1');
+
+                await user.click(screen.getByText('Go to marketplace'));
+                mockGetOutputPorts([{ ...mockOutputPorts[0], access_modes: [readOnly, readWrite] }]);
+                await user.click(await screen.findByText('Pick access mode'));
+
+                await user.click(await screen.findByText('op1'));
+                await screen.findByText('Read Write');
+            },
+        );
+
+        it('should block submission while the output ports are being refreshed', async () => {
             const user = userEvent.setup();
             allowAllAuth();
-            const [readOnly, readWrite] = mockAccessModes.map(({ id, name, description }) => ({
-                id,
-                name,
-                description,
-            }));
-            mockGetOutputPorts([{ ...mockOutputPorts[0], access_modes: [readOnly] }]);
+            const outputPorts = [{ ...mockOutputPorts[0], access_modes: mockAccessModes }];
+            mockGetOutputPorts(outputPorts);
+            mockDataProductsHttp();
             renderWithProviders(
                 <Routes>
                     <Route
@@ -756,22 +793,36 @@ describe('Cart', () => {
                             </>
                         }
                     />
-                    <Route path="/marketplace" element={<PickAccessMode accessModeId={readWrite.id} />} />
+                    <Route path="/marketplace" element={<Link to="/cart">Back to cart</Link>} />
                 </Routes>,
                 {
                     routerProps: { initialEntries: ['/cart'] },
-                    preloadedState: { cart: { DatasetIds: ['op-1'], accessModeId: readOnly.id } },
+                    preloadedState: { cart: { DatasetIds: ['op-1'], accessModeId: mockAccessModes[0].id } },
                     currentUser: mockUsers[0],
                 },
             );
-            await screen.findByText('op1');
+            await selectDataProducts(user);
+            await user.click(await screen.findByText('Select an existing Data Product'));
+            const submitButton = () => screen.getByText('Submit access requests').closest('button');
+            await waitFor(() => expect(submitButton()).toBeEnabled());
 
+            let finishRefresh: () => void = () => undefined;
+            const refresh = new Promise<void>((resolve) => {
+                finishRefresh = resolve;
+            });
+            server.use(
+                http.get('*/api/v2/output_ports', async () => {
+                    await refresh;
+                    return HttpResponse.json({ output_ports: outputPorts });
+                }),
+            );
             await user.click(screen.getByText('Go to marketplace'));
-            mockGetOutputPorts([{ ...mockOutputPorts[0], access_modes: [readOnly, readWrite] }]);
-            await user.click(await screen.findByText('Pick access mode'));
+            await user.click(await screen.findByText('Back to cart'));
 
-            await user.click(await screen.findByText('op1'));
-            await screen.findByText('Read Write');
+            await screen.findByText('Submit access requests');
+            expect(submitButton()).toBeDisabled();
+            finishRefresh();
+            await waitFor(() => expect(submitButton()).toBeEnabled());
         });
 
         it.each([

@@ -17,7 +17,7 @@ import {
     useGetDataProductsQuery,
     useRequestInputPortsForDataProductMutation,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { clearCart, selectCartOutputPorts } from '@/store/features/cart/cart-slice.ts';
+import { type CartOutputPort, clearCart } from '@/store/features/cart/cart-slice.ts';
 import { createDataProductIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
@@ -28,11 +28,11 @@ type CartFormData = {
 
 type Props = {
     setSelectedDataProductId: (id?: string) => void;
-    hasMissingAccessMode: boolean;
+    cartOutputPorts: CartOutputPort[];
+    submitBlocked: boolean;
 };
 
-export const ExistingDataProductForm = ({ setSelectedDataProductId, hasMissingAccessMode }: Props) => {
-    const cartOutputPorts = useSelector(selectCartOutputPorts);
+export const ExistingDataProductForm = ({ setSelectedDataProductId, cartOutputPorts, submitBlocked }: Props) => {
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
     const navigate = useNavigate();
@@ -161,7 +161,7 @@ export const ExistingDataProductForm = ({ setSelectedDataProductId, hasMissingAc
                         submitFormIssues.length > 0 ||
                         cartOutputPorts === undefined ||
                         cartOutputPorts?.length === 0 ||
-                        hasMissingAccessMode
+                        submitBlocked
                     }
                 >
                     {t('Submit access requests')}
