@@ -20,7 +20,6 @@ import { Link } from 'react-router';
 import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { useCartOverlapCheck } from '@/pages/cart/hooks/use-cart-overlap-check.ts';
 import { useAppDispatch } from '@/store';
-import { useGetAccessModesQuery } from '@/store/api/services/generated/configurationAccessModesApi.ts';
 import type { GetOutputPortsResponseItem } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
     type DataProductChoiceOptions,
@@ -41,16 +40,15 @@ function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const dataProductOwners = useGetDataProductOwners(outputPort.data_product_id);
-    const { data: { access_modes: accessModes } = {} } = useGetAccessModesQuery();
     const cartOutputPorts = useSelector(selectCartOutputPorts);
 
     const selectedAccessMode = useMemo(
         () =>
-            accessModes?.find(
+            outputPort.access_modes.find(
                 (accessMode) =>
                     accessMode.id === cartOutputPorts.find((port) => port.outputPortId === outputPort.id)?.accessModeId,
             ),
-        [accessModes, cartOutputPorts, outputPort],
+        [cartOutputPorts, outputPort],
     );
 
     const renderOwners = () => {

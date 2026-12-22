@@ -721,5 +721,54 @@ describe('Cart', () => {
             await screen.findByText('Read Write');
             expect(screen.queryByText('Admin')).not.toBeInTheDocument();
         });
+
+        it.each([
+            { scenario: 'clear a saved access mode the output port does not define', saved: '3', submitted: undefined },
+            { scenario: 'keep a saved access mode the output port defines', saved: '2', submitted: '2' },
+        ])('should $scenario', async ({ saved, submitted }) => {
+            const user = userEvent.setup();
+            allowAllAuth();
+
+            mockAccessModesHttp([...mockAccessModes, { ...mockAccessModes[0], id: '3', name: 'Admin' }]);
+            mockGetOutputPorts([
+                {
+                    ...mockOutputPorts[0],
+                    access_modes: mockAccessModes.map(({ id, name, description }) => ({ id, name, description })),
+                },
+            ]);
+            mockDataProductsHttp();
+            mockDataProductInputPorts(mockDataProducts[0].id, []);
+            mockDataProductOutputPorts(mockDataProducts[0].id, []);
+            const submitHandler = vi.fn();
+            server.use(
+                http.post(`*/api/v2/data_products/${mockDataProducts[0].id}/input_ports`, async ({ request }) => {
+                    submitHandler(await request.json());
+                    return HttpResponse.json({});
+                }),
+            );
+
+            renderWithProviders(<Cart />, {
+                routerProps: { initialEntries: ['/cart'] },
+                preloadedState: { cart: { DatasetIds: ['op-1'], accessModeId: saved } },
+                currentUser: mockUsers[0],
+            });
+
+            await selectDataProducts(user);
+            await user.click(await screen.findByText('op1'));
+            await screen.findByText(submitted ? 'Read Write' : 'Select access mode');
+
+            await user.click(await screen.findByText('Select an existing Data Product'));
+            await user.click(await screen.findByText(mockDataProducts[0].name));
+            await user.type(
+                await screen.findByPlaceholderText('Explain why you need access to these Output Ports'),
+                'I need this data for my analysis.',
+            );
+            await user.click(await screen.findByText('Submit access requests'));
+
+            await waitFor(() => expect(submitHandler).toHaveBeenCalled());
+            expect(submitHandler.mock.calls[0][0].output_ports).toEqual([
+                { output_port_id: 'op-1', ...(submitted && { access_mode_id: submitted }) },
+            ]);
+        });
     });
 });
