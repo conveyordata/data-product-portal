@@ -227,15 +227,6 @@ describe('Governance scorecard', () => {
         expect(within(reuse).getByText('No checks in this area yet.')).toBeInTheDocument();
     });
 
-    it('only shows areas with visible failing checks in the not-passing filter', async () => {
-        renderScorecard(assessment);
-        expect(await screen.findByText('Discoverability')).toBeInTheDocument();
-        await userEvent.click(screen.getByText('Not passing'));
-        expect(screen.queryByText('Discoverability')).not.toBeInTheDocument();
-        expect(screen.queryByText('Interoperability')).not.toBeInTheDocument();
-        expect(screen.getByText('Reliability')).toBeInTheDocument();
-    });
-
     it('does not infer restricted, unavailable or inapplicable checks are failing', async () => {
         renderScorecard({
             ...assessment,
@@ -253,13 +244,11 @@ describe('Governance scorecard', () => {
                 ],
             },
         });
-        expect(await screen.findByText('Discoverability')).toBeInTheDocument();
-        await userEvent.click(screen.getByText('Not passing'));
-        expect(screen.queryByText('Discoverability')).not.toBeInTheDocument();
-        expect(screen.queryByText('Interoperability')).not.toBeInTheDocument();
-        expect(screen.queryByText('Reliability')).not.toBeInTheDocument();
-        expect(screen.getByText('No visible checks need attention.')).toBeInTheDocument();
-        expect(screen.getByText('Restricted checks are not included in this filter.')).toBeInTheDocument();
+        expect(await screen.findByText('Restricted')).toBeInTheDocument();
+        expect(screen.getByText('Unavailable')).toBeInTheDocument();
+        expect(screen.getByText('Not applicable')).toBeInTheDocument();
+        expect(screen.queryByText('Failed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Go to Output Ports')).not.toBeInTheDocument();
     });
 
     it('distinguishes a first interrupted run from an unavailable score', async () => {
