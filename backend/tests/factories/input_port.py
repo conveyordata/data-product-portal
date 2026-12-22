@@ -9,13 +9,14 @@ from app.abstract_data_product.input_ports.enums import (
 from app.abstract_data_product.input_ports.model import (
     InputPort,
 )
+from tests.factories.model_factory import ModelFactory
 
 from .data_product import DataProductFactory
 from .output_port import OutputPortFactory
 from .user import UserFactory
 
 
-class InputPortFactory(factory.alchemy.SQLAlchemyModelFactory):
+class InputPortFactory(ModelFactory[InputPort]):
     class Meta:
         model = InputPort
 
