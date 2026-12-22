@@ -24,8 +24,3 @@ export function getGovernanceCheckLabels(t: TFunction, revision: number, checkKe
     }
     return undefined;
 }
-
-export function getGovernanceRevisionChange(t: TFunction, revision: number) {
-    if (revision === 2) return t('The About check was added.');
-    return undefined;
-}

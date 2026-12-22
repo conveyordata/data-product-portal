@@ -15,7 +15,7 @@ import {
     useGetGovernanceHistoryQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { DateFormat, formatDate } from '@/utils/date.helper';
-import { getGovernanceCheckLabels, getGovernanceRevisionChange } from '@/utils/governance-check.helper.ts';
+import { getGovernanceCheckLabels } from '@/utils/governance-check.helper.ts';
 
 export enum HistoryWindow {
     SixMonths = '6m',
@@ -36,6 +36,26 @@ function sinceDate(period: HistoryWindow) {
 
 function revisionChanged(chronological: GovernanceAssessmentResponse[], index: number) {
     return index > 0 && chronological[index - 1].assessment_revision !== chronological[index].assessment_revision;
+}
+
+function describeRevisionChange(
+    t: TFunction,
+    before: GovernanceAssessmentResponse,
+    after: GovernanceAssessmentResponse,
+) {
+    const keysBefore = before.checks.map((check) => check.key);
+    const keysAfter = after.checks.map((check) => check.key);
+    const title = (assessment: GovernanceAssessmentResponse, key: string) =>
+        getGovernanceCheckLabels(t, assessment.assessment_revision, key)?.title;
+    const added = keysAfter.flatMap((key) => {
+        const check = keysBefore.includes(key) ? undefined : title(after, key);
+        return check ? [t('The {{check}} check was added.', { check })] : [];
+    });
+    const removed = keysBefore.flatMap((key) => {
+        const check = keysAfter.includes(key) ? undefined : title(before, key);
+        return check ? [t('The {{check}} check was removed.', { check })] : [];
+    });
+    return [...added, ...removed];
 }
 
 function formatFraction(t: TFunction, fraction: number | null | undefined) {
@@ -148,7 +168,9 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
         }
     }
     if (segment.length > 1) segments.push(segment.join(' '));
-    const revisionChanges = points.filter((_, index) => revisionChanged(chronological, index));
+    const revisionChanges = points.flatMap((point, index) =>
+        revisionChanged(chronological, index) ? [{ ...point, before: chronological[index - 1] }] : [],
+    );
     const months = eachMonthOfInterval({ start, end })
         .filter((month) => month.getTime() >= start)
         .map((month) => month.getTime());
@@ -259,11 +281,9 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
                             date: formatDate(point.assessment.evaluated_at),
                             revision: point.assessment.assessment_revision,
                         }),
-                        getGovernanceRevisionChange(t, point.assessment.assessment_revision),
+                        ...describeRevisionChange(t, point.before, point.assessment),
                         t('Part of the score change comes from the new rules.'),
-                    ]
-                        .filter(Boolean)
-                        .join(' ')}
+                    ].join(' ')}
                 />
             ))}
         </Flex>

@@ -18,13 +18,23 @@ const history = {
             evaluated_at: '2026-12-15T04:00:00Z',
             score: 100,
             assessment_revision: 2,
-            checks: [passing('description'), passing('about'), passing('published_output_port')],
+            checks: [
+                passing('description'),
+                passing('about'),
+                passing('published_output_port'),
+                passing('reported_quality'),
+            ],
         },
         {
             evaluated_at: '2026-12-01T04:00:00Z',
             score: 66.7,
             assessment_revision: 2,
-            checks: [passing('description'), failing('about'), passing('published_output_port')],
+            checks: [
+                passing('description'),
+                failing('about'),
+                passing('published_output_port'),
+                passing('reported_quality'),
+            ],
         },
         {
             evaluated_at: '2026-11-20T04:00:00Z',
@@ -68,6 +78,26 @@ describe('Governance score history', () => {
         expect(
             screen.getByText(
                 'Rules changed on 1st Dec 2026 (revision 2). The About check was added. Part of the score change comes from the new rules.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('only names checks it knows when a newer revision changes the checks', async () => {
+        renderHistory({
+            assessments: [
+                {
+                    ...history.assessments[0],
+                    evaluated_at: '2026-12-20T04:00:00Z',
+                    assessment_revision: 3,
+                    checks: [...history.assessments[0].checks, passing('upstream_stability')],
+                },
+                history.assessments[0],
+            ],
+        });
+
+        expect(
+            await screen.findByText(
+                'Rules changed on 20th Dec 2026 (revision 3). Part of the score change comes from the new rules.',
             ),
         ).toBeInTheDocument();
     });
