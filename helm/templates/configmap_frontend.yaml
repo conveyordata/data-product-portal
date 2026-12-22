@@ -13,6 +13,7 @@ data:
                 POSTHOG_KEY: "{{ .Values.posthog.key }}",
                 POSTHOG_HOST: "{{ .Values.posthog.host }}",
                 POSTHOG_ENABLED: {{ .Values.posthog.enabled }},
+                GOVERNANCE_ENABLED: {{ .Values.governance.enabled }},
             }
         })();
 kind: ConfigMap

@@ -121,7 +121,18 @@ describe('DataProduct Page', () => {
         expect(screen.getByText('analytics-tag')).toBeInTheDocument();
     });
 
-    it('opens the development-only governance scorecard', async () => {
+    it('hides the governance score when governance is disabled in the config', async () => {
+        vi.stubGlobal('config', { ...config, GOVERNANCE_ENABLED: false });
+        setupDefaultMocks();
+        renderDataProductPage();
+
+        expect(await screen.findByText('About')).toBeInTheDocument();
+        expect(screen.queryByText('Not assessed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Governance score')).not.toBeInTheDocument();
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the governance scorecard', async () => {
         setupDefaultMocks();
         server.use(
             http.get('*/api/v2/data_products/:id/computational_governance', () =>

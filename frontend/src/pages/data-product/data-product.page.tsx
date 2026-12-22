@@ -3,13 +3,13 @@ import { Flex } from 'antd';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-
 import { IdentityAccessOverview } from '@/components/data-access/identity-access-overview/identity-access-overview.component.tsx';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
 import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
+import { AppConfig } from '@/config/app-config.ts';
 import { DataProductActions } from '@/pages/data-product/components/data-product-actions/data-product-actions.component.tsx';
 import { DataProductDescription } from '@/pages/data-product/components/data-product-description/data-product-description.tsx';
 import { DataProductTabs } from '@/pages/data-product/components/data-product-tabs/data-product-tabs.tsx';
@@ -112,7 +112,7 @@ export function DataProduct() {
                 </>
             }
         >
-            {import.meta.env.DEV ? (
+            {AppConfig.isGovernanceEnabled() ? (
                 <Flex justify="space-between" align="start" gap="large" wrap="wrap">
                     <div style={{ flex: '1 1 400px', minWidth: 0 }}>{description}</div>
                     <GovernanceScore dataProductId={dataProduct.id} prominent />

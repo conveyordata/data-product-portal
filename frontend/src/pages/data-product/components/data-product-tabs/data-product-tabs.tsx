@@ -15,6 +15,7 @@ import { useSelector } from 'react-redux';
 import { Explorer } from '@/components/explorer/explorer.tsx';
 import { HistoryTab } from '@/components/history/history-tab';
 import { OutputPortOutlined, TechnicalAssetOutlined } from '@/components/icons';
+import { AppConfig } from '@/config/app-config.ts';
 import { PosthogEvents } from '@/constants/posthog.constants';
 import { useTabParam } from '@/hooks/use-tab-param.tsx';
 import { AboutTab } from '@/pages/data-product/components/data-product-tabs/about-tab/about-tab.tsx';
@@ -76,7 +77,7 @@ export function DataProductTabs({ dataProductId }: Props) {
 
     const { activeTab, onTabChange } = useTabParam(
         TabKeys.About,
-        Object.values(TabKeys).filter((key) => import.meta.env.DEV || key !== TabKeys.Scorecard),
+        Object.values(TabKeys).filter((key) => AppConfig.isGovernanceEnabled() || key !== TabKeys.Scorecard),
     );
 
     useEffect(() => {
@@ -117,7 +118,7 @@ export function DataProductTabs({ dataProductId }: Props) {
                 icon: <TeamOutlined />,
                 children: <TeamTab dataProductId={dataProductId} />,
             },
-            ...(import.meta.env.DEV
+            ...(AppConfig.isGovernanceEnabled()
                 ? [
                       {
                           label: t('Governance score'),

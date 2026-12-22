@@ -19,6 +19,7 @@ import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import { OutputPortOutlined } from '@/components/icons';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
+import { AppConfig } from '@/config/app-config.ts';
 import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { useAppDispatch } from '@/store';
 import type {
@@ -107,7 +108,7 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
                 </Typography.Text>
             ),
         },
-        ...(import.meta.env.DEV
+        ...(AppConfig.isGovernanceEnabled()
             ? [
                   {
                       key: 'governance',

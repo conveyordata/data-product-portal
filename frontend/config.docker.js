@@ -42,5 +42,10 @@ const config = (() => {
         POSTHOG_KEY: 'phc_NDxOG0gXQtkPItPFJXLOAQhLmbZw7v0SbIQesSWO4gc',
         POSTHOG_HOST: 'https://eu.i.posthog.com',
         POSTHOG_ENABLED: false,
+        /**
+         * Indicates whether the governance score and scorecard are shown.
+         * Defaults to true when not set.
+         */
+        GOVERNANCE_ENABLED: true,
     };
 })();
