@@ -25,6 +25,15 @@ describe('AllowedConsumersLabel', () => {
         }
     });
 
+    it('lists who may consume when focused with the keyboard', async () => {
+        const user = userEvent.setup();
+        renderWithProviders(<AllowedConsumersLabel allowedConsumers={AllowedConsumers.Identities} />);
+
+        await user.tab();
+
+        expect(await screen.findByText('Explorations')).toBeInTheDocument();
+    });
+
     it('shows nothing when all consumers are allowed', () => {
         const { container } = renderWithProviders(<AllowedConsumersLabel allowedConsumers={AllowedConsumers.All} />);
 

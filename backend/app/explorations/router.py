@@ -6,9 +6,13 @@ from fastapi.responses import Response
 from pydantic.json_schema import SkipJsonSchema
 
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
+from app.abstract_data_product.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
+)
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import DomainResolver, EmptyResolver
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.database.deps import DbSession
 from app.explorations.schema_request import (
     CreateExplorationRequest,
@@ -31,6 +35,10 @@ from app.shared.schema import FinalizerRequest
 route = "/v2/explorations"
 router = APIRouter(tags=["Explorations"], prefix=route)
 
+_input_ports_responses = process_errors_as_route_responses(
+    [OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR]
+)
+
 
 @router.get("", response_model=GetExplorationsResponse)
 def get_explorations(
@@ -49,6 +57,7 @@ def get_explorations(
 @router.post(
     "",
     response_model=CreateExplorationResponse,
+    responses=_input_ports_responses,
     dependencies=[
         Depends(
             Authorization.enforce(
@@ -107,7 +116,9 @@ def get_exploration_input_ports(
 
 
 @router.post(
-    "/{id}/input_ports", response_model=RequestInputPortsForExplorationResponse
+    "/{id}/input_ports",
+    response_model=RequestInputPortsForExplorationResponse,
+    responses=_input_ports_responses,
 )
 def request_input_ports_for_exploration(
     id: UUID,
@@ -130,7 +141,9 @@ def request_input_ports_for_exploration(
     )
 
 
-@router.post("/{id}/input_ports/{output_port_id}/renew")
+@router.post(
+    "/{id}/input_ports/{output_port_id}/renew", responses=_input_ports_responses
+)
 def renew_input_port_for_exploration(
     id: UUID,
     output_port_id: UUID,
