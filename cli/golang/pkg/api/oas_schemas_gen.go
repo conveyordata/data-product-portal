@@ -7258,6 +7258,272 @@ func (*GlobalRoleAssignmentResponse) createGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) decideGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) modifyGlobalRoleAssignmentRes() {}
 
+// Ref: #/components/schemas/GovernanceAssessmentResponse
+type GovernanceAssessmentResponse struct {
+	EvaluatedAt        time.Time                 `json:"evaluated_at"`
+	Score              NilFloat64                `json:"score"`
+	AssessmentRevision int                       `json:"assessment_revision"`
+	Checks             []GovernanceCheckResponse `json:"checks"`
+}
+
+// GetEvaluatedAt returns the value of EvaluatedAt.
+func (s *GovernanceAssessmentResponse) GetEvaluatedAt() time.Time {
+	return s.EvaluatedAt
+}
+
+// GetScore returns the value of Score.
+func (s *GovernanceAssessmentResponse) GetScore() NilFloat64 {
+	return s.Score
+}
+
+// GetAssessmentRevision returns the value of AssessmentRevision.
+func (s *GovernanceAssessmentResponse) GetAssessmentRevision() int {
+	return s.AssessmentRevision
+}
+
+// GetChecks returns the value of Checks.
+func (s *GovernanceAssessmentResponse) GetChecks() []GovernanceCheckResponse {
+	return s.Checks
+}
+
+// SetEvaluatedAt sets the value of EvaluatedAt.
+func (s *GovernanceAssessmentResponse) SetEvaluatedAt(val time.Time) {
+	s.EvaluatedAt = val
+}
+
+// SetScore sets the value of Score.
+func (s *GovernanceAssessmentResponse) SetScore(val NilFloat64) {
+	s.Score = val
+}
+
+// SetAssessmentRevision sets the value of AssessmentRevision.
+func (s *GovernanceAssessmentResponse) SetAssessmentRevision(val int) {
+	s.AssessmentRevision = val
+}
+
+// SetChecks sets the value of Checks.
+func (s *GovernanceAssessmentResponse) SetChecks(val []GovernanceCheckResponse) {
+	s.Checks = val
+}
+
+// Ref: #/components/schemas/GovernanceCheckResponse
+type GovernanceCheckResponse struct {
+	Key                 string                                  `json:"key"`
+	Redacted            bool                                    `json:"redacted"`
+	EarnedFraction      OptNilFloat64                           `json:"earned_fraction"`
+	Reason              OptNilString                            `json:"reason"`
+	ObservedAt          OptNilDateTime                          `json:"observed_at"`
+	ObservedCount       OptNilInt                               `json:"observed_count"`
+	EligibleCount       OptNilInt                               `json:"eligible_count"`
+	OutputPortIds       OptNilUUIDArray                         `json:"output_port_ids"`
+	QualityObservations OptNilGovernanceQualityObservationArray `json:"quality_observations"`
+}
+
+// GetKey returns the value of Key.
+func (s *GovernanceCheckResponse) GetKey() string {
+	return s.Key
+}
+
+// GetRedacted returns the value of Redacted.
+func (s *GovernanceCheckResponse) GetRedacted() bool {
+	return s.Redacted
+}
+
+// GetEarnedFraction returns the value of EarnedFraction.
+func (s *GovernanceCheckResponse) GetEarnedFraction() OptNilFloat64 {
+	return s.EarnedFraction
+}
+
+// GetReason returns the value of Reason.
+func (s *GovernanceCheckResponse) GetReason() OptNilString {
+	return s.Reason
+}
+
+// GetObservedAt returns the value of ObservedAt.
+func (s *GovernanceCheckResponse) GetObservedAt() OptNilDateTime {
+	return s.ObservedAt
+}
+
+// GetObservedCount returns the value of ObservedCount.
+func (s *GovernanceCheckResponse) GetObservedCount() OptNilInt {
+	return s.ObservedCount
+}
+
+// GetEligibleCount returns the value of EligibleCount.
+func (s *GovernanceCheckResponse) GetEligibleCount() OptNilInt {
+	return s.EligibleCount
+}
+
+// GetOutputPortIds returns the value of OutputPortIds.
+func (s *GovernanceCheckResponse) GetOutputPortIds() OptNilUUIDArray {
+	return s.OutputPortIds
+}
+
+// GetQualityObservations returns the value of QualityObservations.
+func (s *GovernanceCheckResponse) GetQualityObservations() OptNilGovernanceQualityObservationArray {
+	return s.QualityObservations
+}
+
+// SetKey sets the value of Key.
+func (s *GovernanceCheckResponse) SetKey(val string) {
+	s.Key = val
+}
+
+// SetRedacted sets the value of Redacted.
+func (s *GovernanceCheckResponse) SetRedacted(val bool) {
+	s.Redacted = val
+}
+
+// SetEarnedFraction sets the value of EarnedFraction.
+func (s *GovernanceCheckResponse) SetEarnedFraction(val OptNilFloat64) {
+	s.EarnedFraction = val
+}
+
+// SetReason sets the value of Reason.
+func (s *GovernanceCheckResponse) SetReason(val OptNilString) {
+	s.Reason = val
+}
+
+// SetObservedAt sets the value of ObservedAt.
+func (s *GovernanceCheckResponse) SetObservedAt(val OptNilDateTime) {
+	s.ObservedAt = val
+}
+
+// SetObservedCount sets the value of ObservedCount.
+func (s *GovernanceCheckResponse) SetObservedCount(val OptNilInt) {
+	s.ObservedCount = val
+}
+
+// SetEligibleCount sets the value of EligibleCount.
+func (s *GovernanceCheckResponse) SetEligibleCount(val OptNilInt) {
+	s.EligibleCount = val
+}
+
+// SetOutputPortIds sets the value of OutputPortIds.
+func (s *GovernanceCheckResponse) SetOutputPortIds(val OptNilUUIDArray) {
+	s.OutputPortIds = val
+}
+
+// SetQualityObservations sets the value of QualityObservations.
+func (s *GovernanceCheckResponse) SetQualityObservations(val OptNilGovernanceQualityObservationArray) {
+	s.QualityObservations = val
+}
+
+// Ref: #/components/schemas/GovernanceCurrentResponse
+type GovernanceCurrentResponse struct {
+	Assessment    NilGovernanceAssessmentResponse `json:"assessment"`
+	Stale         bool                            `json:"stale"`
+	LastFailureAt NilDateTime                     `json:"last_failure_at"`
+	Interrupted   bool                            `json:"interrupted"`
+}
+
+// GetAssessment returns the value of Assessment.
+func (s *GovernanceCurrentResponse) GetAssessment() NilGovernanceAssessmentResponse {
+	return s.Assessment
+}
+
+// GetStale returns the value of Stale.
+func (s *GovernanceCurrentResponse) GetStale() bool {
+	return s.Stale
+}
+
+// GetLastFailureAt returns the value of LastFailureAt.
+func (s *GovernanceCurrentResponse) GetLastFailureAt() NilDateTime {
+	return s.LastFailureAt
+}
+
+// GetInterrupted returns the value of Interrupted.
+func (s *GovernanceCurrentResponse) GetInterrupted() bool {
+	return s.Interrupted
+}
+
+// SetAssessment sets the value of Assessment.
+func (s *GovernanceCurrentResponse) SetAssessment(val NilGovernanceAssessmentResponse) {
+	s.Assessment = val
+}
+
+// SetStale sets the value of Stale.
+func (s *GovernanceCurrentResponse) SetStale(val bool) {
+	s.Stale = val
+}
+
+// SetLastFailureAt sets the value of LastFailureAt.
+func (s *GovernanceCurrentResponse) SetLastFailureAt(val NilDateTime) {
+	s.LastFailureAt = val
+}
+
+// SetInterrupted sets the value of Interrupted.
+func (s *GovernanceCurrentResponse) SetInterrupted(val bool) {
+	s.Interrupted = val
+}
+
+func (*GovernanceCurrentResponse) getGovernanceRes() {}
+
+// Ref: #/components/schemas/GovernanceHistoryResponse
+type GovernanceHistoryResponse struct {
+	Assessments []GovernanceAssessmentResponse `json:"assessments"`
+}
+
+// GetAssessments returns the value of Assessments.
+func (s *GovernanceHistoryResponse) GetAssessments() []GovernanceAssessmentResponse {
+	return s.Assessments
+}
+
+// SetAssessments sets the value of Assessments.
+func (s *GovernanceHistoryResponse) SetAssessments(val []GovernanceAssessmentResponse) {
+	s.Assessments = val
+}
+
+func (*GovernanceHistoryResponse) getGovernanceHistoryRes() {}
+
+// Ref: #/components/schemas/GovernanceQualityObservation
+type GovernanceQualityObservation struct {
+	OutputPortID  uuid.UUID   `json:"output_port_id"`
+	SummaryID     NilUUID     `json:"summary_id"`
+	ReportedAt    NilDateTime `json:"reported_at"`
+	OverallStatus NilString   `json:"overall_status"`
+}
+
+// GetOutputPortID returns the value of OutputPortID.
+func (s *GovernanceQualityObservation) GetOutputPortID() uuid.UUID {
+	return s.OutputPortID
+}
+
+// GetSummaryID returns the value of SummaryID.
+func (s *GovernanceQualityObservation) GetSummaryID() NilUUID {
+	return s.SummaryID
+}
+
+// GetReportedAt returns the value of ReportedAt.
+func (s *GovernanceQualityObservation) GetReportedAt() NilDateTime {
+	return s.ReportedAt
+}
+
+// GetOverallStatus returns the value of OverallStatus.
+func (s *GovernanceQualityObservation) GetOverallStatus() NilString {
+	return s.OverallStatus
+}
+
+// SetOutputPortID sets the value of OutputPortID.
+func (s *GovernanceQualityObservation) SetOutputPortID(val uuid.UUID) {
+	s.OutputPortID = val
+}
+
+// SetSummaryID sets the value of SummaryID.
+func (s *GovernanceQualityObservation) SetSummaryID(val NilUUID) {
+	s.SummaryID = val
+}
+
+// SetReportedAt sets the value of ReportedAt.
+func (s *GovernanceQualityObservation) SetReportedAt(val NilDateTime) {
+	s.ReportedAt = val
+}
+
+// SetOverallStatus sets the value of OverallStatus.
+func (s *GovernanceQualityObservation) SetOverallStatus(val NilString) {
+	s.OverallStatus = val
+}
+
 type GrantOutputPortAccessOKApplicationJSON jx.Raw
 
 func (*GrantOutputPortAccessOKApplicationJSON) grantOutputPortAccessRes() {}
@@ -7743,6 +8009,8 @@ func (*HTTPValidationError) getEnvironmentsRes()                                
 func (*HTTPValidationError) getExplorationInputPortsRes()                          {}
 func (*HTTPValidationError) getExplorationRes()                                    {}
 func (*HTTPValidationError) getExplorationsRes()                                   {}
+func (*HTTPValidationError) getGovernanceHistoryRes()                              {}
+func (*HTTPValidationError) getGovernanceRes()                                     {}
 func (*HTTPValidationError) getGroupMembersRes()                                   {}
 func (*HTTPValidationError) getGroupRes()                                          {}
 func (*HTTPValidationError) getGroupsRes()                                         {}
@@ -9233,6 +9501,51 @@ func (o NilDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewNilFloat64 returns new NilFloat64 with value set to v.
+func NewNilFloat64(v float64) NilFloat64 {
+	return NilFloat64{
+		Value: v,
+	}
+}
+
+// NilFloat64 is nullable float64.
+type NilFloat64 struct {
+	Value float64
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilFloat64) SetTo(v float64) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilFloat64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilFloat64) SetToNull() {
+	o.Null = true
+	var v float64
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilFloat64) Get() (v float64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilGlobalRoleAssignmentResponse returns new NilGlobalRoleAssignmentResponse with value set to v.
 func NewNilGlobalRoleAssignmentResponse(v GlobalRoleAssignmentResponse) NilGlobalRoleAssignmentResponse {
 	return NilGlobalRoleAssignmentResponse{
@@ -9272,6 +9585,51 @@ func (o NilGlobalRoleAssignmentResponse) Get() (v GlobalRoleAssignmentResponse, 
 
 // Or returns value if set, or given parameter if does not.
 func (o NilGlobalRoleAssignmentResponse) Or(d GlobalRoleAssignmentResponse) GlobalRoleAssignmentResponse {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilGovernanceAssessmentResponse returns new NilGovernanceAssessmentResponse with value set to v.
+func NewNilGovernanceAssessmentResponse(v GovernanceAssessmentResponse) NilGovernanceAssessmentResponse {
+	return NilGovernanceAssessmentResponse{
+		Value: v,
+	}
+}
+
+// NilGovernanceAssessmentResponse is nullable GovernanceAssessmentResponse.
+type NilGovernanceAssessmentResponse struct {
+	Value GovernanceAssessmentResponse
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilGovernanceAssessmentResponse) SetTo(v GovernanceAssessmentResponse) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilGovernanceAssessmentResponse) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilGovernanceAssessmentResponse) SetToNull() {
+	o.Null = true
+	var v GovernanceAssessmentResponse
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilGovernanceAssessmentResponse) Get() (v GovernanceAssessmentResponse, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilGovernanceAssessmentResponse) Or(d GovernanceAssessmentResponse) GovernanceAssessmentResponse {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9407,6 +9765,51 @@ func (o NilString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilUUID returns new NilUUID with value set to v.
+func NewNilUUID(v uuid.UUID) NilUUID {
+	return NilUUID{
+		Value: v,
+	}
+}
+
+// NilUUID is nullable uuid.UUID.
+type NilUUID struct {
+	Value uuid.UUID
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilUUID) SetTo(v uuid.UUID) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilUUID) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilUUID) SetToNull() {
+	o.Null = true
+	var v uuid.UUID
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilUUID) Get() (v uuid.UUID, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilUUID) Or(d uuid.UUID) uuid.UUID {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -10700,6 +11103,142 @@ func (o OptNilFieldDependencyArray) Get() (v []FieldDependency, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilFieldDependencyArray) Or(d []FieldDependency) []FieldDependency {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilFloat64 returns new OptNilFloat64 with value set to v.
+func NewOptNilFloat64(v float64) OptNilFloat64 {
+	return OptNilFloat64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilFloat64 is optional nullable float64.
+type OptNilFloat64 struct {
+	Value float64
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilFloat64 was set.
+func (o OptNilFloat64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilFloat64) Reset() {
+	var v float64
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilFloat64) SetTo(v float64) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilFloat64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilFloat64) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v float64
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilFloat64) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilFloat64) Get() (v float64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilGovernanceQualityObservationArray returns new OptNilGovernanceQualityObservationArray with value set to v.
+func NewOptNilGovernanceQualityObservationArray(v []GovernanceQualityObservation) OptNilGovernanceQualityObservationArray {
+	return OptNilGovernanceQualityObservationArray{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilGovernanceQualityObservationArray is optional nullable []GovernanceQualityObservation.
+type OptNilGovernanceQualityObservationArray struct {
+	Value []GovernanceQualityObservation
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilGovernanceQualityObservationArray was set.
+func (o OptNilGovernanceQualityObservationArray) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilGovernanceQualityObservationArray) Reset() {
+	var v []GovernanceQualityObservation
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilGovernanceQualityObservationArray) SetTo(v []GovernanceQualityObservation) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilGovernanceQualityObservationArray) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilGovernanceQualityObservationArray) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v []GovernanceQualityObservation
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilGovernanceQualityObservationArray) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilGovernanceQualityObservationArray) Get() (v []GovernanceQualityObservation, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilGovernanceQualityObservationArray) Or(d []GovernanceQualityObservation) []GovernanceQualityObservation {
 	if v, ok := o.Get(); ok {
 		return v
 	}

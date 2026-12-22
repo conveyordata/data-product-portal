@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, PlainSerializer, StringConstraints
+from pydantic import BaseModel, ConfigDict, PlainSerializer, StringConstraints
 
 type NonEmptyStr = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -22,8 +22,7 @@ ApiDateTime = Annotated[datetime, UTC_SERIALIZER]
 
 
 class ORMModel(BaseModel):
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
     @classmethod
     def is_pydantic(cls, obj: object) -> bool:

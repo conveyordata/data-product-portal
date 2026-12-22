@@ -4,9 +4,10 @@ from app.configuration.output_port_access_types.model import (
     OutputPortAccessType,
 )
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from tests.factories.model_factory import ModelFactory
 
 
-class OutputPortAccessTypeFactory(factory.alchemy.SQLAlchemyModelFactory):
+class OutputPortAccessTypeFactory(ModelFactory[OutputPortAccessType]):
     class Meta:
         model = OutputPortAccessType
         # This returns the default access type for access_function

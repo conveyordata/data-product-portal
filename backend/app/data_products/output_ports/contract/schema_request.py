@@ -1,11 +1,13 @@
 from typing import Any, Optional
 
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # Took relevant properties from: https://github.com/bitol-io/open-data-contract-standard/blob/main/docs/schema.md
 class SchemaPropertyRequest(BaseModel):
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
+
     name: str
     business_name: Optional[str] = Field(None, alias="businessName")
     logical_type: Optional[str] = Field(None, alias="logicalType")
@@ -19,8 +21,6 @@ class SchemaPropertyRequest(BaseModel):
     partitioned: bool = False
     partition_key_position: Optional[int] = Field(None, alias="partitionKeyPosition")
     properties: list["SchemaPropertyRequest"] = []
-
-    model_config = {"populate_by_name": True}
 
     @field_validator("examples")
     @classmethod
@@ -36,14 +36,14 @@ SchemaPropertyRequest.model_rebuild()
 
 
 class SchemaObjectRequest(BaseModel):
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
+
     name: str
     logical_type: Optional[str] = Field(None, alias="logicalType")
     physical_type: Optional[str] = Field(None, alias="physicalType")
     physical_name: Optional[str] = Field(None, alias="physicalName")
     description: Optional[str] = None
     properties: list[SchemaPropertyRequest] = []
-
-    model_config = {"populate_by_name": True}
 
 
 class BitolContractRequest(BaseModel):
@@ -52,6 +52,6 @@ class BitolContractRequest(BaseModel):
     Only the `schema` section is extracted; all other fields are ignored.
     """
 
-    schema_objects: list[SchemaObjectRequest] = Field(default=[], alias="schema")
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
 
-    model_config = {"populate_by_name": True}
+    schema_objects: list[SchemaObjectRequest] = Field(default=[], alias="schema")

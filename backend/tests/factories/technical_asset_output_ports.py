@@ -3,13 +3,14 @@ import factory
 from app.data_products.output_port_technical_assets_link.model import (
     TechnicalAssetOutputPortAssociation,
 )
+from tests.factories.model_factory import ModelFactory
 from tests.factories.technical_asset import TechnicalAssetFactory
 
 from .output_port import OutputPortFactory
 
 
 class TechnicalAssetOutputPortAssociationFactory(
-    factory.alchemy.SQLAlchemyModelFactory
+    ModelFactory[TechnicalAssetOutputPortAssociation]
 ):
     class Meta:
         model = TechnicalAssetOutputPortAssociation

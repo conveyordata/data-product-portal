@@ -305,6 +305,14 @@ type GetExplorationsRes interface {
 	getExplorationsRes()
 }
 
+type GetGovernanceHistoryRes interface {
+	getGovernanceHistoryRes()
+}
+
+type GetGovernanceRes interface {
+	getGovernanceRes()
+}
+
 type GetGroupMembersRes interface {
 	getGroupMembersRes()
 }

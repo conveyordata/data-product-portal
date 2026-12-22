@@ -2,11 +2,12 @@ import factory
 from faker import Faker
 
 from app.configuration.access_modes.model import AccessMode, DefaultAccessMode
+from tests.factories.model_factory import ModelFactory
 
 fake = Faker()
 
 
-class AccessModeFactory(factory.alchemy.SQLAlchemyModelFactory):
+class AccessModeFactory(ModelFactory[AccessMode]):
     class Meta:
         model = AccessMode
 
@@ -16,7 +17,7 @@ class AccessModeFactory(factory.alchemy.SQLAlchemyModelFactory):
     technical_asset_types = ["FakeLinkPlugin"]
 
 
-class DefaultAccessModeFactory(factory.alchemy.SQLAlchemyModelFactory):
+class DefaultAccessModeFactory(ModelFactory[DefaultAccessMode]):
     class Meta:
         model = DefaultAccessMode
         exclude = ("access_mode",)

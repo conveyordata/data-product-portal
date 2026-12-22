@@ -5,12 +5,13 @@ import factory
 from app.configuration.environments.platform_configurations.model import (
     EnvironmentPlatformConfiguration,
 )
+from tests.factories.model_factory import ModelFactory
 
 from .environment import EnvironmentFactory
 from .platform import PlatformFactory
 
 
-class EnvPlatformConfigFactory(factory.alchemy.SQLAlchemyModelFactory):
+class EnvPlatformConfigFactory(ModelFactory[EnvironmentPlatformConfiguration]):
     class Meta:
         model = EnvironmentPlatformConfiguration
 

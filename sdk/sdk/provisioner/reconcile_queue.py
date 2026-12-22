@@ -43,7 +43,10 @@ class RateLimiter(Generic[KeyT]):
         """Record a failure for ``key`` and return the delay before the next retry."""
         failures = self._failures.get(key, 0)
         self._failures[key] = failures + 1
-        delay = self._base_delay * (self._factor**failures)
+        try:
+            delay = self._base_delay * (self._factor**failures)
+        except OverflowError:
+            return self._max_delay
         return min(delay, self._max_delay)
 
     def failures(self, key: KeyT) -> int:
@@ -66,8 +69,8 @@ class DelayingDeduplicatingQueue(Generic[KeyT]):
     - **Delay**: ``add`` schedules the key to become eligible after ``delay`` seconds.
     - **Single in-flight per key**: :meth:`get` marks a key as "processing"; it will
       not be returned again until :meth:`done` is called for it. If the key is added
-      again while processing, it is remembered as "dirty" and re-queued immediately
-      once :meth:`done` runs.
+      again while processing, it is remembered as "dirty" together with its ready
+      time, and re-queued for that time once :meth:`done` runs.
     """
 
     def __init__(self, default_delay: float = DEFAULT_DELAY) -> None:
@@ -76,8 +79,8 @@ class DelayingDeduplicatingQueue(Generic[KeyT]):
         self._waiting: dict[KeyT, float] = {}
         # keys currently handed out to a worker (in flight).
         self._processing: set[KeyT] = set()
-        # keys re-added while in flight; re-queued on done().
-        self._dirty: set[KeyT] = set()
+        # keys re-added while in flight -> ready time; re-queued on done().
+        self._dirty: dict[KeyT, float] = {}
         self._cond = asyncio.Condition()
         self._shutdown = False
 
@@ -95,7 +98,9 @@ class DelayingDeduplicatingQueue(Generic[KeyT]):
                 return
             if key in self._processing:
                 # Will be re-queued when the in-flight reconcile finishes.
-                self._dirty.add(key)
+                dirty_at = self._dirty.get(key)
+                if dirty_at is None or ready_at < dirty_at:
+                    self._dirty[key] = ready_at
                 return
             existing = self._waiting.get(key)
             # Coalesce: keep the earliest ready time so an explicit shorter delay wins.
@@ -149,14 +154,16 @@ class DelayingDeduplicatingQueue(Generic[KeyT]):
     async def done(self, key: KeyT) -> None:
         """Mark an in-flight ``key`` as finished.
 
-        If the key was re-added while in flight it is immediately re-queued.
+        If the key was re-added while in flight it is re-queued for the ready time
+        it was added with.
         """
         async with self._cond:
             self._processing.discard(key)
-            if key in self._dirty:
-                self._dirty.discard(key)
-                if key not in self._waiting:
-                    self._waiting[key] = time.monotonic()
+            ready_at = self._dirty.pop(key, None)
+            if ready_at is not None:
+                existing = self._waiting.get(key)
+                if existing is None or ready_at < existing:
+                    self._waiting[key] = ready_at
                 self._cond.notify_all()
 
     async def shutdown(self) -> None:

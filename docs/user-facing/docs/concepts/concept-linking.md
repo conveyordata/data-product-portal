@@ -35,10 +35,9 @@ flowchart LR
     subgraph dp2["Data Product: Maintenance Planning"]
         op3
     end
-    subgraph exp["Exploration: CEO Question"]
-    end
-    op1 -- Input port --> dp2
+    exp["Exploration: CEO Question"]
     op2 -- Input port --> exp
+    op1 -- Input port --> dp2
 ```
 
 ## Example Walkthrough
