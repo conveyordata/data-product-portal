@@ -47,6 +47,7 @@ export default function SharingSettings() {
                 rowKey="plugin"
                 pagination={false}
                 size="small"
+                tableLayout="fixed"
                 subject={t('Technical Asset types')}
                 emptyState={{
                     icon: <ShareAltOutlined />,
