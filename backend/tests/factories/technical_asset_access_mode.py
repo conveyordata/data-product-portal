@@ -2,10 +2,11 @@ import factory
 
 from app.data_products.technical_assets.model import TechnicalAssetAccessMode
 from tests.factories.access_mode import AccessModeFactory
+from tests.factories.model_factory import ModelFactory
 from tests.factories.technical_asset import TechnicalAssetFactory
 
 
-class TechnicalAssetAccessModeFactory(factory.alchemy.SQLAlchemyModelFactory):
+class TechnicalAssetAccessModeFactory(ModelFactory[TechnicalAssetAccessMode]):
     class Meta:
         model = TechnicalAssetAccessMode
         exclude = (

@@ -82,6 +82,4 @@ If they differ, the producer must create multiple Output Ports.
 ## Representation
 Within the Data Product Portal UI **Technical Assets** are always represented as **Squares**
 
-![Technical Asset Example](./img/data-output.png)
-
 ---

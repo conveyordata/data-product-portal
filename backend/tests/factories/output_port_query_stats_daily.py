@@ -3,12 +3,13 @@ import factory
 from app.data_products.output_ports.query_stats.model import (
     OutputPortQueryStatsDaily,
 )
+from tests.factories.model_factory import ModelFactory
 
 from .data_product import DataProductFactory
 from .output_port import OutputPortFactory
 
 
-class OutputPortQueryStatsFactory(factory.alchemy.SQLAlchemyModelFactory):
+class OutputPortQueryStatsFactory(ModelFactory[OutputPortQueryStatsDaily]):
     class Meta:
         model = OutputPortQueryStatsDaily
 

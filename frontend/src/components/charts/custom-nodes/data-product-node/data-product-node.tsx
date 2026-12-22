@@ -1,15 +1,13 @@
 import type { Node, NodeProps, Position } from '@xyflow/react';
 import type { ReactNode } from 'react';
+import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
 
 import { BaseNode } from '@/components/charts/custom-nodes/base-node/base-node.tsx';
-import type { DataProductIconKey } from '@/store/api/services/generated/configurationDataProductTypesApi.ts';
 import type { DataProductRoleAssignment } from '@/types/roles';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 
 type DataProductNodeProps = Node<{
     id: string;
     name: string;
-    icon_key: DataProductIconKey;
     isMainNode?: boolean;
     nodeToolbarActions?: ReactNode;
     targetHandlePosition?: Position;
@@ -26,7 +24,6 @@ export function DataProductNode({
     data: {
         name,
         id,
-        icon_key,
         isMainNode,
         nodeToolbarActions,
         targetHandlePosition,
@@ -46,7 +43,8 @@ export function DataProductNode({
                 name,
                 id,
                 isMainNode,
-                icon: getDataProductTypeIcon(icon_key),
+                icon: dataProductOutlineIcon,
+                borderType: 'none',
                 nodeToolbarActions,
                 sourceHandlePosition,
                 targetHandlePosition,

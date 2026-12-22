@@ -1,9 +1,10 @@
 import factory
 
 from app.configuration.tags.model import Tag
+from tests.factories.model_factory import ModelFactory
 
 
-class TagFactory(factory.alchemy.SQLAlchemyModelFactory):
+class TagFactory(ModelFactory[Tag]):
     class Meta:
         model = Tag
 

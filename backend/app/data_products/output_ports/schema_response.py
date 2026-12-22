@@ -43,9 +43,7 @@ class GetOutputPortAccessDurationsResponse(ORMModel):
 
 
 class BaseOutputPortGet(ORMModel):
-    model_config = ConfigDict(
-        from_attributes=True, validate_by_name=True, validate_by_alias=True
-    )
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
 
     id: UUID
     namespace: str
