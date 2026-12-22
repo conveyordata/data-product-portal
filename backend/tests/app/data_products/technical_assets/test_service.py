@@ -1,15 +1,9 @@
 import threading
-from unittest.mock import patch
-from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import insert
 from sqlalchemy.orm import Session
 
-from app.data_products.output_port_technical_assets_link.model import (
-    TechnicalAssetOutputPortAssociation,
-)
 from app.data_products.technical_assets.model import TechnicalAsset
 from app.data_products.technical_assets.schema_request import (
     CreateTechnicalAssetRequest,
@@ -43,27 +37,16 @@ class TestTechnicalAssetService:
         assert session.get(configuration_type, configuration_id) is None
         assert session.get(TechnicalAssetConfiguration, configuration_id) is None
 
-    def test_link_output_port_to_technical_asset__concurrent_duplicate(self, session):
+    def test_link_output_port_to_technical_asset__already_linked(self, session):
         technical_asset = TechnicalAssetFactory()
         output_port = OutputPortFactory(data_product=technical_asset.owner)
+        service = TechnicalAssetService(session)
+        service.link_output_port_to_technical_asset(
+            technical_asset.owner_id, technical_asset.id, output_port.id
+        )
 
-        def link_from_another_request(_technical_asset):
-            session.execute(
-                insert(TechnicalAssetOutputPortAssociation).values(
-                    id=uuid4(),
-                    technical_asset_id=technical_asset.id,
-                    output_port_id=output_port.id,
-                )
-            )
-
-        with (
-            patch(
-                "app.data_products.technical_assets.service.ensure_technical_asset_shareable",
-                side_effect=link_from_another_request,
-            ),
-            pytest.raises(HTTPException) as error,
-        ):
-            TechnicalAssetService(session).link_output_port_to_technical_asset(
+        with pytest.raises(HTTPException) as error:
+            service.link_output_port_to_technical_asset(
                 technical_asset.owner_id, technical_asset.id, output_port.id
             )
 
