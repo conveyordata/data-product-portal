@@ -44,7 +44,7 @@ class PluginService:
     ) -> Sequence[UIElementMetadataResponse]:
         """Generate UI metadata for every enabled plugin"""
         plugins = plugin_registry.enabled()
-        sharing = AllowedConsumersService(self.db).get_allowed_consumers(
+        allowed_consumers = AllowedConsumersService(self.db).get_allowed_consumers(
             plugin.name for plugin in plugins
         )
         return [
@@ -52,7 +52,7 @@ class PluginService:
             for plugin in plugins
             if (
                 metadata_response := self._build_metadata_response(
-                    plugin, sharing[plugin.name]
+                    plugin, allowed_consumers[plugin.name]
                 )
             )
             is not None
@@ -74,7 +74,9 @@ class PluginService:
         return plugin
 
     def _build_metadata_response(
-        self, plugin_class: type[TechnicalAssetPlugin], sharing: AllowedConsumers
+        self,
+        plugin_class: type[TechnicalAssetPlugin],
+        allowed_consumers: AllowedConsumers,
     ) -> Optional[UIElementMetadataResponse]:
         """Build a complete metadata response for a plugin"""
         try:
@@ -93,7 +95,7 @@ class PluginService:
                 result_tooltip=platform_meta.result_tooltip,
                 detailed_name=platform_meta.detailed_name,
                 show_in_form=platform_meta.show_in_form,
-                allowed_consumers=sharing,
+                allowed_consumers=allowed_consumers,
                 namespace_max_length=platform_meta.namespace_max_length,
             )
         except NotImplementedError:
@@ -107,7 +109,7 @@ class PluginService:
                 icon_name=platform_meta.icon_name,
                 parent_platform=platform_meta.parent_platform,
                 show_in_form=platform_meta.show_in_form,
-                allowed_consumers=sharing,
+                allowed_consumers=allowed_consumers,
                 namespace_max_length=platform_meta.namespace_max_length,
                 result_label=platform_meta.result_label,
                 result_tooltip=platform_meta.result_tooltip,

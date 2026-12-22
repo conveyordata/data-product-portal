@@ -24,7 +24,7 @@ def configuration_manager():
     return user
 
 
-def plugin_sharing(client, technical_asset_type: str) -> str:
+def plugin_allowed_consumers(client, technical_asset_type: str) -> str:
     plugins = client.get(PLUGINS_ENDPOINT).json()["plugins"]
     return next(
         p["allowed_consumers"] for p in plugins if p["plugin"] == technical_asset_type
@@ -43,7 +43,7 @@ class TestAllowedConsumersRouter:
             "technical_asset_type": "FakeLinkPlugin",
             "allowed_consumers": "none",
         }
-        assert plugin_sharing(client, "FakeLinkPlugin") == "none"
+        assert plugin_allowed_consumers(client, "FakeLinkPlugin") == "none"
 
     @pytest.mark.usefixtures("configuration_manager")
     def test_update_allowed_consumers__replaces_saved_value(self, client):
@@ -55,7 +55,7 @@ class TestAllowedConsumersRouter:
         )
 
         assert response.status_code == 200, response.text
-        assert plugin_sharing(client, "FakeLinkPlugin") == (
+        assert plugin_allowed_consumers(client, "FakeLinkPlugin") == (
             "data_products_and_explorations"
         )
 
@@ -65,7 +65,7 @@ class TestAllowedConsumersRouter:
         )
 
         assert response.status_code == 403, response.text
-        assert plugin_sharing(client, "FakeLinkPlugin") == "all"
+        assert plugin_allowed_consumers(client, "FakeLinkPlugin") == "all"
 
     @pytest.mark.usefixtures("configuration_manager")
     def test_update_allowed_consumers__unknown_type(self, client):
@@ -76,11 +76,13 @@ class TestAllowedConsumersRouter:
         assert response.status_code == 404, response.text
 
     @pytest.mark.usefixtures("configuration_manager")
-    @pytest.mark.parametrize("sharing", ["identities", "all"])
-    def test_update_allowed_consumers__saves_identity_values(self, client, sharing):
+    @pytest.mark.parametrize("allowed_consumers", ["identities", "all"])
+    def test_update_allowed_consumers__saves_identity_values(
+        self, client, allowed_consumers
+    ):
         response = client.put(
-            f"{ENDPOINT}/FakeLinkPlugin", json={"allowed_consumers": sharing}
+            f"{ENDPOINT}/FakeLinkPlugin", json={"allowed_consumers": allowed_consumers}
         )
 
         assert response.status_code == 200, response.text
-        assert plugin_sharing(client, "FakeLinkPlugin") == sharing
+        assert plugin_allowed_consumers(client, "FakeLinkPlugin") == allowed_consumers

@@ -137,8 +137,8 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         assert response.status_code == 409, response.text
         assert "incompatible" in response.text, response.text
 
-    def test_link_output_port_to_technical_asset__unshareable_type(
-        self, client, unshareable_fake_plugin
+    def test_link_output_port_to_technical_asset__type_without_consumers(
+        self, client, fake_plugin_without_consumers
     ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(

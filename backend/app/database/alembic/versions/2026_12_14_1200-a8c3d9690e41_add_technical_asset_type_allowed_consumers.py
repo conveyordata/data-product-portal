@@ -19,7 +19,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    sharing = op.create_table(
+    allowed_consumers = op.create_table(
         "technical_asset_type_allowed_consumers",
         sa.Column("technical_asset_type", sa.String, primary_key=True),
         sa.Column("allowed_consumers", sa.String, nullable=False),
@@ -27,7 +27,7 @@ def upgrade() -> None:
         sa.Column("updated_on", sa.DateTime(timezone=False), onupdate=utcnow()),
     )
     op.bulk_insert(
-        sharing,
+        allowed_consumers,
         [
             {
                 "technical_asset_type": "ParameterStoreTechnicalAssetConfiguration",
