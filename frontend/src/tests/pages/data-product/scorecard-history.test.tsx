@@ -6,7 +6,7 @@ import {
 } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import { CheckKey, type GovernanceHistoryResponse } from '@/store/api/services/generated/dataProductsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
-import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
 
 const passing = (key: CheckKey) => ({ key, redacted: false, earned_fraction: 1 });
 const failing = (key: CheckKey) => ({ key, redacted: false, earned_fraction: 0 });
@@ -74,13 +74,20 @@ describe('Governance score history', () => {
         expect(
             await screen.findByLabelText('Score history from 10th Oct 2026 to 15th Dec 2026, latest score 100%'),
         ).toBeVisible();
-        expect(container.querySelectorAll('circle')).toHaveLength(4);
+        expect(container.querySelectorAll('svg[role="img"] g[aria-label]')).toHaveLength(4);
         expect(screen.getByText('Rev. 2')).toBeInTheDocument();
         expect(
             screen.getByText(
                 'Rules changed on 1st Dec 2026 (revision 2). The About check was added. Part of the score change comes from the new rules.',
             ),
         ).toBeInTheDocument();
+    });
+
+    it('shows the date and score when hovering a dot', async () => {
+        renderHistory(history);
+
+        await userEvent.hover(await screen.findByLabelText('1st Dec 2026: 67%'));
+        expect(await screen.findByText('1st Dec 2026: 67%')).toBeInTheDocument();
     });
 
     it('names a removed check with the labels of the revision it was part of', async () => {
@@ -111,7 +118,7 @@ describe('Governance score history', () => {
         expect(
             await screen.findByLabelText('Score history from 10th Oct 2026 to 15th Dec 2026, latest score —'),
         ).toBeVisible();
-        expect(container.querySelectorAll('circle')).toHaveLength(1);
+        expect(container.querySelectorAll('svg[role="img"] g[aria-label]')).toHaveLength(1);
         expect(container.querySelector('svg[role="img"] path')).not.toBeInTheDocument();
     });
 
@@ -121,7 +128,7 @@ describe('Governance score history', () => {
         expect(
             await screen.findByLabelText('Score history from 15th Dec 2026 to 15th Dec 2026, latest score 100%'),
         ).toBeVisible();
-        expect(container.querySelectorAll('circle')).toHaveLength(1);
+        expect(container.querySelectorAll('svg[role="img"] g[aria-label]')).toHaveLength(1);
     });
 
     it('shows an empty state when there are no assessments in the period', async () => {

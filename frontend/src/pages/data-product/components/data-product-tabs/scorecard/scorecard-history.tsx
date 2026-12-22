@@ -1,5 +1,5 @@
 import { HistoryOutlined } from '@ant-design/icons';
-import { Alert, Empty, Flex, Select, theme } from 'antd';
+import { Alert, Empty, Flex, Select, Tooltip, theme } from 'antd';
 import { eachMonthOfInterval, format, parseISO, subMonths } from 'date-fns';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import {
     type GovernanceAssessmentResponse,
     useGetGovernanceHistoryQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { DateFormat, formatDate } from '@/utils/date.helper';
+import { formatDate } from '@/utils/date.helper';
 import { getGovernanceCheckLabels } from '@/utils/governance-check.helper.ts';
 
 export enum HistoryWindow {
@@ -220,24 +220,28 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
                 {segments.map((path) => (
                     <path key={path} d={path} fill="none" stroke={token.colorPrimary} strokeWidth={2} />
                 ))}
-                {points.map(
-                    (point) =>
-                        point.score != null && (
-                            <circle
-                                key={point.assessment.evaluated_at}
-                                cx={point.x}
-                                cy={y(point.score)}
-                                r={3.5}
-                                fill={scoreColor(point.score).stroke}
-                                stroke={token.colorBgContainer}
-                                strokeWidth={1}
-                            >
-                                <title>
-                                    {`${formatDate(point.assessment.evaluated_at, DateFormat.DD_MMM_YYYY_HH_MM)}: ${point.score}%`}
-                                </title>
-                            </circle>
-                        ),
-                )}
+                {points.map((point) => {
+                    if (point.score == null) return null;
+                    const label = t('{{date}}: {{score}}%', {
+                        date: formatDate(point.assessment.evaluated_at),
+                        score: point.score,
+                    });
+                    return (
+                        <Tooltip key={point.assessment.evaluated_at} title={label}>
+                            <g aria-label={label}>
+                                <circle cx={point.x} cy={y(point.score)} r={8} fill="transparent" />
+                                <circle
+                                    cx={point.x}
+                                    cy={y(point.score)}
+                                    r={3.5}
+                                    fill={scoreColor(point.score).stroke}
+                                    stroke={token.colorBgContainer}
+                                    strokeWidth={1}
+                                />
+                            </g>
+                        </Tooltip>
+                    );
+                })}
             </svg>
             {revisionChanges.map((point) => (
                 <Alert

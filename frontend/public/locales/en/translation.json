@@ -21,6 +21,7 @@
     "{{count}} shareable Technical Assets_other": "{{count}} shareable $t(Technical Assets)",
     "{{count}} Technical Assets linked successfully_one": "{{count}} $t(Technical Asset) linked successfully",
     "{{count}} Technical Assets linked successfully_other": "{{count}} $t(Technical Assets) linked successfully",
+    "{{date}}: {{score}}%": "{{date}}: {{score}}%",
     "{{days}} days": "{{days}} days",
     "{{name}} can no longer sign in. Their roles and history are kept, and you can reactivate them later.": "{{name}} can no longer sign in. Their roles and history are kept, and you can reactivate them later.",
     "{{name}} can sign in again with the roles they had before.": "{{name}} can sign in again with the roles they had before.",
