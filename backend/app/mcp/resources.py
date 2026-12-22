@@ -13,6 +13,7 @@ from app.data_products.output_ports.service import OutputPortService
 from app.data_products.schema_response import GetDataProductResponse
 from app.data_products.service import DataProductService
 from app.data_products.technical_assets.service import TechnicalAssetService
+from app.database.visibility import visible_ids
 from app.mcp.deps import get_mcp_authenticated_user, get_user_db_session
 from app.users.model import User as UserModel
 
@@ -38,7 +39,7 @@ def register_resources(mcp) -> None:
 # Data Product: {dp_data.name}
 
 **ID:** {dp_data.id}
-**Status:** {dp_data.status}
+**Status:** {dp_data.status.value}
 **Domain:** {dp_data.domain.name if dp_data.domain else "N/A"}
 **Description:** {dp_data.description or "No description available"}
 
@@ -65,12 +66,17 @@ def register_resources(mcp) -> None:
             return f"Error: Output port {output_port_id} not found"
 
         ds_data = GetOutputPortResponse.model_validate(output_port)
+        data_product_name = (
+            output_port.data_product_name
+            if visible_ids(db, [output_port.data_product_id])
+            else "*redacted*"
+        )
 
         return f"""
 # Output port: {ds_data.name}
 
 **ID:** {ds_data.id}
-**Status:** {ds_data.status}
+**Status:** {ds_data.status.value}
 **Description:** {ds_data.description or "No description available"}
 
 ## Metadata
@@ -79,7 +85,7 @@ def register_resources(mcp) -> None:
 
 ## Data Product
 **ID:** {ds_data.data_product_id}
-**Name:** {output_port.data_product_name}
+**Name:** {data_product_name}
 """
 
     @mcp.resource(
