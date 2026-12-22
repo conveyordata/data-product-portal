@@ -28,7 +28,11 @@ type NewDataProductCartFormData = DataProductCreate & {
     justification: string;
 };
 
-export const NewDataProductForm = () => {
+type Props = {
+    hasMissingAccessMode: boolean;
+};
+
+export const NewDataProductForm = ({ hasMissingAccessMode }: Props) => {
     const cartOutputPorts = useSelector(selectCartOutputPorts);
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
@@ -109,7 +113,7 @@ export const NewDataProductForm = () => {
                             type="primary"
                             htmlType={visibility === DataProductVisibility.Hidden ? 'button' : 'submit'}
                             loading={submitting}
-                            disabled={areFormItemsLoading || !!blockedReason}
+                            disabled={areFormItemsLoading || !!blockedReason || hasMissingAccessMode}
                         >
                             {t('Create')}
                         </Button>

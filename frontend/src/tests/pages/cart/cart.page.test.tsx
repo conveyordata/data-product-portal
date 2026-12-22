@@ -723,9 +723,21 @@ describe('Cart', () => {
         });
 
         it.each([
-            { scenario: 'clear a saved access mode the output port does not define', saved: '3', submitted: undefined },
-            { scenario: 'keep a saved access mode the output port defines', saved: '2', submitted: '2' },
-        ])('should $scenario', async ({ saved, submitted }) => {
+            {
+                scenario: 'block submission until a replacement is selected for a cleared access mode',
+                saved: '3',
+                initialText: 'Select access mode',
+                replacement: 'Read Only',
+                submitted: '1',
+            },
+            {
+                scenario: 'keep a saved access mode the output port defines',
+                saved: '2',
+                initialText: 'Read Write',
+                replacement: undefined,
+                submitted: '2',
+            },
+        ])('should $scenario', async ({ saved, initialText, replacement, submitted }) => {
             const user = userEvent.setup();
             allowAllAuth();
 
@@ -755,7 +767,7 @@ describe('Cart', () => {
 
             await selectDataProducts(user);
             await user.click(await screen.findByText('op1'));
-            await screen.findByText(submitted ? 'Read Write' : 'Select access mode');
+            await screen.findByText(initialText);
 
             await user.click(await screen.findByText('Select an existing Data Product'));
             await user.click(await screen.findByText(mockDataProducts[0].name));
@@ -763,11 +775,16 @@ describe('Cart', () => {
                 await screen.findByPlaceholderText('Explain why you need access to these Output Ports'),
                 'I need this data for my analysis.',
             );
+            if (replacement) {
+                expect(screen.getByText('Submit access requests').closest('button')).toBeDisabled();
+                await user.click(await screen.findByText('Select access mode'));
+                await user.click(await screen.findByText(replacement));
+            }
             await user.click(await screen.findByText('Submit access requests'));
 
             await waitFor(() => expect(submitHandler).toHaveBeenCalled());
             expect(submitHandler.mock.calls[0][0].output_ports).toEqual([
-                { output_port_id: 'op-1', ...(submitted && { access_mode_id: submitted }) },
+                { output_port_id: 'op-1', access_mode_id: submitted },
             ]);
         });
     });

@@ -27,9 +27,10 @@ type CartFormData = {
 
 type Props = {
     setSelectedExplorationId: (id?: string) => void;
+    hasMissingAccessMode: boolean;
 };
 
-export const ExistingExplorationForm = ({ setSelectedExplorationId }: Props) => {
+export const ExistingExplorationForm = ({ setSelectedExplorationId, hasMissingAccessMode }: Props) => {
     const cartOutputPorts = useSelector(selectCartOutputPorts);
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
@@ -168,7 +169,10 @@ export const ExistingExplorationForm = ({ setSelectedExplorationId }: Props) => 
                     style={{ width: '100%' }}
                     loading={isRequestingAccess}
                     disabled={
-                        submitFormIssues.length > 0 || cartOutputPorts === undefined || cartOutputPorts?.length === 0
+                        submitFormIssues.length > 0 ||
+                        cartOutputPorts === undefined ||
+                        cartOutputPorts?.length === 0 ||
+                        hasMissingAccessMode
                     }
                 >
                     {t('Submit access requests')}

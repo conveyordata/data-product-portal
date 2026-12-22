@@ -33,7 +33,11 @@ type CreateExplorationRequestForm = {
     justification: string;
 };
 
-export const NewExplorationForm = () => {
+type Props = {
+    hasMissingAccessMode: boolean;
+};
+
+export const NewExplorationForm = ({ hasMissingAccessMode }: Props) => {
     const cartOutputPorts = useSelector(selectCartOutputPorts);
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
@@ -210,7 +214,8 @@ export const NewExplorationForm = () => {
                             !!blockedReason ||
                             sanitizingResourceName ||
                             validatingResourceName ||
-                            isResourceNamePending
+                            isResourceNamePending ||
+                            hasMissingAccessMode
                         }
                     >
                         {t('Create')}

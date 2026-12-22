@@ -28,9 +28,10 @@ type CartFormData = {
 
 type Props = {
     setSelectedDataProductId: (id?: string) => void;
+    hasMissingAccessMode: boolean;
 };
 
-export const ExistingDataProductForm = ({ setSelectedDataProductId }: Props) => {
+export const ExistingDataProductForm = ({ setSelectedDataProductId, hasMissingAccessMode }: Props) => {
     const cartOutputPorts = useSelector(selectCartOutputPorts);
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
@@ -157,7 +158,10 @@ export const ExistingDataProductForm = ({ setSelectedDataProductId }: Props) => 
                     style={{ width: '100%' }}
                     loading={isRequestingAccess}
                     disabled={
-                        submitFormIssues.length > 0 || cartOutputPorts === undefined || cartOutputPorts?.length === 0
+                        submitFormIssues.length > 0 ||
+                        cartOutputPorts === undefined ||
+                        cartOutputPorts?.length === 0 ||
+                        hasMissingAccessMode
                     }
                 >
                     {t('Submit access requests')}

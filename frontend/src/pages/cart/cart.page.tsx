@@ -123,28 +123,50 @@ function ExplorationsCart() {
         }
         return outputPorts?.filter((outputPort) => cartOutputPortIds.includes(outputPort.id));
     }, [outputPorts, cartOutputPortIds]);
+    const hasMissingAccessMode = useMemo(
+        () =>
+            cartItems.some(({ outputPortId, accessModeId }) => {
+                const outputPort = outputPorts.find(({ id }) => id === outputPortId);
+                return (
+                    outputPort !== undefined &&
+                    outputPort.access_modes.length > 0 &&
+                    !outputPort.access_modes.some(({ id }) => id === accessModeId)
+                );
+            }),
+        [cartItems, outputPorts],
+    );
     const form = useMemo(() => {
         if (!dataProductTypeChoice || !existingOrNewChoice) {
             return null;
         }
         if (dataProductTypeChoice === DataProductChoiceOptions.data_product) {
             if (existingOrNewChoice === ExistingOrNew.existing) {
-                return <ExistingDataProductForm setSelectedDataProductId={setSelectedDataProductId} />;
+                return (
+                    <ExistingDataProductForm
+                        setSelectedDataProductId={setSelectedDataProductId}
+                        hasMissingAccessMode={hasMissingAccessMode}
+                    />
+                );
             }
             if (existingOrNewChoice === ExistingOrNew.new) {
-                return <NewDataProductForm />;
+                return <NewDataProductForm hasMissingAccessMode={hasMissingAccessMode} />;
             }
         }
         if (dataProductTypeChoice === DataProductChoiceOptions.exploration) {
             if (existingOrNewChoice === ExistingOrNew.new) {
-                return <NewExplorationForm />;
+                return <NewExplorationForm hasMissingAccessMode={hasMissingAccessMode} />;
             }
             if (existingOrNewChoice === ExistingOrNew.existing) {
-                return <ExistingExplorationForm setSelectedExplorationId={setSelectedExplorationId} />;
+                return (
+                    <ExistingExplorationForm
+                        setSelectedExplorationId={setSelectedExplorationId}
+                        hasMissingAccessMode={hasMissingAccessMode}
+                    />
+                );
             }
         }
         return null;
-    }, [dataProductTypeChoice, existingOrNewChoice]);
+    }, [dataProductTypeChoice, existingOrNewChoice, hasMissingAccessMode]);
     if (cartOutputPortIds?.length === 0) {
         return (
             <EmptyState
