@@ -99,38 +99,47 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     };
 
     const handleSubmit = async () => {
-        try {
-            const linkPromises = Array.from(selectedOutputs).map((outputId) =>
-                linkDatasets({
+        const outputIds = Array.from(selectedOutputs);
+        const results = await Promise.allSettled(
+            outputIds.map(async (outputId) => {
+                await linkDatasets({
                     dataProductId,
                     outputPortId: datasetId,
                     linkTechnicalAssetToOutputPortRequest: {
                         technical_asset_id: outputId,
                     },
-                }).unwrap(),
-            );
+                }).unwrap();
+            }),
+        );
+        const failedIds = outputIds.filter((_, index) => results[index].status === 'rejected');
+        const linkedCount = outputIds.length - failedIds.length;
 
-            await Promise.all(linkPromises);
-
+        if (linkedCount > 0) {
             dispatchMessage({
-                content: t('{{count}} Technical Assets linked successfully', { count: selectedOutputs.size }),
+                content: t('{{count}} Technical Assets linked successfully', { count: linkedCount }),
                 type: 'success',
             });
+        }
 
+        const failure = results.find((result) => result.status === 'rejected');
+        if (!failure) {
             setSelectedOutputs(new Set());
             onClose();
-        } catch (error) {
-            dispatchMessage({
-                content:
-                    getConsumersCutOffDetail(error) ??
-                    (isTechnicalAssetAllowsNoConsumersError(error)
-                        ? t(
-                              "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
-                          )
-                        : t('Failed to link Technical Assets')),
-                type: 'error',
-            });
+            return;
         }
+
+        setSelectedOutputs(new Set(failedIds));
+        const error = failure.reason;
+        dispatchMessage({
+            content:
+                getConsumersCutOffDetail(error) ??
+                (isTechnicalAssetAllowsNoConsumersError(error)
+                    ? t(
+                          "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
+                      )
+                    : t('Failed to link Technical Assets')),
+            type: 'error',
+        });
     };
 
     return (
