@@ -12,6 +12,7 @@ from app.settings import settings
 from app.utils.singleton import Singleton
 
 from .adapter import RuleAdapter
+from .role_manager import OverlayDomainManager
 from .rules import MODEL_PATH, RuleFilter, by_field, new_model
 
 if TYPE_CHECKING:
@@ -107,9 +108,10 @@ class CasbinEnforcer(metaclass=Singleton):
     def _construct_enforcer(model: str, adapter: RuleAdapter) -> SyncedEnforcer:
         enforcer = SyncedEnforcer(model, adapter)
         for ptype in ("g", "g2"):
+            # SyncedEnforcer has no set_named_role_manager; the policy loaded next builds its links.
+            enforcer._e.set_named_role_manager(ptype, OverlayDomainManager())
             # Used to allow g(user, group, *) rules so users inherit group permissions
             enforcer.add_named_domain_matching_func(ptype, util.key_match)
-            enforcer.add_named_matching_func(ptype, None)
         enforcer.enable_auto_save(False)
         if settings.AUTHORIZER_AUTOLOAD_ENABLED:
             enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
