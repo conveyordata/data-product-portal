@@ -5,7 +5,7 @@ import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
 
 describe('AllowedConsumersLabel', () => {
     it.each([
-        [AllowedConsumers.None, 'Allowed Consumers: None', []],
+        [AllowedConsumers.None, 'No consumers allowed', []],
         [
             AllowedConsumers.DataProductsAndExplorations,
             'Allowed Consumers: Data Products and Explorations',
