@@ -6,11 +6,11 @@ from app.settings import settings
 from tests.factories import (
     GlobalRoleAssignmentFactory,
     RoleFactory,
-    TechnicalAssetTypeSharingFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 
-ENDPOINT = "/api/v2/configuration/technical_asset_sharing"
+ENDPOINT = "/api/v2/configuration/allowed_consumers"
 PLUGINS_ENDPOINT = "/api/v2/plugins"
 
 
@@ -27,31 +27,31 @@ def configuration_manager():
 def plugin_sharing(client, technical_asset_type: str) -> str:
     plugins = client.get(PLUGINS_ENDPOINT).json()["plugins"]
     return next(
-        p["shareable_with"] for p in plugins if p["plugin"] == technical_asset_type
+        p["allowed_consumers"] for p in plugins if p["plugin"] == technical_asset_type
     )
 
 
-class TestTechnicalAssetSharingRouter:
+class TestAllowedConsumersRouter:
     @pytest.mark.usefixtures("configuration_manager")
-    def test_update_technical_asset_sharing__saves_value(self, client):
+    def test_update_allowed_consumers__saves_value(self, client):
         response = client.put(
-            f"{ENDPOINT}/FakeLinkPlugin", json={"shareable_with": "none"}
+            f"{ENDPOINT}/FakeLinkPlugin", json={"allowed_consumers": "none"}
         )
 
         assert response.status_code == 200, response.text
         assert response.json() == {
             "technical_asset_type": "FakeLinkPlugin",
-            "shareable_with": "none",
+            "allowed_consumers": "none",
         }
         assert plugin_sharing(client, "FakeLinkPlugin") == "none"
 
     @pytest.mark.usefixtures("configuration_manager")
-    def test_update_technical_asset_sharing__replaces_saved_value(self, client):
-        TechnicalAssetTypeSharingFactory(technical_asset_type="FakeLinkPlugin")
+    def test_update_allowed_consumers__replaces_saved_value(self, client):
+        TechnicalAssetTypeAllowedConsumersFactory(technical_asset_type="FakeLinkPlugin")
 
         response = client.put(
             f"{ENDPOINT}/FakeLinkPlugin",
-            json={"shareable_with": "data_products_and_explorations"},
+            json={"allowed_consumers": "data_products_and_explorations"},
         )
 
         assert response.status_code == 200, response.text
@@ -59,27 +59,27 @@ class TestTechnicalAssetSharingRouter:
             "data_products_and_explorations"
         )
 
-    def test_update_technical_asset_sharing__needs_manage_configuration(self, client):
+    def test_update_allowed_consumers__needs_manage_configuration(self, client):
         response = client.put(
-            f"{ENDPOINT}/FakeLinkPlugin", json={"shareable_with": "none"}
+            f"{ENDPOINT}/FakeLinkPlugin", json={"allowed_consumers": "none"}
         )
 
         assert response.status_code == 403, response.text
         assert plugin_sharing(client, "FakeLinkPlugin") == "all"
 
     @pytest.mark.usefixtures("configuration_manager")
-    def test_update_technical_asset_sharing__unknown_type(self, client):
-        response = client.put(f"{ENDPOINT}/NotAPlugin", json={"shareable_with": "none"})
+    def test_update_allowed_consumers__unknown_type(self, client):
+        response = client.put(
+            f"{ENDPOINT}/NotAPlugin", json={"allowed_consumers": "none"}
+        )
 
         assert response.status_code == 404, response.text
 
     @pytest.mark.usefixtures("configuration_manager")
     @pytest.mark.parametrize("sharing", ["identities", "all"])
-    def test_update_technical_asset_sharing__saves_identity_values(
-        self, client, sharing
-    ):
+    def test_update_allowed_consumers__saves_identity_values(self, client, sharing):
         response = client.put(
-            f"{ENDPOINT}/FakeLinkPlugin", json={"shareable_with": sharing}
+            f"{ENDPOINT}/FakeLinkPlugin", json={"allowed_consumers": sharing}
         )
 
         assert response.status_code == 200, response.text

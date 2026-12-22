@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.technical_asset_sharing import TechnicalAssetSharing
+from ..models.allowed_consumers import AllowedConsumers
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -28,7 +28,7 @@ class UIElementMetadataResponse:
         platform (str):
         display_name (str):
         icon_name (str):
-        shareable_with (TechnicalAssetSharing):
+        allowed_consumers (AllowedConsumers):
         detailed_name (str):
         not_configured (bool | Unset):  Default: False.
         environment_ui_metadata (list[EnvironmentUIMetadata] | Unset):
@@ -47,7 +47,7 @@ class UIElementMetadataResponse:
     platform: str
     display_name: str
     icon_name: str
-    shareable_with: TechnicalAssetSharing
+    allowed_consumers: AllowedConsumers
     detailed_name: str
     not_configured: bool | Unset = False
     environment_ui_metadata: list[EnvironmentUIMetadata] | Unset = UNSET
@@ -78,7 +78,7 @@ class UIElementMetadataResponse:
 
         icon_name = self.icon_name
 
-        shareable_with = self.shareable_with.value
+        allowed_consumers = self.allowed_consumers.value
 
         detailed_name = self.detailed_name
 
@@ -131,7 +131,7 @@ class UIElementMetadataResponse:
                 "platform": platform,
                 "display_name": display_name,
                 "icon_name": icon_name,
-                "shareable_with": shareable_with,
+                "allowed_consumers": allowed_consumers,
                 "detailed_name": detailed_name,
             }
         )
@@ -182,7 +182,7 @@ class UIElementMetadataResponse:
 
         icon_name = d.pop("icon_name")
 
-        shareable_with = TechnicalAssetSharing(d.pop("shareable_with"))
+        allowed_consumers = AllowedConsumers(d.pop("allowed_consumers"))
 
         detailed_name = d.pop("detailed_name")
 
@@ -249,7 +249,7 @@ class UIElementMetadataResponse:
             platform=platform,
             display_name=display_name,
             icon_name=icon_name,
-            shareable_with=shareable_with,
+            allowed_consumers=allowed_consumers,
             detailed_name=detailed_name,
             not_configured=not_configured,
             environment_ui_metadata=environment_ui_metadata,

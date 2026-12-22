@@ -3,11 +3,11 @@ import { TagTypes } from '@/store/api/services/tag-types.ts';
 
 type EndpointDefinitions = Parameters<typeof api.enhanceEndpoints>[0]['endpoints'];
 
-export const configurationTechnicalAssetSharingTags = {
+export const configurationAllowedConsumersTags = {
     getPlugins: {
         providesTags: [TagTypes.Plugin],
     },
-    updateTechnicalAssetSharing: {
+    updateAllowedConsumers: {
         invalidatesTags: [TagTypes.Plugin],
     },
 } satisfies EndpointDefinitions;

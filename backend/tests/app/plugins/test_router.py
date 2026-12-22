@@ -12,7 +12,7 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     RoleFactory,
-    TechnicalAssetTypeSharingFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 from tests.factories.platform_service import PlatformServiceFactory
@@ -46,15 +46,17 @@ class TestPluginEndpoints:
             assert isinstance(plugin["ui_metadata"], list)
 
     def test_list_plugins__sharing_defaults_to_all(self, client: TestClient):
-        TechnicalAssetTypeSharingFactory(
+        TechnicalAssetTypeAllowedConsumersFactory(
             technical_asset_type="FakeTechnicalAssetConfiguration",
-            shareable_with="none",
+            allowed_consumers="none",
         )
 
         response = client.get(ENDPOINT)
 
         assert response.status_code == 200
-        sharing = {p["plugin"]: p["shareable_with"] for p in response.json()["plugins"]}
+        sharing = {
+            p["plugin"]: p["allowed_consumers"] for p in response.json()["plugins"]
+        }
         assert sharing == {
             "FakeTechnicalAssetConfiguration": "none",
             "FakeLinkPlugin": "all",

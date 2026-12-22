@@ -708,6 +708,77 @@ func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
 
 func (*AdminElevationResponse) getAdminElevationRes() {}
 
+// Ref: #/components/schemas/AllowedConsumers
+type AllowedConsumers string
+
+const (
+	AllowedConsumersNone                        AllowedConsumers = "none"
+	AllowedConsumersDataProductsAndExplorations AllowedConsumers = "data_products_and_explorations"
+	AllowedConsumersIdentities                  AllowedConsumers = "identities"
+	AllowedConsumersAll                         AllowedConsumers = "all"
+)
+
+// AllValues returns all AllowedConsumers values.
+func (AllowedConsumers) AllValues() []AllowedConsumers {
+	return []AllowedConsumers{
+		AllowedConsumersNone,
+		AllowedConsumersDataProductsAndExplorations,
+		AllowedConsumersIdentities,
+		AllowedConsumersAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AllowedConsumers) MarshalText() ([]byte, error) {
+	switch s {
+	case AllowedConsumersNone:
+		return []byte(s), nil
+	case AllowedConsumersDataProductsAndExplorations:
+		return []byte(s), nil
+	case AllowedConsumersIdentities:
+		return []byte(s), nil
+	case AllowedConsumersAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AllowedConsumers) UnmarshalText(data []byte) error {
+	switch AllowedConsumers(data) {
+	case AllowedConsumersNone:
+		*s = AllowedConsumersNone
+		return nil
+	case AllowedConsumersDataProductsAndExplorations:
+		*s = AllowedConsumersDataProductsAndExplorations
+		return nil
+	case AllowedConsumersIdentities:
+		*s = AllowedConsumersIdentities
+		return nil
+	case AllowedConsumersAll:
+		*s = AllowedConsumersAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AllowedConsumersUpdate
+type AllowedConsumersUpdate struct {
+	AllowedConsumers AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
 	ID           uuid.UUID        `json:"id"`
@@ -8157,6 +8228,7 @@ func (*HTTPValidationError) setValueForOutputPortRes()                          
 func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()                {}
 func (*HTTPValidationError) updateAccessDurationRes()                              {}
 func (*HTTPValidationError) updateAccessModeRes()                                  {}
+func (*HTTPValidationError) updateAllowedConsumersRes()                            {}
 func (*HTTPValidationError) updateDataProductAboutRes()                            {}
 func (*HTTPValidationError) updateDataProductDomainRes()                           {}
 func (*HTTPValidationError) updateDataProductLifecycleRes()                        {}
@@ -8178,7 +8250,6 @@ func (*HTTPValidationError) updateRoleRes()                                     
 func (*HTTPValidationError) updateTagRes()                                         {}
 func (*HTTPValidationError) updateTechnicalAssetEnvironmentConfigurationRes()      {}
 func (*HTTPValidationError) updateTechnicalAssetRes()                              {}
-func (*HTTPValidationError) updateTechnicalAssetSharingRes()                       {}
 func (*HTTPValidationError) updateTechnicalAssetStatusRes()                        {}
 func (*HTTPValidationError) updateThemeSettingsRes()                               {}
 func (*HTTPValidationError) validateNewTechnicalAssetEnvironmentConfigurationRes() {}
@@ -16712,77 +16783,6 @@ func (s *TechnicalAssetLink) SetTechnicalAsset(val TechnicalAsset) {
 	s.TechnicalAsset = val
 }
 
-// Ref: #/components/schemas/TechnicalAssetSharing
-type TechnicalAssetSharing string
-
-const (
-	TechnicalAssetSharingNone                        TechnicalAssetSharing = "none"
-	TechnicalAssetSharingDataProductsAndExplorations TechnicalAssetSharing = "data_products_and_explorations"
-	TechnicalAssetSharingIdentities                  TechnicalAssetSharing = "identities"
-	TechnicalAssetSharingAll                         TechnicalAssetSharing = "all"
-)
-
-// AllValues returns all TechnicalAssetSharing values.
-func (TechnicalAssetSharing) AllValues() []TechnicalAssetSharing {
-	return []TechnicalAssetSharing{
-		TechnicalAssetSharingNone,
-		TechnicalAssetSharingDataProductsAndExplorations,
-		TechnicalAssetSharingIdentities,
-		TechnicalAssetSharingAll,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s TechnicalAssetSharing) MarshalText() ([]byte, error) {
-	switch s {
-	case TechnicalAssetSharingNone:
-		return []byte(s), nil
-	case TechnicalAssetSharingDataProductsAndExplorations:
-		return []byte(s), nil
-	case TechnicalAssetSharingIdentities:
-		return []byte(s), nil
-	case TechnicalAssetSharingAll:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *TechnicalAssetSharing) UnmarshalText(data []byte) error {
-	switch TechnicalAssetSharing(data) {
-	case TechnicalAssetSharingNone:
-		*s = TechnicalAssetSharingNone
-		return nil
-	case TechnicalAssetSharingDataProductsAndExplorations:
-		*s = TechnicalAssetSharingDataProductsAndExplorations
-		return nil
-	case TechnicalAssetSharingIdentities:
-		*s = TechnicalAssetSharingIdentities
-		return nil
-	case TechnicalAssetSharingAll:
-		*s = TechnicalAssetSharingAll
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
-
-// Ref: #/components/schemas/TechnicalAssetSharingUpdate
-type TechnicalAssetSharingUpdate struct {
-	ShareableWith TechnicalAssetSharing `json:"shareable_with"`
-}
-
-// GetShareableWith returns the value of ShareableWith.
-func (s *TechnicalAssetSharingUpdate) GetShareableWith() TechnicalAssetSharing {
-	return s.ShareableWith
-}
-
-// SetShareableWith sets the value of ShareableWith.
-func (s *TechnicalAssetSharingUpdate) SetShareableWith(val TechnicalAssetSharing) {
-	s.ShareableWith = val
-}
-
 // Ref: #/components/schemas/TechnicalAssetStatus
 type TechnicalAssetStatus string
 
@@ -16847,33 +16847,33 @@ func (s *TechnicalAssetStatusUpdate) SetStatus(val TechnicalAssetStatus) {
 	s.Status = val
 }
 
-// Ref: #/components/schemas/TechnicalAssetTypeSharing
-type TechnicalAssetTypeSharing struct {
-	TechnicalAssetType string                `json:"technical_asset_type"`
-	ShareableWith      TechnicalAssetSharing `json:"shareable_with"`
+// Ref: #/components/schemas/TechnicalAssetTypeAllowedConsumers
+type TechnicalAssetTypeAllowedConsumers struct {
+	TechnicalAssetType string           `json:"technical_asset_type"`
+	AllowedConsumers   AllowedConsumers `json:"allowed_consumers"`
 }
 
 // GetTechnicalAssetType returns the value of TechnicalAssetType.
-func (s *TechnicalAssetTypeSharing) GetTechnicalAssetType() string {
+func (s *TechnicalAssetTypeAllowedConsumers) GetTechnicalAssetType() string {
 	return s.TechnicalAssetType
 }
 
-// GetShareableWith returns the value of ShareableWith.
-func (s *TechnicalAssetTypeSharing) GetShareableWith() TechnicalAssetSharing {
-	return s.ShareableWith
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
 }
 
 // SetTechnicalAssetType sets the value of TechnicalAssetType.
-func (s *TechnicalAssetTypeSharing) SetTechnicalAssetType(val string) {
+func (s *TechnicalAssetTypeAllowedConsumers) SetTechnicalAssetType(val string) {
 	s.TechnicalAssetType = val
 }
 
-// SetShareableWith sets the value of ShareableWith.
-func (s *TechnicalAssetTypeSharing) SetShareableWith(val TechnicalAssetSharing) {
-	s.ShareableWith = val
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
-func (*TechnicalAssetTypeSharing) updateTechnicalAssetSharingRes() {}
+func (*TechnicalAssetTypeAllowedConsumers) updateAllowedConsumersRes() {}
 
 // Ref: #/components/schemas/TechnicalAssetUpdate
 type TechnicalAssetUpdate struct {
@@ -17201,7 +17201,7 @@ type UIElementMetadataResponse struct {
 	ParentPlatform        OptNilString            `json:"parent_platform"`
 	PlatformTile          OptNilPlatformTile      `json:"platform_tile"`
 	ShowInForm            OptBool                 `json:"show_in_form"`
-	ShareableWith         TechnicalAssetSharing   `json:"shareable_with"`
+	AllowedConsumers      AllowedConsumers        `json:"allowed_consumers"`
 	NamespaceMaxLength    OptInt                  `json:"namespace_max_length"`
 	DetailedName          string                  `json:"detailed_name"`
 }
@@ -17276,9 +17276,9 @@ func (s *UIElementMetadataResponse) GetShowInForm() OptBool {
 	return s.ShowInForm
 }
 
-// GetShareableWith returns the value of ShareableWith.
-func (s *UIElementMetadataResponse) GetShareableWith() TechnicalAssetSharing {
-	return s.ShareableWith
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
 }
 
 // GetNamespaceMaxLength returns the value of NamespaceMaxLength.
@@ -17361,9 +17361,9 @@ func (s *UIElementMetadataResponse) SetShowInForm(val OptBool) {
 	s.ShowInForm = val
 }
 
-// SetShareableWith sets the value of ShareableWith.
-func (s *UIElementMetadataResponse) SetShareableWith(val TechnicalAssetSharing) {
-	s.ShareableWith = val
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
 // SetNamespaceMaxLength sets the value of NamespaceMaxLength.
@@ -17596,6 +17596,10 @@ func (*UpdateAccessDurationResponse) updateAccessDurationRes() {}
 type UpdateAccessModeBadRequestApplicationJSON jx.Raw
 
 func (*UpdateAccessModeBadRequestApplicationJSON) updateAccessModeRes() {}
+
+type UpdateAllowedConsumersNotFoundApplicationJSON jx.Raw
+
+func (*UpdateAllowedConsumersNotFoundApplicationJSON) updateAllowedConsumersRes() {}
 
 type UpdateDataProductAboutNotFoundApplicationJSON jx.Raw
 
@@ -17880,10 +17884,6 @@ func (s *UpdateTechnicalAssetResponse) SetID(val uuid.UUID) {
 
 func (*UpdateTechnicalAssetResponse) updateTechnicalAssetEnvironmentConfigurationRes() {}
 func (*UpdateTechnicalAssetResponse) updateTechnicalAssetRes()                         {}
-
-type UpdateTechnicalAssetSharingNotFoundApplicationJSON jx.Raw
-
-func (*UpdateTechnicalAssetSharingNotFoundApplicationJSON) updateTechnicalAssetSharingRes() {}
 
 type UpdateTechnicalAssetStatusNotFoundApplicationJSON jx.Raw
 

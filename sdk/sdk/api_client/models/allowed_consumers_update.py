@@ -6,34 +6,29 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.technical_asset_sharing import TechnicalAssetSharing
+from ..models.allowed_consumers import AllowedConsumers
 
-T = TypeVar("T", bound="TechnicalAssetTypeSharing")
+T = TypeVar("T", bound="AllowedConsumersUpdate")
 
 
 @_attrs_define
-class TechnicalAssetTypeSharing:
+class AllowedConsumersUpdate:
     """
     Attributes:
-        technical_asset_type (str):
-        shareable_with (TechnicalAssetSharing):
+        allowed_consumers (AllowedConsumers):
     """
 
-    technical_asset_type: str
-    shareable_with: TechnicalAssetSharing
+    allowed_consumers: AllowedConsumers
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        technical_asset_type = self.technical_asset_type
-
-        shareable_with = self.shareable_with.value
+        allowed_consumers = self.allowed_consumers.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "technical_asset_type": technical_asset_type,
-                "shareable_with": shareable_with,
+                "allowed_consumers": allowed_consumers,
             }
         )
 
@@ -42,17 +37,14 @@ class TechnicalAssetTypeSharing:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        technical_asset_type = d.pop("technical_asset_type")
+        allowed_consumers = AllowedConsumers(d.pop("allowed_consumers"))
 
-        shareable_with = TechnicalAssetSharing(d.pop("shareable_with"))
-
-        technical_asset_type_sharing = cls(
-            technical_asset_type=technical_asset_type,
-            shareable_with=shareable_with,
+        allowed_consumers_update = cls(
+            allowed_consumers=allowed_consumers,
         )
 
-        technical_asset_type_sharing.additional_properties = d
-        return technical_asset_type_sharing
+        allowed_consumers_update.additional_properties = d
+        return allowed_consumers_update
 
     @property
     def additional_keys(self) -> list[str]:

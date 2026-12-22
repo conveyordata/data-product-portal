@@ -9,12 +9,12 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.access_modes.model import AccessMode as AccessModeModel
+from app.configuration.allowed_consumers.enums import AllowedConsumers
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
-from app.configuration.technical_asset_sharing.enums import TechnicalAssetSharing
-from app.configuration.technical_asset_sharing.service import (
-    TechnicalAssetSharingService,
-)
 from app.core.context import queue_event
 from app.data_products.model import DataProduct as DataProductModel
 from app.data_products.model import ensure_data_product_exists
@@ -78,8 +78,8 @@ def ensure_technical_asset_shareable(
     technical_asset_type = plugin_registry.get(
         technical_asset.configuration.configuration_type
     ).name
-    sharing = TechnicalAssetSharingService(db).get_sharing([technical_asset_type])
-    if sharing[technical_asset_type] == TechnicalAssetSharing.NONE:
+    sharing = AllowedConsumersService(db).get_allowed_consumers([technical_asset_type])
+    if sharing[technical_asset_type] == AllowedConsumers.NONE:
         raise TECHNICAL_ASSET_NOT_SHAREABLE_ERROR
 
 
