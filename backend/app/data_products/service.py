@@ -56,7 +56,6 @@ from app.data_products.schema_request import (
     DataProductUsageUpdate,
 )
 from app.data_products.schema_response import (
-    GetDataProductResponse,
     UpdateDataProductResponse,
 )
 from app.data_products.technical_assets.environment_configuration_service import (
@@ -110,7 +109,7 @@ class DataProductService(AbstractDataProductService):
 
         return rolled_up_tags
 
-    def get_data_product(self, id: UUID) -> GetDataProductResponse:
+    def get_data_product(self, id: UUID) -> DataProductModel:
         # db.scalar instead of db.get: db.get uses the identity map and may return a
         # cached object without tags loaded, silently ignoring the selectinload option.
         data_product = self.db.scalar(
