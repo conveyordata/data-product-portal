@@ -69,7 +69,7 @@ Out of scope, for later steps of the vision:
 ### The rule
 
 | Information                                                                                                   | Same for every installation? | Fields depend on the Technical Asset Type? | Lives in                                           |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------ | -------------------------------------------------- |
+|---------------------------------------------------------------------------------------------------------------|------------------------------|--------------------------------------------|----------------------------------------------------|
 | Shape of the values, templates, form fields, sensible defaults                                                | yes                          | yes                                        | plugin code                                        |
 | Environments, Data Products, Technical Assets, the Environments of a Data Product                             | no                           | no                                         | portal tables, maintained by the portal team       |
 | This installation's resources per Environment: buckets with ARN and KMS key, database servers, workspace URLs | no                           | yes                                        | a table the plugin declares on a portal base class |
@@ -99,7 +99,7 @@ class S3Bucket(TechnicalAssetTypeEnvironmentValue):
 The installation's values are six rows in that table, two Environments times three buckets:
 
 | environment     | identifier | bucket_name       | kms_key_arn             | is_default |
-| --------------- | ---------- | ----------------- | ----------------------- | ---------- |
+|-----------------|------------|-------------------|-------------------------|------------|
 | experimentation | datalake   | acme-datalake-exp | arn:aws:kms:…:key/fbc0… | true       |
 | experimentation | ingress    | acme-ingress-exp  | arn:aws:kms:…:key/aad7… | false      |
 | …               | …          | …                 | …                       | …          |

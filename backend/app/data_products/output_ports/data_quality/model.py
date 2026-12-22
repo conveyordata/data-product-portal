@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from functools import cache
-from typing import Optional
+from typing import Callable, Optional
 
 from sqlalchemy import (
     UUID,
@@ -87,8 +87,7 @@ Index(
 )
 
 
-@cache
-def latest_data_quality_summary() -> type[DataQualitySummary]:
+def _latest_data_quality_summary() -> type[DataQualitySummary]:
     return aliased(
         DataQualitySummary,
         select(DataQualitySummary)
@@ -100,3 +99,8 @@ def latest_data_quality_summary() -> type[DataQualitySummary]:
         )
         .subquery(),
     )
+
+
+latest_data_quality_summary: Callable[[], type[DataQualitySummary]] = cache(
+    _latest_data_quality_summary
+)

@@ -4,7 +4,7 @@ This reference implements [Computational Governance](../0033-computational-gover
 
 ## Implementation shape
 
-Use one assessment service and one background task, with ordinary functions rather than a check framework:
+Use one assessment service and one background task. Each built-in check implements a small shared interface over the facts loaded by the service:
 
 ```text
 daily run -> load products and their dependency graph
@@ -14,7 +14,7 @@ daily run -> load products and their dependency graph
                save results
 ```
 
-Keep check keys, display metadata and weights together in code. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
+Keep check keys and weights in backend code. The frontend maps each revision and check key to translated display metadata, including nested glossary terms. The calculation functions consume the loaded facts; they do not each fetch their own data. There is no plugin discovery, policy configuration, per-check scheduling or runtime policy selection.
 
 One integer constant identifies the current `assessment_revision`; only the current evaluator runs. Retain immutable descriptions for older revisions, including display metadata, weights and the evidence readers needed to explain their results. Select these by the stored revision and check key, never by today's definitions. The revision is not a scheduling counter or selectable policy.
 
@@ -36,7 +36,7 @@ Reuse the existing latest-quality-summary selection (`created_at`, then ID, desc
 
 Run one active worker across replicas, using a global database advisory lock held on its connection across per-product transactions. Process products sequentially, keep synchronous database work off the event loop, and stop if the lock connection is lost. No per-product worker pool or external job system is needed.
 
-At the start of each daily run, capture the products and active dependency graph. Detect cycles once and process the resulting groups upstream first. Cycle members fail their upstream check without evaluating one another's scores. Read each product's inputs consistently. Changes after the graph or inputs are read are picked up in a later daily run; v1 does not track input invalidations.
+The initial three-check release claims one run per UTC calendar day, including on startup, and snapshots the Data Product IDs for that run. A unique schedule prevents a restarted or second worker from starting another run for the same day. Later checks that depend on upstream scores will also require capturing the active dependency graph, detecting cycles and processing upstream products first. Changes after inputs are read are picked up in a later daily run; v1 does not track input invalidations.
 
 Log evaluation errors without blocking other products. Retain the last completed result as stale; a failed product is evaluated again in the next daily run. If a run is interrupted, products not evaluated in that run retain their last result and are included in the next run.
 
@@ -44,22 +44,30 @@ Log evaluation errors without blocking other products. Retain the last completed
 
 Use structured columns and tables for runs, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
+The initial three-check implementation stores completed evaluations and separate
+failed attempts. Run status and the UTC schedule record completed, failed and
+interrupted runs; upstream observations are deferred to later work.
+
 ```text
 governance_runs
-  id PK, started_at, completed_at, status
+  id PK, scheduled_for, started_at, completed_at, status
 
 governance_evaluations
   id PK, run_id FK, data_product_id FK
-  evaluated_at, status, error
+  evaluated_at
   score
   assessment_revision
+
+governance_evaluation_failures
+  run_id, data_product_id -- composite PK
+  failed_at, error_type
 
 governance_check_results
   evaluation_id FK, check_key -- composite PK
   earned_fraction, reason, observed_at
   observed_count, eligible_count
 
-governance_port_observations
+governance_output_port_observations
   evaluation_id, check_key -- composite FK -> governance_check_results
   output_port_id
   observed_count, eligible_count
@@ -73,14 +81,14 @@ governance_upstream_observations
 
 governance_resource_references
   evaluation_id, check_key -- composite FK -> governance_check_results
-  kind, resource_id, finding
+  kind, resource_id
 ```
 
-Use UUID identities, integer counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id, finding)` references. Validate check keys and evidence against the assessment revision in code.
+Use UUID identities, integer counts, timezone-aware timestamps and numeric fractions/scores. The observation and reference tables use the check result's composite key as a foreign key and cascade from it. Enforce one observation per Output Port or upstream Data Product per check and unique `(evaluation_id, check_key, kind, resource_id)` references.
 
 ### Results and evidence
 
-* `status` distinguishes completed and failed attempts. Failed attempts publish no score, checks or evidence.
+* Completed evaluations and failed attempts are stored separately. Failed attempts publish no score, checks or evidence.
 * `score` is null when no applicable positive-weight checks exist or a positively weighted check is unknown. A score of zero is a known completed result, not an unavailable assessment.
 * `earned_fraction` stores the result, not a duplicate pass/fail flag. A null fraction requires a `reason` distinguishing inapplicable from unknown; missing expected information instead earns zero. Reasons also identify dependency cycles.
 * `observed_at` records when the evaluator read the inputs. The scorecard shows evaluation age and errors, but v1 does not track whether an input changed since evaluation. A quality report's own timestamp remains in its evidence; rereading an old report does not make the report newer. External freshness policies are outside v1.
@@ -88,9 +96,9 @@ Use UUID identities, integer counts, timezone-aware timestamps and numeric fract
 
 Check-result counts record the observed and eligible totals where applicable. Presence checks record an observed count; coverage checks record both counts. Per-Output-Port counts explain resource, schema and property coverage, including nested properties. For reported quality, store one port observation per active Output Port: a missing report has null summary ID, time and status; otherwise those columns snapshot its latest summary. Upstream observations snapshot each upstream's score and source assessment, with nulls when the source or score is unavailable. Unknown quantities stay null, not zero.
 
-The shared resource-reference table uses `kind`, `resource_id` and `finding`. Kinds are `data_product`, `output_port`, `technical_asset` and `input_port`; findings include `scope`, `contributor`, `unconfigured_resource`, `missing_schema`, `missing_type` and `missing_description`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
+The shared resource-reference table uses `kind` and `resource_id`. Capture all scoped Output Ports and contributing resources, including Input Ports and Output Ports that authorize restricted relationships. Quality-report Output Ports also belong here. Observation IDs must be covered by the appropriate authorizable references; redaction uses this common table.
 
-Publish each completed evaluation, its check results, observations and references in one transaction. SQL constrains fractions to 0-1, scores to 0-100, counts to non-negative values and observed counts not to exceed eligible counts when both are present. Application validation checks check-specific nullability and consistency between counts, observation rows, references, reason and fraction, including the zero-property failure rule. Contradictions fail the assessment rather than publishing a plausible score.
+Publish each completed evaluation, its check results, observations and references in one transaction. SQL constrains fractions to 0-1, scores to 0-100, counts to non-negative values and observed counts not to exceed eligible counts when both are present. Construct results and evidence together during assessment rather than recalculating them during persistence.
 
 Allow only one completed evaluation per `(run_id, data_product_id)` through a partial unique constraint. Completed rows are immutable. Cascade deletion from the assessed product through its evaluations and check results, but never from referenced live resources: captured resource, summary and upstream IDs are historical observations, not live-resource FKs.
 
@@ -105,7 +113,7 @@ Assume all 11 checks are applicable, the other ten pass, and there are no active
 | `governance_evaluations`   | `id = E1`, `run_id = R1`, `data_product_id = D1`, `status = completed`, `assessment_revision = 1`, `score = 90.9`                                                                   |
 | `governance_check_results` | `evaluation_id = E1`, `check_key = active_consumption`, `earned_fraction = 0`, `reason = null`, `observed_at = 2026-12-09T08:00:00Z`, `observed_count = 0`, `eligible_count = null` |
 
-Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port`, `resource_id = OP1` and `finding = scope`.
+Revision 1's code description supplies weight 1. A `governance_resource_references` row for `E1` and `active_consumption` records `kind = output_port` and `resource_id = OP1`.
 
 The score is `100 * 10 / 11 = 90.9%`. Adding a consumer tomorrow does not change these rows; the next evaluation records the new count.
 
@@ -141,6 +149,6 @@ Use existing Data Product read authorization and reauthorize each check's resour
 * Quality reports: no active Output Ports, no reports, partial port coverage, every supported status, latest-report selection, overwritten reports and immutable quality evidence.
 * Partial scores versus unavailable scores caused by unknown inputs; multi-hop unknown propagation and cycles.
 * Daily scheduling, upstream-first ordering, changes during a run, evaluation failures and interrupted runs, including worker lock loss.
-* Relational constraints and check-specific evidence validation, contradictory fractions, complete shared references and current/historical/filter authorization, including deleted resources.
+* Relational constraints, complete shared references and current/historical/filter authorization, including deleted resources.
 * Immutable history, report replacement, schema migrations and old revision metadata/evidence readers after checks change or are removed.
 * Existing sample products and a product with no setup: useful corrective actions, not an empty scorecard.

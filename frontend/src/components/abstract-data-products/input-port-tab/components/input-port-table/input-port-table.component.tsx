@@ -2,7 +2,7 @@ import type { TableColumnsType, TableProps } from 'antd';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EmptyStateFilter, EmptyStateQuery } from '@/components/empty-state/empty-state.component.tsx';
-import { OutputPortOutlined } from '@/components/icons';
+import { InputPortOutlined } from '@/components/icons';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { DEFAULT_TABLE_PAGINATION } from '@/constants/table.constants.ts';
 import { useTablePagination } from '@/hooks/use-table-pagination.tsx';
@@ -62,7 +62,7 @@ export function InputPortTable({
             columns={columns}
             subject={t('Input Ports')}
             emptyState={{
-                icon: <OutputPortOutlined />,
+                icon: <InputPortOutlined />,
                 title: t('No Input Ports yet'),
                 description: t('Request access to an Output Port in the Marketplace to consume its data here.'),
             }}

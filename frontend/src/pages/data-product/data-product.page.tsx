@@ -1,7 +1,8 @@
 import { ProductOutlined } from '@ant-design/icons';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
+import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
 
 import { IdentityAccessOverview } from '@/components/data-access/identity-access-overview/identity-access-overview.component.tsx';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
@@ -20,7 +21,6 @@ import {
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { ApplicationPaths, DynamicPathParams } from '@/types/navigation.ts';
 import { useGetDataProductOwners } from '@/utils/data-product-role.helper.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
 export function DataProduct() {
@@ -59,10 +59,6 @@ export function DataProduct() {
 
     const canEdit = edit_access?.allowed || false;
 
-    const dataProductTypeIcon = useMemo(() => {
-        return getDataProductTypeIcon(dataProduct?.type?.icon_key);
-    }, [dataProduct?.type?.icon_key]);
-
     const dataProductOwners = useGetDataProductOwners(dataProduct?.id);
 
     //Only show the spinner when we have no data product to show, if we have one, we want to continue
@@ -76,7 +72,7 @@ export function DataProduct() {
 
     return (
         <DetailPageLayout
-            icon={<CustomSvgIconLoader iconComponent={dataProductTypeIcon} hasRoundBorder />}
+            icon={<CustomSvgIconLoader iconComponent={dataProductOutlineIcon} />}
             title={dataProduct.name}
             titleExtra={<DataProductVisibilityIcon visibility={dataProduct.visibility} />}
             edit={

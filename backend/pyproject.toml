@@ -16,9 +16,9 @@ packages = [{ include = "app" }]
 
 [tool.poetry.dependencies]
 python-dotenv = "^1.2.3"
-fastapi = "0.166.0"
+fastapi = "0.168.1"
 gunicorn = ">=27.0.1,<28.0"
-uvicorn = ">=0.55.0,<0.56.0"
+uvicorn = ">=0.57.0,<0.58.0"
 pydantic = { version = "^2.14.4", extras = ['email'] }
 pydantic-settings = "^2.16.4"
 typer = ">=0.29.3,<0.30.0"
@@ -28,11 +28,11 @@ alembic = "^1.20.0"
 sqlalchemy = { version = "^2.1.10", extras = ['asyncio'] }
 sqlalchemy-utils = ">=0.42.1,<0.44.0"
 sqlalchemy-easy-softdelete = ">=0.9.1,<2.1.0"
-psycopg = { version = "^3.3.0", extras = ["binary"] }
+psycopg = { version = "^3.3.10", extras = ["binary"] }
 pyyaml = "^6.0.4"
 pyjwt = "^2.14.0"
 shortuuid = "^1.0.13"
-boto3 = "^1.44.21"
+boto3 = "^1.45.1"
 jinja2 = "^3.1.6"
 asgi-correlation-id = "^5.0.1"
 cryptography = "^51.0.1"
@@ -42,8 +42,8 @@ asyncpg = ">=0.31,<0.33"
 cachetools = ">=8.0.5,<9.0.0"
 greenlet = "^3.5.5"
 h11 = "^0.16.0"
-fastmcp = "4.2.7"
-posthog = "^8.15.2"
+fastmcp = "4.2.10"
+posthog = "^8.17.7"
 authlib = "1.9.11"
 fastembed = ">=0.8,<0.10"
 pgvector = "^0.5.0"
@@ -70,7 +70,7 @@ pytest-dotenv= "^0.5.2"
 factory-boy = "^3.3.3"
 freezegun = "^1.5.5"
 data-product-portal-sdk = { path = "../sdk", develop = true }
-pytest-xdist = "^3.8.0"
+pytest-xdist = "^3.9.0"
 
 [tool.poetry.group.dev]
 optional = true
