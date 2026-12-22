@@ -1,9 +1,13 @@
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { ScorecardHistory } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
+import {
+    AssessmentHistory,
+    HistoryWindow,
+    ScoreHistoryChart,
+} from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import type { GovernanceHistoryResponse } from '@/store/api/services/generated/dataProductsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
-import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 
 const passing = (key: string) => ({ key, redacted: false, earned_fraction: 1 });
 const failing = (key: string) => ({ key, redacted: false, earned_fraction: 0 });
@@ -37,28 +41,35 @@ const history = {
     ],
 } satisfies GovernanceHistoryResponse;
 
-function renderHistory(response: GovernanceHistoryResponse, onRequest?: (url: URL) => void) {
+function renderHistory(response: GovernanceHistoryResponse) {
     server.use(
-        http.get('*/api/v2/data_products/:id/computational_governance/history', ({ request }) => {
-            onRequest?.(new URL(request.url));
-            return HttpResponse.json(response);
-        }),
+        http.get('*/api/v2/data_products/:id/computational_governance/history', () => HttpResponse.json(response)),
     );
-    return renderWithProviders(<ScorecardHistory dataProductId="product-1" />, {
-        routerProps: { initialEntries: ['/'] },
-    });
+    return renderWithProviders(
+        <>
+            <ScoreHistoryChart dataProductId="product-1" period={HistoryWindow.SixMonths} />
+            <AssessmentHistory dataProductId="product-1" period={HistoryWindow.SixMonths} />
+        </>,
+        {
+            routerProps: { initialEntries: ['/'] },
+        },
+    );
 }
 
 describe('Governance score history', () => {
-    it('shows the last score of each month with the revision change marked', async () => {
-        renderHistory(history);
+    it('draws a dot for every assessment and a line where the revision changed', async () => {
+        const { container } = renderHistory(history);
 
         expect(
-            await screen.findByLabelText('Score per month: Oct 2026 67%, Nov 2026 100%, Dec 2026 100%'),
+            await screen.findByLabelText('Score history from 10th Oct 2026 to 15th Dec 2026, latest score 100%'),
         ).toBeVisible();
+        expect(container.querySelectorAll('circle')).toHaveLength(4);
         expect(screen.getByText('Rev. 2')).toBeInTheDocument();
-        expect(screen.getByText('Assessment rules changed on 1st Dec 2026 (revision 2)')).toBeInTheDocument();
-        expect(screen.getByText(/The About check was added\./)).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Rules changed on 1st Dec 2026 (revision 2). The About check was added. Part of the score change comes from the new rules.',
+            ),
+        ).toBeInTheDocument();
     });
 
     it('explains what changed between assessments using the definitions of their own revision', async () => {
@@ -86,38 +97,30 @@ describe('Governance score history', () => {
         expect(screen.queryByText(/Reported quality/)).not.toBeInTheDocument();
     });
 
-    it('shows a missing score as unavailable instead of zero', async () => {
-        renderHistory({
+    it('leaves a missing score out of the line instead of drawing zero', async () => {
+        const { container } = renderHistory({
             assessments: [{ ...history.assessments[0], score: null }, history.assessments[3]],
         });
 
-        expect(await screen.findByLabelText('Score per month: Oct 2026 67%, Dec 2026 —')).toBeVisible();
-        expect(screen.queryByText('0%')).not.toBeInTheDocument();
+        expect(
+            await screen.findByLabelText('Score history from 10th Oct 2026 to 15th Dec 2026, latest score —'),
+        ).toBeVisible();
+        expect(container.querySelectorAll('circle')).toHaveLength(1);
+        expect(container.querySelector('svg[role="img"] path')).not.toBeInTheDocument();
     });
 
-    it('explains that the chart needs assessments from two months', async () => {
-        renderHistory({ assessments: [history.assessments[0], history.assessments[1]] });
+    it('shows the chart from the first assessment on', async () => {
+        const { container } = renderHistory({ assessments: [history.assessments[0]] });
 
         expect(
-            await screen.findByText('The chart appears once there are assessments from two months.'),
-        ).toBeInTheDocument();
-        expect(screen.getByText('About: Failed → Passed')).toBeInTheDocument();
+            await screen.findByLabelText('Score history from 15th Dec 2026 to 15th Dec 2026, latest score 100%'),
+        ).toBeVisible();
+        expect(container.querySelectorAll('circle')).toHaveLength(1);
     });
 
     it('shows an empty state when there are no assessments in the period', async () => {
         renderHistory({ assessments: [] });
 
         expect(await screen.findByText('No assessments in this period. Assessments run daily.')).toBeInTheDocument();
-    });
-
-    it('requests the whole history when selecting since first assessment', async () => {
-        const requested: (string | null)[] = [];
-        renderHistory(history, (url) => requested.push(url.searchParams.get('since')));
-
-        await screen.findByText('First assessment in this period');
-        await userEvent.click(screen.getByLabelText('History period'));
-        await userEvent.click(await screen.findByText('Since first assessment'));
-
-        await waitFor(() => expect(requested).toContain('1970-01-01'));
     });
 });

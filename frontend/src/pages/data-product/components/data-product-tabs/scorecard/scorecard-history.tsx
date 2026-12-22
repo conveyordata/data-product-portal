@@ -1,9 +1,8 @@
 import { HistoryOutlined } from '@ant-design/icons';
-import { Alert, Card, Empty, Flex, Select, Table, Tag, Tooltip, Typography, theme } from 'antd';
+import { Alert, Card, Empty, Flex, Select, Table, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { format, parseISO, subMonths } from 'date-fns';
+import { eachMonthOfInterval, format, parseISO, subMonths } from 'date-fns';
 import type { TFunction } from 'i18next';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
@@ -24,15 +23,11 @@ export enum HistoryWindow {
     All = 'all',
 }
 
-const CHART_HEIGHT = 200;
 const FIRST_POSSIBLE_DATE = '1970-01-01';
-
-type MonthBar = {
-    key: string;
-    label: string;
-    score: number | null;
-    revisionChange?: number;
-};
+const CHART = { width: 400, height: 160, left: 36, right: 12, top: 24, bottom: 26 };
+const PLOT_WIDTH = CHART.width - CHART.left - CHART.right;
+const PLOT_HEIGHT = CHART.height - CHART.top - CHART.bottom;
+const MAX_MONTH_LABELS = 4;
 
 function sinceDate(period: HistoryWindow) {
     if (period === HistoryWindow.All) return FIRST_POSSIBLE_DATE;
@@ -41,19 +36,6 @@ function sinceDate(period: HistoryWindow) {
 
 function revisionChanged(chronological: GovernanceAssessmentResponse[], index: number) {
     return index > 0 && chronological[index - 1].assessment_revision !== chronological[index].assessment_revision;
-}
-
-function monthBars(chronological: GovernanceAssessmentResponse[]): MonthBar[] {
-    const months = new Map<string, MonthBar>();
-    chronological.forEach((assessment, index) => {
-        const date = parseISO(assessment.evaluated_at);
-        const key = format(date, 'yyyy-MM');
-        const bar = months.get(key) ?? { key, label: format(date, 'MMM yyyy'), score: null };
-        bar.score = assessment.score == null ? null : Math.round(assessment.score);
-        if (revisionChanged(chronological, index)) bar.revisionChange = assessment.assessment_revision;
-        months.set(key, bar);
-    });
-    return [...months.values()];
 }
 
 function formatFraction(t: TFunction, fraction: number | null | undefined) {
@@ -85,20 +67,27 @@ function describeChanges(t: TFunction, assessment: GovernanceAssessmentResponse,
     return changes.length > 0 ? changes : [t('No change')];
 }
 
-export function ScorecardHistory({ dataProductId }: { dataProductId: string }) {
-    const { t } = useTranslation();
-    const { token } = theme.useToken();
-    const scoreColor = useScoreColor();
-    const [period, setPeriod] = useState(HistoryWindow.SixMonths);
-    const query = useGetGovernanceHistoryQuery({ id: dataProductId, since: sinceDate(period) });
+export function useScoreHistory(dataProductId: string, period: HistoryWindow) {
+    return useGetGovernanceHistoryQuery({ id: dataProductId, since: sinceDate(period) });
+}
 
-    const windowSelect = (
+export function HistoryPeriodSelect({
+    value,
+    onChange,
+    disabled,
+}: {
+    value: HistoryWindow;
+    onChange: (period: HistoryWindow) => void;
+    disabled: boolean;
+}) {
+    const { t } = useTranslation();
+    return (
         <Select
             aria-label={t('History period')}
-            value={period}
-            onChange={setPeriod}
-            disabled={query.isFetching}
-            style={{ width: 220 }}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            style={{ width: 200 }}
             options={[
                 { value: HistoryWindow.SixMonths, label: t('Last 6 months') },
                 { value: HistoryWindow.TwelveMonths, label: t('Last 12 months') },
@@ -106,25 +95,193 @@ export function ScorecardHistory({ dataProductId }: { dataProductId: string }) {
             ]}
         />
     );
+}
+
+export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: string; period: HistoryWindow }) {
+    const { t } = useTranslation();
+    const { token } = theme.useToken();
+    const scoreColor = useScoreColor();
+    const query = useScoreHistory(dataProductId, period);
 
     if (isAwaitingData(query)) return <LoadingSpinner />;
     if (hasFailed(query) || !query.currentData) {
-        return <EmptyState icon={<HistoryOutlined />} title={t('Score history')} error onRetry={query.refetch} />;
+        return (
+            <EmptyState
+                icon={<HistoryOutlined />}
+                title={t('Score history')}
+                error
+                onRetry={query.refetch}
+                size="small"
+            />
+        );
     }
 
-    const assessments = query.currentData.assessments;
-    const chronological = [...assessments].reverse();
-    const bars = monthBars(chronological);
+    const chronological = [...query.currentData.assessments].reverse();
+    if (chronological.length === 0) {
+        return (
+            <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={t('No assessments in this period. Assessments run daily.')}
+            />
+        );
+    }
+
+    const times = chronological.map((assessment) => parseISO(assessment.evaluated_at).getTime());
+    const start = times[0];
+    const end = times[times.length - 1];
+    const x = (time: number) =>
+        CHART.left + (end === start ? PLOT_WIDTH / 2 : ((time - start) / (end - start)) * PLOT_WIDTH);
+    const y = (score: number) => CHART.top + (1 - score / 100) * PLOT_HEIGHT;
+    const points = chronological.map((assessment, index) => ({
+        assessment,
+        x: x(times[index]),
+        score: assessment.score == null ? null : Math.round(assessment.score),
+    }));
+    const segments: string[] = [];
+    let segment: string[] = [];
+    for (const point of points) {
+        if (point.score == null) {
+            if (segment.length > 1) segments.push(segment.join(' '));
+            segment = [];
+        } else {
+            segment.push(`${segment.length === 0 ? 'M' : 'L'}${point.x},${y(point.score)}`);
+        }
+    }
+    if (segment.length > 1) segments.push(segment.join(' '));
+    const revisionChanges = points.filter((_, index) => revisionChanged(chronological, index));
+    const months = eachMonthOfInterval({ start, end })
+        .filter((month) => month.getTime() >= start)
+        .map((month) => month.getTime());
+    const monthStep = Math.ceil(months.length / MAX_MONTH_LABELS);
+    const xLabels =
+        months.length === 0
+            ? [{ time: start, label: formatDate(start) }]
+            : months
+                  .filter((_, index) => index % monthStep === 0)
+                  .map((time) => ({ time, label: format(time, "MMM ''yy") }));
+    const latest = points[points.length - 1];
+
+    return (
+        <Flex vertical gap="middle">
+            <svg
+                role="img"
+                aria-label={t('Score history from {{start}} to {{end}}, latest score {{score}}', {
+                    start: formatDate(start),
+                    end: formatDate(end),
+                    score: latest.score == null ? '—' : `${latest.score}%`,
+                })}
+                viewBox={`0 0 ${CHART.width} ${CHART.height}`}
+                style={{ width: '100%', height: 'auto', overflow: 'visible' }}
+            >
+                {[0, 50, 100].map((score) => (
+                    <g key={score}>
+                        <line
+                            x1={CHART.left}
+                            x2={CHART.width - CHART.right}
+                            y1={y(score)}
+                            y2={y(score)}
+                            stroke={token.colorBorderSecondary}
+                        />
+                        <text
+                            x={CHART.left - 8}
+                            y={y(score)}
+                            textAnchor="end"
+                            dominantBaseline="middle"
+                            fontSize={token.fontSizeSM}
+                            fill={token.colorTextSecondary}
+                        >
+                            {score}%
+                        </text>
+                    </g>
+                ))}
+                {xLabels.map((label) => (
+                    <text
+                        key={label.time}
+                        x={x(label.time)}
+                        y={CHART.height - 6}
+                        textAnchor="middle"
+                        fontSize={token.fontSizeSM}
+                        fill={token.colorTextSecondary}
+                    >
+                        {label.label}
+                    </text>
+                ))}
+                {revisionChanges.map((point) => (
+                    <g key={point.assessment.evaluated_at}>
+                        <line
+                            x1={point.x}
+                            x2={point.x}
+                            y1={CHART.top - 8}
+                            y2={CHART.top + PLOT_HEIGHT}
+                            stroke={token.orange6}
+                            strokeDasharray="4 3"
+                        />
+                        <text
+                            x={point.x}
+                            y={CHART.top - 12}
+                            textAnchor="middle"
+                            fontSize={token.fontSizeSM}
+                            fill={token.orange6}
+                        >
+                            {t('Rev. {{revision}}', { revision: point.assessment.assessment_revision })}
+                        </text>
+                    </g>
+                ))}
+                {segments.map((path) => (
+                    <path key={path} d={path} fill="none" stroke={token.colorPrimary} strokeWidth={2} />
+                ))}
+                {points.map(
+                    (point) =>
+                        point.score != null && (
+                            <circle
+                                key={point.assessment.evaluated_at}
+                                cx={point.x}
+                                cy={y(point.score)}
+                                r={3.5}
+                                fill={scoreColor(point.score).stroke}
+                                stroke={token.colorBgContainer}
+                                strokeWidth={1}
+                            >
+                                <title>
+                                    {`${formatDate(point.assessment.evaluated_at, DateFormat.DD_MMM_YYYY_HH_MM)}: ${point.score}%`}
+                                </title>
+                            </circle>
+                        ),
+                )}
+            </svg>
+            {revisionChanges.map((point) => (
+                <Alert
+                    key={point.assessment.evaluated_at}
+                    type="warning"
+                    showIcon
+                    message={[
+                        t('Rules changed on {{date}} (revision {{revision}}).', {
+                            date: formatDate(point.assessment.evaluated_at),
+                            revision: point.assessment.assessment_revision,
+                        }),
+                        getGovernanceRevisionChange(t, point.assessment.assessment_revision),
+                        t('Part of the score change comes from the new rules.'),
+                    ]
+                        .filter(Boolean)
+                        .join(' ')}
+                />
+            ))}
+        </Flex>
+    );
+}
+
+export function AssessmentHistory({ dataProductId, period }: { dataProductId: string; period: HistoryWindow }) {
+    const { t } = useTranslation();
+    const query = useScoreHistory(dataProductId, period);
+    const assessments = query.currentData?.assessments ?? [];
+    if (assessments.length === 0) return null;
+
     const changes = new Map(
         assessments.map((assessment, index) => [
             assessment.evaluated_at,
             describeChanges(t, assessment, assessments[index + 1]),
         ]),
     );
-    const revisionChanges = chronological.flatMap((assessment, index) =>
-        revisionChanged(chronological, index) ? [assessment] : [],
-    );
-
     const columns: ColumnsType<GovernanceAssessmentResponse> = [
         {
             title: t('Evaluated'),
@@ -162,111 +319,14 @@ export function ScorecardHistory({ dataProductId }: { dataProductId: string }) {
     ];
 
     return (
-        <Flex vertical gap="large">
-            <Flex justify="end">{windowSelect}</Flex>
-            {assessments.length === 0 ? (
-                <Card>
-                    <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={t('No assessments in this period. Assessments run daily.')}
-                    />
-                </Card>
-            ) : (
-                <>
-                    <Card
-                        title={t('Score')}
-                        extra={
-                            <Typography.Text type="secondary">
-                                {t('Last completed assessment of each month')}
-                            </Typography.Text>
-                        }
-                    >
-                        {bars.length < 2 ? (
-                            <Empty
-                                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description={t('The chart appears once there are assessments from two months.')}
-                            />
-                        ) : (
-                            <Flex
-                                role="img"
-                                aria-label={t('Score per month: {{months}}', {
-                                    months: bars
-                                        .map((bar) => `${bar.label} ${bar.score == null ? '—' : `${bar.score}%`}`)
-                                        .join(', '),
-                                })}
-                                gap="large"
-                                align="end"
-                            >
-                                {bars.map((bar) => (
-                                    <Flex
-                                        key={bar.key}
-                                        vertical
-                                        align="center"
-                                        gap="small"
-                                        style={{ flex: '1 1 0', minWidth: 0 }}
-                                    >
-                                        {bar.revisionChange && (
-                                            <Tooltip
-                                                title={t('Assessment rules changed (revision {{revision}})', {
-                                                    revision: bar.revisionChange,
-                                                })}
-                                            >
-                                                <Tag color="orange" style={{ marginInlineEnd: 0 }}>
-                                                    {t('Rev. {{revision}}', { revision: bar.revisionChange })}
-                                                </Tag>
-                                            </Tooltip>
-                                        )}
-                                        <Typography.Text strong>
-                                            {bar.score == null ? '—' : `${bar.score}%`}
-                                        </Typography.Text>
-                                        <div
-                                            style={{
-                                                width: '100%',
-                                                maxWidth: 64,
-                                                height: ((bar.score ?? 0) / 100) * CHART_HEIGHT,
-                                                background:
-                                                    bar.score == null ? undefined : scoreColor(bar.score).stroke,
-                                                borderRadius: `${token.borderRadiusSM}px ${token.borderRadiusSM}px 0 0`,
-                                            }}
-                                        />
-                                        <Typography.Text type="secondary" style={{ textAlign: 'center' }}>
-                                            {bar.label}
-                                        </Typography.Text>
-                                    </Flex>
-                                ))}
-                            </Flex>
-                        )}
-                    </Card>
-                    {revisionChanges.map((assessment) => (
-                        <Alert
-                            key={assessment.evaluated_at}
-                            type="warning"
-                            showIcon
-                            message={t('Assessment rules changed on {{date}} (revision {{revision}})', {
-                                date: formatDate(assessment.evaluated_at),
-                                revision: assessment.assessment_revision,
-                            })}
-                            description={[
-                                getGovernanceRevisionChange(t, assessment.assessment_revision),
-                                t(
-                                    'Scores before and after this date were calculated with different checks, so part of the change is not caused by this Data Product.',
-                                ),
-                            ]
-                                .filter(Boolean)
-                                .join(' ')}
-                        />
-                    ))}
-                    <Card title={t('Assessments')} styles={{ body: { padding: 0 } }}>
-                        <Table<GovernanceAssessmentResponse>
-                            size="small"
-                            columns={columns}
-                            dataSource={assessments}
-                            rowKey="evaluated_at"
-                            pagination={{ pageSize: 10, hideOnSinglePage: true }}
-                        />
-                    </Card>
-                </>
-            )}
-        </Flex>
+        <Card title={t('Assessments')} styles={{ body: { padding: 0 } }}>
+            <Table<GovernanceAssessmentResponse>
+                size="small"
+                columns={columns}
+                dataSource={assessments}
+                rowKey="evaluated_at"
+                pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            />
+        </Card>
     );
 }

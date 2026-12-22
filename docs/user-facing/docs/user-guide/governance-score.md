@@ -30,11 +30,11 @@ Reported quality is the share of active Output Ports that pass, so it can be par
 
 ## The Governance score tab
 
-**Current** shows the latest assessment: the score, when it was assessed, and each area with its checks. A check that is not passing shows what to do next, such as **Edit Data Product** or **Go to Output Ports**, and Reported quality lists the Output Ports that did not pass. Use **Not passing** to show only those checks.
+The **Governance score** card shows the latest score and when it was assessed on the left, and the score history on the right. The history is a line with a dot for every daily assessment, for the last 6 months, the last 12 months or since the first assessment. Hover a dot to see its date and score.
 
-**Score history** shows the score of the last assessment in each month, for the last 6 months, the last 12 months or since the first assessment. The **Assessments** table lists every daily assessment and what changed since the one before.
+Below the card, each area lists its checks. A check that is not passing shows what to do next, such as **Edit Data Product** or **Go to Output Ports**, and Reported quality lists the Output Ports that did not pass. Use **Not passing** to show only those checks. At the bottom, the **Assessments** table lists every assessment in the chosen period and what changed since the one before.
 
-When the checks themselves change, the portal starts a new assessment revision. The chart marks the first month of a new revision, and a warning explains what changed. Older assessments keep the result they had under their own revision, so part of a score change around a revision is caused by the new rules rather than by the Data Product.
+When the checks themselves change, the portal starts a new assessment revision. The chart draws a dashed line where a new revision starts, and a warning explains what changed. Older assessments keep the result they had under their own revision, so part of a score change around a revision is caused by the new rules rather than by the Data Product.
 
 ## Restricted checks
 

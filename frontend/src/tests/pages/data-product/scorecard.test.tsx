@@ -6,7 +6,10 @@ import {
     ScoreBracket,
 } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { Scorecard } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard.tsx';
-import type { GovernanceCurrentResponse } from '@/store/api/services/generated/dataProductsApi.ts';
+import type {
+    GovernanceCurrentResponse,
+    GovernanceHistoryResponse,
+} from '@/store/api/services/generated/dataProductsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
 
@@ -54,8 +57,22 @@ function mockOutputPorts() {
     );
 }
 
-function renderScorecard(response: GovernanceCurrentResponse) {
+function mockHistory(response: GovernanceHistoryResponse = { assessments: [] }, onRequest?: (url: URL) => void) {
+    server.use(
+        http.get('*/api/v2/data_products/:id/computational_governance/history', ({ request }) => {
+            onRequest?.(new URL(request.url));
+            return HttpResponse.json(response);
+        }),
+    );
+}
+
+function renderScorecard(
+    response: GovernanceCurrentResponse,
+    history?: GovernanceHistoryResponse,
+    onHistoryRequest?: (url: URL) => void,
+) {
     mockOutputPorts();
+    mockHistory(history, onHistoryRequest);
     server.use(http.get('*/api/v2/data_products/:id/computational_governance', () => HttpResponse.json(response)));
     return renderWithProviders(<Scorecard dataProductId="product-1" onNavigate={vi.fn()} />, {
         routerProps: { initialEntries: ['/'] },
@@ -176,6 +193,7 @@ describe('Governance scorecard', () => {
     it('shows the About check under Discoverability, actions only on failing checks and an empty Reuse area', async () => {
         const onNavigate = vi.fn();
         mockOutputPorts();
+        mockHistory();
         server.use(
             http.get('*/api/v2/data_products/:id/computational_governance', () =>
                 HttpResponse.json({
@@ -283,17 +301,21 @@ describe('Governance scorecard', () => {
         expect(screen.queryByText('Score unavailable')).not.toBeInTheDocument();
     });
 
-    it('switches to the score history', async () => {
-        server.use(
-            http.get('*/api/v2/data_products/:id/computational_governance/history', () =>
-                HttpResponse.json({ assessments: [] }),
-            ),
+    it('shows the score history next to the score and requests the whole history on demand', async () => {
+        const requested: (string | null)[] = [];
+        renderScorecard(
+            assessment,
+            { assessments: [{ ...assessment.assessment, evaluated_at: '2026-12-15T12:00:00Z' }] },
+            (url) => requested.push(url.searchParams.get('since')),
         );
-        renderScorecard(assessment);
 
-        await userEvent.click(await screen.findByText('Score history'));
-        expect(await screen.findByText('No assessments in this period. Assessments run daily.')).toBeInTheDocument();
-        expect(screen.queryByText('Score by area')).not.toBeInTheDocument();
+        expect(
+            await screen.findByLabelText('Score history from 15th Dec 2026 to 15th Dec 2026, latest score 83%'),
+        ).toBeVisible();
+        expect(screen.getByText('Assessments')).toBeInTheDocument();
+        await userEvent.click(screen.getByLabelText('History period'));
+        await userEvent.click(await screen.findByText('Since first assessment'));
+        await waitFor(() => expect(requested).toContain('1970-01-01'));
     });
 
     it('reports a failed request instead of showing an empty score', async () => {

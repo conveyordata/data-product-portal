@@ -24,7 +24,13 @@ import {
     ScoreIndicator,
     useScoreColor,
 } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
-import { ScorecardHistory } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
+import {
+    AssessmentHistory,
+    HistoryPeriodSelect,
+    HistoryWindow,
+    ScoreHistoryChart,
+    useScoreHistory,
+} from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type GovernanceCheckResponse,
@@ -42,11 +48,6 @@ import { SUPPORTED_GOVERNANCE_REVISIONS } from '@/utils/governance-check.helper.
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
 const PARTIAL_CHECKS = ['reported_quality'];
-
-enum ScorecardView {
-    Current = 'current',
-    History = 'history',
-}
 
 type Props = {
     dataProductId: string;
@@ -84,7 +85,8 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const [filter, setFilter] = useState<'all' | 'attention'>('all');
-    const [view, setView] = useState(ScorecardView.Current);
+    const [period, setPeriod] = useState(HistoryWindow.SixMonths);
+    const historyQuery = useScoreHistory(dataProductId, period);
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
     const { data: editAccess } = useCheckAccessQuery(
         { resource: dataProductId, action: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES },
@@ -312,21 +314,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             {interrupted && last_failure_at && (
                 <Alert type="warning" showIcon message={t('The latest assessment failed.')} />
             )}
-            <Segmented
-                aria-label={t('Governance score view')}
-                value={view}
-                onChange={setView}
-                style={{ alignSelf: 'flex-start' }}
-                options={[
-                    { label: t('Current'), value: ScorecardView.Current },
-                    { label: t('Score history'), value: ScorecardView.History },
-                ]}
-            />
-            {view === ScorecardView.History ? (
-                <div style={panelStyle}>
-                    <ScorecardHistory dataProductId={dataProductId} />
-                </div>
-            ) : !assessment ? (
+            {!assessment ? (
                 <EmptyState
                     icon={<CheckCircleOutlined />}
                     title={t('No assessment yet')}
@@ -352,24 +340,40 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                 </Tooltip>
                             </Flex>
                         }
+                        extra={
+                            <HistoryPeriodSelect
+                                value={period}
+                                onChange={setPeriod}
+                                disabled={historyQuery.isFetching}
+                            />
+                        }
                     >
-                        <Flex align="center" gap="large" wrap="wrap">
-                            {assessment.score === null ? (
-                                <Typography.Text type="secondary">{t('Score unavailable')}</Typography.Text>
-                            ) : (
-                                <ScoreIndicator score={Math.round(assessment.score)} large />
-                            )}
-                            <Flex vertical gap="small">
-                                <Typography.Text>
-                                    {t('Assessed {{age}}', {
-                                        age: formatDateToNowFromISOString(assessment.evaluated_at),
-                                    })}
-                                </Typography.Text>
-                                <Typography.Text type="secondary">
-                                    {t('Assessments run daily. Changes appear after a later successful assessment.')}
-                                </Typography.Text>
-                            </Flex>
-                        </Flex>
+                        <Row gutter={[32, 24]} align="middle">
+                            <Col xs={24} lg={8}>
+                                <Flex vertical align="center" gap="middle" style={{ textAlign: 'center' }}>
+                                    {assessment.score === null ? (
+                                        <Typography.Text type="secondary">{t('Score unavailable')}</Typography.Text>
+                                    ) : (
+                                        <ScoreIndicator score={Math.round(assessment.score)} large />
+                                    )}
+                                    <Flex vertical gap="small">
+                                        <Typography.Text>
+                                            {t('Assessed {{age}}', {
+                                                age: formatDateToNowFromISOString(assessment.evaluated_at),
+                                            })}
+                                        </Typography.Text>
+                                        <Typography.Text type="secondary">
+                                            {t(
+                                                'Assessments run daily. Changes appear after a later successful assessment.',
+                                            )}
+                                        </Typography.Text>
+                                    </Flex>
+                                </Flex>
+                            </Col>
+                            <Col xs={24} lg={16}>
+                                <ScoreHistoryChart dataProductId={dataProductId} period={period} />
+                            </Col>
+                        </Row>
                     </Card>
                     {!SUPPORTED_GOVERNANCE_REVISIONS.includes(assessment.assessment_revision) ? (
                         <Alert
@@ -435,6 +439,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             </Row>
                         </Flex>
                     )}
+                    <AssessmentHistory dataProductId={dataProductId} period={period} />
                 </Flex>
             )}
         </Flex>
