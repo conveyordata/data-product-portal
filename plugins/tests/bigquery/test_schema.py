@@ -188,6 +188,18 @@ def test_technical_info__shows_the_stored_name_of_the_environment(
     assert info == expected
 
 
+def test_render_template__passes_on_the_placeholders_of_every_plugin(plugin_context):
+    info = render(
+        own("sales"),
+        plugin_context,
+        "{environment}/{platform_config[project_id]}/{dataset_id}",
+        environment="dev",
+        platform_config={"project_id": "my-project"},
+    )
+
+    assert info == "dev/my-project/sales"
+
+
 def test_get_ui_metadata__untouched_form_is_a_valid_configuration():
     naming, dataset = BigQueryTechnicalAssetConfiguration.get_ui_metadata(db=None)
 

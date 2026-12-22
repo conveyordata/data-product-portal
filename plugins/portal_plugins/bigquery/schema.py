@@ -108,24 +108,13 @@ class BigQueryTechnicalAssetConfiguration(TechnicalAssetPlugin):
     ) -> Optional[BigQueryConfig]:
         return next(iter(configs), None)
 
-    def render_template(
-        self,
-        template,
-        *,
-        plugin_context,
-        environment=None,
-        platform_config=None,
-        **context,
-    ) -> str:
+    def render_template(self, template, *, plugin_context, **context) -> str:
         is_stored = plugin_context.technical_asset.id is not None
         dataset_id = self.dataset_id if is_stored else self._dataset_id(plugin_context)
-        if environment:
-            dataset_id = self._in_environment(dataset_id, environment)
-        context = {
-            **context,
-            "project_id": (platform_config or {}).get("project_id", ""),
-            "dataset_id": dataset_id,
-        }
+        if "environment" in context:
+            dataset_id = self._in_environment(dataset_id, context["environment"])
+        context["project_id"] = context.get("platform_config", {}).get("project_id", "")
+        context["dataset_id"] = dataset_id
         return (
             super()
             .render_template(template, plugin_context=plugin_context, **context)
