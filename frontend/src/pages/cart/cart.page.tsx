@@ -23,6 +23,7 @@ import {
     DataProductChoiceOptions,
     ExistingOrNew,
     removeOutputPortFromCart,
+    selectAccessModeForOutputPortInCart,
     selectCartDataProductTypeChoice,
     selectCartExistingOrNewChoice,
     selectCartOutputPortIds,
@@ -102,6 +103,15 @@ function ExplorationsCart() {
             dispatch(removeOutputPortFromCart({ outputPortId }));
         });
     }, [cartOutputPortIds, dispatch, isSuccess, outputPorts]);
+
+    useEffect(() => {
+        cartItems.forEach(({ outputPortId, accessModeId }) => {
+            const outputPort = outputPorts.find(({ id }) => id === outputPortId);
+            if (accessModeId && outputPort?.access_modes.length === 0) {
+                dispatch(selectAccessModeForOutputPortInCart({ outputPortId, accessModeId: undefined }));
+            }
+        });
+    }, [cartItems, dispatch, outputPorts]);
 
     const cartOutputPorts = useMemo(() => {
         if (cartOutputPortIds.length === 0) {

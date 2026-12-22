@@ -784,13 +784,21 @@ describe('Cart', () => {
                 submitted: '1',
             },
             {
+                scenario: 'not submit a saved access mode when the output port has no access modes left',
+                saved: '2',
+                modes: [],
+                initialText: 'Owner',
+                replacement: undefined,
+                submitted: undefined,
+            },
+            {
                 scenario: 'keep a saved access mode the output port defines',
                 saved: '2',
                 initialText: 'Read Write',
                 replacement: undefined,
                 submitted: '2',
             },
-        ])('should $scenario', async ({ saved, initialText, replacement, submitted }) => {
+        ])('should $scenario', async ({ saved, modes = mockAccessModes, initialText, replacement, submitted }) => {
             const user = userEvent.setup();
             allowAllAuth();
 
@@ -798,7 +806,11 @@ describe('Cart', () => {
             mockGetOutputPorts([
                 {
                     ...mockOutputPorts[0],
-                    access_modes: mockAccessModes.map(({ id, name, description }) => ({ id, name, description })),
+                    access_modes: modes.map(({ id, name, description }) => ({
+                        id,
+                        name,
+                        description,
+                    })),
                 },
             ]);
             mockDataProductsHttp();
@@ -837,7 +849,7 @@ describe('Cart', () => {
 
             await waitFor(() => expect(submitHandler).toHaveBeenCalled());
             expect(submitHandler.mock.calls[0][0].output_ports).toEqual([
-                { output_port_id: 'op-1', access_mode_id: submitted },
+                { output_port_id: 'op-1', ...(submitted && { access_mode_id: submitted }) },
             ]);
         });
     });
