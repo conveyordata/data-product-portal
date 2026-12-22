@@ -45,8 +45,10 @@ Log evaluation errors without blocking other products. Retain the last completed
 Use structured columns and tables for runs, evaluations, check results, evidence and resource references. Executable checks and assessment definitions stay in code.
 
 The initial three-check implementation stores completed evaluations and separate
-failed attempts. Run status and the UTC schedule record completed, failed and
-interrupted runs; upstream observations are deferred to later work.
+failed attempts. This keeps evaluation rows as completed snapshots, so latest
+and history reads do not need to filter failed rows. A failed attempt is recorded
+after the product transaction rolls back. Run status and the UTC schedule record
+completed, failed and interrupted runs; upstream observations are deferred to later work.
 
 ```text
 governance_runs
@@ -136,10 +138,18 @@ Evaluate products outside a cycle after their upstreams in the same daily run. I
 
 ## Read API and UI
 
-* `GET /v2/data_products/{id}/governance`: latest assessment, evaluation age and errors.
-* `GET /v2/data_products/{id}/governance/history`: completed assessments for the selected time window.
+* `GET /v2/data_products/{id}/computational_governance`: latest assessment, evaluation age and errors.
+* `GET /v2/data_products/{id}/computational_governance/history`: completed assessments for the selected time window.
 
 Select the latest completed assessment by evaluation time, with ID as a tie-breaker; show subsequent errors separately without exposing raw exceptions. Keep completed assessments for the product's lifetime, initially showing six months. Each completed daily evaluation produces a history entry.
+
+The history endpoint accepts inclusive UTC `since` and `until` dates. Without
+`since`, it starts 180 days before `until`, or before today if `until` is absent.
+The current endpoint reports later failures and interrupted runs separately from
+the latest completed assessment. A failed first attempt has no assessment.
+Without an assessment, an interrupted run is reported if it started on or after
+the Data Product's creation; if the creation time is missing, it is reported
+conservatively.
 
 Use existing Data Product read authorization and reauthorize each check's resource-reference rows through existing resource/Input Port visibility rules before serializing evidence. Inaccessible or deleted resources redact the whole check, not the shared aggregate. Omit fractions, counts, contributions, resource IDs and links from its API response, and disable opening those check details in the UI. Apply the same rule to history and any cross-product filters; hiding UI details alone is insufficient. Aggregate-inference prevention is outside v1. Show age, errors and revision markers as specified by the ADR; no settings or refresh API is needed.
 

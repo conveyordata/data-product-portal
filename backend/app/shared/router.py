@@ -25,6 +25,7 @@ from app.configuration.tags.router import router as tag
 from app.configuration.theme_settings.router import router as theme_settings
 from app.core.auth.auth import api_key_authenticated
 from app.core.config.env_var_parser import get_boolean_variable
+from app.data_products.governance.router import router as governance
 from app.data_products.output_port_technical_assets_link.router import (
     router as technical_asset_output_port,
 )
@@ -56,6 +57,7 @@ router.include_router(search_data_products)
 router.include_router(output_ports_router)
 router.include_router(dataset)
 router.include_router(data_product)
+router.include_router(governance)
 router.include_router(data_product_type)
 router.include_router(data_product_lifecycle)
 router.include_router(output_port_access_type)
