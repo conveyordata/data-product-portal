@@ -161,11 +161,13 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                 }).unwrap(),
             ),
         );
-        const failed = results.filter(({ status }) => status === 'rejected').length;
+        const failedConsumers = values.consumers.filter((_, index) => results[index].status === 'rejected');
+        const failed = failedConsumers.length;
         if (failed === 0) {
             dispatchMessage({ content: t('Consumer access has been granted'), type: 'success' });
             onClose();
         } else {
+            form.setFieldValue('consumers', failedConsumers);
             dispatchMessage({
                 content: t('Failed to grant access to {{failed}} of {{total}} consumers', {
                     failed,

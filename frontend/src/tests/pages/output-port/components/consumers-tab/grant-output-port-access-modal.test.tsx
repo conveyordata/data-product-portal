@@ -120,6 +120,36 @@ describe('GrantOutputPortAccessModal', () => {
         );
     });
 
+    it('keeps only the consumers that failed selected, so a retry sends just those', async () => {
+        const grants = mockApi();
+        server.use(
+            http.post(
+                '*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/input_ports/grant',
+                async ({ request }) => {
+                    const body = (await request.json()) as { consuming_identity_id?: string };
+                    grants.push(body);
+                    return body.consuming_identity_id === 'group-id'
+                        ? HttpResponse.json({ detail: 'nope' }, { status: 409 })
+                        : HttpResponse.json(null);
+                },
+            ),
+        );
+        const user = userEvent.setup();
+        renderModal();
+
+        await openConsumers(user);
+        await user.click(await screen.findByText('Consumer'));
+        await user.click(screen.getByText('Account managers'));
+        await user.type(screen.getByLabelText('Business justification'), 'Weekly review');
+        await user.click(screen.getByRole('button', { name: 'Grant Access' }));
+        expect(await screen.findByText('Failed to grant access to 1 of 2 consumers')).toBeInTheDocument();
+        grants.length = 0;
+        await user.click(screen.getByRole('button', { name: /Grant Access/ }));
+
+        await waitFor(() => expect(grants).toHaveLength(1));
+        expect(grants).toEqual([{ consuming_identity_id: 'group-id', justification: 'Weekly review' }]);
+    });
+
     it('greys out Data Products and Explorations on an Output Port only for users and groups', async () => {
         mockApi({ allowedConsumers: AllowedConsumers.Identities });
         const user = userEvent.setup();
