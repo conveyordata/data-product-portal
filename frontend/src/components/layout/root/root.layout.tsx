@@ -5,9 +5,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Navbar } from '@/components/layout/navbar/navbar.component.tsx';
 import { Sidebar } from '@/components/layout/sidebar/sidebar.component.tsx';
-import { AppConfig } from '@/config/app-config.ts';
 import { PosthogEvents } from '@/constants/posthog.constants';
-import { DesignOptionsPanel } from '@/pages/data-product/components/data-product-tabs/scorecard/design-options.tsx';
 import { ApplicationPaths } from '@/types/navigation.ts';
 import styles from './root.module.scss';
 
@@ -61,7 +59,6 @@ export default function RootLayout() {
                         <Outlet />
                     </div>
                 </Layout.Content>
-                {import.meta.env.DEV && AppConfig.isGovernanceEnabled() && <DesignOptionsPanel />}
             </Layout>
         </Layout>
     );

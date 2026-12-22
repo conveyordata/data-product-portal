@@ -1,14 +1,7 @@
-import { Badge, Flex, Progress, Tag, Tooltip, Typography, theme } from 'antd';
-import type { ReactNode } from 'react';
+import { Flex, Progress, Tag, Tooltip, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys';
-import {
-    CompactScoreOption,
-    OrangeOption,
-    ScoreIndicatorOption,
-    useDesignOptions,
-} from '@/pages/data-product/components/data-product-tabs/scorecard/design-options.tsx';
 import { useGetGovernanceQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { createDataProductIdPath } from '@/types/navigation';
 
@@ -31,15 +24,9 @@ export function getScoreBracket(score: number) {
 
 export function useScoreColor() {
     const { token } = theme.useToken();
-    const { orange } = useDesignOptions();
-    const middle = {
-        [OrangeOption.Orange]: { stroke: token.orange6, tag: 'orange' },
-        [OrangeOption.Gold]: { stroke: token.gold6, tag: 'gold' },
-        [OrangeOption.Volcano]: { stroke: token.volcano6, tag: 'volcano' },
-    }[orange];
     const colors = {
         [ScoreBracket.Low]: { stroke: token.colorError, tag: 'error' },
-        [ScoreBracket.Middle]: middle,
+        [ScoreBracket.Middle]: { stroke: token.orange6, tag: 'orange' },
         [ScoreBracket.High]: { stroke: token.colorSuccess, tag: 'success' },
     };
     return (score: number) => colors[getScoreBracket(score)];
@@ -55,50 +42,22 @@ export function ScoreIndicator({
     tooltip?: string;
 }) {
     const { t } = useTranslation();
-    const { indicator, compact } = useDesignOptions();
     const color = useScoreColor()(score);
     const label = `${score}%`;
-
-    let visual: ReactNode;
-    if (large) {
-        visual = (
-            <Progress
-                type={indicator === ScoreIndicatorOption.Gauge ? 'dashboard' : 'circle'}
-                percent={score}
-                size={88}
-                strokeWidth={10}
-                strokeColor={color.stroke}
-                showInfo={indicator !== ScoreIndicatorOption.CircleEmpty}
-                format={() => label}
-            />
-        );
-    } else if (compact === CompactScoreOption.Tag) {
-        visual = (
-            <Tag color={color.tag} style={{ marginInlineEnd: 0 }}>
-                {label}
-            </Tag>
-        );
-    } else if (compact === CompactScoreOption.Text) {
-        visual = (
-            <Typography.Text strong style={{ color: color.stroke }}>
-                {label}
-            </Typography.Text>
-        );
-    } else if (compact === CompactScoreOption.Bar) {
-        visual = (
-            <Flex align="center" gap="small">
-                <Progress
-                    percent={score}
-                    strokeColor={color.stroke}
-                    showInfo={false}
-                    style={{ width: 56, margin: 0 }}
-                />
-                <Typography.Text>{label}</Typography.Text>
-            </Flex>
-        );
-    } else {
-        visual = <Badge color={color.stroke} text={label} />;
-    }
+    const visual = large ? (
+        <Progress
+            type="circle"
+            percent={score}
+            size={88}
+            strokeWidth={10}
+            strokeColor={color.stroke}
+            format={() => label}
+        />
+    ) : (
+        <Tag color={color.tag} style={{ marginInlineEnd: 0 }}>
+            {label}
+        </Tag>
+    );
 
     return (
         <Tooltip

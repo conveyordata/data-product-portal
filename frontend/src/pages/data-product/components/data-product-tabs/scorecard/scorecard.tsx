@@ -21,10 +21,6 @@ import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys.ts';
 import {
-    AreaLayoutOption,
-    useDesignOptions,
-} from '@/pages/data-product/components/data-product-tabs/scorecard/design-options.tsx';
-import {
     ScoreIndicator,
     useScoreColor,
 } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
@@ -81,7 +77,6 @@ function checkFraction(check: GovernanceCheckResponse) {
 export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
-    const { layout } = useDesignOptions();
     const [filter, setFilter] = useState<'all' | 'attention'>('all');
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
     const { data: editAccess } = useCheckAccessQuery(
@@ -393,90 +388,33 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             {filter === 'attention' && areas.length === 0 && (
                                 <Typography.Text>{t('No visible checks need attention.')}</Typography.Text>
                             )}
-                            {layout === AreaLayoutOption.Table ? (
-                                areas.length > 0 && (
-                                    <Table<Area | CheckRow | EvidenceRow>
-                                        size="small"
-                                        pagination={false}
-                                        rowKey="key"
-                                        expandable={{ defaultExpandAllRows: true, childrenColumnName: 'rows' }}
-                                        dataSource={areas}
-                                        onRow={(record) =>
-                                            'icon' in record ? { style: { background: token.colorFillQuaternary } } : {}
-                                        }
-                                        columns={[
-                                            {
-                                                title: t('Check'),
-                                                key: 'check',
-                                                onCell: topAligned,
-                                                render: (_, record) =>
-                                                    'icon' in record ? (
-                                                        areaTitle(record)
-                                                    ) : 'observation' in record ? (
-                                                        portName(record.observation)
-                                                    ) : (
-                                                        <CheckDetails
-                                                            row={record}
-                                                            partial={PARTIAL_CHECKS.includes(record.key)}
-                                                        />
-                                                    ),
-                                            },
-                                            {
-                                                title: t('Result'),
-                                                key: 'result',
-                                                width: 140,
-                                                onCell: topAligned,
-                                                render: (_, record) =>
-                                                    'icon' in record ? (
-                                                        areaScore(record)
-                                                    ) : 'observation' in record ? (
-                                                        <QualityStatus status={record.observation.overall_status} />
-                                                    ) : (
-                                                        <CheckResult check={record.check} />
-                                                    ),
-                                            },
-                                            {
-                                                title: t('Action'),
-                                                key: 'action',
-                                                width: 160,
-                                                onCell: topAligned,
-                                                render: (_, record) =>
-                                                    'check' in record && needsAttention(record.check)
-                                                        ? record.action
-                                                        : null,
-                                            },
-                                        ]}
-                                    />
-                                )
-                            ) : (
-                                <Row gutter={[16, 16]}>
-                                    {areas.map((area) => (
-                                        <Col key={area.key} xs={24} xl={layout === AreaLayoutOption.Grid ? 12 : 24}>
-                                            <Card
-                                                title={areaTitle(area)}
-                                                extra={area.rows.length === 0 ? null : areaScore(area)}
-                                                style={{ height: '100%' }}
-                                                styles={{
-                                                    header: { paddingBlock: token.paddingSM },
-                                                    title: { whiteSpace: 'normal' },
-                                                    body: {
-                                                        padding: `0 ${token.padding}px ${token.paddingXS}px`,
-                                                    },
-                                                }}
-                                            >
-                                                {area.rows.length === 0 ? (
-                                                    <Empty
-                                                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                                        description={t('No checks in this area yet.')}
-                                                    />
-                                                ) : (
-                                                    checksTable(area.rows)
-                                                )}
-                                            </Card>
-                                        </Col>
-                                    ))}
-                                </Row>
-                            )}
+                            <Row gutter={[16, 16]}>
+                                {areas.map((area) => (
+                                    <Col key={area.key} xs={24} xl={12}>
+                                        <Card
+                                            title={areaTitle(area)}
+                                            extra={area.rows.length === 0 ? null : areaScore(area)}
+                                            style={{ height: '100%' }}
+                                            styles={{
+                                                header: { paddingBlock: token.paddingSM },
+                                                title: { whiteSpace: 'normal' },
+                                                body: {
+                                                    padding: `0 ${token.padding}px ${token.paddingXS}px`,
+                                                },
+                                            }}
+                                        >
+                                            {area.rows.length === 0 ? (
+                                                <Empty
+                                                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                                                    description={t('No checks in this area yet.')}
+                                                />
+                                            ) : (
+                                                checksTable(area.rows)
+                                            )}
+                                        </Card>
+                                    </Col>
+                                ))}
+                            </Row>
                         </Flex>
                     )}
                 </Flex>
