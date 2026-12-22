@@ -16,6 +16,7 @@ sidebar_position: 200
 - **[Deployment]**: Upgrading an existing database with Technical Assets no longer fails on a missing `users.deactivated_at` column while calculating Data Product search embeddings.
 - **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
+- **[UI/Plugins]**: Text fields and checkboxes in the Technical Asset form are read-only when the plugin sets `disabled`, or, for text fields, when `use_namespace_when_not_source_aligned` fills them in. Before, only dropdowns and radio buttons were.
 
 ## 0.9.0
 
