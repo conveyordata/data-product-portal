@@ -24,6 +24,7 @@ import {
     ScoreIndicator,
     useScoreColor,
 } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
+import { ScorecardHistory } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type GovernanceCheckResponse,
@@ -37,10 +38,15 @@ import {
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { ApplicationPaths, createOutputPortPath, DynamicPathParams } from '@/types/navigation';
 import { formatDateToNowFromISOString } from '@/utils/date.helper';
+import { SUPPORTED_GOVERNANCE_REVISIONS } from '@/utils/governance-check.helper.ts';
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
-const SUPPORTED_REVISIONS = [1, 2];
 const PARTIAL_CHECKS = ['reported_quality'];
+
+enum ScorecardView {
+    Current = 'current',
+    History = 'history',
+}
 
 type Props = {
     dataProductId: string;
@@ -78,6 +84,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const [filter, setFilter] = useState<'all' | 'attention'>('all');
+    const [view, setView] = useState(ScorecardView.Current);
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
     const { data: editAccess } = useCheckAccessQuery(
         { resource: dataProductId, action: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES },
@@ -201,6 +208,11 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         ];
     });
 
+    const panelStyle = {
+        background: token.colorBgLayout,
+        padding: token.paddingLG,
+        borderRadius: token.borderRadiusLG,
+    };
     const topAligned = () => ({ style: { verticalAlign: 'top' as const } });
     const portName = (observation: GovernanceQualityObservation) => {
         const port = portsQuery.currentData?.output_ports.find((item) => item.id === observation.output_port_id);
@@ -300,22 +312,28 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             {interrupted && last_failure_at && (
                 <Alert type="warning" showIcon message={t('The latest assessment failed.')} />
             )}
-            {!assessment ? (
+            <Segmented
+                aria-label={t('Governance score view')}
+                value={view}
+                onChange={setView}
+                style={{ alignSelf: 'flex-start' }}
+                options={[
+                    { label: t('Current'), value: ScorecardView.Current },
+                    { label: t('Score history'), value: ScorecardView.History },
+                ]}
+            />
+            {view === ScorecardView.History ? (
+                <div style={panelStyle}>
+                    <ScorecardHistory dataProductId={dataProductId} />
+                </div>
+            ) : !assessment ? (
                 <EmptyState
                     icon={<CheckCircleOutlined />}
                     title={t('No assessment yet')}
                     description={t('The first governance assessment will run as part of the daily assessment.')}
                 />
             ) : (
-                <Flex
-                    vertical
-                    gap="large"
-                    style={{
-                        background: token.colorBgLayout,
-                        padding: token.paddingLG,
-                        borderRadius: token.borderRadiusLG,
-                    }}
-                >
+                <Flex vertical gap="large" style={panelStyle}>
                     <Card
                         title={
                             <Flex align="center" gap="small">
@@ -353,7 +371,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             </Flex>
                         </Flex>
                     </Card>
-                    {!SUPPORTED_REVISIONS.includes(assessment.assessment_revision) ? (
+                    {!SUPPORTED_GOVERNANCE_REVISIONS.includes(assessment.assessment_revision) ? (
                         <Alert
                             type="warning"
                             showIcon

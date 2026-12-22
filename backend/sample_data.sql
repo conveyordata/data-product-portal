@@ -3337,3 +3337,63 @@ CROSS JOIN public.environments AS env
 WHERE
     env.is_global = TRUE
     AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;
+
+-- Six months of governance history for Customer Churn Prediction, crossing the change to assessment revision 2.
+WITH history (days_ago, revision, score, description, about, published, quality) AS (
+    VALUES
+    (150, 1, 66.6667, 1, NULL, 1, 0.0),
+    (120, 1, 83.3333, 1, NULL, 1, 0.5),
+    (90, 1, 83.3333, 1, NULL, 1, 0.5),
+    (60, 1, 100.0, 1, NULL, 1, 1.0),
+    (30, 2, 75.0, 1, 0, 1, 1.0),
+    (15, 2, 100.0, 1, 1, 1, 1.0)
+),
+
+runs AS (
+    INSERT INTO public.governance_runs (id, started_at, scheduled_for, completed_at, status)
+    SELECT
+        gen_random_uuid(),
+        timezone('utc', now()) - make_interval(days => days_ago),
+        (timezone('utc', now()) - make_interval(days => days_ago))::date,
+        timezone('utc', now()) - make_interval(days => days_ago),
+        'completed'
+    FROM history
+    RETURNING id, scheduled_for
+),
+
+evaluations AS (
+    INSERT INTO public.governance_evaluations (id, run_id, data_product_id, evaluated_at, score, assessment_revision)
+    SELECT
+        gen_random_uuid(),
+        runs.id,
+        '{{ customer_churn_prediction }}'::uuid,
+        runs.scheduled_for + time '04:00',
+        history.score,
+        history.revision
+    FROM runs
+    INNER JOIN history ON runs.scheduled_for = (timezone('utc', now()) - make_interval(days => history.days_ago))::date
+    RETURNING id, evaluated_at
+)
+
+INSERT INTO public.governance_check_results (
+    evaluation_id, check_key, earned_fraction, reason, observed_at, observed_count, eligible_count
+)
+SELECT
+    evaluations.id,
+    checks.check_key,
+    checks.earned_fraction,
+    NULL,
+    evaluations.evaluated_at,
+    checks.observed_count,
+    checks.eligible_count
+FROM evaluations
+INNER JOIN history ON evaluations.evaluated_at::date = (timezone('utc', now()) - make_interval(days => history.days_ago))::date
+CROSS JOIN
+    LATERAL (
+        VALUES
+        ('description', history.description::float, history.description, NULL::int),
+        ('about', history.about::float, history.about, NULL::int),
+        ('published_output_port', history.published::float, 2, NULL::int),
+        ('reported_quality', history.quality, (history.quality * 2)::int, 2)
+    ) AS checks (check_key, earned_fraction, observed_count, eligible_count)
+WHERE checks.earned_fraction IS NOT NULL;

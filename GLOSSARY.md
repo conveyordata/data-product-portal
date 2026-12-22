@@ -91,6 +91,25 @@ An external service that reacts to portal events and converges infrastructure to
 **Finalizer**:
 A name a Provisioner registers on a Data Product, Exploration or Domain to block its deletion until that Provisioner has cleaned up.
 
+### Governance
+
+**Governance score**:
+The share of applicable Checks a Data Product passes in its latest Assessment, shown as a percentage.
+_Avoid_: maturity, quality score
+
+**Check**:
+A built-in rule the portal evaluates for every Data Product, such as whether it has a description. A Check belongs to one Area and earns a fraction between 0 and 1, or does not apply.
+
+**Area**:
+A group of Checks that answers one question about a Data Product, such as Discoverability or Reliability.
+
+**Assessment**:
+An immutable, point-in-time result of evaluating all Checks for one Data Product. The portal assesses every Data Product daily.
+_Avoid_: evaluation (in the UI), scan
+
+**Assessment revision**:
+The version of the Check definitions an Assessment was made with. It changes when Checks are added or their meaning changes, so older Assessments keep their own meaning.
+
 ## Relationships
 
 - A **Technical Asset**'s namespace is unique among the **Technical Assets** of the same **Technical Asset Type** in its **Data Product**.
@@ -103,5 +122,6 @@ A name a Provisioner registers on a Data Product, Exploration or Domain to block
 - Anyone who can see an **Output Port** sees which Data Products consume it; a consuming Data Product they cannot see is redacted: its name and namespace are hidden, the requester and reason stay visible.
 - A Data Product's **Input Ports** on an **Invite only** **Output Port** are shown only to its **Members** and to those who see that Output Port other than by consuming it.
 - Anyone who can see an **Output Port** can read its **Announcements**; only its producing team can post or delete them.
+- Anyone who can see a **Data Product** sees its **Governance score**; a **Check** that needs a resource they cannot access is shown as restricted, without its result or details.
 - A **Domain** that still has **Data Products** or **Explorations** cannot be deleted.
 - A **Domain** with **Finalizers** stays in deleting until every **Provisioner** has removed its own.

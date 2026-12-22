@@ -8,6 +8,7 @@ sidebar_position: 200
 
 ### features
 
+- **[Governance]**: Every Data Product gets a governance score, assessed daily from four checks: description, About page, a published Output Port and reported quality. The score shows on the Data Product page, in Marketplace cards and in Product Studio, and the new **Governance score** tab explains each check and shows the score history per month, marking when the checks changed. Operators can hide it with `GOVERNANCE_ENABLED: false` in the frontend configuration or `governance.enabled: false` in Helm. See [Governance score](./user-guide/governance-score.md).
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
 

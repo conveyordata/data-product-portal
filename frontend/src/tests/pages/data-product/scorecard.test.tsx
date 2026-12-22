@@ -283,6 +283,19 @@ describe('Governance scorecard', () => {
         expect(screen.queryByText('Score unavailable')).not.toBeInTheDocument();
     });
 
+    it('switches to the score history', async () => {
+        server.use(
+            http.get('*/api/v2/data_products/:id/computational_governance/history', () =>
+                HttpResponse.json({ assessments: [] }),
+            ),
+        );
+        renderScorecard(assessment);
+
+        await userEvent.click(await screen.findByText('Score history'));
+        expect(await screen.findByText('No assessments in this period. Assessments run daily.')).toBeInTheDocument();
+        expect(screen.queryByText('Score by area')).not.toBeInTheDocument();
+    });
+
     it('reports a failed request instead of showing an empty score', async () => {
         server.use(
             http.get(
