@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import AssignmentFilter
 from app.configuration.domains.service import DomainService
+from app.core.authz import REDACTION_VALUE
 from app.data_products.output_ports.schema_response import GetOutputPortResponse
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.schema_response import GetDataProductResponse
@@ -29,9 +30,6 @@ def register_resources(mcp) -> None:
         data_product = DataProductService(db).get_data_product(
             id=UUID(data_product_id),
         )
-
-        if not data_product:
-            return f"Error: Data product {data_product_id} not found"
 
         dp_data = GetDataProductResponse.model_validate(data_product)
 
@@ -62,14 +60,11 @@ def register_resources(mcp) -> None:
             id=UUID(output_port_id), user=user
         )
 
-        if not output_port:
-            return f"Error: Output port {output_port_id} not found"
-
         ds_data = GetOutputPortResponse.model_validate(output_port)
         data_product_name = (
             output_port.data_product_name
             if visible_ids(db, [output_port.data_product_id])
-            else "*redacted*"
+            else f"*{REDACTION_VALUE}*"
         )
 
         return f"""
