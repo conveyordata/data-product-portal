@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends
 
 from app.authorization.role_assignments.output_port.service import RoleAssignmentService
+from app.configuration.allowed_consumers.service import CONSUMERS_CUT_OFF_ERROR
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import (
@@ -146,7 +147,7 @@ def deny_output_port_technical_asset_link(
             },
         },
         **process_errors_as_route_responses(
-            [TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR]
+            [TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR, CONSUMERS_CUT_OFF_ERROR]
         ),
     },
     dependencies=[

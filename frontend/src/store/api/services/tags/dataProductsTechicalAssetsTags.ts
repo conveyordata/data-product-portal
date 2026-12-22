@@ -133,6 +133,7 @@ export const dataProductTechnicalAssetsTags = {
             { type: TagTypes.TechnicalAsset, id: STATIC_TAG_ID.LIST },
             { type: TagTypes.DataProductTechnicalAssets, id: dataProductId },
             { type: TagTypes.History, id },
+            TagTypes.OutputPort,
         ],
     },
     updateTechnicalAsset: {

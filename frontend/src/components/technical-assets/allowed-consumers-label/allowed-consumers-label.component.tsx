@@ -36,6 +36,7 @@ export function AllowedConsumersLabel({ allowedConsumers, asField }: Props) {
 
     const label = (
         <Tooltip
+            trigger={['hover', 'focus']}
             title={
                 <Flex vertical>
                     {t('Allowed Consumers')}
@@ -49,9 +50,11 @@ export function AllowedConsumersLabel({ allowedConsumers, asField }: Props) {
             }
         >
             {asField ? (
-                <Typography.Text>{value}</Typography.Text>
+                <Typography.Text tabIndex={0}>{value}</Typography.Text>
             ) : (
-                <Tag style={{ whiteSpace: 'normal' }}>{t('Allowed Consumers: {{value}}', { value })}</Tag>
+                <Tag tabIndex={0} style={{ whiteSpace: 'normal' }}>
+                    {t('Allowed Consumers: {{value}}', { value })}
+                </Tag>
             )}
         </Tooltip>
     );

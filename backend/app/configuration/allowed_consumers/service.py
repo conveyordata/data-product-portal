@@ -2,11 +2,14 @@ from typing import Iterable, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.abstract_data_product.input_ports.model import InputPort
+from app.abstract_data_product.input_ports.enums import (
+    InputPortRequestDecision,
+    InputPortStatus,
+)
+from app.abstract_data_product.input_ports.model import InputPort, InputPortRequest
 from app.abstract_data_product.model import AbstractDataProduct
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.allowed_consumers.enums import AllowedConsumers
@@ -48,6 +51,9 @@ def consumers_cut_off_error(visible_names: list[str], total: int) -> HTTPExcepti
         status_code=status.HTTP_409_CONFLICT,
         detail=f"{CONSUMERS_CUT_OFF_MESSAGE}: {listed}",
     )
+
+
+CONSUMERS_CUT_OFF_ERROR = consumers_cut_off_error(["Sales Forecast"], 3)
 
 
 class AllowedConsumersService:
@@ -151,8 +157,13 @@ class AllowedConsumersService:
             )
             .where(
                 InputPort.output_port_id.in_(cut_off),
-                InputPort.status.in_(
-                    [InputPortStatus.PENDING, InputPortStatus.APPROVED]
+                or_(
+                    InputPort.status.in_(
+                        [InputPortStatus.PENDING, InputPortStatus.APPROVED]
+                    ),
+                    InputPort.requests.any(
+                        InputPortRequest.decision == InputPortRequestDecision.PENDING
+                    ),
                 ),
             )
             .distinct()

@@ -2526,6 +2526,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2636,6 +2646,16 @@
               "application/json": {
                 "example": {
                   "detail": "Data Product id not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
                 }
               }
             }
@@ -4170,6 +4190,16 @@
               }
             }
           },
+          "409": {
+            "description": "This would cut off current consumers: Sales Forecast and 2 more",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This would cut off current consumers: Sales Forecast and 2 more"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4228,6 +4258,16 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
               }
             }
           },
@@ -4464,6 +4504,16 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
               }
             }
           },
@@ -4823,11 +4873,20 @@
             }
           },
           "409": {
-            "description": "Technical assets of this type allow no consumers and cannot be linked to an Output Port",
+            "description": "Possible errors",
             "content": {
               "application/json": {
-                "example": {
-                  "detail": "Technical assets of this type allow no consumers and cannot be linked to an Output Port"
+                "examples": {
+                  "technical_assets_of_this_type_allow_no_consumers_and_cannot_be_linked_to_an_output_port": {
+                    "value": {
+                      "detail": "Technical assets of this type allow no consumers and cannot be linked to an Output Port"
+                    }
+                  },
+                  "this_would_cut_off_current_consumers_sales_forecast_and_2_more": {
+                    "value": {
+                      "detail": "This would cut off current consumers: Sales Forecast and 2 more"
+                    }
+                  }
                 }
               }
             }
@@ -9259,6 +9318,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -9448,6 +9517,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -9497,6 +9576,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RenewInputPortForExplorationResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
                 }
               }
             }

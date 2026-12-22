@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 from uuid import UUID
 
@@ -32,11 +32,15 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> HTTPValidationError | RenewInputPortForExplorationResponse | None:
+) -> Any | HTTPValidationError | RenewInputPortForExplorationResponse | None:
     if response.status_code == 200:
         response_200 = RenewInputPortForExplorationResponse.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 409:
+        response_409 = cast(Any, None)
+        return response_409
 
     if response.status_code == 422:
         response_422 = HTTPValidationError.from_dict(response.json())
@@ -51,7 +55,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[HTTPValidationError | RenewInputPortForExplorationResponse]:
+) -> Response[Any | HTTPValidationError | RenewInputPortForExplorationResponse]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -65,7 +69,7 @@ def sync_detailed(
     output_port_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[HTTPValidationError | RenewInputPortForExplorationResponse]:
+) -> Response[Any | HTTPValidationError | RenewInputPortForExplorationResponse]:
     """Renew Input Port For Exploration
 
     Args:
@@ -77,7 +81,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | RenewInputPortForExplorationResponse]
+        Response[Any | HTTPValidationError | RenewInputPortForExplorationResponse]
     """
 
     kwargs = _get_kwargs(
@@ -97,7 +101,7 @@ def sync(
     output_port_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-) -> HTTPValidationError | RenewInputPortForExplorationResponse | None:
+) -> Any | HTTPValidationError | RenewInputPortForExplorationResponse | None:
     """Renew Input Port For Exploration
 
     Args:
@@ -109,7 +113,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | RenewInputPortForExplorationResponse
+        Any | HTTPValidationError | RenewInputPortForExplorationResponse
     """
 
     return sync_detailed(
@@ -124,7 +128,7 @@ async def asyncio_detailed(
     output_port_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[HTTPValidationError | RenewInputPortForExplorationResponse]:
+) -> Response[Any | HTTPValidationError | RenewInputPortForExplorationResponse]:
     """Renew Input Port For Exploration
 
     Args:
@@ -136,7 +140,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | RenewInputPortForExplorationResponse]
+        Response[Any | HTTPValidationError | RenewInputPortForExplorationResponse]
     """
 
     kwargs = _get_kwargs(
@@ -154,7 +158,7 @@ async def asyncio(
     output_port_id: UUID,
     *,
     client: AuthenticatedClient | Client,
-) -> HTTPValidationError | RenewInputPortForExplorationResponse | None:
+) -> Any | HTTPValidationError | RenewInputPortForExplorationResponse | None:
     """Renew Input Port For Exploration
 
     Args:
@@ -166,7 +170,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | RenewInputPortForExplorationResponse
+        Any | HTTPValidationError | RenewInputPortForExplorationResponse
     """
 
     return (
