@@ -179,8 +179,17 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         padding: token.paddingLG,
         borderRadius: token.borderRadiusLG,
     };
-    const topAligned = () => ({ style: { verticalAlign: 'top' as const } });
-    const resultCell = () => ({ style: { verticalAlign: 'top' as const, whiteSpace: 'nowrap' as const } });
+    const lastRowKey = (rows: CheckRow[]) => {
+        const last = rows[rows.length - 1];
+        return last?.rows?.length ? last.rows[last.rows.length - 1].key : last?.key;
+    };
+    const cell = (lastKey: string | undefined, wrap: boolean) => (record: CheckRow | EvidenceRow) => ({
+        style: {
+            verticalAlign: 'top' as const,
+            whiteSpace: wrap ? undefined : ('nowrap' as const),
+            borderBottom: record.key === lastKey ? 'none' : undefined,
+        },
+    });
     const portName = (observation: GovernanceQualityObservation) => {
         const port = portsQuery.currentData?.output_ports.find((item) => item.id === observation.output_port_id);
         if (port) return <Link to={createOutputPortPath(dataProductId, port.id)}>{port.name}</Link>;
@@ -190,11 +199,11 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             </Typography.Text>
         );
     };
-    const columns: ColumnsType<CheckRow | EvidenceRow> = [
+    const columns = (lastKey: string | undefined): ColumnsType<CheckRow | EvidenceRow> => [
         {
             title: t('Check'),
             key: 'check',
-            onCell: topAligned,
+            onCell: cell(lastKey, true),
             render: (_, row) =>
                 'observation' in row ? (
                     portName(row.observation)
@@ -211,7 +220,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         {
             title: t('Result'),
             key: 'result',
-            onCell: resultCell,
+            onCell: cell(lastKey, false),
             render: (_, row) =>
                 'observation' in row ? (
                     <QualityStatus status={row.observation.overall_status} />
@@ -250,7 +259,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             <Table<CheckRow | EvidenceRow>
                 size="small"
                 pagination={false}
-                columns={columns}
+                columns={columns(lastRowKey(rows))}
                 dataSource={rows}
                 rowKey="key"
                 showHeader={false}
