@@ -49,29 +49,29 @@ export const getDatasetDataProductsColumns = ({
             dataIndex: 'name',
             render: (_, { technical_asset, status }) => {
                 return (
-                    <TableCellAvatar
-                        popover={{ title: technical_asset.name, content: technical_asset.description }}
-                        linkTo={createDataOutputIdPath(technical_asset.id, technical_asset.owner_id)}
-                        icon={
-                            <CustomSvgIconLoader
-                                iconComponent={getTechnicalAssetIcon(technical_asset.configuration.name, plugins)}
-                                size="default"
-                            />
-                        }
-                        title={technical_asset.name}
-                        subtitle={
-                            <Flex vertical>
+                    <Flex vertical>
+                        <TableCellAvatar
+                            popover={{ title: technical_asset.name, content: technical_asset.description }}
+                            linkTo={createDataOutputIdPath(technical_asset.id, technical_asset.owner_id)}
+                            icon={
+                                <CustomSvgIconLoader
+                                    iconComponent={getTechnicalAssetIcon(technical_asset.configuration.name, plugins)}
+                                    size="default"
+                                />
+                            }
+                            title={technical_asset.name}
+                            subtitle={
                                 <Badge
                                     status={getDecisionStatusBadgeStatus(status)}
                                     text={getDecisionStatusLabel(t, status)}
                                     className={styles.noSelect}
                                 />
-                                <AllowedConsumersLabel
-                                    allowedConsumers={getAllowedConsumers(technical_asset.configuration.name, plugins)}
-                                />
-                            </Flex>
-                        }
-                    />
+                            }
+                        />
+                        <AllowedConsumersLabel
+                            allowedConsumers={getAllowedConsumers(technical_asset.configuration.name, plugins)}
+                        />
+                    </Flex>
                 );
             },
             width: '100%',
