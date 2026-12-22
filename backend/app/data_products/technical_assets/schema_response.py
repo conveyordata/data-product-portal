@@ -67,6 +67,7 @@ def compute_technical_info(
         plugin_config = configuration.get_configuration(env_config.config)
         context = plugin_config.model_dump() if plugin_config else {}
         context["environment"] = env_config.environment.acronym
+        context["platform_config"] = env_config.platform_config
         info = configuration.render_template(
             service.technical_info_template, plugin_context=plugin_context, **context
         )

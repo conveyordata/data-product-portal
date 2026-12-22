@@ -33,6 +33,7 @@ from .azure_environment_platform_configuration import (
     AzureEnvironmentPlatformConfiguration,
 )
 from .become_admin import BecomeAdmin
+from .big_query_config import BigQueryConfig
 from .bitol_contract_request import BitolContractRequest
 from .cancel_input_port_for_data_product_response import (
     CancelInputPortForDataProductResponse,
@@ -181,6 +182,7 @@ from .exploration import Exploration
 from .exploration_event import ExplorationEvent
 from .field_dependency import FieldDependency
 from .finalizer_request import FinalizerRequest
+from .gcp_environment_platform_configuration import GCPEnvironmentPlatformConfiguration
 from .get_access_duration_response import GetAccessDurationResponse
 from .get_access_modes import GetAccessModes
 from .get_all_platform_service_configurations_response import (
@@ -514,6 +516,7 @@ __all__ = (
     "AzureBlobConfigStorageAccountNames",
     "AzureEnvironmentPlatformConfiguration",
     "BecomeAdmin",
+    "BigQueryConfig",
     "BitolContractRequest",
     "CancelInputPortForDataProductResponse",
     "CancelInputPortForExplorationResponse",
@@ -628,6 +631,7 @@ __all__ = (
     "ExplorationEvent",
     "FieldDependency",
     "FinalizerRequest",
+    "GCPEnvironmentPlatformConfiguration",
     "GetAccessDurationResponse",
     "GetAccessModes",
     "GetAllPlatformServiceConfigurationsResponse",

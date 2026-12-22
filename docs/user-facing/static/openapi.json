@@ -11611,6 +11611,24 @@
         ],
         "title": "BecomeAdmin"
       },
+      "BigQueryConfig": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identifier",
+          "location"
+        ],
+        "title": "BigQueryConfig"
+      },
       "BitolContractRequest": {
         "properties": {
           "schema": {
@@ -14504,9 +14522,6 @@
                   "$ref": "#/components/schemas/AWSGlueConfig"
                 },
                 {
-                  "$ref": "#/components/schemas/DatabricksConfig"
-                },
-                {
                   "$ref": "#/components/schemas/SnowflakeConfig"
                 },
                 {
@@ -14517,6 +14532,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/AzureBlobConfig"
+                },
+                {
+                  "$ref": "#/components/schemas/BigQueryConfig"
+                },
+                {
+                  "$ref": "#/components/schemas/DatabricksConfig"
                 }
               ]
             },
@@ -14640,6 +14661,9 @@
               },
               {
                 "$ref": "#/components/schemas/AzureEnvironmentPlatformConfiguration"
+              },
+              {
+                "$ref": "#/components/schemas/GCPEnvironmentPlatformConfiguration"
               }
             ],
             "title": "Config"
@@ -14847,6 +14871,19 @@
           "finalizer"
         ],
         "title": "FinalizerRequest"
+      },
+      "GCPEnvironmentPlatformConfiguration": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "title": "GCPEnvironmentPlatformConfiguration"
       },
       "GetAccessDurationResponse": {
         "properties": {

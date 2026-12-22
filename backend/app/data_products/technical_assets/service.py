@@ -206,6 +206,10 @@ class TechnicalAssetService:
         )
         if technical_asset.technical_mapping == TechnicalMapping.Default:
             technical_asset.configuration.validate_configuration(context, self.db)
+        elif technical_asset.technical_mapping == TechnicalMapping.Custom:
+            technical_asset.configuration.validate_custom_configuration(
+                context, self.db
+            )
 
         environment_service = TechnicalAssetEnvironmentConfigurationService(self.db)
         environment_values = environment_service.prepare_create(

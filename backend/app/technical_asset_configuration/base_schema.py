@@ -356,6 +356,11 @@ class TechnicalAssetPlugin(ORMModel, ABC):
     def validate_configuration(self, context: PluginContext, db: Session) -> None:
         """Raise when the configuration isn't acceptable, on create with the default technical mapping."""
 
+    def validate_custom_configuration(
+        self, context: PluginContext, db: Session
+    ) -> None:
+        """Raise when the configuration isn't acceptable, on create with the custom technical mapping."""
+
     def validate_environment_configuration(
         self,
         values: dict[UUID, dict[str, Any]],

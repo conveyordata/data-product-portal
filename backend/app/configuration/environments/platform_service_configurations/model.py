@@ -1,9 +1,12 @@
 import uuid
 
-from sqlalchemy import UUID, Column, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import UUID, Column, ForeignKey, String, and_
+from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
 from app.configuration.environments.model import Environment
+from app.configuration.environments.platform_configurations.model import (
+    EnvironmentPlatformConfiguration,
+)
 from app.configuration.platforms.model import Platform
 from app.configuration.platforms.platform_services.model import PlatformService
 from app.database.database import Base
@@ -22,3 +25,21 @@ class EnvironmentPlatformServiceConfiguration(Base, BaseORM):
     platform: Mapped[Platform] = relationship()
     service: Mapped[PlatformService] = relationship()
     environment: Mapped[Environment] = relationship()
+    platform_configuration: Mapped[EnvironmentPlatformConfiguration | None] = (
+        relationship(
+            primaryjoin=and_(
+                environment_id
+                == foreign(EnvironmentPlatformConfiguration.environment_id),
+                platform_id == foreign(EnvironmentPlatformConfiguration.platform_id),
+            ),
+            lazy="selectin",
+            uselist=False,
+            viewonly=True,
+        )
+    )
+
+    @property
+    def platform_config(self) -> str:
+        if self.platform_configuration is None:
+            return "{}"
+        return str(self.platform_configuration.config)

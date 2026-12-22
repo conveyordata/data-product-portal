@@ -10,9 +10,13 @@ sidebar_position: 200
 
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
+- **[Plugins]**: `technical_info_template` can use `{platform_config}`, the platform settings of the environment.
+- **[API/SDK/Plugins]**: BigQuery datasets can be registered as Technical Assets. Add `BigQueryTechnicalAssetConfiguration` to `ENABLED_PLUGINS` to turn it on, and set the Google Cloud project and dataset location of each environment as described in [BigQuery setup](./developer-guide/integrations.md#bigquery-setup).
+- **[Plugins]**: Plugins can check a new Technical Asset with the custom technical mapping by overriding `validate_custom_configuration`. By default everything is accepted, as before.
 
 ### bugfixes
 
+- **[SDK]**: Reading the platform service settings of an environment no longer turns Snowflake, PostgreSQL and Azure Blob settings into a `DatabricksConfig` that only holds the `identifier`.
 - **[Deployment]**: Upgrading an existing database with Technical Assets no longer fails on a missing `users.deactivated_at` column while calculating Data Product search embeddings.
 - **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.

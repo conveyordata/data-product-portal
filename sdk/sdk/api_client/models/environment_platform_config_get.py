@@ -18,6 +18,9 @@ if TYPE_CHECKING:
         DatabricksEnvironmentPlatformConfiguration,
     )
     from ..models.environment import Environment
+    from ..models.gcp_environment_platform_configuration import (
+        GCPEnvironmentPlatformConfiguration,
+    )
     from ..models.platform import Platform
 
 
@@ -29,7 +32,7 @@ class EnvironmentPlatformConfigGet:
     """
     Attributes:
         config (AWSEnvironmentPlatformConfiguration | AzureEnvironmentPlatformConfiguration |
-            DatabricksEnvironmentPlatformConfiguration):
+            DatabricksEnvironmentPlatformConfiguration | GCPEnvironmentPlatformConfiguration):
         id (UUID):
         environment (Environment):
         platform (Platform):
@@ -39,6 +42,7 @@ class EnvironmentPlatformConfigGet:
         AWSEnvironmentPlatformConfiguration
         | AzureEnvironmentPlatformConfiguration
         | DatabricksEnvironmentPlatformConfiguration
+        | GCPEnvironmentPlatformConfiguration
     )
     id: UUID
     environment: Environment
@@ -49,6 +53,9 @@ class EnvironmentPlatformConfigGet:
         from ..models.aws_environment_platform_configuration import (
             AWSEnvironmentPlatformConfiguration,  # noqa: PLC0415
         )
+        from ..models.azure_environment_platform_configuration import (
+            AzureEnvironmentPlatformConfiguration,  # noqa: PLC0415
+        )
         from ..models.databricks_environment_platform_configuration import (
             DatabricksEnvironmentPlatformConfiguration,  # noqa: PLC0415
         )
@@ -57,6 +64,8 @@ class EnvironmentPlatformConfigGet:
         if isinstance(self.config, AWSEnvironmentPlatformConfiguration):
             config = self.config.to_dict()
         elif isinstance(self.config, DatabricksEnvironmentPlatformConfiguration):
+            config = self.config.to_dict()
+        elif isinstance(self.config, AzureEnvironmentPlatformConfiguration):
             config = self.config.to_dict()
         else:
             config = self.config.to_dict()
@@ -92,6 +101,9 @@ class EnvironmentPlatformConfigGet:
             DatabricksEnvironmentPlatformConfiguration,  # noqa: PLC0415
         )
         from ..models.environment import Environment  # noqa: PLC0415
+        from ..models.gcp_environment_platform_configuration import (
+            GCPEnvironmentPlatformConfiguration,  # noqa: PLC0415
+        )
         from ..models.platform import Platform  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -102,6 +114,7 @@ class EnvironmentPlatformConfigGet:
             AWSEnvironmentPlatformConfiguration
             | AzureEnvironmentPlatformConfiguration
             | DatabricksEnvironmentPlatformConfiguration
+            | GCPEnvironmentPlatformConfiguration
         ):
             try:
                 if not isinstance(data, dict):
@@ -121,11 +134,19 @@ class EnvironmentPlatformConfigGet:
                 return config_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                config_type_2 = AzureEnvironmentPlatformConfiguration.from_dict(data)
+
+                return config_type_2
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not isinstance(data, dict):
                 raise TypeError()
-            config_type_2 = AzureEnvironmentPlatformConfiguration.from_dict(data)
+            config_type_3 = GCPEnvironmentPlatformConfiguration.from_dict(data)
 
-            return config_type_2
+            return config_type_3
 
         config = _parse_config(d.pop("config"))
 
