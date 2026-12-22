@@ -51,6 +51,6 @@ Output Ports enable **composability**: the output of one Data Product becomes th
 
 Within the Data Product Portal UI **Output Ports** are always represented as **Diamonds**
 
-![Output Port Example](../img/dataset.png)
+![Output Port Example](../img/output-port.png)
 
 ---
