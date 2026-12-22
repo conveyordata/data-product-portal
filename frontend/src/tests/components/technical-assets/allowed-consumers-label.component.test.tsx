@@ -5,26 +5,36 @@ import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
 
 describe('AllowedConsumersLabel', () => {
     it.each([
-        [AllowedConsumers.DataProductsAndExplorations, 'Not allowsConsumers with Users and groups'],
-        [AllowedConsumers.Identities, 'Not allowsConsumers with Data Products and Explorations'],
-    ])('explains who may not consume for %s', async (allowedConsumers, explanation) => {
+        [AllowedConsumers.None, 'Allowed Consumers: None', []],
+        [
+            AllowedConsumers.DataProductsAndExplorations,
+            'Allowed Consumers: Data Products and Explorations',
+            ['Data Products', 'Explorations'],
+        ],
+        [AllowedConsumers.Identities, 'Allowed Consumers: Users and groups', ['Users and groups']],
+    ])('lists who may consume for %s', async (allowedConsumers, label, allowed) => {
         const user = userEvent.setup();
         renderWithProviders(<AllowedConsumersLabel allowedConsumers={allowedConsumers} />);
 
-        await user.hover(screen.getByText('Not allowsConsumers with:'));
+        await user.hover(screen.getByText(label));
 
-        expect(await screen.findByText(explanation)).toBeInTheDocument();
-    });
-
-    it('says not allowsConsumers for none', () => {
-        renderWithProviders(<AllowedConsumersLabel allowedConsumers={AllowedConsumers.None} />);
-
-        expect(screen.getByText('No consumers allowed')).toBeInTheDocument();
+        for (const name of ['Data Products', 'Explorations', 'Users and groups']) {
+            const row = (await screen.findByText(name)).closest('.ant-space');
+            const icon = allowed.includes(name) ? 'check' : 'close';
+            expect(row?.querySelector(`[aria-label="${icon}"]`)).toBeInTheDocument();
+        }
     });
 
     it('shows nothing when all consumers are allowed', () => {
         const { container } = renderWithProviders(<AllowedConsumersLabel allowedConsumers={AllowedConsumers.All} />);
 
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it('shows all as a field', () => {
+        renderWithProviders(<AllowedConsumersLabel allowedConsumers={AllowedConsumers.All} asField />);
+
+        expect(screen.getByText('Allowed Consumers')).toBeInTheDocument();
+        expect(screen.getByText('All')).toBeInTheDocument();
     });
 });
