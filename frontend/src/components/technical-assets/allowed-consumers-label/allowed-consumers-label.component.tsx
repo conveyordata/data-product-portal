@@ -53,7 +53,9 @@ export function AllowedConsumersLabel({ allowedConsumers, asField }: Props) {
                 <Typography.Text tabIndex={0}>{value}</Typography.Text>
             ) : (
                 <Tag tabIndex={0} style={{ whiteSpace: 'normal' }}>
-                    {t('Allowed Consumers: {{value}}', { value })}
+                    {allowedConsumers === AllowedConsumers.None
+                        ? t('No consumers allowed')
+                        : t('Allowed Consumers: {{value}}', { value })}
                 </Tag>
             )}
         </Tooltip>
