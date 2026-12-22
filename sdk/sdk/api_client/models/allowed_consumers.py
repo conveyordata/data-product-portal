@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class TechnicalAssetSharing(StrEnum):
+class AllowedConsumers(StrEnum):
     ALL = "all"
     DATA_PRODUCTS_AND_EXPLORATIONS = "data_products_and_explorations"
     IDENTITIES = "identities"

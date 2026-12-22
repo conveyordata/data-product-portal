@@ -14,7 +14,7 @@ from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.sync import AuthorizationSync
-from app.configuration.technical_asset_sharing.enums import TechnicalAssetSharing
+from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.auth.device_flows.service import verify_auth_header
 from app.core.authz import Action
 from app.core.context import _pending_events
@@ -24,7 +24,10 @@ from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.database.database import Base, get_system_db_session
 from app.main import app
 from app.settings import settings
-from tests.factories import TechnicalAssetTypeSharingFactory, reset_unique_fakers
+from tests.factories import (
+    TechnicalAssetTypeAllowedConsumersFactory,
+    reset_unique_fakers,
+)
 from tests.factories.admin_elevation import AdminElevationFactory
 from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
 from tests.session_util import commit, rules_out_of_step
@@ -321,7 +324,7 @@ def capture_events() -> Iterator["CapturedEventsMock"]:
 
 @pytest.fixture
 def unshareable_fake_plugin():
-    TechnicalAssetTypeSharingFactory(
+    TechnicalAssetTypeAllowedConsumersFactory(
         technical_asset_type=FakeTechnicalAssetConfiguration.name,
-        shareable_with=TechnicalAssetSharing.NONE,
+        allowed_consumers=AllowedConsumers.NONE,
     )

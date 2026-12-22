@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    AllowedConsumers,
     type PlatformTile,
-    TechnicalAssetSharing,
     type UiElementMetadataResponse,
 } from '@/store/api/services/generated/pluginsApi';
 import { render } from '@/tests/test-utils.tsx';
@@ -19,7 +19,7 @@ function plugin(overrides: Partial<UiElementMetadataResponse> = {}): UiElementMe
         has_environments: false,
         detailed_name: 'Some platform',
         ui_metadata: [],
-        shareable_with: TechnicalAssetSharing.DataProductsAndExplorations,
+        allowed_consumers: AllowedConsumers.DataProductsAndExplorations,
         ...overrides,
     } as UiElementMetadataResponse;
 }
@@ -87,15 +87,15 @@ describe('isTechnicalAssetShareable', () => {
     });
 
     it('is not shareable when its type is shared with none', () => {
-        expect(isTechnicalAssetShareable('SomePlugin', [plugin({ shareable_with: TechnicalAssetSharing.None })])).toBe(
+        expect(isTechnicalAssetShareable('SomePlugin', [plugin({ allowed_consumers: AllowedConsumers.None })])).toBe(
             false,
         );
     });
 
     it('is shareable for an unknown plugin or before plugins load', () => {
-        expect(
-            isTechnicalAssetShareable('NoSuchPlugin', [plugin({ shareable_with: TechnicalAssetSharing.None })]),
-        ).toBe(true);
+        expect(isTechnicalAssetShareable('NoSuchPlugin', [plugin({ allowed_consumers: AllowedConsumers.None })])).toBe(
+            true,
+        );
         expect(isTechnicalAssetShareable('SomePlugin', undefined)).toBe(true);
     });
 });

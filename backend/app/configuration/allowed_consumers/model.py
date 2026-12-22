@@ -5,8 +5,8 @@ from app.database.database import Base
 from app.shared.model import BaseORM
 
 
-class TechnicalAssetTypeSharing(Base, BaseORM):
-    __tablename__ = "technical_asset_type_sharing"
+class TechnicalAssetTypeAllowedConsumers(Base, BaseORM):
+    __tablename__ = "technical_asset_type_allowed_consumers"
 
     technical_asset_type: Mapped[str] = mapped_column(String, primary_key=True)
-    shareable_with: Mapped[str] = mapped_column(String, nullable=False)
+    allowed_consumers: Mapped[str] = mapped_column(String, nullable=False)

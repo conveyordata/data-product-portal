@@ -4,30 +4,30 @@ import { useTranslation } from 'react-i18next';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { SettingsSectionHeader } from '@/pages/settings/components/settings-tabs/components/settings-section-header/settings-section-header.component.tsx';
 import {
-    TechnicalAssetSharing,
-    useUpdateTechnicalAssetSharingMutation,
-} from '@/store/api/services/generated/configurationTechnicalAssetSharingApi.ts';
+    AllowedConsumers,
+    useUpdateAllowedConsumersMutation,
+} from '@/store/api/services/generated/configurationAllowedConsumersApi.ts';
 import { type UiElementMetadataResponse, useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
-export default function SharingSettings() {
+export default function ConsumerAccessSettings() {
     const { t } = useTranslation();
     const pluginsQuery = useGetPluginsQuery();
     const { data: { plugins = [] } = {} } = pluginsQuery;
-    const [updateSharing, { isLoading: isSaving }] = useUpdateTechnicalAssetSharingMutation();
+    const [updateAllowedConsumers, { isLoading: isSaving }] = useUpdateAllowedConsumersMutation();
 
     const options = [
-        { label: t('All'), value: TechnicalAssetSharing.All },
-        { label: t('None'), value: TechnicalAssetSharing.None },
-        { label: t('Users and groups'), value: TechnicalAssetSharing.Identities },
-        { label: t('Data Products and Explorations'), value: TechnicalAssetSharing.DataProductsAndExplorations },
+        { label: t('All'), value: AllowedConsumers.All },
+        { label: t('None'), value: AllowedConsumers.None },
+        { label: t('Users and groups'), value: AllowedConsumers.Identities },
+        { label: t('Data Products and Explorations'), value: AllowedConsumers.DataProductsAndExplorations },
     ];
 
-    const save = async (technicalAssetType: string, sharing: TechnicalAssetSharing) => {
+    const save = async (technicalAssetType: string, sharing: AllowedConsumers) => {
         try {
-            await updateSharing({
+            await updateAllowedConsumers({
                 technicalAssetType,
-                technicalAssetSharingUpdate: { shareable_with: sharing },
+                allowedConsumersUpdate: { allowed_consumers: sharing },
             }).unwrap();
             dispatchMessage({ content: t('Sharing setting saved'), type: 'success' });
         } catch {
@@ -61,12 +61,12 @@ export default function SharingSettings() {
                     },
                     {
                         title: t('Shareable with'),
-                        key: 'shareable_with',
-                        render: ({ plugin, display_name, shareable_with }: UiElementMetadataResponse) => (
+                        key: 'allowed_consumers',
+                        render: ({ plugin, display_name, allowed_consumers }: UiElementMetadataResponse) => (
                             <Select
                                 aria-label={t('{{type}} shareable with', { type: display_name })}
                                 options={options}
-                                value={shareable_with}
+                                value={allowed_consumers}
                                 disabled={isSaving}
                                 onChange={(value) => save(plugin, value)}
                                 style={{ width: '100%' }}

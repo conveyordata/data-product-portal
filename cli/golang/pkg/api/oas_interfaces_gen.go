@@ -685,6 +685,10 @@ type UpdateAccessModeRes interface {
 	updateAccessModeRes()
 }
 
+type UpdateAllowedConsumersRes interface {
+	updateAllowedConsumersRes()
+}
+
 type UpdateDataProductAboutRes interface {
 	updateDataProductAboutRes()
 }
@@ -767,10 +771,6 @@ type UpdateTechnicalAssetEnvironmentConfigurationRes interface {
 
 type UpdateTechnicalAssetRes interface {
 	updateTechnicalAssetRes()
-}
-
-type UpdateTechnicalAssetSharingRes interface {
-	updateTechnicalAssetSharingRes()
 }
 
 type UpdateTechnicalAssetStatusRes interface {

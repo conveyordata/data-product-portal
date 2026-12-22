@@ -1,14 +1,14 @@
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import SharingSettings from '@/pages/settings/components/settings-tabs/access-policy-tab/sharing-settings.tsx';
-import { TechnicalAssetSharing } from '@/store/api/services/generated/configurationTechnicalAssetSharingApi.ts';
+import ConsumerAccessSettings from '@/pages/settings/components/settings-tabs/access-policy-tab/consumer-access-settings.tsx';
+import { AllowedConsumers } from '@/store/api/services/generated/configurationAllowedConsumersApi.ts';
 import { mockGetPlugins } from '@/tests/mocks/plugins.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 
-const ENDPOINT = '*/api/v2/configuration/technical_asset_sharing';
+const ENDPOINT = '*/api/v2/configuration/allowed_consumers';
 
-describe('SharingSettings', () => {
+describe('ConsumerAccessSettings', () => {
     beforeEach(() => {
         mockGetPlugins();
     });
@@ -17,7 +17,7 @@ describe('SharingSettings', () => {
 
     it('offers all four choices', async () => {
         const user = userEvent.setup();
-        renderWithProviders(<SharingSettings />);
+        renderWithProviders(<ConsumerAccessSettings />);
 
         await user.click(await screen.findByLabelText('S3 shareable with'));
 
@@ -29,7 +29,7 @@ describe('SharingSettings', () => {
 
     it('offers a retry when the Technical Asset types fail to load', async () => {
         server.use(http.get('*/api/v2/plugins', () => HttpResponse.json({}, { status: 500 })));
-        renderWithProviders(<SharingSettings />);
+        renderWithProviders(<ConsumerAccessSettings />);
 
         expect(await screen.findByText("Couldn't load Technical Asset types")).toBeInTheDocument();
         expect(screen.getByText('Try again')).toBeInTheDocument();
@@ -45,14 +45,14 @@ describe('SharingSettings', () => {
                 return HttpResponse.json({ technical_asset_type: params.technicalAssetType, ...Object(body) });
             }),
         );
-        renderWithProviders(<SharingSettings />);
+        renderWithProviders(<ConsumerAccessSettings />);
 
         await user.click(await screen.findByLabelText('S3 shareable with'));
         await user.click(await screen.findByText('Users and groups', OPTION));
 
         await waitFor(() =>
             expect(update).toHaveBeenCalledExactlyOnceWith('S3TechnicalAssetConfiguration', {
-                shareable_with: TechnicalAssetSharing.Identities,
+                allowed_consumers: AllowedConsumers.Identities,
             }),
         );
         expect(await screen.findByText('Sharing setting saved')).toBeInTheDocument();

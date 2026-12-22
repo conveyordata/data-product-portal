@@ -1,4 +1,4 @@
-"""add technical asset type sharing
+"""add technical asset type allowed consumers
 
 Revision ID: a8c3d9690e41
 Revises: f29b68078aaa
@@ -20,9 +20,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     sharing = op.create_table(
-        "technical_asset_type_sharing",
+        "technical_asset_type_allowed_consumers",
         sa.Column("technical_asset_type", sa.String, primary_key=True),
-        sa.Column("shareable_with", sa.String, nullable=False),
+        sa.Column("allowed_consumers", sa.String, nullable=False),
         sa.Column("created_on", sa.DateTime(timezone=False), server_default=utcnow()),
         sa.Column("updated_on", sa.DateTime(timezone=False), onupdate=utcnow()),
     )
@@ -31,11 +31,11 @@ def upgrade() -> None:
         [
             {
                 "technical_asset_type": "ParameterStoreTechnicalAssetConfiguration",
-                "shareable_with": "none",
+                "allowed_consumers": "none",
             }
         ],
     )
 
 
 def downgrade() -> None:
-    op.drop_table("technical_asset_type_sharing")
+    op.drop_table("technical_asset_type_allowed_consumers")

@@ -5,15 +5,15 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy import select
 
+from app.configuration.allowed_consumers.enums import AllowedConsumers
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.configuration.environments.model import (
     ENVIRONMENT_DISPLAY_ORDER,
 )
 from app.configuration.environments.model import Environment as EnvironmentModel
 from app.configuration.platforms.platform_services.model import PlatformService
-from app.configuration.technical_asset_sharing.enums import TechnicalAssetSharing
-from app.configuration.technical_asset_sharing.service import (
-    TechnicalAssetSharingService,
-)
 from app.data_products.model import ensure_data_product_exists
 from app.database.deps import DbSession
 from app.technical_asset_configuration.schema_request import (
@@ -44,7 +44,7 @@ class PluginService:
     ) -> Sequence[UIElementMetadataResponse]:
         """Generate UI metadata for every enabled plugin"""
         plugins = plugin_registry.enabled()
-        sharing = TechnicalAssetSharingService(self.db).get_sharing(
+        sharing = AllowedConsumersService(self.db).get_allowed_consumers(
             plugin.name for plugin in plugins
         )
         return [
@@ -74,7 +74,7 @@ class PluginService:
         return plugin
 
     def _build_metadata_response(
-        self, plugin_class: type[TechnicalAssetPlugin], sharing: TechnicalAssetSharing
+        self, plugin_class: type[TechnicalAssetPlugin], sharing: AllowedConsumers
     ) -> Optional[UIElementMetadataResponse]:
         """Build a complete metadata response for a plugin"""
         try:
@@ -93,7 +93,7 @@ class PluginService:
                 result_tooltip=platform_meta.result_tooltip,
                 detailed_name=platform_meta.detailed_name,
                 show_in_form=platform_meta.show_in_form,
-                shareable_with=sharing,
+                allowed_consumers=sharing,
                 namespace_max_length=platform_meta.namespace_max_length,
             )
         except NotImplementedError:
@@ -107,7 +107,7 @@ class PluginService:
                 icon_name=platform_meta.icon_name,
                 parent_platform=platform_meta.parent_platform,
                 show_in_form=platform_meta.show_in_form,
-                shareable_with=sharing,
+                allowed_consumers=sharing,
                 namespace_max_length=platform_meta.namespace_max_length,
                 result_label=platform_meta.result_label,
                 result_tooltip=platform_meta.result_tooltip,

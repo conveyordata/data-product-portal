@@ -4121,13 +4121,13 @@
         }
       }
     },
-    "/api/v2/configuration/technical_asset_sharing/{technical_asset_type}": {
+    "/api/v2/configuration/allowed_consumers/{technical_asset_type}": {
       "put": {
         "tags": [
-          "Configuration - Technical Asset Sharing"
+          "Configuration - Allowed Consumers"
         ],
-        "summary": "Update Technical Asset Sharing",
-        "operationId": "update_technical_asset_sharing",
+        "summary": "Update Allowed Consumers",
+        "operationId": "update_allowed_consumers",
         "parameters": [
           {
             "name": "technical_asset_type",
@@ -4144,7 +4144,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TechnicalAssetSharingUpdate"
+                "$ref": "#/components/schemas/AllowedConsumersUpdate"
               }
             }
           }
@@ -4155,7 +4155,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TechnicalAssetTypeSharing"
+                  "$ref": "#/components/schemas/TechnicalAssetTypeAllowedConsumers"
                 }
               }
             }
@@ -11437,6 +11437,28 @@
           "elevation"
         ],
         "title": "AdminElevationResponse"
+      },
+      "AllowedConsumers": {
+        "type": "string",
+        "enum": [
+          "none",
+          "data_products_and_explorations",
+          "identities",
+          "all"
+        ],
+        "title": "AllowedConsumers"
+      },
+      "AllowedConsumersUpdate": {
+        "properties": {
+          "allowed_consumers": {
+            "$ref": "#/components/schemas/AllowedConsumers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed_consumers"
+        ],
+        "title": "AllowedConsumersUpdate"
       },
       "Announcement": {
         "properties": {
@@ -20521,28 +20543,6 @@
         ],
         "title": "TechnicalAssetLink"
       },
-      "TechnicalAssetSharing": {
-        "type": "string",
-        "enum": [
-          "none",
-          "data_products_and_explorations",
-          "identities",
-          "all"
-        ],
-        "title": "TechnicalAssetSharing"
-      },
-      "TechnicalAssetSharingUpdate": {
-        "properties": {
-          "shareable_with": {
-            "$ref": "#/components/schemas/TechnicalAssetSharing"
-          }
-        },
-        "type": "object",
-        "required": [
-          "shareable_with"
-        ],
-        "title": "TechnicalAssetSharingUpdate"
-      },
       "TechnicalAssetStatus": {
         "type": "string",
         "enum": [
@@ -20564,22 +20564,22 @@
         ],
         "title": "TechnicalAssetStatusUpdate"
       },
-      "TechnicalAssetTypeSharing": {
+      "TechnicalAssetTypeAllowedConsumers": {
         "properties": {
           "technical_asset_type": {
             "type": "string",
             "title": "Technical Asset Type"
           },
-          "shareable_with": {
-            "$ref": "#/components/schemas/TechnicalAssetSharing"
+          "allowed_consumers": {
+            "$ref": "#/components/schemas/AllowedConsumers"
           }
         },
         "type": "object",
         "required": [
           "technical_asset_type",
-          "shareable_with"
+          "allowed_consumers"
         ],
-        "title": "TechnicalAssetTypeSharing"
+        "title": "TechnicalAssetTypeAllowedConsumers"
       },
       "TechnicalAssetUpdate": {
         "properties": {
@@ -20904,8 +20904,8 @@
             "title": "Show In Form",
             "default": true
           },
-          "shareable_with": {
-            "$ref": "#/components/schemas/TechnicalAssetSharing"
+          "allowed_consumers": {
+            "$ref": "#/components/schemas/AllowedConsumers"
           },
           "namespace_max_length": {
             "type": "integer",
@@ -20925,7 +20925,7 @@
           "platform",
           "display_name",
           "icon_name",
-          "shareable_with",
+          "allowed_consumers",
           "detailed_name"
         ],
         "title": "UIElementMetadataResponse"
