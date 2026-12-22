@@ -49,11 +49,19 @@ from app.database.database import (
     UNFILTERED,
 )
 from app.database.visibility import restrict_to_visible_input_ports
-from app.users.model import User
+from app.identities.model import ensure_identity_exists
+from app.identities.type import IdentityType
+from app.users.model import User, ensure_user_active
 
 OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail="This Output Port can't be consumed by Data Products and Explorations",
+)
+
+
+OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="This Output Port can't be consumed by users and groups",
 )
 
 
@@ -235,18 +243,7 @@ class AbstractDataProductService:
                 detail="Explorations cannot consume Invite only output ports",
             )
 
-        if output_port.access_modes and not access_mode_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Can not request access to this output port without specifying an access mode",
-            )
-        if access_mode_id and access_mode_id not in [
-            op.id for op in output_port.access_modes
-        ]:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The specified access mode does not exist",
-            )
+        self._ensure_valid_access_mode(output_port, access_mode_id)
 
         input_port = existing or InputPortModel(
             output_port=output_port,
@@ -264,6 +261,86 @@ class AbstractDataProductService:
         )
         if not existing:
             adp.input_ports.append(input_port)
+        return input_port
+
+    @staticmethod
+    def _ensure_valid_access_mode(
+        output_port: OutputPortModel, access_mode_id: Optional[UUID]
+    ) -> None:
+        if output_port.access_modes and not access_mode_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Can not request access to this output port without specifying an access mode",
+            )
+        if access_mode_id and access_mode_id not in [
+            op.id for op in output_port.access_modes
+        ]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The specified access mode does not exist",
+            )
+
+    def grant_output_port_access_to_identity(
+        self,
+        identity_id: UUID,
+        data_product_id: UUID,
+        output_port_id: UUID,
+        justification: str,
+        access_mode_id: Optional[UUID],
+        *,
+        actor: User,
+    ) -> InputPortModel:
+        output_port = ensure_output_port_exists(
+            output_port_id, self.db, data_product_id=data_product_id
+        )
+        self._ensure_not_deleting(output_port.data_product)
+        identity = ensure_identity_exists(identity_id, self.db)
+        if identity.type == IdentityType.MACHINE_USER:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Machine users consume through a Data Product",
+            )
+        if identity.type == IdentityType.USER:
+            ensure_user_active(identity.id, self.db)
+        allowed_consumers = AllowedConsumersService(
+            self.db
+        ).get_output_port_allowed_consumers(output_port.id)
+        if not allowed_consumers.allows_identities:
+            raise OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR
+        existing = self.db.scalar(
+            select(InputPortModel)
+            .where(
+                InputPortModel.output_port_id == output_port.id,
+                InputPortModel.consuming_identity_id == identity.id,
+            )
+            .options(selectinload(InputPortModel.requests))
+        )
+        if existing and (existing.active_grant or existing.pending_request):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{identity.type} {identity.id} already has access to Output Port {output_port.id}",
+            )
+        self._ensure_valid_access_mode(output_port, access_mode_id)
+
+        input_port = existing or InputPortModel(
+            output_port=output_port, consuming_identity=identity
+        )
+        request = InputPortRequestModel(
+            justification=justification,
+            requested_by=actor,
+            requested_on=datetime.now(tz=timezone.utc),
+            access_duration_type=AccessDurationType.PERMANENT,
+            input_port=input_port,
+            access_mode_id=access_mode_id,
+        )
+        self.db.add_all([input_port, request])
+        self.db.flush()
+        InputPortService(self.db).approve_request(
+            request,
+            now=datetime.now(tz=timezone.utc),
+            decided_by=actor,
+            decision_note="Access granted directly by output port owner",
+        )
         return input_port
 
     def _renew_single_input_port(

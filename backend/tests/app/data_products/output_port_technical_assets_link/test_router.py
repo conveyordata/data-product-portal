@@ -144,7 +144,9 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         assert "cannot be linked" in response.text, response.text
 
     @staticmethod
-    def _linker_of_output_port_with_consumers(*consumer_statuses: InputPortStatus):
+    def _linker_of_output_port_with_consumers(
+        *consumer_statuses: InputPortStatus, allowed_consumers: str = "identities"
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.DATA_PRODUCT,
@@ -164,7 +166,7 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
                 ),
                 status=consumer_status,
             )
-        TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers="identities")
+        TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers=allowed_consumers)
         return data_product, technical_asset, output_port
 
     @pytest.mark.parametrize(
@@ -184,6 +186,29 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         assert response.status_code == 409, response.text
         assert response.json()["detail"] == (
             "This would cut off current consumers: Consumer 0"
+        )
+
+    def test_link_output_port_to_technical_asset__cuts_off_users_and_groups(
+        self, client
+    ):
+        data_product, technical_asset, output_port = (
+            self._linker_of_output_port_with_consumers(
+                allowed_consumers="data_products_and_explorations"
+            )
+        )
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=UserFactory(first_name="Jane", last_name="Doe"),
+        )
+
+        response = self.request_technical_asset_output_port_link(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"] == (
+            "This would cut off current consumers: Jane Doe"
         )
 
     def test_link_output_port_to_technical_asset__names_five_consumers(self, client):

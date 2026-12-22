@@ -3,6 +3,8 @@ import json
 import uuid
 from typing import Any
 
+import pytest
+
 from fastapi import Request
 from fastapi.datastructures import Headers
 
@@ -534,6 +536,42 @@ async def test_event_handler_enqueues_input_port_target_consumer():
             _envelope_input_port(
                 "input_port.event", consuming_abstract_data_product_id=data_product_id
             )
+        )
+    )
+
+    await _drain(reconciler, expected=1)
+    await manager.stop()
+    assert reconciler.calls == [data_product_id]
+
+
+@pytest.mark.parametrize(
+    "target", [InputPortReconcilerTarget.PRODUCER, InputPortReconcilerTarget.CONSUMER]
+)
+async def test_event_handler_enqueues_producer_for_identity_input_port(target):
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DATA_PRODUCT: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(manager, input_port_reconcile_target=target)
+    data_product_id = uuid.uuid4()
+
+    await handler.dispatch_routing(
+        _build_request(
+            {
+                "specversion": "1.0",
+                "id": str(uuid.uuid4()),
+                "source": "data-product-portal",
+                "type": "identity_input_port.event",
+                "time": "2026-12-22T00:00:00Z",
+                "data": {
+                    "id": str(uuid.uuid4()),
+                    "consuming_identity_id": str(uuid.uuid4()),
+                    "consuming_identity_type": "group",
+                    "output_port_id": str(uuid.uuid4()),
+                    "producing_data_product_id": str(data_product_id),
+                },
+            }
         )
     )
 

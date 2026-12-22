@@ -12,6 +12,7 @@ from app.settings import settings
 from tests.factories import (
     DataProductFactory,
     GlobalRoleAssignmentFactory,
+    GroupFactory,
     InputPortFactory,
     InputPortRequestFactory,
     RoleFactory,
@@ -169,6 +170,51 @@ class TestAllowedConsumersRouter:
         response = client.put(
             f"{ENDPOINT}/FakeTechnicalAssetConfiguration",
             json={"allowed_consumers": "none"},
+        )
+
+        assert response.status_code == 200, response.text
+
+    @staticmethod
+    def _output_port_with_identity_consumers():
+        link = TechnicalAssetOutputPortAssociationFactory()
+        InputPortFactory(
+            output_port=link.output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=UserFactory(first_name="Jane", last_name="Doe"),
+        )
+        InputPortFactory(
+            output_port=link.output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=GroupFactory(display_name="Account managers"),
+            status=InputPortStatus.PENDING,
+        )
+
+    @pytest.mark.usefixtures("configuration_manager")
+    @pytest.mark.parametrize(
+        "allowed_consumers", ["data_products_and_explorations", "none"]
+    )
+    def test_update_allowed_consumers__cuts_off_users_and_groups(
+        self, client, allowed_consumers
+    ):
+        self._output_port_with_identity_consumers()
+
+        response = client.put(
+            f"{ENDPOINT}/FakeTechnicalAssetConfiguration",
+            json={"allowed_consumers": allowed_consumers},
+        )
+
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"] == (
+            "This would cut off current consumers: Account managers, Jane Doe"
+        )
+
+    @pytest.mark.usefixtures("configuration_manager")
+    def test_update_allowed_consumers__keeps_users_and_groups(self, client):
+        self._output_port_with_identity_consumers()
+
+        response = client.put(
+            f"{ENDPOINT}/FakeTechnicalAssetConfiguration",
+            json={"allowed_consumers": "identities"},
         )
 
         assert response.status_code == 200, response.text

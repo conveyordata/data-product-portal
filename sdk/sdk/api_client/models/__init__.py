@@ -57,6 +57,7 @@ from .cloud_event_domain_role_assignment_event import (
     CloudEventDomainRoleAssignmentEvent,
 )
 from .cloud_event_exploration_event import CloudEventExplorationEvent
+from .cloud_event_identity_input_port_event import CloudEventIdentityInputPortEvent
 from .cloud_event_input_port_event import CloudEventInputPortEvent
 from .cloud_event_output_port_event import CloudEventOutputPortEvent
 from .cloud_event_output_port_role_assignment_event import (
@@ -275,6 +276,10 @@ from .identity_batch_create_request_user_create_user_create import (
 )
 from .identity_batch_create_response import IdentityBatchCreateResponse
 from .identity_batch_delete_request import IdentityBatchDeleteRequest
+from .identity_input_port_event import IdentityInputPortEvent
+from .identity_input_port_event_consuming_identity_type import (
+    IdentityInputPortEventConsumingIdentityType,
+)
 from .identity_type import IdentityType
 from .ingest_output_port_contract_yaml_body import IngestOutputPortContractYamlBody
 from .input_port_event import InputPortEvent
@@ -534,6 +539,7 @@ __all__ = (
     "CloudEventDomainEvent",
     "CloudEventDomainRoleAssignmentEvent",
     "CloudEventExplorationEvent",
+    "CloudEventIdentityInputPortEvent",
     "CloudEventInputPortEvent",
     "CloudEventOutputPortEvent",
     "CloudEventOutputPortRoleAssignmentEvent",
@@ -706,6 +712,8 @@ __all__ = (
     "IdentityBatchCreateRequestUserCreateUserCreate",
     "IdentityBatchCreateResponse",
     "IdentityBatchDeleteRequest",
+    "IdentityInputPortEvent",
+    "IdentityInputPortEventConsumingIdentityType",
     "IdentityType",
     "IngestOutputPortContractYamlBody",
     "InputPortEvent",

@@ -132,7 +132,8 @@ export type HttpValidationError = {
   detail?: ValidationError[];
 };
 export type GrantOutputPortAccessRequest = {
-  consuming_abstract_data_product_id: string;
+  consuming_abstract_data_product_id?: string | null;
+  consuming_identity_id?: string | null;
   justification: string;
   access_mode_id?: string | null;
 };
@@ -173,13 +174,47 @@ export type AbstractDataProductInfo = {
   abstract_data_product_type: AbstractDataProductType;
   is_redacted: boolean;
 };
+export type GroupIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "group";
+};
+export type MachineUserIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "machine_user";
+};
+export type UserIdentity = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  deactivated_at?: string | null;
+  type: "user";
+};
+export type IdentityGet =
+  | ({
+      type: "group";
+    } & GroupIdentity)
+  | ({
+      type: "machine_user";
+    } & MachineUserIdentity)
+  | ({
+      type: "user";
+    } & UserIdentity);
 export type OutputPortInputPort = {
   id: string;
   status: InputPortStatus;
   current_request: InputPortRequestBase;
   renewal_status?: RenewalStatus | null;
-  consuming_abstract_data_product_id: string;
-  consuming_abstract_data_product: AbstractDataProductInfo;
+  consuming_abstract_data_product_id?: string | null;
+  consuming_abstract_data_product?: AbstractDataProductInfo | null;
+  consuming_identity_id?: string | null;
+  consuming_identity?: IdentityGet | null;
 };
 export type GetInputPortsForOutputPortResponse = {
   input_ports: OutputPortInputPort[];
@@ -196,7 +231,8 @@ export type RenewOutputPortAsInputPortRequest = {
   consuming_data_product_id: string;
 };
 export type RevokeOutputPortAsInputPortRequest = {
-  consuming_data_product_id: string;
+  consuming_data_product_id?: string | null;
+  consuming_identity_id?: string | null;
 };
 export type RemoveOutputPortAsInputPortRequest = {
   consuming_data_product_id: string;

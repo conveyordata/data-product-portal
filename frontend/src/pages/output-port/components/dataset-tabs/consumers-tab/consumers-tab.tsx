@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { searchFilter } from '@/components/empty-state/empty-state.component.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
+    type AbstractDataProductInfo,
     InputPortStatus,
     type OutputPortInputPort,
     RenewalStatus,
@@ -20,7 +21,16 @@ type Props = {
     dataProductId: string;
 };
 
-function filterDataProducts(dataProductLinks: OutputPortInputPort[], searchTerm: string) {
+export type DataProductInputPort = OutputPortInputPort & {
+    consuming_abstract_data_product_id: string;
+    consuming_abstract_data_product: AbstractDataProductInfo;
+};
+
+function isDataProductConsumer(inputPort: OutputPortInputPort): inputPort is DataProductInputPort {
+    return Boolean(inputPort.consuming_abstract_data_product_id && inputPort.consuming_abstract_data_product);
+}
+
+function filterDataProducts(dataProductLinks: DataProductInputPort[], searchTerm: string) {
     return (
         dataProductLinks.filter((item) =>
             item?.consuming_abstract_data_product.name?.toLowerCase()?.includes(searchTerm?.toLowerCase()),
@@ -44,7 +54,8 @@ export function ConsumersTab({ outputPortId, dataProductId }: Props) {
         outputPortId: outputPortId,
         dataProductId,
     });
-    const { data: { input_ports: inputPorts = [] } = {} } = inputPortsQuery;
+    const { data: { input_ports: allInputPorts = [] } = {} } = inputPortsQuery;
+    const inputPorts = useMemo(() => allInputPorts.filter(isDataProductConsumer), [allInputPorts]);
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
     const { data: { allowed: canApproveAccess } = {} } = useCheckAccessQuery({

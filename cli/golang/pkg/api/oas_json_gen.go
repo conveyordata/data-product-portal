@@ -22676,8 +22676,16 @@ func (s *GrantOutputPortAccessRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *GrantOutputPortAccessRequest) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("consuming_abstract_data_product_id")
-		json.EncodeUUID(e, s.ConsumingAbstractDataProductID)
+		if s.ConsumingAbstractDataProductID.Set {
+			e.FieldStart("consuming_abstract_data_product_id")
+			s.ConsumingAbstractDataProductID.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentityID.Set {
+			e.FieldStart("consuming_identity_id")
+			s.ConsumingIdentityID.Encode(e)
+		}
 	}
 	{
 		e.FieldStart("justification")
@@ -22691,10 +22699,11 @@ func (s *GrantOutputPortAccessRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfGrantOutputPortAccessRequest = [3]string{
+var jsonFieldsNameOfGrantOutputPortAccessRequest = [4]string{
 	0: "consuming_abstract_data_product_id",
-	1: "justification",
-	2: "access_mode_id",
+	1: "consuming_identity_id",
+	2: "justification",
+	3: "access_mode_id",
 }
 
 // Decode decodes GrantOutputPortAccessRequest from json.
@@ -22707,19 +22716,27 @@ func (s *GrantOutputPortAccessRequest) Decode(d *jx.Decoder) error {
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "consuming_abstract_data_product_id":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ConsumingAbstractDataProductID = v
-				if err != nil {
+				s.ConsumingAbstractDataProductID.Reset()
+				if err := s.ConsumingAbstractDataProductID.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"consuming_abstract_data_product_id\"")
 			}
+		case "consuming_identity_id":
+			if err := func() error {
+				s.ConsumingIdentityID.Reset()
+				if err := s.ConsumingIdentityID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_id\"")
+			}
 		case "justification":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Justification = string(v)
@@ -22750,7 +22767,7 @@ func (s *GrantOutputPortAccessRequest) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000011,
+		0b00000100,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -29612,6 +29629,58 @@ func (s *OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues
 	return s.Decode(d)
 }
 
+// Encode encodes AbstractDataProductInfo as json.
+func (o OptNilAbstractDataProductInfo) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	if o.Null {
+		e.Null()
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes AbstractDataProductInfo from json.
+func (o *OptNilAbstractDataProductInfo) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptNilAbstractDataProductInfo to nil")
+	}
+	if d.Next() == jx.Null {
+		if err := d.Null(); err != nil {
+			return err
+		}
+
+		var v AbstractDataProductInfo
+		o.Value = v
+		o.Set = true
+		o.Null = true
+		return nil
+	}
+	o.Set = true
+	o.Null = false
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptNilAbstractDataProductInfo) MarshalJSON() ([]byte, error) {
+	if !s.Set {
+		return []byte("null"), nil
+	}
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptNilAbstractDataProductInfo) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes AccessMode as json.
 func (o OptNilAccessMode) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -33852,22 +33921,40 @@ func (s *OutputPortInputPort) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		e.FieldStart("consuming_abstract_data_product_id")
-		json.EncodeUUID(e, s.ConsumingAbstractDataProductID)
+		if s.ConsumingAbstractDataProductID.Set {
+			e.FieldStart("consuming_abstract_data_product_id")
+			s.ConsumingAbstractDataProductID.Encode(e)
+		}
 	}
 	{
-		e.FieldStart("consuming_abstract_data_product")
-		s.ConsumingAbstractDataProduct.Encode(e)
+		if s.ConsumingAbstractDataProduct.Set {
+			e.FieldStart("consuming_abstract_data_product")
+			s.ConsumingAbstractDataProduct.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentityID.Set {
+			e.FieldStart("consuming_identity_id")
+			s.ConsumingIdentityID.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentity.Set {
+			e.FieldStart("consuming_identity")
+			s.ConsumingIdentity.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfOutputPortInputPort = [6]string{
+var jsonFieldsNameOfOutputPortInputPort = [8]string{
 	0: "id",
 	1: "status",
 	2: "current_request",
 	3: "renewal_status",
 	4: "consuming_abstract_data_product_id",
 	5: "consuming_abstract_data_product",
+	6: "consuming_identity_id",
+	7: "consuming_identity",
 }
 
 // Decode decodes OutputPortInputPort from json.
@@ -33922,11 +34009,9 @@ func (s *OutputPortInputPort) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"renewal_status\"")
 			}
 		case "consuming_abstract_data_product_id":
-			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ConsumingAbstractDataProductID = v
-				if err != nil {
+				s.ConsumingAbstractDataProductID.Reset()
+				if err := s.ConsumingAbstractDataProductID.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -33934,14 +34019,34 @@ func (s *OutputPortInputPort) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"consuming_abstract_data_product_id\"")
 			}
 		case "consuming_abstract_data_product":
-			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
+				s.ConsumingAbstractDataProduct.Reset()
 				if err := s.ConsumingAbstractDataProduct.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"consuming_abstract_data_product\"")
+			}
+		case "consuming_identity_id":
+			if err := func() error {
+				s.ConsumingIdentityID.Reset()
+				if err := s.ConsumingIdentityID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_id\"")
+			}
+		case "consuming_identity":
+			if err := func() error {
+				s.ConsumingIdentity.Reset()
+				if err := s.ConsumingIdentity.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity\"")
 			}
 		default:
 			return d.Skip()
@@ -33953,7 +34058,7 @@ func (s *OutputPortInputPort) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00110111,
+		0b00000111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -40816,13 +40921,22 @@ func (s *RevokeOutputPortAsInputPortRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *RevokeOutputPortAsInputPortRequest) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("consuming_data_product_id")
-		json.EncodeUUID(e, s.ConsumingDataProductID)
+		if s.ConsumingDataProductID.Set {
+			e.FieldStart("consuming_data_product_id")
+			s.ConsumingDataProductID.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentityID.Set {
+			e.FieldStart("consuming_identity_id")
+			s.ConsumingIdentityID.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfRevokeOutputPortAsInputPortRequest = [1]string{
+var jsonFieldsNameOfRevokeOutputPortAsInputPortRequest = [2]string{
 	0: "consuming_data_product_id",
+	1: "consuming_identity_id",
 }
 
 // Decode decodes RevokeOutputPortAsInputPortRequest from json.
@@ -40830,21 +40944,28 @@ func (s *RevokeOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode RevokeOutputPortAsInputPortRequest to nil")
 	}
-	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "consuming_data_product_id":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ConsumingDataProductID = v
-				if err != nil {
+				s.ConsumingDataProductID.Reset()
+				if err := s.ConsumingDataProductID.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"consuming_data_product_id\"")
+			}
+		case "consuming_identity_id":
+			if err := func() error {
+				s.ConsumingIdentityID.Reset()
+				if err := s.ConsumingIdentityID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_id\"")
 			}
 		default:
 			return d.Skip()
@@ -40852,38 +40973,6 @@ func (s *RevokeOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 		return nil
 	}); err != nil {
 		return errors.Wrap(err, "decode RevokeOutputPortAsInputPortRequest")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfRevokeOutputPortAsInputPortRequest) {
-					name = jsonFieldsNameOfRevokeOutputPortAsInputPortRequest[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
 	}
 
 	return nil
