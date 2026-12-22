@@ -1,6 +1,6 @@
 import {
-    CheckCircleOutlined,
     CompassOutlined,
+    DashboardOutlined,
     HistoryOutlined,
     InfoCircleOutlined,
     SettingOutlined,
@@ -123,7 +123,7 @@ export function DataProductTabs({ dataProductId }: Props) {
                       {
                           label: t('Governance score'),
                           key: TabKeys.Scorecard,
-                          icon: <CheckCircleOutlined />,
+                          icon: <DashboardOutlined />,
                           children: <Scorecard dataProductId={dataProductId} onNavigate={onTabChange} />,
                       },
                   ]

@@ -1,9 +1,9 @@
 import { Badge, Popover, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
 import { AppConfig } from '@/config/app-config.ts';
-import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import type {
     AbstractDataProductStatus,
     Domain,

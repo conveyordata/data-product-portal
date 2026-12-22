@@ -1,4 +1,4 @@
-import Icon, { BarChartOutlined, CheckCircleOutlined, ShareAltOutlined } from '@ant-design/icons';
+import { BarChartOutlined, DashboardOutlined } from '@ant-design/icons';
 import {
     Button,
     type ButtonProps,
@@ -17,10 +17,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
-import { OutputPortOutlined } from '@/components/icons';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
+import { DomainOutlined, OutputPortOutlined } from '@/components/icons';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
 import { AppConfig } from '@/config/app-config.ts';
-import { GovernanceScore } from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
 import { useAppDispatch } from '@/store';
 import type {
     SearchDataProductsOutputPort,
@@ -32,7 +32,6 @@ import {
     selectCartOutputPortIds,
 } from '@/store/features/cart/cart-slice.ts';
 import { createDataProductIdPath, createMarketplaceOutputPortPath } from '@/types/navigation.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import styles from './data-product-marketplace-card-layout.module.scss';
 import { SelectOutputPortsModal } from './select-output-ports-modal.component';
 
@@ -78,22 +77,28 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
             key: 'domain',
             label: (
                 <Space>
-                    <ShareAltOutlined />
+                    <DomainOutlined />
                     {t('Domain')}
                 </Space>
             ),
             children: <Typography.Text ellipsis={{ tooltip: true }}>{dataProduct.domain.name}</Typography.Text>,
         },
-        {
-            key: 'type',
-            label: (
-                <Space>
-                    <Icon component={getDataProductTypeIcon(dataProduct.type.icon_key)} />
-                    {t('Type')}
-                </Space>
-            ),
-            children: <Typography.Text ellipsis={{ tooltip: true }}>{dataProduct.type.name}</Typography.Text>,
-        },
+        AppConfig.isGovernanceEnabled()
+            ? {
+                  key: 'governance',
+                  label: (
+                      <Space>
+                          <DashboardOutlined />
+                          {t('Score')}
+                      </Space>
+                  ),
+                  children: <GovernanceScore dataProductId={dataProduct.id} />,
+              }
+            : {
+                  key: 'type',
+                  label: t('Type'),
+                  children: <Typography.Text ellipsis={{ tooltip: true }}>{dataProduct.type.name}</Typography.Text>,
+              },
         {
             key: 'usage',
             label: (
@@ -108,20 +113,6 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
                 </Typography.Text>
             ),
         },
-        ...(AppConfig.isGovernanceEnabled()
-            ? [
-                  {
-                      key: 'governance',
-                      label: (
-                          <Space>
-                              <CheckCircleOutlined />
-                              {t('Governance score')}
-                          </Space>
-                      ),
-                      children: <GovernanceScore dataProductId={dataProduct.id} />,
-                  },
-              ]
-            : []),
     ];
 
     const outputPortCount = (

@@ -1,14 +1,16 @@
 import { delay, HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import {
-    GovernanceScore,
-    getScoreBracket,
-    ScoreBracket,
-} from '@/pages/data-product/components/data-product-tabs/scorecard/governance-score.tsx';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
 import { Scorecard } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard.tsx';
-import type { GovernanceCurrentResponse } from '@/store/api/services/generated/dataProductsApi.ts';
+import {
+    CheckKey,
+    CheckReason,
+    DataQualityStatus,
+    type GovernanceCurrentResponse,
+} from '@/store/api/services/generated/dataProductsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
+import { getScoreBracket, ScoreBracket } from '@/utils/governance-score.helper.ts';
 
 const assessment = {
     assessment: {
@@ -16,10 +18,10 @@ const assessment = {
         score: 83.3,
         assessment_revision: 1,
         checks: [
-            { key: 'description', redacted: false, earned_fraction: 1 },
-            { key: 'published_output_port', redacted: false, earned_fraction: 1 },
+            { key: CheckKey.Description, redacted: false, earned_fraction: 1 },
+            { key: CheckKey.PublishedOutputPort, redacted: false, earned_fraction: 1 },
             {
-                key: 'reported_quality',
+                key: CheckKey.ReportedQuality,
                 redacted: false,
                 earned_fraction: 0.5,
                 observed_count: 1,
@@ -29,7 +31,7 @@ const assessment = {
                         output_port_id: 'port-1',
                         summary_id: 'report-1',
                         reported_at: '2026-12-15T10:00:00Z',
-                        overall_status: 'success',
+                        overall_status: DataQualityStatus.Success,
                     },
                     { output_port_id: 'port-2', summary_id: null, reported_at: null, overall_status: null },
                 ],
@@ -123,7 +125,8 @@ describe('Governance scorecard', () => {
         expect(await screen.findByText('83%')).toBeInTheDocument();
         expect(await screen.findByText('Events')).toBeInTheDocument();
         expect(screen.getByText('1 of 2 Output Ports have passing reports.')).toBeInTheDocument();
-        expect(screen.getByText('No report')).toBeInTheDocument();
+        const reliability = screen.getByText('Reliability').closest('.ant-card') as HTMLElement;
+        expect(within(reliability).getByText('No data')).toBeInTheDocument();
         expect(screen.queryByText('Orders')).not.toBeInTheDocument();
         expect(screen.queryByText('Success')).not.toBeInTheDocument();
     });
@@ -134,10 +137,10 @@ describe('Governance scorecard', () => {
             assessment: {
                 ...assessment.assessment,
                 checks: [
-                    { key: 'description', redacted: false, earned_fraction: 1 },
+                    { key: CheckKey.Description, redacted: false, earned_fraction: 1 },
                     {
                         ...assessment.assessment.checks[2],
-                        key: 'reported_quality',
+                        key: CheckKey.ReportedQuality,
                         redacted: true,
                     },
                 ],
@@ -156,8 +159,8 @@ describe('Governance scorecard', () => {
             assessment: {
                 ...assessment.assessment,
                 checks: [
-                    { key: 'description', redacted: false, earned_fraction: 1 },
-                    { key: 'published_output_port', redacted: false, earned_fraction: 0 },
+                    { key: CheckKey.Description, redacted: false, earned_fraction: 1 },
+                    { key: CheckKey.PublishedOutputPort, redacted: false, earned_fraction: 0 },
                     assessment.assessment.checks[2],
                 ],
             },
@@ -185,7 +188,7 @@ describe('Governance scorecard', () => {
                         assessment_revision: 2,
                         checks: [
                             ...assessment.assessment.checks,
-                            { key: 'about', redacted: false, earned_fraction: 0 },
+                            { key: CheckKey.About, redacted: false, earned_fraction: 0 },
                         ],
                     },
                 }),
@@ -223,9 +226,14 @@ describe('Governance scorecard', () => {
             assessment: {
                 ...assessment.assessment,
                 checks: [
-                    { key: 'description', redacted: true },
-                    { key: 'published_output_port', redacted: false, earned_fraction: null },
-                    { key: 'reported_quality', redacted: false, earned_fraction: null, reason: 'inapplicable' },
+                    { key: CheckKey.Description, redacted: true },
+                    { key: CheckKey.PublishedOutputPort, redacted: false, earned_fraction: null },
+                    {
+                        key: CheckKey.ReportedQuality,
+                        redacted: false,
+                        earned_fraction: null,
+                        reason: CheckReason.Inapplicable,
+                    },
                 ],
             },
         });
@@ -254,7 +262,14 @@ describe('Governance scorecard', () => {
             assessment: {
                 ...assessment.assessment,
                 score: null,
-                checks: [{ key: 'reported_quality', redacted: false, earned_fraction: null, reason: 'inapplicable' }],
+                checks: [
+                    {
+                        key: CheckKey.ReportedQuality,
+                        redacted: false,
+                        earned_fraction: null,
+                        reason: CheckReason.Inapplicable,
+                    },
+                ],
             },
         });
         expect(await screen.findByText('Score unavailable')).toBeInTheDocument();

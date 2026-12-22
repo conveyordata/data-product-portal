@@ -8,6 +8,8 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.data_quality_status import DataQualityStatus
+
 T = TypeVar("T", bound="GovernanceQualityObservation")
 
 
@@ -18,13 +20,13 @@ class GovernanceQualityObservation:
         output_port_id (UUID):
         summary_id (None | UUID):
         reported_at (datetime.datetime | None):
-        overall_status (None | str):
+        overall_status (DataQualityStatus | None):
     """
 
     output_port_id: UUID
     summary_id: None | UUID
     reported_at: datetime.datetime | None
-    overall_status: None | str
+    overall_status: DataQualityStatus | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -43,7 +45,10 @@ class GovernanceQualityObservation:
             reported_at = self.reported_at
 
         overall_status: None | str
-        overall_status = self.overall_status
+        if isinstance(self.overall_status, DataQualityStatus):
+            overall_status = self.overall_status.value
+        else:
+            overall_status = self.overall_status
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -93,10 +98,18 @@ class GovernanceQualityObservation:
 
         reported_at = _parse_reported_at(d.pop("reported_at"))
 
-        def _parse_overall_status(data: object) -> None | str:
+        def _parse_overall_status(data: object) -> DataQualityStatus | None:
             if data is None:
                 return data
-            return cast(None | str, data)
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                overall_status_type_0 = DataQualityStatus(data)
+
+                return overall_status_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(DataQualityStatus | None, data)
 
         overall_status = _parse_overall_status(d.pop("overall_status"))
 

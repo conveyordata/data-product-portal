@@ -11774,6 +11774,23 @@
         ],
         "title": "CancelInputPortForExplorationResponse"
       },
+      "CheckKey": {
+        "type": "string",
+        "enum": [
+          "description",
+          "about",
+          "published_output_port",
+          "reported_quality"
+        ],
+        "title": "CheckKey"
+      },
+      "CheckReason": {
+        "type": "string",
+        "enum": [
+          "inapplicable"
+        ],
+        "title": "CheckReason"
+      },
       "CloudEvent_DataProductEnvironmentAddedEvent": {
         "properties": {
           "specversion": {
@@ -16536,8 +16553,7 @@
       "GovernanceCheckResponse": {
         "properties": {
           "key": {
-            "type": "string",
-            "title": "Key"
+            "$ref": "#/components/schemas/CheckKey"
           },
           "redacted": {
             "type": "boolean",
@@ -16557,13 +16573,12 @@
           "reason": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/CheckReason"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Reason"
+            ]
           },
           "observed_at": {
             "anyOf": [
@@ -16728,13 +16743,12 @@
           "overall_status": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/DataQualityStatus"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Overall Status"
+            ]
           }
         },
         "type": "object",
