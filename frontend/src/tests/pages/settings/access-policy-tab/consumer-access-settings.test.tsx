@@ -19,7 +19,7 @@ describe('ConsumerAccessSettings', () => {
         const user = userEvent.setup();
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByLabelText('S3 allowed consumers'));
 
         expect(await screen.findByText('All', OPTION)).toBeInTheDocument();
         expect(screen.getByText('None', OPTION)).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('ConsumerAccessSettings', () => {
         );
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByLabelText('S3 allowed consumers'));
         await user.click(await screen.findByText('Users and groups', OPTION));
 
         await waitFor(() =>
@@ -64,7 +64,7 @@ describe('ConsumerAccessSettings', () => {
         server.use(http.put(`${ENDPOINT}/:technicalAssetType`, () => HttpResponse.json({ detail }, { status: 409 })));
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByLabelText('S3 allowed consumers'));
         await user.click(await screen.findByText('None', OPTION));
 
         expect(await screen.findByText(detail)).toBeInTheDocument();

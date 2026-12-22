@@ -1,5 +1,4 @@
 import { ProductOutlined, ShopOutlined } from '@ant-design/icons';
-import { Flex } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
@@ -11,7 +10,6 @@ import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/c
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner';
 import { OutputPortAccessIcon } from '@/components/output-ports/output-port-access-icon/output-port-access-icon.tsx';
-import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import { DatasetActions } from '@/pages/output-port/components/dataset-actions/dataset-actions.component';
 import { OutputPortDescription } from '@/pages/output-port/components/dataset-description/output-port-description.tsx';
 import { DatasetQuality } from '@/pages/output-port/components/dataset-quality/dataset-quality.component.tsx';
@@ -95,12 +93,7 @@ export function OutputPort() {
         <DetailPageLayout
             icon={<CustomSvgIconLoader iconComponent={outputPortOutlineIcon} size="large" />}
             title={outputPort.name}
-            titleExtra={
-                <Flex>
-                    <OutputPortAccessIcon accessType={outputPort.access_type} />
-                    <AllowedConsumersLabel allowedConsumers={outputPort.allowed_consumers} />
-                </Flex>
-            }
+            titleExtra={<OutputPortAccessIcon accessType={outputPort.access_type} />}
             edit={
                 canEdit
                     ? {
@@ -125,6 +118,7 @@ export function OutputPort() {
         >
             <OutputPortDescription
                 lifecycle={outputPort.lifecycle}
+                allowedConsumers={outputPort.allowed_consumers}
                 data_product={data_product}
                 description={outputPort.description}
                 domain={outputPort.domain.name}
