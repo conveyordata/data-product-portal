@@ -90,7 +90,9 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     );
     const canEdit = editAccess?.allowed ?? false;
     const hasEvidence = !!query.currentData?.assessment?.checks.some(
-        (check) => !check.redacted && check.quality_observations?.length,
+        (check) =>
+            !check.redacted &&
+            check.quality_observations?.some((observation) => observation.overall_status !== DataQualityStatus.Success),
     );
     const portsQuery = useGetDataProductOutputPortsQuery(dataProductId, { skip: !hasEvidence });
 
@@ -175,10 +177,15 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         const all = checks.flatMap((key) => {
             const check = assessment?.checks.find((item) => item.key === key);
             if (!check) return [];
+            const failing = check.redacted
+                ? []
+                : (check.quality_observations ?? []).filter(
+                      (observation) => observation.overall_status !== DataQualityStatus.Success,
+                  );
             const evidence =
-                check.redacted || !check.quality_observations?.length
+                failing.length === 0
                     ? undefined
-                    : check.quality_observations.map((observation) => ({
+                    : failing.map((observation) => ({
                           key: `${key}-${observation.output_port_id}`,
                           observation,
                       }));
@@ -218,7 +225,11 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                 'observation' in row ? (
                     portName(row.observation)
                 ) : (
-                    <CheckDetails row={row} partial={PARTIAL_CHECKS.includes(row.key)} showAction />
+                    <CheckDetails
+                        row={row}
+                        partial={PARTIAL_CHECKS.includes(row.key)}
+                        showAction={needsAttention(row.check)}
+                    />
                 ),
         },
         {
@@ -264,6 +275,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             columns={columns}
             dataSource={rows}
             rowKey="key"
+            showHeader={false}
             expandable={{
                 defaultExpandAllRows: true,
                 childrenColumnName: 'rows',
@@ -300,7 +312,15 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                     description={t('The first governance assessment will run as part of the daily assessment.')}
                 />
             ) : (
-                <>
+                <Flex
+                    vertical
+                    gap="large"
+                    style={{
+                        background: token.colorBgLayout,
+                        padding: token.paddingLG,
+                        borderRadius: token.borderRadiusLG,
+                    }}
+                >
                     <Card
                         title={
                             <Flex align="center" gap="small">
@@ -421,7 +441,9 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                                 width: 160,
                                                 onCell: topAligned,
                                                 render: (_, record) =>
-                                                    'check' in record && !record.check.redacted ? record.action : null,
+                                                    'check' in record && needsAttention(record.check)
+                                                        ? record.action
+                                                        : null,
                                             },
                                         ]}
                                     />
@@ -457,7 +479,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                             )}
                         </Flex>
                     )}
-                </>
+                </Flex>
             )}
         </Flex>
     );
@@ -490,7 +512,7 @@ function CheckDetails({ row, partial, showAction = false }: { row: CheckRow; par
                         })}
                     </Typography.Text>
                 )}
-            {showAction && !check.redacted && row.action && <div>{row.action}</div>}
+            {showAction && row.action && <div>{row.action}</div>}
         </Flex>
     );
 }
@@ -532,10 +554,7 @@ function QualityStatus({ status }: { status: string | null }) {
     const middle = useScoreColor()(50).stroke;
     let icon = <MinusCircleOutlined style={{ color: token.colorTextTertiary }} />;
     let label = t('No report');
-    if (status === DataQualityStatus.Success) {
-        icon = <CheckCircleFilled style={{ color: token.colorSuccess }} />;
-        label = t('Success');
-    } else if (status === DataQualityStatus.Failure || status === DataQualityStatus.Error) {
+    if (status === DataQualityStatus.Failure || status === DataQualityStatus.Error) {
         icon = <CloseCircleFilled style={{ color: token.colorError }} />;
         label = status === DataQualityStatus.Failure ? t('Failure') : t('Error');
     } else if (status === DataQualityStatus.Warning) {

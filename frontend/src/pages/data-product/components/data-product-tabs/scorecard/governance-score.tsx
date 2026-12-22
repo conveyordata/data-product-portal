@@ -66,6 +66,7 @@ export function ScoreIndicator({
                 type={indicator === ScoreIndicatorOption.Gauge ? 'dashboard' : 'circle'}
                 percent={score}
                 size={88}
+                strokeWidth={10}
                 strokeColor={color.stroke}
                 showInfo={indicator !== ScoreIndicatorOption.CircleEmpty}
                 format={() => label}

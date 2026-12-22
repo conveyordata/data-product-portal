@@ -117,15 +117,15 @@ describe('Governance score indicator', () => {
 });
 
 describe('Governance scorecard', () => {
-    it('shows the recorded score and quality evidence for visible Output Ports', async () => {
+    it('shows the recorded score and only the Output Ports that did not pass', async () => {
         renderScorecard(assessment);
 
         expect(await screen.findByText('83%')).toBeInTheDocument();
-        expect(await screen.findByText('Orders')).toBeInTheDocument();
+        expect(await screen.findByText('Events')).toBeInTheDocument();
         expect(screen.getByText('1 of 2 Output Ports have passing reports.')).toBeInTheDocument();
-        expect(screen.getByText('Success')).toBeInTheDocument();
-        expect(screen.getByText('Events')).toBeInTheDocument();
         expect(screen.getByText('No report')).toBeInTheDocument();
+        expect(screen.queryByText('Orders')).not.toBeInTheDocument();
+        expect(screen.queryByText('Success')).not.toBeInTheDocument();
     });
 
     it('does not expose restricted check details', async () => {
@@ -173,7 +173,7 @@ describe('Governance scorecard', () => {
         expect(within(partial).getByText('50% passed')).toBeInTheDocument();
     });
 
-    it('shows the About check under Discoverability and an empty Reuse area', async () => {
+    it('shows the About check under Discoverability, actions only on failing checks and an empty Reuse area', async () => {
         const onNavigate = vi.fn();
         mockOutputPorts();
         server.use(
@@ -200,6 +200,10 @@ describe('Governance scorecard', () => {
         expect(within(discoverability).getByText('50%')).toBeInTheDocument();
         await userEvent.click(within(discoverability).getByText('Go to About'));
         expect(onNavigate).toHaveBeenCalledWith('about');
+        const interoperability = screen.getByText('Interoperability').closest('.ant-card') as HTMLElement;
+        expect(within(interoperability).queryByText('Go to Output Ports')).not.toBeInTheDocument();
+        const reliability = screen.getByText('Reliability').closest('.ant-card') as HTMLElement;
+        expect(within(reliability).getByText('Go to Output Ports')).toBeInTheDocument();
         const reuse = screen.getByText('Reuse').closest('.ant-card') as HTMLElement;
         expect(within(reuse).getByText('No checks in this area yet.')).toBeInTheDocument();
     });
