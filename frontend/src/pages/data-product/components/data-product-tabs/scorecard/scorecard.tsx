@@ -1,15 +1,7 @@
-import {
-    DashboardOutlined,
-    ExperimentOutlined,
-    InfoCircleOutlined,
-    NodeIndexOutlined,
-    ReadOutlined,
-    RetweetOutlined,
-} from '@ant-design/icons';
-import { Alert, Button, Card, ConfigProvider, Empty, Flex, Segmented, Table, Tooltip, Typography, theme } from 'antd';
+import { DashboardOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, ConfigProvider, Empty, Flex, Table, Tooltip, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
@@ -62,7 +54,6 @@ type Area = {
     key: string;
     title: string;
     description: string;
-    icon: ReactNode;
     rows: CheckRow[];
     score: number | null;
 };
@@ -74,7 +65,6 @@ function checkFraction(check: GovernanceCheckResponse) {
 export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
-    const [filter, setFilter] = useState<'all' | 'attention'>('all');
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
     const { data: editAccess } = useCheckAccessQuery(
         { resource: dataProductId, action: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES },
@@ -118,28 +108,24 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             key: 'discoverability',
             title: t('Discoverability'),
             description: t('Can people understand how to use this Data Product?'),
-            icon: <ReadOutlined />,
             checks: [CheckKey.Description, CheckKey.About],
         },
         {
             key: 'interoperability',
             title: t('Interoperability'),
             description: t('Can consumers discover and use its Output Ports?'),
-            icon: <NodeIndexOutlined />,
             checks: [CheckKey.PublishedOutputPort],
         },
         {
             key: 'reliability',
             title: t('Reliability'),
             description: t('What quality has been reported for its Output Ports?'),
-            icon: <ExperimentOutlined />,
             checks: [CheckKey.ReportedQuality],
         },
         {
             key: 'reuse',
             title: t('Reuse'),
             description: t('Do other Data Products build on it?'),
-            icon: <RetweetOutlined />,
             checks: [] as CheckKey[],
         },
     ];
@@ -167,12 +153,10 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             return [{ key, check, ...labels, action: checkActions[key], rows: evidence }];
         });
         const fractions = all.map(({ check }) => checkFraction(check)).filter((value) => value != null);
-        const rows = filter === 'attention' ? all.filter(({ check }) => needsAttention(check)) : all;
-        if (filter === 'attention' && rows.length === 0) return [];
         return [
             {
                 ...area,
-                rows,
+                rows: all,
                 score:
                     fractions.length === 0
                         ? null
@@ -236,12 +220,12 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         );
     const areaTitle = (area: Area) => (
         <Flex vertical>
-            <Flex align="center" gap="small">
-                {area.icon}
-                <Typography.Title level={5} style={{ margin: 0 }}>
-                    {area.title}
-                </Typography.Title>
-            </Flex>
+            <Typography.Title
+                level={4}
+                style={{ margin: 0, fontSize: (Number(token.fontSizeHeading4) + Number(token.fontSizeHeading5)) / 2 }}
+            >
+                {area.title}
+            </Typography.Title>
             <Typography.Text type="secondary" style={{ fontWeight: 'normal' }}>
                 {area.description}
             </Typography.Text>
@@ -347,33 +331,6 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                         />
                     ) : (
                         <Flex vertical gap="middle">
-                            <Flex justify="space-between" align="center" gap="middle" wrap="wrap">
-                                <Flex vertical>
-                                    <Typography.Title level={4} style={{ margin: 0 }}>
-                                        {t('Score by area')}
-                                    </Typography.Title>
-                                    <Typography.Text type="secondary">
-                                        {t('Explore the checks behind your score.')}
-                                    </Typography.Text>
-                                </Flex>
-                                <Segmented
-                                    aria-label={t('Filter checks')}
-                                    value={filter}
-                                    onChange={setFilter}
-                                    options={[
-                                        { label: t('All checks'), value: 'all' },
-                                        { label: t('Not passing'), value: 'attention' },
-                                    ]}
-                                />
-                            </Flex>
-                            {filter === 'attention' && assessment.checks.some((check) => check.redacted) && (
-                                <Typography.Text type="secondary">
-                                    {t('Restricted checks are not included in this filter.')}
-                                </Typography.Text>
-                            )}
-                            {filter === 'attention' && areas.length === 0 && (
-                                <Typography.Text>{t('No visible checks need attention.')}</Typography.Text>
-                            )}
                             <Flex wrap="wrap" gap="middle">
                                 {areas.map((area) => (
                                     <Card
@@ -382,7 +339,10 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                         extra={area.rows.length === 0 ? null : areaScore(area)}
                                         style={{ flex: '1 1 360px', minWidth: 0 }}
                                         styles={{
-                                            header: { paddingBlock: token.paddingSM, background: token.colorFillAlter },
+                                            header: {
+                                                paddingBlock: token.paddingSM,
+                                                borderBottom: `${token.lineWidthBold}px solid ${token.colorBorder}`,
+                                            },
                                             title: { whiteSpace: 'normal' },
                                             body: { padding: 0, paddingTop: token.lineWidth },
                                         }}
