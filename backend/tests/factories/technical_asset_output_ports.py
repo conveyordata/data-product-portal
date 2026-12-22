@@ -4,6 +4,7 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.data_products.output_port_technical_assets_link.model import (
     TechnicalAssetOutputPortAssociation,
 )
+from tests.factories.model_factory import ModelFactory
 from tests.factories.technical_asset import TechnicalAssetFactory
 
 from .output_port import OutputPortFactory
@@ -11,7 +12,7 @@ from .user import UserFactory
 
 
 class TechnicalAssetOutputPortAssociationFactory(
-    factory.alchemy.SQLAlchemyModelFactory
+    ModelFactory[TechnicalAssetOutputPortAssociation]
 ):
     class Meta:
         model = TechnicalAssetOutputPortAssociation

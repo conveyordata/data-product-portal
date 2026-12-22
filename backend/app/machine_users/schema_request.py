@@ -9,5 +9,6 @@ class MachineUserCreate(ORMModel):
 
 
 class MachineUserUpdate(ORMModel):
-    model_config = ConfigDict(from_attributes=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
+
     display_name: NonEmptyStr

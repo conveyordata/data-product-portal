@@ -1,6 +1,6 @@
 import { Badge, Popover, type TableColumnsType, Tag } from 'antd';
 import type { TFunction } from 'i18next';
-import { ConsumersIcon } from '@/components/icons';
+import { InputPortOutlined } from '@/components/icons';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
 import { OutputPortAccessIcon } from '@/components/output-ports/output-port-access-icon/output-port-access-icon.tsx';
 import { QualityBadge } from '@/components/quality-badge/quality-badge.component';
@@ -86,7 +86,7 @@ export const getOutputPortTableColumns = ({
                 if (count === 0) {
                     return <TableCellItem text={t('No consumers yet')} />;
                 }
-                return <TableCellItem icon={<ConsumersIcon />} text={t('{{count}} consumers', { count })} />;
+                return <TableCellItem icon={<InputPortOutlined />} text={t('{{count}} consumers', { count })} />;
             },
             sorter: sorter.numberSorter((op) => op.abstract_data_product_count),
         },

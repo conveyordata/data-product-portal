@@ -2,10 +2,11 @@ import factory
 
 from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
+from tests.factories.model_factory import ModelFactory
 from tests.factories.user import UserFactory
 
 
-class EventFactory(factory.alchemy.SQLAlchemyModelFactory):
+class EventFactory(ModelFactory[Event]):
     class Meta:
         model = Event
 

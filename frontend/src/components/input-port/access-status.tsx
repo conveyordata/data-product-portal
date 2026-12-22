@@ -1,4 +1,4 @@
-import { ClockCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { CloseCircleOutlined, ExclamationCircleOutlined, HourglassOutlined } from '@ant-design/icons';
 import { Flex, Typography, theme } from 'antd';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,7 @@ export function RenewalTag({ renewalStatus }: RenewalTagProps) {
     if (renewalStatus === RenewalStatus.Pending) {
         return (
             <Flex align="center" gap="small">
-                <ClockCircleOutlined />
+                <HourglassOutlined />
                 <Typography.Text type="secondary">{t('Renewal pending')}</Typography.Text>
             </Flex>
         );

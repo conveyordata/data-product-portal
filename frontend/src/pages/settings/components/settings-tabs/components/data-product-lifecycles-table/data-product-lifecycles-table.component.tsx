@@ -1,4 +1,4 @@
-import { FlagOutlined } from '@ant-design/icons';
+import { SyncOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -70,7 +70,7 @@ export function DataProductLifecyclesTable() {
                 columns={columns}
                 subject={t('Lifecycles')}
                 emptyState={{
-                    icon: <FlagOutlined />,
+                    icon: <SyncOutlined />,
                     title: t('No Lifecycles yet'),
                     description: t('Lifecycles show how far along a Data Product is, from draft to ready.'),
                 }}
