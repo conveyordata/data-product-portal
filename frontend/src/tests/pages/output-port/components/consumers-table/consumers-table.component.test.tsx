@@ -1,15 +1,13 @@
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ConsumersTable } from '@/pages/output-port/components/dataset-tabs/consumers-tab/components/consumers-table/consumers-table.component.tsx';
-import {
-    ConsumersTab,
-    type DataProductInputPort,
-} from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
+import { ConsumersTab } from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
 import {
     AbstractDataProductType,
     AccessDurationType,
     InputPortRequestDecision,
     InputPortStatus,
+    type OutputPortInputPort,
     RenewalStatus,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
@@ -38,7 +36,7 @@ function consumer(
     status: InputPortStatus,
     renewalStatus: RenewalStatus | null,
     validUntil: string | null,
-): DataProductInputPort {
+): OutputPortInputPort {
     return {
         id: 'input-port-1',
         status,
@@ -70,7 +68,7 @@ function mockApi() {
     mockExpiringSoonThreshold();
 }
 
-function renderTable(link: DataProductInputPort) {
+function renderTable(link: OutputPortInputPort) {
     mockApi();
     renderWithProviders(
         <ConsumersTable
@@ -197,7 +195,12 @@ describe('ConsumersTable', () => {
         const withoutMode = consumer(InputPortStatus.Approved, null, null);
         const other = consumer(InputPortStatus.Approved, null, null);
         other.id = 'input-port-2';
-        other.consuming_abstract_data_product = { ...other.consuming_abstract_data_product, name: 'Other Product' };
+        other.consuming_abstract_data_product = {
+            name: 'Other Product',
+            namespace: 'other-product',
+            abstract_data_product_type: AbstractDataProductType.DataProducts,
+            is_redacted: false,
+        };
         if (visible) {
             other.current_request.access_mode = { id: 'mode-1', name: 'Basic', description: '' };
         }
@@ -218,5 +221,49 @@ describe('ConsumersTable', () => {
         } else {
             expect(screen.queryByText('Access mode')).not.toBeInTheDocument();
         }
+    });
+
+    it.each([
+        [
+            'group',
+            {
+                id: 'group-1',
+                external_id: 'account-managers',
+                display_name: 'Account managers',
+                type: 'group' as const,
+            },
+            'Account managers',
+            'Group',
+        ],
+        [
+            'user',
+            { ...requester, id: 'user-2', email: 'jane@example.com', first_name: 'Jane', type: 'user' as const },
+            'Jane Doe',
+            'jane@example.com',
+        ],
+    ])('lists a %s consumer and revokes it as an identity', async (_, identity, name, subtitle) => {
+        let revokeBody: unknown;
+        server.use(
+            http.post('*/api/v2/data_products/dp-1/output_ports/op-1/input_ports/revoke', async ({ request }) => {
+                revokeBody = await request.json();
+                return HttpResponse.json(null);
+            }),
+        );
+        const user = userEvent.setup();
+        const link = consumer(InputPortStatus.Approved, null, null);
+        link.consuming_abstract_data_product_id = null;
+        link.consuming_abstract_data_product = null;
+        link.consuming_identity_id = identity.id;
+        link.consuming_identity = identity;
+        link.current_request.access_duration_type = AccessDurationType.Permanent;
+        renderTable(link);
+
+        expect(await screen.findByText(name)).toBeInTheDocument();
+        expect(screen.getByText(subtitle)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Revoke Access' }));
+        await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+        await waitFor(() => expect(revokeBody).toEqual({ consuming_identity_id: identity.id }));
     });
 });
