@@ -1,3 +1,4 @@
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -41,14 +42,21 @@ from app.database.database import UNFILTERED
 from app.shared.model import naive_utc_now, utc_today
 from app.shared.schema import ApiDateTime
 
-ASSESSMENT_REVISION: Final = 1
+ASSESSMENT_REVISION: Final = 2
 ASSESSMENT_DEFINITIONS: Final = {
     1: {
         CheckKey.DESCRIPTION: 1,
         CheckKey.PUBLISHED_OUTPUT_PORT: 1,
         CheckKey.REPORTED_QUALITY: 1,
-    }
+    },
+    2: {
+        CheckKey.DESCRIPTION: 1,
+        CheckKey.ABOUT: 1,
+        CheckKey.PUBLISHED_OUTPUT_PORT: 1,
+        CheckKey.REPORTED_QUALITY: 1,
+    },
 }
+HTML_TAG: Final = re.compile(r"<[^>]*>")
 
 
 class QualityObservation(BaseModel):
@@ -78,6 +86,7 @@ class Assessment(BaseModel):
 @dataclass(frozen=True)
 class AssessmentFacts:
     description: str | None
+    about: str | None
     quality_observations: list[QualityObservation]
 
 
@@ -97,6 +106,20 @@ class DescriptionCheck(GovernanceCheck):
             key=self.key,
             earned_fraction=float(has_description),
             observed_count=int(has_description),
+        )
+
+
+class AboutCheck(GovernanceCheck):
+    key = CheckKey.ABOUT
+
+    def evaluate(self, facts: AssessmentFacts) -> CheckResult:
+        has_about = bool(
+            facts.about and HTML_TAG.sub("", facts.about).replace("&nbsp;", " ").strip()
+        )
+        return CheckResult(
+            key=self.key,
+            earned_fraction=float(has_about),
+            observed_count=int(has_about),
         )
 
 
@@ -147,12 +170,14 @@ class GovernanceAssessmentService:
         )
         facts = AssessmentFacts(
             description=product.description,
+            about=product.about,
             quality_observations=self._quality_observations(data_product_id),
         )
         checks = [
             check.evaluate(facts)
             for check in (
                 DescriptionCheck(),
+                AboutCheck(),
                 PublishedOutputPortCheck(),
                 ReportedQualityCheck(),
             )

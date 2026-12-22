@@ -85,9 +85,9 @@ describe('DataProductsTab', () => {
 
         const firstRow = (await screen.findByText('Sales Analytics')).closest('tr') as HTMLElement;
         const secondRow = screen.getByText('Customer Insights').closest('tr') as HTMLElement;
-        expect(await within(firstRow).findByText('25.0%')).toBeInTheDocument();
-        expect(await within(secondRow).findByText('80.0%')).toBeInTheDocument();
-        await userEvent.click(within(secondRow).getByText('80.0%'));
+        expect(await within(firstRow).findByText('25%')).toBeInTheDocument();
+        expect(await within(secondRow).findByText('80%')).toBeInTheDocument();
+        await userEvent.click(within(secondRow).getByText('80%'));
         expect(await screen.findByText('/studio/dp-2?tab=scorecard')).toBeInTheDocument();
     });
 

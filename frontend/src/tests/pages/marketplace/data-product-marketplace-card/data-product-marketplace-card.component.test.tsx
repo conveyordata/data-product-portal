@@ -69,7 +69,7 @@ describe('DataProductMarketplaceCard', () => {
         );
         renderCard(dataProduct([]));
 
-        expect((await screen.findByText('65.0%')).closest('a')).toHaveAttribute('href', '/studio/dp-1?tab=scorecard');
+        expect((await screen.findByText('65%')).closest('a')).toHaveAttribute('href', '/studio/dp-1?tab=scorecard');
         expect(screen.getByText('Out of date')).toBeInTheDocument();
     });
 

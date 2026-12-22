@@ -64,7 +64,7 @@ class DataProduct(
     id: Mapped[uuid.UUID] = mapped_column(
         "id", ForeignKey("abstract_data_products.id"), primary_key=True
     )
-    about = Column(String)
+    about: Mapped[str | None] = mapped_column(String)
     usage = Column(String, nullable=True)
     visibility = mapped_column(
         SAEnum(

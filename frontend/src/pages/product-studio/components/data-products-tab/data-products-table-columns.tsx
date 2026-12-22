@@ -1,5 +1,5 @@
 import { TeamOutlined } from '@ant-design/icons';
-import { Badge, Popover, type TableColumnsType, Tag, Tooltip } from 'antd';
+import { Badge, Popover, type TableColumnsType, Tag } from 'antd';
 import type { TFunction } from 'i18next';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
@@ -116,19 +116,12 @@ export const getDataProductTableColumns = ({
             },
             sorter: sorter.numberSorter((dp) => dp.input_port_count),
         },
-        {
-            title: t('Produces'),
-            dataIndex: 'technical_asset_count',
-            render: (technicalAssetCount: number) => {
-                return <TableCellItem text={t('{{count}} Technical Assets', { count: technicalAssetCount })} />;
-            },
-        },
         ...(AppConfig.isGovernanceEnabled()
             ? [
                   {
-                      title: <Tooltip title={t('Governance score')}>{t('Score')}</Tooltip>,
+                      title: t('Governance Score'),
                       key: 'governance',
-                      width: 85,
+                      width: 140,
                       render: (_: unknown, dataProduct: GetDataProductsResponseItem) => (
                           <GovernanceScore dataProductId={dataProduct.id} />
                       ),
