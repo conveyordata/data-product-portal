@@ -1,6 +1,6 @@
 import type { Node, NodeProps, Position } from '@xyflow/react';
 import type { ReactNode } from 'react';
-import explorationBorderIcon from '@/assets/icons/border-icons/exploration-border-icon.svg?react';
+import explorationOutlineIcon from '@/assets/icons/outline-icons/exploration-outline-icon.svg?react';
 import { BaseNode } from '@/components/charts/custom-nodes/base-node/base-node.tsx';
 
 type ExplorationNodeProps = Node<{
@@ -39,7 +39,7 @@ export function ExplorationNode({
                 name,
                 id,
                 isMainNode,
-                icon: explorationBorderIcon,
+                icon: explorationOutlineIcon,
                 borderType: 'square',
                 nodeToolbarActions,
                 sourceHandlePosition,

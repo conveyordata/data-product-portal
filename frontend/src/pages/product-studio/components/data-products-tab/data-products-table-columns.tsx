@@ -10,7 +10,6 @@ import type {
     Domain,
     GetDataProductsResponseItem,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import { getBadgeStatus, getStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper.ts';
 import { Sorter } from '@/utils/table-sorter.helper.ts';
@@ -91,8 +90,7 @@ export const getDataProductTableColumns = ({
             title: t('Type'),
             dataIndex: 'type',
             render: (type: DataProductType) => {
-                const icon = getDataProductTypeIcon(type.icon_key);
-                return <TableCellItem reactSVGComponent={icon} text={type.name} />;
+                return <TableCellItem text={type.name} />;
             },
             ellipsis: true,
             ...new FilterSettings(data, (dp) => dp.type.name),

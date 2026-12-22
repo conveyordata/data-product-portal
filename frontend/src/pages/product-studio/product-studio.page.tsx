@@ -1,4 +1,4 @@
-import { InboxOutlined, ProductOutlined } from '@ant-design/icons';
+import { CarryOutOutlined, InboxOutlined, ProductOutlined } from '@ant-design/icons';
 import { Badge, Space, Tabs, Typography, theme } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ export function ProductStudio() {
         {
             key: TabKeys.MyRequests,
             label: t('My Requests'),
-            icon: <InboxOutlined />,
+            icon: <CarryOutOutlined />,
             children: <MyRequestsTab />,
         },
         {

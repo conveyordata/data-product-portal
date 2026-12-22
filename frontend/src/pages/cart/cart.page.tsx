@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
-import ExplorationBorderIcon from '@/assets/icons/border-icons/exploration-border-icon.svg?react';
+import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
+import ExplorationOutlineIcon from '@/assets/icons/outline-icons/exploration-outline-icon.svg?react';
 import { CardSelection } from '@/components/card-selection/card-selection.tsx';
 import { EmptyState } from '@/components/empty-state/empty-state.component.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
@@ -28,7 +29,6 @@ import {
     setCartExplorationChoices,
 } from '@/store/features/cart/cart-slice.ts';
 import { ApplicationPaths } from '@/types/navigation.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 
 function ExplorationsCart() {
     const { t } = useTranslation();
@@ -154,7 +154,7 @@ function ExplorationsCart() {
                             {
                                 title: t('I want to explore this data'),
                                 description: t('I need a one-time answer or personal sandbox'),
-                                icon: <ExplorationBorderIcon />,
+                                icon: <ExplorationOutlineIcon />,
                                 value: DataProductChoiceOptions.exploration,
                                 dataCy: 'checkout-explore-data',
                             },
@@ -163,8 +163,7 @@ function ExplorationsCart() {
                                 description: t('I want to transform, govern and share data with others'),
                                 icon: (
                                     <CustomSvgIconLoader
-                                        iconComponent={getDataProductTypeIcon()}
-                                        hasRoundBorder={true}
+                                        iconComponent={dataProductOutlineIcon}
                                         color={
                                             dataProductTypeChoice === DataProductChoiceOptions.data_product
                                                 ? 'primary'
