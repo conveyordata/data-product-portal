@@ -1,7 +1,7 @@
 """add technical asset type allowed consumers
 
 Revision ID: a8c3d9690e41
-Revises: f29b68078aaa
+Revises: 5d8b3f1a9c27
 Create Date: 2026-12-14 12:00:00.000000
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 from app.shared.model import utcnow
 
 revision: str = "a8c3d9690e41"
-down_revision: Union[str, None] = "f29b68078aaa"
+down_revision: Union[str, None] = "5d8b3f1a9c27"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
