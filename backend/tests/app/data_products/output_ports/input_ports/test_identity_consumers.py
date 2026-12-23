@@ -12,6 +12,8 @@ from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.authz import Action
+from app.data_products.model import DataProductVisibility
+from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.mcp.search import get_consuming_products
@@ -19,8 +21,11 @@ from app.settings import settings
 from app.users.notifications.model import Notification
 from tests.factories import (
     AdminElevationFactory,
+    DataProductFactory,
     DatasetRoleAssignmentFactory,
+    GlobalRoleAssignmentFactory,
     GroupFactory,
+    InputPortFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetOutputPortAssociationFactory,
@@ -105,6 +110,22 @@ class TestGrantToIdentity:
         assert request.valid_until is None
         assert_event_in_queue("identity_input_port.event", capture_events)
         assert_event_not_in_queue("input_port.event", capture_events)
+
+    def test_grant_output_port_access__on_output_port_of_hidden_data_product(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(
+            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN)
+        )
+        approver(output_port)
+        user = UserFactory()
+
+        response = grant(client, output_port, {"consuming_identity_id": str(user.id)})
+
+        assert response.status_code == 200, response.text
+        assert identity_input_port(session, output_port, user.id).status == (
+            InputPortStatus.APPROVED
+        )
 
     def test_grant_output_port_access__event_names_identity_and_output_port(
         self, client, capture_events
@@ -348,6 +369,32 @@ class TestDeleteGroupWithAccess:
         assert response.status_code == 204, response.text
         session.expire_all()
         assert identity_input_port(session, output_port, group_id) is None
+        assert_event_in_queue("identity_input_port.event", capture_events)
+
+    def test_delete_group__with_grant_on_output_port_caller_cannot_see(
+        self, client, session, capture_events
+    ):
+        manager = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        GlobalRoleAssignmentFactory(
+            identity_id=manager.id,
+            role_id=RoleFactory(
+                scope=Scope.GLOBAL, permissions=[Action.GLOBAL__DELETE_GROUP]
+            ).id,
+        )
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.PRIVATE
+        )
+        group = GroupFactory()
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=group,
+            status=InputPortStatus.APPROVED,
+        )
+
+        response = client.delete(f"/api/v2/groups/{group.id}")
+
+        assert response.status_code == 204, response.text
         assert_event_in_queue("identity_input_port.event", capture_events)
 
 
