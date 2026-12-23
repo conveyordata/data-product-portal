@@ -7,8 +7,9 @@ from app.configuration.allowed_consumers.service import (
     ALLOWED_CONSUMERS_LOCK,
     AllowedConsumersService,
 )
+from app.data_products.technical_assets.service import TechnicalAssetService
 from tests import engine
-from tests.factories import OutputPortFactory
+from tests.factories import OutputPortFactory, TechnicalAssetFactory, UserFactory
 
 
 class TestAllowedConsumersService:
@@ -37,5 +38,25 @@ class TestAllowedConsumersService:
             with pytest.raises(OperationalError, match="lock timeout"):
                 AllowedConsumersService(session).update_allowed_consumers(
                     "FakeTechnicalAssetConfiguration", AllowedConsumers.IDENTITIES
+                )
+        session.rollback()
+
+    def test_link_output_port_to_technical_asset__waits_while_a_consumer_is_added(
+        self, session
+    ):
+        output_port = OutputPortFactory()
+        technical_asset = TechnicalAssetFactory(owner=output_port.data_product)
+        actor = UserFactory()
+        session.execute(select(func.set_config("lock_timeout", "100ms", True)))
+        with engine.connect() as owner, owner.begin():
+            owner.execute(
+                select(func.pg_advisory_xact_lock_shared(ALLOWED_CONSUMERS_LOCK))
+            )
+            with pytest.raises(OperationalError, match="lock timeout"):
+                TechnicalAssetService(session).link_output_port_to_technical_asset(
+                    output_port.data_product_id,
+                    technical_asset.id,
+                    output_port.id,
+                    actor=actor,
                 )
         session.rollback()
