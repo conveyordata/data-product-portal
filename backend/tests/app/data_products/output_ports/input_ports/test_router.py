@@ -40,6 +40,7 @@ from tests.factories import (
     RoleFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 
@@ -692,6 +693,23 @@ class TestInputPortsRouter:
             link.consuming_abstract_data_product.id,
         )
         assert response.status_code == 200, response.text
+
+    def test_approve_output_port_as_input_port__refused_once_data_products_are_not_allowed(
+        self, client
+    ):
+        link = self.create_link_with_status()
+        TechnicalAssetOutputPortAssociationFactory(output_port=link.output_port)
+        TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers="identities")
+
+        response = self.approve_output_port_as_input_port(
+            client,
+            link.output_port.data_product.id,
+            link.output_port.id,
+            link.consuming_abstract_data_product.id,
+        )
+
+        assert response.status_code == 409, response.text
+        assert link.status == DecisionStatus.PENDING
 
     def test_approve_output_port_as_input_port__hidden_consumer(self, client):
         link = self.create_link_with_status(

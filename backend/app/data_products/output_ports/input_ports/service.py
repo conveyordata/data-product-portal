@@ -23,6 +23,7 @@ from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment as DatasetRoleAssignmentModel,
 )
 from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.allowed_consumers.service import AllowedConsumersService
 from app.core.authz import Action, Authorization
 from app.core.logging.posthog_analytics import (
     PosthogAnalyticsClient,
@@ -172,6 +173,7 @@ class InputPortService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="There is no pending request",
             )
+        AllowedConsumersService(self.db).ensure_allows_data_products(output_port_id)
         self.approve_request(
             pending_request,
             now=datetime.now(timezone.utc),

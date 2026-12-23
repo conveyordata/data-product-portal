@@ -53,17 +53,6 @@ from app.identities.model import ensure_identity_exists
 from app.identities.type import IdentityType
 from app.users.model import User, ensure_user_active
 
-OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR = HTTPException(
-    status_code=status.HTTP_409_CONFLICT,
-    detail="This Output Port can't be consumed by Data Products and Explorations",
-)
-
-
-OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR = HTTPException(
-    status_code=status.HTTP_409_CONFLICT,
-    detail="This Output Port can't be consumed by users and groups",
-)
-
 
 class AbstractDataProductService:
     def __init__(self, db: Session):
@@ -95,11 +84,7 @@ class AbstractDataProductService:
         return self.db.scalars(query).unique().all()
 
     def _ensure_allowed_for_data_products(self, output_port: OutputPortModel) -> None:
-        allowed_consumers = AllowedConsumersService(
-            self.db
-        ).get_output_port_allowed_consumers(output_port.id)
-        if not allowed_consumers.allows_data_products:
-            raise OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR
+        AllowedConsumersService(self.db).ensure_allows_data_products(output_port.id)
 
     def _resolve_access_duration(
         self, adp: AbstractDataProduct, output_port: OutputPortModel
@@ -302,11 +287,7 @@ class AbstractDataProductService:
             )
         if identity.type == IdentityType.USER:
             ensure_user_active(identity.id, self.db)
-        allowed_consumers = AllowedConsumersService(
-            self.db
-        ).get_output_port_allowed_consumers(output_port.id)
-        if not allowed_consumers.allows_identities:
-            raise OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR
+        AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
         existing = self.db.scalar(
             select(InputPortModel)
             .where(
