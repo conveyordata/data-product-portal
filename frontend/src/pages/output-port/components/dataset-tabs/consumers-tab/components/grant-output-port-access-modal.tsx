@@ -1,29 +1,35 @@
-import { Form, Input, Modal, Radio, Select, Space, Typography } from 'antd';
-import { useMemo } from 'react';
+import { TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { Flex, Form, Input, Modal, Select, Typography } from 'antd';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessModeSelector } from '@/components/data-products/technical-asset-form/access-mode-selector.component.tsx';
+import { DataProductOutlined, ExplorationOutlined } from '@/components/icons';
 import {
     AssignmentFilter,
     AbstractDataProductStatus as DataProductStatus,
     useGetDataProductsQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import {
+    AllowedConsumers,
     OutputPortAccessFunction,
     useGetOutputPortQuery,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
-    AbstractDataProductType,
+    type GrantOutputPortAccessRequest,
     useGrantOutputPortAccessMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import {
     AbstractDataProductStatus as ExplorationStatus,
     useGetExplorationsQuery,
 } from '@/store/api/services/generated/explorationsApi.ts';
+import { useGetGroupsQuery } from '@/store/api/services/generated/groupsApi.ts';
+import { useGetUsersQuery } from '@/store/api/services/generated/usersApi.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
+type ConsumerKind = 'data_product' | 'exploration' | 'group' | 'user';
+
 type FormValues = {
-    consumerType: AbstractDataProductType;
-    consumerId: string;
+    consumers: string[];
     justification: string;
     accessModeIds?: string[];
 };
@@ -35,48 +41,145 @@ type Props = {
     onClose: () => void;
 };
 
+type Candidate = { id: string; name: string; description?: string; email?: string };
+
+function consumerFor(
+    value: string,
+): Pick<GrantOutputPortAccessRequest, 'consuming_abstract_data_product_id' | 'consuming_identity_id'> {
+    const [kind, id] = value.split(':') as [ConsumerKind, string];
+    return kind === 'group' || kind === 'user'
+        ? { consuming_identity_id: id }
+        : { consuming_abstract_data_product_id: id };
+}
+
 export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existingConsumerIds, onClose }: Props) {
     const { t } = useTranslation();
     const [form] = Form.useForm<FormValues>();
-    const isDataProduct = Form.useWatch('consumerType', form) !== AbstractDataProductType.Explorations;
     const { data: { data_products: dataProducts = [] } = {}, isFetching: isFetchingDataProducts } =
-        useGetDataProductsQuery(AssignmentFilter.All, { skip: !isDataProduct });
-    const { data: { explorations = [] } = {}, isFetching: isFetchingExplorations } = useGetExplorationsQuery(
-        undefined,
-        { skip: isDataProduct },
-    );
+        useGetDataProductsQuery(AssignmentFilter.All);
+    const { data: { explorations = [] } = {}, isFetching: isFetchingExplorations } = useGetExplorationsQuery(undefined);
+    const { data: { groups = [] } = {}, isFetching: isFetchingGroups } = useGetGroupsQuery();
+    const { data: { users = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery(undefined);
     const { data: outputPort } = useGetOutputPortQuery({ dataProductId, id: outputPortId });
-    const isInviteOnly = outputPort?.access_type.access_function === OutputPortAccessFunction.Private;
-    const [grantOutputPortAccess, { isLoading }] = useGrantOutputPortAccessMutation();
+    const [grantOutputPortAccess] = useGrantOutputPortAccessMutation();
+    const [isGranting, setIsGranting] = useState(false);
 
-    const consumerOptions = useMemo(() => {
-        const consumers = isDataProduct
-            ? dataProducts.filter((consumer) => consumer.status !== DataProductStatus.Deleting)
-            : explorations.filter((consumer) => consumer.status !== ExplorationStatus.Deleting);
-        return consumers
-            .filter((consumer) => consumer.id !== dataProductId && !existingConsumerIds.includes(consumer.id))
-            .map((consumer) => ({
-                value: consumer.id,
-                label: consumer.name,
-                description: consumer.description,
-            }));
-    }, [isDataProduct, dataProducts, explorations, dataProductId, existingConsumerIds]);
+    const allowed = outputPort?.allowed_consumers;
+    const allowsDataProducts =
+        allowed === AllowedConsumers.All || allowed === AllowedConsumers.DataProductsAndExplorations;
+    const allowsIdentities = allowed === AllowedConsumers.All || allowed === AllowedConsumers.Identities;
+    const isInviteOnly = outputPort?.access_type.access_function === OutputPortAccessFunction.Private;
+
+    const options = useMemo(() => {
+        const notYet = ({ id }: Candidate) => id !== dataProductId && !existingConsumerIds.includes(id);
+        const group = (
+            kind: ConsumerKind,
+            label: string,
+            icon: ReactNode,
+            candidates: Candidate[],
+            disabledReason?: string,
+        ) => ({
+            label: disabledReason ? `${label} (${disabledReason})` : label,
+            title: label,
+            options: candidates.filter(notYet).map((candidate) => ({
+                value: `${kind}:${candidate.id}`,
+                name: candidate.name,
+                search: [candidate.name, candidate.email].filter(Boolean).join(' '),
+                disabled: !!disabledReason,
+                label: (
+                    <Flex align="center" gap="small">
+                        {icon}
+                        <Typography.Text style={{ flex: 1 }}>{candidate.name}</Typography.Text>
+                        {candidate.description && (
+                            <Typography.Text type="secondary" ellipsis style={{ maxWidth: '50%' }}>
+                                {candidate.description}
+                            </Typography.Text>
+                        )}
+                    </Flex>
+                ),
+            })),
+        });
+        const notAllowed = t("this Output Port doesn't allow them");
+        const notForDataProducts = allowsDataProducts ? undefined : notAllowed;
+        const notForIdentities = allowsIdentities ? undefined : notAllowed;
+        return [
+            group(
+                'data_product',
+                t('Data Products'),
+                <DataProductOutlined />,
+                dataProducts.filter(({ status }) => status !== DataProductStatus.Deleting),
+                notForDataProducts,
+            ),
+            group(
+                'exploration',
+                t('Explorations'),
+                <ExplorationOutlined />,
+                explorations.filter(({ status }) => status !== ExplorationStatus.Deleting),
+                notForDataProducts ?? (isInviteOnly ? t("they can't consume Invite only Output Ports") : undefined),
+            ),
+            group(
+                'group',
+                t('Groups'),
+                <TeamOutlined />,
+                groups.map(({ id, display_name }) => ({ id, name: display_name })),
+                notForIdentities,
+            ),
+            group(
+                'user',
+                t('People'),
+                <UserOutlined />,
+                users.map(({ id, first_name, last_name, email }) => ({
+                    id,
+                    name: `${first_name} ${last_name}`,
+                    description: email,
+                    email,
+                })),
+                notForIdentities,
+            ),
+        ].filter(({ options }) => options.length > 0);
+    }, [
+        dataProducts,
+        explorations,
+        groups,
+        users,
+        dataProductId,
+        existingConsumerIds,
+        allowsDataProducts,
+        allowsIdentities,
+        isInviteOnly,
+        t,
+    ]);
 
     const onFinish = async (values: FormValues) => {
-        try {
-            await grantOutputPortAccess({
-                dataProductId,
-                outputPortId,
-                grantOutputPortAccessRequest: {
-                    consuming_abstract_data_product_id: values.consumerId,
-                    justification: values.justification,
-                    access_mode_id: values.accessModeIds?.[0],
-                },
-            }).unwrap();
+        setIsGranting(true);
+        const results = await Promise.allSettled(
+            values.consumers.map((value) =>
+                grantOutputPortAccess({
+                    dataProductId,
+                    outputPortId,
+                    grantOutputPortAccessRequest: {
+                        ...consumerFor(value),
+                        justification: values.justification,
+                        access_mode_id: values.accessModeIds?.[0],
+                    },
+                }).unwrap(),
+            ),
+        );
+        setIsGranting(false);
+        const failedConsumers = values.consumers.filter((_, index) => results[index].status === 'rejected');
+        const failed = failedConsumers.length;
+        if (failed === 0) {
             dispatchMessage({ content: t('Consumer access has been granted'), type: 'success' });
             onClose();
-        } catch (_error) {
-            dispatchMessage({ content: t('Failed to grant consumer access'), type: 'error' });
+        } else {
+            form.setFieldValue('consumers', failedConsumers);
+            dispatchMessage({
+                content: t('Failed to grant access to {{failed}} of {{total}} consumers', {
+                    failed,
+                    total: results.length,
+                }),
+                type: 'error',
+            });
         }
     };
 
@@ -87,56 +190,38 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
             centered
             onCancel={onClose}
             onOk={() => form.submit()}
-            confirmLoading={isLoading}
+            confirmLoading={isGranting}
             okText={t('Grant Access')}
-            okButtonProps={{ disabled: isLoading || !outputPort }}
-            cancelButtonProps={{ disabled: isLoading }}
+            okButtonProps={{ disabled: isGranting || !outputPort }}
+            cancelButtonProps={{ disabled: isGranting }}
         >
             <Form<FormValues>
                 form={form}
                 layout="vertical"
-                initialValues={{ consumerType: AbstractDataProductType.DataProducts }}
                 onFinish={onFinish}
                 onFinishFailed={() =>
                     dispatchMessage({ content: t('Please check for invalid form fields'), type: 'info' })
                 }
-                disabled={isLoading}
+                disabled={isGranting}
             >
-                <Form.Item<FormValues> name="consumerType" label={t('Consumer type')}>
-                    <Radio.Group
-                        optionType="button"
-                        buttonStyle="solid"
-                        disabled={!outputPort}
-                        options={[
-                            { label: t('Data Product'), value: AbstractDataProductType.DataProducts },
-                            {
-                                label: t('Exploration'),
-                                value: AbstractDataProductType.Explorations,
-                                disabled: isInviteOnly,
-                                title: isInviteOnly
-                                    ? t('Explorations cannot consume Invite only Output Ports')
-                                    : undefined,
-                            },
-                        ]}
-                        onChange={() => form.setFieldValue('consumerId', undefined)}
-                    />
-                </Form.Item>
                 <Form.Item<FormValues>
-                    name="consumerId"
-                    label={isDataProduct ? t('Data Product') : t('Exploration')}
+                    name="consumers"
+                    label={t('Consumers')}
+                    extra={t(
+                        'Pick one or more. Each consumer gets its own access; group members get access through the group.',
+                    )}
                     rules={[{ required: true, message: t('Please select a consumer') }]}
                 >
                     <Select
-                        placeholder={t('Search consumers')}
-                        loading={isFetchingDataProducts || isFetchingExplorations}
-                        showSearch={{ optionFilterProp: 'label' }}
-                        options={consumerOptions}
-                        optionRender={(option) => (
-                            <Space vertical>
-                                <Typography.Text>{option.data.label}</Typography.Text>
-                                <Typography.Text type="secondary">{option.data.description}</Typography.Text>
-                            </Space>
-                        )}
+                        mode="multiple"
+                        placeholder={t('Search Data Products, Explorations, People and Groups')}
+                        loading={
+                            isFetchingDataProducts || isFetchingExplorations || isFetchingGroups || isFetchingUsers
+                        }
+                        disabled={isGranting || !outputPort}
+                        showSearch={{ optionFilterProp: 'search' }}
+                        optionLabelProp="name"
+                        options={options}
                     />
                 </Form.Item>
                 <Form.Item<FormValues>

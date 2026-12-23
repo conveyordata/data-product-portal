@@ -4,18 +4,24 @@ import AccessMode from '@/components/access-modes/access-mode.component.tsx';
 import EllipsisParagraph from '@/components/ellipsis-paragraph/ellipsis-paragraph.component.tsx';
 import { canRenewAccess, ExpiryDate, IsExpiringSoonTag, RenewalTag } from '@/components/input-port/access-status.tsx';
 import { ConsumerColumn } from '@/components/input-port/consumer-column.tsx';
-import type { DataProductInputPort } from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
-import { InputPortStatus, RenewalStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
+import { IdentityConsumerColumn } from '@/components/input-port/identity-consumer-column.tsx';
+import {
+    InputPortStatus,
+    type OutputPortInputPort,
+    RenewalStatus,
+    type RevokeOutputPortAsInputPortRequest,
+} from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { getInputPortStatusBadgeStatus, getInputPortStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper';
 import { Sorter } from '@/utils/table-sorter.helper';
+import { consumerName, consumerType, revokeRequestFor } from '../../consumer.ts';
 
 type Props = {
     t: TFunction;
     outputPortId: string;
-    dataProductLinks: DataProductInputPort[];
+    dataProductLinks: OutputPortInputPort[];
     showAccessMode: boolean;
-    onRevokeInputPort: (name: string, consumingDataProductId: string) => void;
+    onRevokeInputPort: (name: string, request: RevokeOutputPortAsInputPortRequest) => void;
     onRenewInputPort: (name: string, consumingDataProductId: string) => void;
     isLoading?: boolean;
     expiringSoonThresholdDays: number;
@@ -35,8 +41,8 @@ export const getConsumerColumns = ({
     setReviewingOutputPortInputPortId,
     isLoading,
     expiringSoonThresholdDays,
-}: Props): TableColumnsType<DataProductInputPort> => {
-    const sorter = new Sorter<DataProductInputPort>();
+}: Props): TableColumnsType<OutputPortInputPort> => {
+    const sorter = new Sorter<OutputPortInputPort>();
     return [
         {
             title: t('Id'),
@@ -46,23 +52,45 @@ export const getConsumerColumns = ({
         {
             title: t('Name'),
             dataIndex: 'name',
-            width: '22%',
-            render: (_, { consuming_abstract_data_product, consuming_abstract_data_product_id, current_request }) => {
+            width: '18%',
+            render: (
+                _,
+                {
+                    consuming_identity,
+                    consuming_abstract_data_product,
+                    consuming_abstract_data_product_id,
+                    current_request,
+                },
+            ) => {
+                if (consuming_identity) {
+                    return <IdentityConsumerColumn identity={consuming_identity} />;
+                }
                 return (
-                    <ConsumerColumn
-                        requestedBy={current_request.requested_by}
-                        consumingAbstractDataProductId={consuming_abstract_data_product_id}
-                        consumingAbstractDataProduct={consuming_abstract_data_product}
-                    />
+                    consuming_abstract_data_product &&
+                    consuming_abstract_data_product_id && (
+                        <ConsumerColumn
+                            requestedBy={current_request.requested_by}
+                            consumingAbstractDataProductId={consuming_abstract_data_product_id}
+                            consumingAbstractDataProduct={consuming_abstract_data_product}
+                        />
+                    )
                 );
             },
-            sorter: sorter.stringSorter((dpl) => dpl.consuming_abstract_data_product.name),
+            sorter: sorter.stringSorter(consumerName),
             defaultSortOrder: 'ascend',
+        },
+        {
+            title: t('Type'),
+            dataIndex: 'type',
+            width: '10%',
+            render: (_, inputPort) => consumerType(t, inputPort),
+            ...new FilterSettings(dataProductLinks, (inputPort) => consumerType(t, inputPort)),
+            sorter: sorter.stringSorter((inputPort) => consumerType(t, inputPort)),
         },
         {
             title: t('Status'),
             dataIndex: 'status',
-            width: '18%',
+            width: '12%',
             render: (_, { status, renewal_status, current_request }) => (
                 <Flex vertical align="flex-start" gap="small">
                     <Badge status={getInputPortStatusBadgeStatus(status)} text={getInputPortStatusLabel(t, status)} />
@@ -80,8 +108,8 @@ export const getConsumerColumns = ({
         {
             title: t('Business justification'),
             dataIndex: ['current_request', 'justification'],
-            width: '25%',
-            render: (_, { current_request }) => <EllipsisParagraph text={current_request.justification} />,
+            width: '20%',
+            render: (_, { current_request }) => <EllipsisParagraph text={current_request.justification} rows={2} />,
         },
         {
             title: t('Access mode'),
@@ -93,15 +121,16 @@ export const getConsumerColumns = ({
         {
             title: t('Expiry date'),
             dataIndex: ['current_request', 'valid_until'],
-            width: '12%',
+            width: '13%',
             render: (_, { status, current_request }) => (
                 <ExpiryDate status={status} validUntil={current_request.valid_until} />
             ),
         },
         {
             title: t('Decision note'),
+            width: '21%',
             dataIndex: ['current_request', 'decision_note'],
-            render: (_, { current_request }) => <EllipsisParagraph text={current_request.decision_note} />,
+            render: (_, { current_request }) => <EllipsisParagraph text={current_request.decision_note} rows={2} />,
         },
         {
             title: t('Actions'),
@@ -109,27 +138,22 @@ export const getConsumerColumns = ({
             hidden: !canApprove && !canRevoke,
             fixed: 'right',
             width: 1,
-            render: (
-                _,
-                {
-                    consuming_abstract_data_product: consuming_data_product,
+            render: (_, inputPort) => {
+                const {
                     consuming_abstract_data_product_id: consuming_data_product_id,
                     status,
                     renewal_status,
                     current_request,
                     id,
-                },
-            ) => {
+                } = inputPort;
+                const name = consumerName(inputPort);
                 const showReview =
                     (status === InputPortStatus.Pending || renewal_status === RenewalStatus.Pending) &&
                     (canApprove || canRevoke);
                 const showRevoke = status === InputPortStatus.Approved;
-                const showRenew = canRenewAccess(
-                    status,
-                    current_request.valid_until,
-                    renewal_status,
-                    expiringSoonThresholdDays,
-                );
+                const showRenew =
+                    !!consuming_data_product_id &&
+                    canRenewAccess(status, current_request.valid_until, renewal_status, expiringSoonThresholdDays);
 
                 return (
                     <Flex gap="small" wrap>
@@ -141,11 +165,9 @@ export const getConsumerColumns = ({
                         {showRenew && (
                             <Popconfirm
                                 title={t('Renew Access')}
-                                description={t('Are you sure you want to renew access for {{name}}?', {
-                                    name: consuming_data_product.name,
-                                })}
+                                description={t('Are you sure you want to renew access for {{name}}?', { name })}
                                 onConfirm={() =>
-                                    onRenewInputPort(consuming_data_product.name, consuming_data_product_id)
+                                    consuming_data_product_id && onRenewInputPort(name, consuming_data_product_id)
                                 }
                                 placement="leftTop"
                                 okText={t('Confirm')}
@@ -161,12 +183,8 @@ export const getConsumerColumns = ({
                         {showRevoke && (
                             <Popconfirm
                                 title={t('Revoke Access')}
-                                description={t('Are you sure you want to revoke access for {{name}}?', {
-                                    name: consuming_data_product.name,
-                                })}
-                                onConfirm={() =>
-                                    onRevokeInputPort(consuming_data_product.name, consuming_data_product_id)
-                                }
+                                description={t('Are you sure you want to revoke access for {{name}}?', { name })}
+                                onConfirm={() => onRevokeInputPort(name, revokeRequestFor(inputPort))}
                                 placement="leftTop"
                                 okText={t('Confirm')}
                                 cancelText={t('Cancel')}
