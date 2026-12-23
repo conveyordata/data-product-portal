@@ -114,6 +114,15 @@ class NotificationService:
 
         self._notify(receivers, event_id)
 
+    def create_identity_consumer_notifications(
+        self, *, dataset_id: UUID, identity_id: UUID, event_id: UUID
+    ) -> None:
+        self.create_dataset_notifications(
+            dataset_id=dataset_id,
+            event_id=event_id,
+            extra_receiver_ids=list(self._identity_user_ids([identity_id])),
+        )
+
     def create_data_product_notifications(
         self,
         *,
@@ -160,14 +169,23 @@ class NotificationService:
     def create_announcement_notifications(
         self, *, output_port_id: UUID, event_id: UUID
     ) -> None:
-        consumer_ids = set(
-            self.db.scalars(
-                select(InputPort.consuming_abstract_data_product_id).where(
-                    InputPort.output_port_id == output_port_id,
-                    InputPort.status == InputPortStatus.APPROVED,
-                )
+        approved = self.db.execute(
+            select(
+                InputPort.consuming_abstract_data_product_id,
+                InputPort.consuming_identity_id,
+            ).where(
+                InputPort.output_port_id == output_port_id,
+                InputPort.status == InputPortStatus.APPROVED,
             )
-        )
+        ).all()
+        consumer_ids = {
+            row.consuming_abstract_data_product_id
+            for row in approved
+            if row.consuming_abstract_data_product_id
+        }
+        identity_ids = {
+            row.consuming_identity_id for row in approved if row.consuming_identity_id
+        }
         explorations = self.db.execute(
             select(Exploration.id, Exploration.owner_id).where(
                 Exploration.id.in_(consumer_ids)
@@ -189,8 +207,10 @@ class NotificationService:
                 )
             )
         )
-        receivers = {owner_id for _, owner_id in explorations} | (
-            self._data_product_member_ids(consuming_data_product_ids)
+        receivers = (
+            {owner_id for _, owner_id in explorations}
+            | self._data_product_member_ids(consuming_data_product_ids)
+            | self._identity_user_ids(identity_ids)
         )
         self._notify(receivers - producing_team, event_id)
 
@@ -226,6 +246,15 @@ class NotificationService:
         )
         for receiver in active_receivers - already_notified - {event.actor_id}:
             self.db.add(NotificationModel(user_id=receiver, event_id=event_id))
+
+    def _identity_user_ids(self, identity_ids: Iterable[UUID]) -> set[UUID]:
+        users = select(UserModel.id).where(UserModel.id.in_(identity_ids))
+        group_members = (
+            select(UserModel.id)
+            .join(GroupMembership, GroupMembership.member_identity_id == UserModel.id)
+            .where(GroupMembership.group_id.in_(identity_ids))
+        )
+        return set(self.db.scalars(users.union(group_members)))
 
     def _data_product_member_ids(self, data_product_ids: Iterable[UUID]) -> set[UUID]:
         direct_user_ids = (
