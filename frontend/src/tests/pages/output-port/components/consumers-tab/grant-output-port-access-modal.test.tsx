@@ -120,6 +120,18 @@ describe('GrantOutputPortAccessModal', () => {
         );
     });
 
+    it('finds a person by their email', async () => {
+        mockApi();
+        const user = userEvent.setup();
+        renderModal();
+
+        await openConsumers(user);
+        await user.keyboard('jane.doe@');
+
+        expect(option('Jane Doe')).toBeInTheDocument();
+        expect(screen.queryByText('Account managers')).not.toBeInTheDocument();
+    });
+
     it('stays locked until every grant in the batch has finished', async () => {
         mockApi();
         let releaseFirstGrant = (): void => undefined;
