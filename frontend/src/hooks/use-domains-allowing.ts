@@ -10,8 +10,7 @@ import {
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 
 export type CreateAction =
-    | AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT
-    | AuthorizationAction.DOMAIN__CREATE_EXPLORATION;
+    AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT | AuthorizationAction.DOMAIN__CREATE_EXPLORATION;
 
 const CREATE_ACTIONS: Record<CreateAction, { apiAction: DomainsApiAction; blockedReason: (t: TFunction) => string }> = {
     [AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT]: {
