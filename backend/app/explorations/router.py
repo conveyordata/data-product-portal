@@ -6,7 +6,7 @@ from fastapi.responses import Response
 from pydantic.json_schema import SkipJsonSchema
 
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
-from app.abstract_data_product.service import (
+from app.configuration.allowed_consumers.service import (
     OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
 )
 from app.core.auth.auth import AuthenticatedUser

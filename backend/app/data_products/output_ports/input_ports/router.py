@@ -3,10 +3,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.abstract_data_product.service import (
+from app.abstract_data_product.service import AbstractDataProductService
+from app.configuration.allowed_consumers.service import (
     OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
     OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
-    AbstractDataProductService,
 )
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import (

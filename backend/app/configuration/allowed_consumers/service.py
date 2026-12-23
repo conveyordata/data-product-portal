@@ -2,7 +2,7 @@ from typing import Iterable, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.abstract_data_product.input_ports.enums import (
@@ -33,6 +33,21 @@ TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR = HTTPException(
     status_code=status.HTTP_404_NOT_FOUND,
     detail="Technical asset type does not exist or is not enabled",
 )
+
+
+OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="This Output Port can't be consumed by Data Products and Explorations",
+)
+
+
+OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="This Output Port can't be consumed by users and groups",
+)
+
+
+ALLOWED_CONSUMERS_LOCK = 2_026_122_201
 
 
 CONSUMERS_CUT_OFF_MESSAGE = "This would cut off current consumers"
@@ -118,6 +133,26 @@ class AllowedConsumersService:
         ).all()
         return AllowedConsumers.strictest(self.get_allowed_consumers(types).values())
 
+    def _allowed_consumers_for_new_consumer(
+        self, output_port_id: UUID
+    ) -> AllowedConsumers:
+        self.db.execute(
+            select(func.pg_advisory_xact_lock_shared(ALLOWED_CONSUMERS_LOCK))
+        )
+        return self.get_output_port_allowed_consumers(output_port_id)
+
+    def ensure_allows_data_products(self, output_port_id: UUID) -> None:
+        if not self._allowed_consumers_for_new_consumer(
+            output_port_id
+        ).allows_data_products:
+            raise OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR
+
+    def ensure_allows_identities(self, output_port_id: UUID) -> None:
+        if not self._allowed_consumers_for_new_consumer(
+            output_port_id
+        ).allows_identities:
+            raise OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR
+
     def _allowed_consumers_by_output_port_after_update(
         self, technical_asset_type: str, allowed_consumers: AllowedConsumers
     ) -> dict[UUID, AllowedConsumers]:
@@ -151,6 +186,7 @@ class AllowedConsumersService:
     def ensure_no_consumers_cut_off(
         self, allowed_consumers_by_output_port: dict[UUID, AllowedConsumers]
     ) -> None:
+        self.db.execute(select(func.pg_advisory_xact_lock(ALLOWED_CONSUMERS_LOCK)))
         cut_off_for_data_products = [
             output_port_id
             for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
