@@ -209,7 +209,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                 >
                     <Select
                         mode="multiple"
-                        placeholder={t('Search Data Products, Explorations, people and groups')}
+                        placeholder={t('Search Data Products, Explorations, People and Groups')}
                         loading={
                             isFetchingDataProducts || isFetchingExplorations || isFetchingGroups || isFetchingUsers
                         }
