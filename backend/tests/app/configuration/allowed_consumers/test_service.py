@@ -63,7 +63,6 @@ class TestAllowedConsumersService:
     ):
         output_port = OutputPortFactory()
         technical_asset = TechnicalAssetFactory(owner=output_port.data_product)
-        actor = UserFactory()
         session.execute(select(func.set_config("lock_timeout", "100ms", True)))
         with engine.connect() as owner, owner.begin():
             owner.execute(
@@ -78,7 +77,6 @@ class TestAllowedConsumersService:
                     output_port.data_product_id,
                     technical_asset.id,
                     output_port.id,
-                    actor=actor,
                 )
         session.rollback()
 
