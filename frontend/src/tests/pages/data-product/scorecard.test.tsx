@@ -342,12 +342,17 @@ describe('Governance scorecard', () => {
         const requested: (string | null)[] = [];
         renderScorecard(
             assessment,
-            { assessments: [{ ...assessment.assessment, evaluated_at: '2026-12-15T12:00:00Z' }] },
+            {
+                assessments: ['2026-12-15', '2026-12-14', '2026-12-13'].map((day) => ({
+                    ...assessment.assessment,
+                    evaluated_at: `${day}T12:00:00Z`,
+                })),
+            },
             (url) => requested.push(url.searchParams.get('since')),
         );
 
         expect(
-            await screen.findByLabelText('Score history from 15th Dec 2026 to 15th Dec 2026, latest score 83%'),
+            await screen.findByLabelText('Score history from 13th Dec 2026 to 15th Dec 2026, latest score 83%'),
         ).toBeVisible();
         await userEvent.click(screen.getByLabelText('History period'));
         await userEvent.click(await screen.findByText('Since first assessment'));

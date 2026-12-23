@@ -3338,8 +3338,8 @@ WHERE
     env.is_global = TRUE
     AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;
 
--- Weekly governance history over six months for Customer Churn Prediction, crossing the change to assessment revision 2.
-WITH checks_per_week AS (
+-- Daily governance history over six months for Customer Churn Prediction, crossing the change to assessment revision 2.
+WITH checks_per_day AS (
     SELECT
         days_ago,
         1 AS description,
@@ -3352,15 +3352,15 @@ WITH checks_per_week AS (
             WHEN days_ago BETWEEN 50 AND 60 THEN 0.5
             ELSE 1.0
         END AS quality
-    FROM generate_series(7, 175, 7) AS days_ago
+    FROM generate_series(1, 180) AS days_ago
 ),
 
 history AS (
     SELECT
-        checks_per_week.*,
-        100 * (checks_per_week.description + coalesce(checks_per_week.about, 0) + checks_per_week.published + checks_per_week.quality)
-        / (CASE WHEN checks_per_week.about IS NULL THEN 3 ELSE 4 END) AS score
-    FROM checks_per_week
+        checks_per_day.*,
+        100 * (checks_per_day.description + coalesce(checks_per_day.about, 0) + checks_per_day.published + checks_per_day.quality)
+        / (CASE WHEN checks_per_day.about IS NULL THEN 3 ELSE 4 END) AS score
+    FROM checks_per_day
 ),
 
 runs AS (

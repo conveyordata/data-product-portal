@@ -346,7 +346,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                         }
                     >
                         <Row gutter={[token.paddingXL, token.paddingLG]} align="middle">
-                            <Col xs={24} lg={8}>
+                            <Col xs={24} lg={10}>
                                 <Flex vertical align="center" gap="middle" style={{ textAlign: 'center' }}>
                                     {assessment.score === null ? (
                                         <Typography.Text type="secondary">{t('Score unavailable')}</Typography.Text>
@@ -367,7 +367,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                     </Flex>
                                 </Flex>
                             </Col>
-                            <Col xs={24} lg={16}>
+                            <Col xs={24} lg={14}>
                                 <ScoreHistoryChart dataProductId={dataProductId} period={period} />
                             </Col>
                         </Row>

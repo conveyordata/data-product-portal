@@ -30,7 +30,7 @@ Reported quality is the share of active Output Ports that pass, so it can be par
 
 ## The Governance score tab
 
-The **Governance score** card shows the latest score and when it was assessed on the left, and the score history on the right. The history is a line with a dot for every daily assessment, for the last 6 months, the last 12 months or since the first assessment. Hover a dot to see its date and score.
+The **Governance score** card shows the latest score and when it was assessed on the left, and the score history on the right. The history is a line of the daily assessments for the last 6 months, the last 12 months or since the first assessment; hover the line to see the date and score of an assessment. It appears once the chosen period has three assessments.
 
 Below the card, each area lists its checks. A check that is not passing shows what to do next, such as **Edit Data Product** or **Go to Output Ports**, and Reported quality lists the Output Ports that did not pass. Use **Not passing** to show only those checks.
 

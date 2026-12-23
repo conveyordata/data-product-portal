@@ -1,11 +1,12 @@
+import { Line, type LineConfig } from '@ant-design/charts';
 import { HistoryOutlined } from '@ant-design/icons';
-import { Alert, Empty, Flex, Select, Tooltip, theme } from 'antd';
-import { eachMonthOfInterval, format, parseISO, subMonths } from 'date-fns';
+import { Alert, Flex, Select, Typography, theme } from 'antd';
+import { format, parseISO, subMonths } from 'date-fns';
 import type { TFunction } from 'i18next';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
-import { useScoreColor } from '@/hooks/use-score-color.ts';
 import {
     type CheckKey,
     type GovernanceAssessmentResponse,
@@ -21,10 +22,8 @@ export enum HistoryWindow {
 }
 
 const FIRST_POSSIBLE_DATE = '1970-01-01';
-const CHART = { width: 400, height: 160, left: 36, right: 12, top: 24, bottom: 26 };
-const PLOT_WIDTH = CHART.width - CHART.left - CHART.right;
-const PLOT_HEIGHT = CHART.height - CHART.top - CHART.bottom;
-const MAX_MONTH_LABELS = 4;
+const MIN_HISTORY_POINTS = 3;
+const CHART_HEIGHT = 240;
 
 function sinceDate(period: HistoryWindow) {
     if (period === HistoryWindow.All) return FIRST_POSSIBLE_DATE;
@@ -85,10 +84,26 @@ export function HistoryPeriodSelect({
     );
 }
 
+function ScoreLine(config: LineConfig) {
+    const container = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState(0);
+    useEffect(() => {
+        const node = container.current;
+        if (!node) return;
+        const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
+    return (
+        <div ref={container} style={{ minHeight: CHART_HEIGHT }}>
+            {width > 0 && <Line {...config} autoFit={false} width={width} />}
+        </div>
+    );
+}
+
 export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: string; period: HistoryWindow }) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
-    const scoreColor = useScoreColor();
     const query = useScoreHistory(dataProductId, period);
 
     if (isAwaitingData(query)) return <LoadingSpinner />;
@@ -105,155 +120,82 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
     }
 
     const chronological = [...query.currentData.assessments].reverse();
-    if (chronological.length === 0) {
+    if (chronological.length < MIN_HISTORY_POINTS) {
         return (
-            <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={t('No assessments in this period. Assessments run daily.')}
-            />
+            <Typography.Text type="secondary">
+                {t('The score history appears once there are three assessments in this period.')}
+            </Typography.Text>
         );
     }
 
-    const times = chronological.map((assessment) => parseISO(assessment.evaluated_at).getTime());
-    const start = times[0];
-    const end = times[times.length - 1];
-    const x = (time: number) =>
-        CHART.left + (end === start ? PLOT_WIDTH / 2 : ((time - start) / (end - start)) * PLOT_WIDTH);
-    const y = (score: number) => CHART.top + (1 - score / 100) * PLOT_HEIGHT;
-    const points = chronological.map((assessment, index) => ({
-        assessment,
-        x: x(times[index]),
+    const data = chronological.map((assessment) => ({
+        date: parseISO(assessment.evaluated_at),
         score: assessment.score == null ? null : Math.round(assessment.score),
     }));
-    const segments: string[] = [];
-    let segment: string[] = [];
-    for (const point of points) {
-        if (point.score == null) {
-            if (segment.length > 1) segments.push(segment.join(' '));
-            segment = [];
-        } else {
-            segment.push(`${segment.length === 0 ? 'M' : 'L'}${point.x},${y(point.score)}`);
-        }
-    }
-    if (segment.length > 1) segments.push(segment.join(' '));
-    const revisionChanges = points.flatMap((point, index) =>
-        revisionChanged(chronological, index) ? [{ ...point, before: chronological[index - 1] }] : [],
+    const revisionChanges = chronological.flatMap((assessment, index) =>
+        revisionChanged(chronological, index) ? [{ assessment, before: chronological[index - 1] }] : [],
     );
-    const months = eachMonthOfInterval({ start, end })
-        .filter((month) => month.getTime() >= start)
-        .map((month) => month.getTime());
-    const monthStep = Math.ceil(months.length / MAX_MONTH_LABELS);
-    const xLabels =
-        months.length === 0
-            ? [{ time: start, label: formatDate(start) }]
-            : months
-                  .filter((_, index) => index % monthStep === 0)
-                  .map((time) => ({ time, label: format(time, "MMM ''yy") }));
-    const latest = points[points.length - 1];
+    const latest = data[data.length - 1];
+    const config: LineConfig = {
+        data,
+        xField: 'date',
+        yField: 'score',
+        height: CHART_HEIGHT,
+        scale: { y: { domainMin: 0, domainMax: 100 } },
+        style: { stroke: token.colorTextTertiary, lineWidth: 2 },
+        insetTop: token.paddingXL,
+        axis: {
+            x: { title: t('Date'), labelFontSize: 13, labelFormatter: (date: Date) => format(date, "MMM ''yy") },
+            y: {
+                title: t('Score'),
+                labelFontSize: 13,
+                tickCount: 3,
+                labelFormatter: (score: number) => `${score}%`,
+            },
+        },
+        tooltip: {
+            title: (datum: { date: Date }) => formatDate(datum.date),
+            items: [{ channel: 'y', name: t('Score'), valueFormatter: (score: number) => `${score}%` }],
+        },
+        annotations: revisionChanges.map(({ assessment }) => ({
+            type: 'lineX',
+            data: [parseISO(assessment.evaluated_at)],
+            style: { stroke: token.orange6, strokeOpacity: 1, lineWidth: token.lineWidthBold, lineDash: [4, 4] },
+            label: {
+                text: t('Rev. {{revision}}', { revision: assessment.assessment_revision }),
+                position: 'top',
+                textAlign: 'center',
+                dy: -token.paddingMD,
+                fill: token.orange6,
+                fillOpacity: 1,
+            },
+        })),
+        animation: { appear: { animation: 'path-in', duration: 1000 } },
+    };
 
     return (
         <Flex vertical gap="middle">
-            <svg
+            <div
                 role="img"
                 aria-label={t('Score history from {{start}} to {{end}}, latest score {{score}}', {
-                    start: formatDate(start),
-                    end: formatDate(end),
+                    start: formatDate(data[0].date),
+                    end: formatDate(latest.date),
                     score: latest.score == null ? '—' : `${latest.score}%`,
                 })}
-                viewBox={`0 0 ${CHART.width} ${CHART.height}`}
-                style={{ width: '100%', height: 'auto', overflow: 'visible' }}
             >
-                {[0, 50, 100].map((score) => (
-                    <g key={score}>
-                        <line
-                            x1={CHART.left}
-                            x2={CHART.width - CHART.right}
-                            y1={y(score)}
-                            y2={y(score)}
-                            stroke={token.colorBorderSecondary}
-                        />
-                        <text
-                            x={CHART.left - 8}
-                            y={y(score)}
-                            textAnchor="end"
-                            dominantBaseline="middle"
-                            fontSize={token.fontSizeSM}
-                            fill={token.colorTextSecondary}
-                        >
-                            {score}%
-                        </text>
-                    </g>
-                ))}
-                {xLabels.map((label) => (
-                    <text
-                        key={label.time}
-                        x={x(label.time)}
-                        y={CHART.height - 6}
-                        textAnchor="middle"
-                        fontSize={token.fontSizeSM}
-                        fill={token.colorTextSecondary}
-                    >
-                        {label.label}
-                    </text>
-                ))}
-                {revisionChanges.map((point) => (
-                    <g key={point.assessment.evaluated_at}>
-                        <line
-                            x1={point.x}
-                            x2={point.x}
-                            y1={CHART.top - 8}
-                            y2={CHART.top + PLOT_HEIGHT}
-                            stroke={token.orange6}
-                            strokeDasharray="4 3"
-                        />
-                        <text
-                            x={point.x}
-                            y={CHART.top - 12}
-                            textAnchor="middle"
-                            fontSize={token.fontSizeSM}
-                            fill={token.orange6}
-                        >
-                            {t('Rev. {{revision}}', { revision: point.assessment.assessment_revision })}
-                        </text>
-                    </g>
-                ))}
-                {segments.map((path) => (
-                    <path key={path} d={path} fill="none" stroke={token.colorPrimary} strokeWidth={2} />
-                ))}
-                {points.map((point) => {
-                    if (point.score == null) return null;
-                    const label = t('{{date}}: {{score}}%', {
-                        date: formatDate(point.assessment.evaluated_at),
-                        score: point.score,
-                    });
-                    return (
-                        <Tooltip key={point.assessment.evaluated_at} title={label}>
-                            <g aria-label={label}>
-                                <circle cx={point.x} cy={y(point.score)} r={8} fill="transparent" />
-                                <circle
-                                    cx={point.x}
-                                    cy={y(point.score)}
-                                    r={3.5}
-                                    fill={scoreColor(point.score).stroke}
-                                    stroke={token.colorBgContainer}
-                                    strokeWidth={1}
-                                />
-                            </g>
-                        </Tooltip>
-                    );
-                })}
-            </svg>
-            {revisionChanges.map((point) => (
+                <ScoreLine {...config} />
+            </div>
+            {revisionChanges.map(({ assessment, before }) => (
                 <Alert
-                    key={point.assessment.evaluated_at}
+                    key={assessment.evaluated_at}
                     type="warning"
                     showIcon
                     message={[
                         t('Rules changed on {{date}} (revision {{revision}}).', {
-                            date: formatDate(point.assessment.evaluated_at),
-                            revision: point.assessment.assessment_revision,
+                            date: formatDate(assessment.evaluated_at),
+                            revision: assessment.assessment_revision,
                         }),
-                        ...describeRevisionChange(t, point.before, point.assessment),
+                        ...describeRevisionChange(t, before, assessment),
                         t('Part of the score change comes from the new rules.'),
                     ].join(' ')}
                 />

@@ -6,7 +6,7 @@ import {
 } from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import { CheckKey, type GovernanceHistoryResponse } from '@/store/api/services/generated/dataProductsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
-import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 
 const passing = (key: CheckKey) => ({ key, redacted: false, earned_fraction: 1 });
 const failing = (key: CheckKey) => ({ key, redacted: false, earned_fraction: 0 });
@@ -68,26 +68,17 @@ function renderHistory(response: GovernanceHistoryResponse) {
 }
 
 describe('Governance score history', () => {
-    it('draws a dot for every assessment and a line where the revision changed', async () => {
-        const { container } = renderHistory(history);
+    it('shows the score history with a note where the revision changed', async () => {
+        renderHistory(history);
 
         expect(
             await screen.findByLabelText('Score history from 10th Oct 2026 to 15th Dec 2026, latest score 100%'),
         ).toBeVisible();
-        expect(container.querySelectorAll('svg[role="img"] g[aria-label]')).toHaveLength(4);
-        expect(screen.getByText('Rev. 2')).toBeInTheDocument();
         expect(
             screen.getByText(
                 'Rules changed on 1st Dec 2026 (revision 2). The About check was added. Part of the score change comes from the new rules.',
             ),
         ).toBeInTheDocument();
-    });
-
-    it('shows the date and score when hovering a dot', async () => {
-        renderHistory(history);
-
-        await userEvent.hover(await screen.findByLabelText('1st Dec 2026: 67%'));
-        expect(await screen.findByText('1st Dec 2026: 67%')).toBeInTheDocument();
     });
 
     it('names a removed check with the labels of the revision it was part of', async () => {
@@ -100,6 +91,7 @@ describe('Governance score history', () => {
                     checks: history.assessments[0].checks.filter((check) => check.key !== CheckKey.About),
                 },
                 history.assessments[0],
+                history.assessments[1],
             ],
         });
 
@@ -110,30 +102,22 @@ describe('Governance score history', () => {
         ).toBeInTheDocument();
     });
 
-    it('leaves a missing score out of the line instead of drawing zero', async () => {
-        const { container } = renderHistory({
-            assessments: [{ ...history.assessments[0], score: null }, history.assessments[3]],
+    it('reports a missing latest score as unavailable instead of zero', async () => {
+        renderHistory({
+            assessments: [{ ...history.assessments[0], score: null }, history.assessments[2], history.assessments[3]],
         });
 
         expect(
             await screen.findByLabelText('Score history from 10th Oct 2026 to 15th Dec 2026, latest score —'),
         ).toBeVisible();
-        expect(container.querySelectorAll('svg[role="img"] g[aria-label]')).toHaveLength(1);
-        expect(container.querySelector('svg[role="img"] path')).not.toBeInTheDocument();
     });
 
-    it('shows the chart from the first assessment on', async () => {
-        const { container } = renderHistory({ assessments: [history.assessments[0]] });
+    it.each([0, 2])('hides the history with %s assessments in the period', async (count) => {
+        renderHistory({ assessments: history.assessments.slice(0, count) });
 
         expect(
-            await screen.findByLabelText('Score history from 15th Dec 2026 to 15th Dec 2026, latest score 100%'),
-        ).toBeVisible();
-        expect(container.querySelectorAll('svg[role="img"] g[aria-label]')).toHaveLength(1);
-    });
-
-    it('shows an empty state when there are no assessments in the period', async () => {
-        renderHistory({ assessments: [] });
-
-        expect(await screen.findByText('No assessments in this period. Assessments run daily.')).toBeInTheDocument();
+            await screen.findByText('The score history appears once there are three assessments in this period.'),
+        ).toBeInTheDocument();
+        expect(screen.queryByLabelText(/Score history from/)).not.toBeInTheDocument();
     });
 });
