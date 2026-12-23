@@ -124,6 +124,36 @@ class TestAnnouncementsRouter:
             exploration.owner_id,
         }
 
+    def test_create_output_port_announcement__notifies_users_and_groups_granted_directly(
+        self, client, session
+    ):
+        output_port = OutputPortFactory()
+        _producer(output_port)
+        user = UserFactory()
+        group_member = UserFactory()
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=group_member)
+        revoked = UserFactory()
+        for identity, status in [
+            (user, InputPortStatus.APPROVED),
+            (group, InputPortStatus.APPROVED),
+            (revoked, InputPortStatus.REVOKED),
+        ]:
+            InputPortFactory(
+                output_port=output_port,
+                consuming_abstract_data_product=None,
+                consuming_identity=identity,
+                status=status,
+            )
+
+        response = client.post(_url(output_port), json=PAYLOAD)
+
+        assert response.status_code == 200, response.text
+        assert _notified_user_ids(session, response.json()["id"]) == {
+            user.id,
+            group_member.id,
+        }
+
     def test_create_output_port_announcement__skips_producer_who_also_consumes(
         self, client, session
     ):

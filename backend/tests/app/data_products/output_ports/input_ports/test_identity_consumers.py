@@ -253,7 +253,7 @@ class TestGrantToIdentity:
         assert input_port.status == InputPortStatus.APPROVED
         assert len(input_port.requests) == 2
 
-    def test_grant_output_port_access__records_history_and_notifies_output_port_team(
+    def test_grant_output_port_access__records_history_and_notifies_output_port_team_and_user(
         self, client, session
     ):
         output_port = OutputPortFactory()
@@ -278,7 +278,32 @@ class TestGrantToIdentity:
         )
         assert event.target_id == user.id
         assert event.target_type == EventEntityType.IDENTITY
-        assert set(session.scalars(select(Notification.user_id))) == {co_owner.id}
+        assert set(session.scalars(select(Notification.user_id))) == {
+            co_owner.id,
+            user.id,
+        }
+
+    def test_grant_output_port_access__notifies_group_members(self, client, session):
+        output_port = OutputPortFactory()
+        approver(output_port)
+        group = GroupFactory()
+        member = UserFactory()
+        GroupMembershipFactory(group=group, member=member)
+
+        grant(client, output_port, {"consuming_identity_id": str(group.id)})
+
+        assert set(session.scalars(select(Notification.user_id))) == {member.id}
+
+    def test_grant_output_port_access__does_not_notify_owner_granting_themselves(
+        self, client, session
+    ):
+        output_port = OutputPortFactory()
+        owner = approver(output_port)
+
+        response = grant(client, output_port, {"consuming_identity_id": str(owner.id)})
+
+        assert response.status_code == 200, response.text
+        assert session.scalars(select(Notification.user_id)).all() == []
 
 
 class TestRevokeFromIdentity:
@@ -304,6 +329,25 @@ class TestRevokeFromIdentity:
         )
         assert event.target_id == group.id
         assert event.target_type == EventEntityType.IDENTITY
+
+    def test_revoke_output_port_as_input_port__notifies_user(self, client, session):
+        output_port = OutputPortFactory()
+        approver(output_port)
+        user = UserFactory()
+        grant(client, output_port, {"consuming_identity_id": str(user.id)})
+
+        revoke(client, output_port, {"consuming_identity_id": str(user.id)})
+
+        revoked = session.scalar(
+            select(Event).where(
+                Event.name == EventType.DATA_PRODUCT_DATASET_LINK_REVOKED
+            )
+        )
+        assert set(
+            session.scalars(
+                select(Notification.user_id).where(Notification.event_id == revoked.id)
+            )
+        ) == {user.id}
 
     def test_revoke_output_port_as_input_port__requires_exactly_one_consumer(
         self, client
