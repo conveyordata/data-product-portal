@@ -59,16 +59,13 @@ export function ExplorationPage() {
         <DetailPageLayout
             icon={<CustomSvgIconLoader iconComponent={explorationOutlineIcon} size="large" />}
             title={exploration?.name ?? ''}
-            edit={
+            editPath={
                 canEdit
-                    ? {
-                          path: getDynamicRoutePath(
-                              ApplicationPaths.ExplorationEdit,
-                              DynamicPathParams.ExplorationId,
-                              explorationId,
-                          ),
-                          tooltip: t('Edit Data Product'),
-                      }
+                    ? getDynamicRoutePath(
+                          ApplicationPaths.ExplorationEdit,
+                          DynamicPathParams.ExplorationId,
+                          explorationId,
+                      )
                     : undefined
             }
         >

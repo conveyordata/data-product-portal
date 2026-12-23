@@ -1,7 +1,5 @@
 import { BarChartOutlined } from '@ant-design/icons';
 import {
-    Button,
-    type ButtonProps,
     Card,
     Descriptions,
     type DescriptionsProps,
@@ -13,34 +11,16 @@ import {
     Typography,
     theme,
 } from 'antd';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
+import { OutputPortsCartButton } from '@/components/cart/output-ports-cart-button.component.tsx';
 import { DomainOutlined, OutputPortOutlined } from '@/components/icons';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
-import { useAppDispatch } from '@/store';
-import type {
-    SearchDataProductsOutputPort,
-    SearchDataProductsResponseItem,
-} from '@/store/api/services/generated/dataProductsSearchApi.ts';
-import {
-    addOutputPortToCart,
-    removeOutputPortFromCart,
-    selectCartOutputPortIds,
-} from '@/store/features/cart/cart-slice.ts';
+import type { SearchDataProductsResponseItem } from '@/store/api/services/generated/dataProductsSearchApi.ts';
 import { createDataProductIdPath, createMarketplaceOutputPortPath } from '@/types/navigation.ts';
 import styles from './data-product-marketplace-card-layout.module.scss';
-import { SelectOutputPortsModal } from './select-output-ports-modal.component';
 
-type CartButtonProps = Pick<ButtonProps, 'color' | 'variant'>;
-
-const ADD_TO_CART_BUTTON_PROPS: CartButtonProps = { color: 'primary', variant: 'solid' };
-const IN_CART_BUTTON_PROPS: CartButtonProps = { color: 'green', variant: 'filled' };
-
-const MAX_VISIBLE_OUTPUT_PORTS = 2;
-// Width of "Add to cart" in a small button, so the shorter "In cart" label keeps the same width when clicked.
-const CART_BUTTON_MIN_WIDTH = 90;
+const MAX_OUTPUT_PORT_ROWS = 3;
 
 type Props = {
     dataProduct: SearchDataProductsResponseItem;
@@ -49,26 +29,11 @@ type Props = {
 export function DataProductMarketplaceCard({ dataProduct }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
-    const dispatch = useAppDispatch();
-    const cartOutputPortIds = useSelector(selectCartOutputPortIds);
-    const [modal, setModal] = useState<{ preselectedOutputPortId?: string }>();
 
     const outputPorts = dataProduct.output_ports;
-    const visibleOutputPorts = outputPorts.slice(0, MAX_VISIBLE_OUTPUT_PORTS);
-    const hiddenOutputPorts = outputPorts.slice(MAX_VISIBLE_OUTPUT_PORTS);
-    const hiddenInCartCount = hiddenOutputPorts.filter((port) => cartOutputPortIds.includes(port.id)).length;
-
-    const toggleOutputPort = (outputPort: SearchDataProductsOutputPort) => {
-        if (cartOutputPortIds.includes(outputPort.id)) {
-            dispatch(removeOutputPortFromCart({ outputPortId: outputPort.id }));
-        } else if (outputPort.access_modes.length > 1) {
-            setModal({ preselectedOutputPortId: outputPort.id });
-        } else {
-            dispatch(
-                addOutputPortToCart({ outputPortId: outputPort.id, accessModeId: outputPort.access_modes[0]?.id }),
-            );
-        }
-    };
+    const visibleOutputPorts =
+        outputPorts.length > MAX_OUTPUT_PORT_ROWS ? outputPorts.slice(0, MAX_OUTPUT_PORT_ROWS - 1) : outputPorts;
+    const hiddenOutputPorts = outputPorts.slice(visibleOutputPorts.length);
 
     const details: DescriptionsProps['items'] = [
         {
@@ -110,141 +75,121 @@ export function DataProductMarketplaceCard({ dataProduct }: Props) {
     );
 
     return (
-        <>
-            <Card
-                data-cy="data-product-card"
-                variant="borderless"
-                // Subgrid rows (title, description, details, output ports) come from the marketplace grid to align cards per row
-                styles={{
-                    root: {
-                        display: 'grid',
-                        gridRow: 'span 4',
-                        gridTemplateRows: 'subgrid',
-                        rowGap: 0,
-                    },
-                    body: {
-                        display: 'grid',
-                        gridRow: 'span 4',
-                        gridTemplateRows: 'subgrid',
-                        rowGap: token.paddingXXS,
-                        padding: token.padding,
-                    },
-                }}
-            >
-                <Flex vertical justify="space-between" align="start">
-                    <Link to={createDataProductIdPath(dataProduct.id)}>
-                        <Typography.Title level={5} ellipsis={{ rows: 2, tooltip: true }} style={{ marginBottom: 0 }}>
-                            {dataProduct.name}
-                        </Typography.Title>
-                    </Link>
-                    <Divider style={{ margin: `${token.marginXS}px 0 0` }} />
-                </Flex>
-                <Flex vertical gap="small">
-                    <Typography.Paragraph ellipsis={{ rows: 2, tooltip: true }} style={{ marginBottom: 0 }}>
-                        {dataProduct.description || t('No description available.')}
-                    </Typography.Paragraph>
-                    {dataProduct.tags.length > 0 && (
-                        <Space size="small" wrap>
-                            {dataProduct.tags.map((tag) => (
-                                <Tag color="success" key={tag.id}>
-                                    {tag.value}
-                                </Tag>
-                            ))}
-                        </Space>
-                    )}
-                </Flex>
-                <Descriptions
-                    layout="vertical"
-                    size="small"
-                    colon={false}
-                    column={3}
-                    className={styles.cardDetails}
-                    style={{ marginTop: token.marginSM }}
-                    items={details}
-                />
-                <Flex vertical style={{ minWidth: 0 }}>
-                    <Divider style={{ margin: `${token.marginSM}px 0` }} />
-                    <Flex gap="small" align="start">
-                        <Space size="small">
-                            <OutputPortOutlined style={{ color: token.colorPrimary }} />
-                            {outputPorts.length > 0 ? (
-                                outputPortCount
-                            ) : (
-                                <QuestionTooltip
-                                    title={t(
-                                        "This Data Product doesn't share any data yet. Ask its owner, listed on its page, to add an Output Port.",
-                                    )}
+        <Card
+            data-cy="data-product-card"
+            variant="borderless"
+            // Subgrid rows (title, description, details, output ports) come from the marketplace grid to align cards per row
+            styles={{
+                root: {
+                    display: 'grid',
+                    gridRow: 'span 4',
+                    gridTemplateRows: 'subgrid',
+                    rowGap: 0,
+                },
+                body: {
+                    display: 'grid',
+                    gridRow: 'span 4',
+                    gridTemplateRows: 'subgrid',
+                    rowGap: token.paddingXXS,
+                    padding: token.padding,
+                },
+            }}
+        >
+            <Flex vertical justify="space-between" align="start">
+                <Link to={createDataProductIdPath(dataProduct.id)}>
+                    <Typography.Title level={5} ellipsis={{ rows: 2, tooltip: true }} style={{ marginBottom: 0 }}>
+                        {dataProduct.name}
+                    </Typography.Title>
+                </Link>
+                <Divider style={{ margin: `${token.marginXS}px 0 0` }} />
+            </Flex>
+            <Flex vertical gap="small">
+                <Typography.Paragraph ellipsis={{ rows: 2, tooltip: true }} style={{ marginBottom: 0 }}>
+                    {dataProduct.description || t('No description available.')}
+                </Typography.Paragraph>
+                {dataProduct.tags.length > 0 && (
+                    <Space size="small" wrap>
+                        {dataProduct.tags.map((tag) => (
+                            <Tag color="success" key={tag.id}>
+                                {tag.value}
+                            </Tag>
+                        ))}
+                    </Space>
+                )}
+            </Flex>
+            <Descriptions
+                layout="vertical"
+                size="small"
+                colon={false}
+                column={3}
+                className={styles.cardDetails}
+                style={{ marginTop: token.marginSM }}
+                items={details}
+            />
+            <Flex vertical style={{ minWidth: 0 }}>
+                <Divider style={{ margin: `${token.marginSM}px 0` }} />
+                <Flex gap="small" align="start">
+                    <Space size="small">
+                        <OutputPortOutlined style={{ color: token.colorPrimary }} />
+                        {outputPorts.length > 0 ? (
+                            outputPortCount
+                        ) : (
+                            <QuestionTooltip
+                                title={t(
+                                    "This Data Product doesn't share any data yet. Ask its owner, listed on its page, to add an Output Port.",
+                                )}
+                            >
+                                {outputPortCount}
+                            </QuestionTooltip>
+                        )}
+                    </Space>
+                    <Flex vertical gap="small" style={{ flex: 1, minWidth: 0 }}>
+                        {visibleOutputPorts.map((port) => (
+                            <Flex
+                                key={port.id}
+                                data-cy="output-port-row"
+                                align="center"
+                                justify="space-between"
+                                gap="small"
+                            >
+                                <Popover
+                                    title={port.name}
+                                    content={port.description}
+                                    styles={{ root: { maxWidth: 280 } }}
                                 >
-                                    {outputPortCount}
-                                </QuestionTooltip>
-                            )}
-                        </Space>
-                        <Flex vertical gap="small" style={{ flex: 1, minWidth: 0 }}>
-                            {visibleOutputPorts.map((port) => {
-                                const portInCart = cartOutputPortIds.includes(port.id);
-                                return (
-                                    <Flex
-                                        key={port.id}
-                                        data-cy="output-port-row"
-                                        align="center"
-                                        justify="space-between"
-                                        gap="small"
+                                    <Link
+                                        to={createMarketplaceOutputPortPath(port.id, dataProduct.id)}
+                                        style={{
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                        }}
                                     >
-                                        <Popover
-                                            title={port.name}
-                                            content={port.description}
-                                            styles={{ root: { maxWidth: 280 } }}
-                                        >
-                                            <Link
-                                                to={createMarketplaceOutputPortPath(port.id, dataProduct.id)}
-                                                style={{
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap',
-                                                }}
-                                            >
-                                                {port.name}
-                                            </Link>
-                                        </Popover>
-                                        <Button
-                                            size="small"
-                                            {...(portInCart ? IN_CART_BUTTON_PROPS : ADD_TO_CART_BUTTON_PROPS)}
-                                            onClick={() => toggleOutputPort(port)}
-                                            style={{ minWidth: CART_BUTTON_MIN_WIDTH }}
-                                        >
-                                            {portInCart ? t('In cart') : t('Add to cart')}
-                                        </Button>
-                                    </Flex>
-                                );
-                            })}
-                            {hiddenOutputPorts.length > 0 && (
-                                <Flex align="center" justify="space-between" gap="small">
-                                    <Typography.Text type="secondary">
-                                        {t('+{{count}} more', { count: hiddenOutputPorts.length })}
-                                    </Typography.Text>
-                                    <Button
-                                        size="small"
-                                        {...(hiddenInCartCount > 0 ? IN_CART_BUTTON_PROPS : ADD_TO_CART_BUTTON_PROPS)}
-                                        onClick={() => setModal({})}
-                                        style={{ minWidth: CART_BUTTON_MIN_WIDTH }}
-                                    >
-                                        {hiddenInCartCount > 0
-                                            ? t('{{count}} in cart', { count: hiddenInCartCount })
-                                            : t('Add to cart')}
-                                    </Button>
-                                </Flex>
-                            )}
-                        </Flex>
+                                        {port.name}
+                                    </Link>
+                                </Popover>
+                                <OutputPortsCartButton
+                                    outputPorts={[port]}
+                                    dataProductName={dataProduct.name}
+                                    compact
+                                />
+                            </Flex>
+                        ))}
+                        {hiddenOutputPorts.length > 0 && (
+                            <Flex align="center" justify="space-between" gap="small">
+                                <Typography.Text type="secondary">
+                                    {t('+{{count}} more', { count: hiddenOutputPorts.length })}
+                                </Typography.Text>
+                                <OutputPortsCartButton
+                                    outputPorts={hiddenOutputPorts}
+                                    dataProductName={dataProduct.name}
+                                    compact
+                                />
+                            </Flex>
+                        )}
                     </Flex>
                 </Flex>
-            </Card>
-            {modal && (
-                <SelectOutputPortsModal
-                    dataProduct={dataProduct}
-                    preselectedOutputPortId={modal.preselectedOutputPortId}
-                    onClose={() => setModal(undefined)}
-                />
-            )}
-        </>
+            </Flex>
+        </Card>
     );
 }

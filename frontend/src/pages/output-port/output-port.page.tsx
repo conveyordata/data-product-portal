@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
 
 import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
+import { OutputPortsCartButton } from '@/components/cart/output-ports-cart-button.component.tsx';
 import { IdentityAccessOverview } from '@/components/data-access/identity-access-overview/identity-access-overview.component';
 import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
@@ -94,16 +95,19 @@ export function OutputPort() {
             icon={<CustomSvgIconLoader iconComponent={outputPortOutlineIcon} size="large" />}
             title={outputPort.name}
             titleExtra={<OutputPortAccessIcon accessType={outputPort.access_type} />}
-            edit={
+            editPath={
                 canEdit
-                    ? {
-                          path: ApplicationPaths.MarketPlaceOutputPortEdit.replace(
-                              `:${DynamicPathParams.DatasetId}`,
-                              datasetId,
-                          ).replace(`:${DynamicPathParams.DataProductId}`, dataProductId),
-                          tooltip: t('Edit Output Port'),
-                      }
+                    ? ApplicationPaths.MarketPlaceOutputPortEdit.replace(
+                          `:${DynamicPathParams.DatasetId}`,
+                          datasetId,
+                      ).replace(`:${DynamicPathParams.DataProductId}`, dataProductId)
                     : undefined
+            }
+            actions={
+                <OutputPortsCartButton
+                    outputPorts={[outputPort]}
+                    dataProductName={data_product?.name ?? outputPort.name}
+                />
             }
             sidebar={
                 <>
