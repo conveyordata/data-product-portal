@@ -162,7 +162,7 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
             data: [parseISO(assessment.evaluated_at)],
             style: { stroke: token.orange6, strokeOpacity: 1, lineWidth: token.lineWidthBold, lineDash: [4, 4] },
             label: {
-                text: t('Rev. {{revision}}', { revision: assessment.assessment_revision }),
+                text: t('v{{revision}}', { revision: assessment.assessment_revision }),
                 position: 'top',
                 textAlign: 'center',
                 dy: -token.paddingMD,

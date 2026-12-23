@@ -140,6 +140,8 @@ TRUNCATE TABLE public.role_assignments_dataset CASCADE;
 
 TRUNCATE TABLE public.dataset_curated_queries CASCADE;
 
+TRUNCATE TABLE public.governance_runs CASCADE;
+
 -- INSERT TAGS
 INSERT INTO public.tags (id, value, created_on, updated_on, deleted_at) VALUES ('{{ tag_pii_id }}'::uuid, 'PII', '2025-10-28 16:32:14.563446', NULL, NULL);
 
@@ -3339,8 +3341,6 @@ WHERE
     AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;
 
 -- Daily governance history over six months for Customer Churn Prediction.
-TRUNCATE TABLE public.governance_runs CASCADE;
-
 WITH checks_per_day AS (
     SELECT
         days_ago,

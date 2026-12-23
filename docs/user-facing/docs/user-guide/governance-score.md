@@ -5,7 +5,18 @@ title: Governance score
 
 # Governance score
 
-The governance score shows how well a Data Product follows a small set of built-in governance checks. It is advisory: it does not change who can see, request or use a Data Product.
+The governance score shows how well a Data Product follows a small set of built-in governance checks. It helps you build better Data Products, and gives consumers more confidence in the ones they use.
+
+## Why a governance score
+
+In a [data mesh](https://martinfowler.com/articles/data-monolith-to-mesh.html), each team owns its Data Products, and governance is computational: instead of a central team reviewing every Data Product by hand, the platform checks the rules automatically and shows the result where people work. Data mesh also describes what makes a Data Product usable, such as being discoverable, understandable, trustworthy and interoperable.
+
+The governance score is the portal's built-in start on this. You don't have to choose a framework or set up policies first:
+
+- As a producing team, you see what to improve next, and what to do about it.
+- As a consumer, you see at a glance how well a Data Product is documented, exposed and maintained before you request access.
+
+The checks are grouped in areas that follow those qualities, but the score does not claim to measure them completely. More checks will follow.
 
 ## Where you see it
 
@@ -13,28 +24,35 @@ The governance score shows how well a Data Product follows a small set of built-
 - **Marketplace**: each card shows the score next to the Domain.
 - **Product Studio**: the Data Products table has a **Governance Score** column.
 
-Scores below 33% are red, from 33% orange and from 66% green.
-
 ## How the score is calculated
 
-The portal assesses every Data Product once a day. Each check earns a fraction between 0 and 1, and the score is the average of all checks that apply. Changes you make show up after the next daily assessment.
+The portal assesses every Data Product once a day. Each check earns a score between 0 and 100, and the Data Product score is the average of all checks that apply. Changes you make show up after the next daily assessment.
 
-| Area             | Check                 | Passes when                                                                    |
-|------------------|-----------------------|--------------------------------------------------------------------------------|
-| Discoverability  | Description           | The Data Product has a non-empty description.                                  |
-| Discoverability  | About                 | The About page of the Data Product has content.                                |
-| Interoperability | Published Output Port | The Data Product has at least one active Output Port.                          |
-| Reliability      | Reported quality      | Active Output Ports pass when their latest reported quality status is success. |
+| Area             | Check                 | Passes when                                                                                                                                  |
+|------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| Discoverability  | Description           | The Data Product has a non-empty description.                                                                                                |
+| Discoverability  | About                 | The about page of the Data Product has content.                                                                                              |
+| Interoperability | Published Output Port | The Data Product has at least one active Output Port.                                                                                        |
+| Reliability      | Reported quality      | Active Output Ports pass when their latest reported quality status is success. When no quality report is available this counts as a failure. |
 
-Reported quality is the share of active Output Ports that pass, so it can be partly earned. An Output Port without a quality report does not pass. When a Data Product has no active Output Ports, the check does not apply and is left out of the score. The Reuse area has no checks yet.
+Reported quality is the share of active Output Ports that pass, so it can be partly earned. When a Data Product has no active Output Ports, the check does not apply and is left out of the score. The Reuse area has no checks yet.
 
-## The Governance score tab
+For example, a Data Product has a description but an empty about page, and three active Output Ports, two of which last reported success:
 
-The **Governance score** card shows the latest score and when it was assessed on the left, and the score history on the right. The history is a line of the daily assessments for the last 6 months, the last 12 months or since the first assessment; hover the line to see the date and score of an assessment. It appears once the chosen period has three assessments.
+| Check                 | Score            |
+|-----------------------|------------------|
+| Description           | 100              |
+| About                 | 0                |
+| Published Output Port | 100              |
+| Reported quality      | 67 (2 of 3 pass) |
 
-Below the card, each area lists its checks. A check that is not passing shows what to do next, such as **Edit Data Product** or **Go to Output Ports**, and Reported quality lists the Output Ports that did not pass. Use **Not passing** to show only those checks.
+Its score is (100 + 0 + 100 + 67) / 4 = 67%. Filling in the about page brings it to 92% after the next assessment. If the same Data Product had no active Output Ports, Reported quality would not apply, Published Output Port would fail, and the score would be (100 + 0 + 0) / 3 = 33%.
 
-When the checks themselves change, the portal starts a new assessment revision. The chart draws a dashed line where a new revision starts, and a warning explains what changed. Older assessments keep the result they had under their own revision, so part of a score change around a revision is caused by the new rules rather than by the Data Product.
+## Score history and revisions
+
+A full overview of the score, its checks and what to improve can be found on the Data Product page, on the **Governance score** tab. It also shows how the score changed over time.
+
+When the checks themselves change, the portal starts a new assessment revision, marked v2, v3 and so on in the history. Older assessments keep the result they had under their own revision, so part of a score change around a revision is caused by the new rules rather than by the Data Product.
 
 ## Restricted checks
 
