@@ -11,7 +11,7 @@ from app.abstract_data_product.input_ports.model import InputPort
 from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.allowed_consumers.enums import AllowedConsumers
-from app.core.authz import Action
+from app.core.authz import Action, Authorization
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType, EventType
@@ -25,6 +25,7 @@ from tests.factories import (
     DatasetRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
     GroupFactory,
+    GroupMembershipFactory,
     InputPortFactory,
     OutputPortFactory,
     RoleFactory,
@@ -491,3 +492,32 @@ class TestSurfacesWithoutIdentities:
             )
 
         assert result["consuming_data_products"] == []
+
+
+class TestInviteOnlyVisibilityForIdentities:
+    @pytest.mark.parametrize("via_group", [False, True])
+    def test_grant_output_port_access_to_identity__grantee_can_read_invite_only_output_port(
+        self, session, via_group
+    ):
+        user = UserFactory()
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.PRIVATE
+        )
+        grantee = user
+        if via_group:
+            grantee = GroupFactory()
+            GroupMembershipFactory(group=grantee, member=user)
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=grantee,
+            status=InputPortStatus.APPROVED,
+        )
+
+        assert Authorization(session).has_access(
+            act=Action.HIDDEN__OUTPUT_PORT__READ,
+            dom=str(output_port.data_product.domain_id),
+            obj=str(output_port.id),
+            parent=str(output_port.data_product_id),
+            sub=str(user.id),
+        )
