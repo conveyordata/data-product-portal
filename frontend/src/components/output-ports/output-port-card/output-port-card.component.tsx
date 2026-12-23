@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import { useModal } from '@/hooks/use-modal';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
@@ -14,7 +15,11 @@ import {
     useLinkOutputPortToTechnicalAssetMutation,
     useUnlinkOutputPortFromTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
-import { isIncompatibleAccessModesError, isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
+import {
+    getConsumersCutOffDetail,
+    isIncompatibleAccessModesError,
+    isTechnicalAssetAllowsNoConsumersError,
+} from '@/store/common/api-errors.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createMarketplaceOutputPortPath } from '@/types/navigation';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -169,14 +174,16 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
             }
 
             dispatchMessage({
-                content: isTechnicalAssetAllowsNoConsumersError(error)
-                    ? t(
-                          "You can't link {{name}} to an Output Port because its Technical Asset type allows no consumers",
-                          {
-                              name: dragData.name,
-                          },
-                      )
-                    : t('Failed to link Technical Asset to Output Port'),
+                content:
+                    getConsumersCutOffDetail(error) ??
+                    (isTechnicalAssetAllowsNoConsumersError(error)
+                        ? t(
+                              "You can't link {{name}} to an Output Port because its Technical Asset type allows no consumers",
+                              {
+                                  name: dragData.name,
+                              },
+                          )
+                        : t('Failed to link Technical Asset to Output Port')),
                 type: 'error',
             });
         }
@@ -262,6 +269,7 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
                             >
                                 {dataset.description}
                             </Typography.Paragraph>
+                            <AllowedConsumersLabel allowedConsumers={dataset.allowed_consumers} />
                         </Flex>
                     </Flex>
 

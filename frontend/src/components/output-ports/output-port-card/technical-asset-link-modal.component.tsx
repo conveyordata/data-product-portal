@@ -9,7 +9,7 @@ import {
 } from '@/components/empty-state/empty-state.component.tsx';
 import { TechnicalAssetOutlined } from '@/components/icons';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
-import { NoConsumersTag } from '@/components/technical-assets/no-consumers-tag/no-consumers-tag.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import { DATA_OUTPUTS_TABLE_PAGINATION } from '@/constants/table.constants';
 import { useTablePagination } from '@/hooks/use-table-pagination';
 import type { TechnicalAssetLink } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
@@ -18,9 +18,13 @@ import {
     useLinkOutputPortToTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
-import { isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
+import { getConsumersCutOffDetail, isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
-import { getTechnicalAssetIcon, technicalAssetAllowsConsumers } from '@/utils/technical-asset-type.helper.ts';
+import {
+    getAllowedConsumers,
+    getTechnicalAssetIcon,
+    technicalAssetAllowsConsumers,
+} from '@/utils/technical-asset-type.helper.ts';
 
 type Props = {
     onClose: () => void;
@@ -36,7 +40,8 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
 
     const [searchTerm, setSearchTerm] = useState('');
     const { data: { plugins } = {} } = useGetPluginsQuery();
-    const [linkDatasets, { isLoading: isLinking }] = useLinkOutputPortToTechnicalAssetMutation();
+    const [isLinking, setIsLinking] = useState(false);
+    const [linkDatasets] = useLinkOutputPortToTechnicalAssetMutation();
 
     const technicalAssetsQuery = useGetDataProductTechnicalAssetsQuery(dataProductId, { skip: !dataProductId });
     const { currentData: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
@@ -95,36 +100,48 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     };
 
     const handleSubmit = async () => {
-        try {
-            const linkPromises = Array.from(selectedOutputs).map((outputId) =>
-                linkDatasets({
+        const outputIds = Array.from(selectedOutputs);
+        setIsLinking(true);
+        const results = await Promise.allSettled(
+            outputIds.map(async (outputId) => {
+                await linkDatasets({
                     dataProductId,
                     outputPortId: datasetId,
                     linkTechnicalAssetToOutputPortRequest: {
                         technical_asset_id: outputId,
                     },
-                }).unwrap(),
-            );
+                }).unwrap();
+            }),
+        );
+        setIsLinking(false);
+        const failedIds = outputIds.filter((_, index) => results[index].status === 'rejected');
+        const linkedCount = outputIds.length - failedIds.length;
 
-            await Promise.all(linkPromises);
-
+        if (linkedCount > 0) {
             dispatchMessage({
-                content: t('{{count}} Technical Assets linked successfully', { count: selectedOutputs.size }),
+                content: t('{{count}} Technical Assets linked successfully', { count: linkedCount }),
                 type: 'success',
             });
+        }
 
+        const errors = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []));
+        if (errors.length === 0) {
             setSelectedOutputs(new Set());
             onClose();
-        } catch (error) {
-            dispatchMessage({
-                content: isTechnicalAssetAllowsNoConsumersError(error)
+            return;
+        }
+
+        setSelectedOutputs(new Set(failedIds));
+        dispatchMessage({
+            content:
+                errors.map(getConsumersCutOffDetail).find(Boolean) ??
+                (errors.some(isTechnicalAssetAllowsNoConsumersError)
                     ? t(
                           "You can't link these Technical Assets to an Output Port because one of their types allows no consumers",
                       )
-                    : t('Failed to link Technical Assets'),
-                type: 'error',
-            });
-        }
+                    : t('Failed to link Technical Assets')),
+            type: 'error',
+        });
     };
 
     return (
@@ -160,7 +177,11 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                     <Typography.Text type="secondary">
                         {t('{{count}} linkable Technical Assets', { count: selectableDataOutputs.length })}
                     </Typography.Text>
-                    <Button type="link" onClick={handleSelectAll} disabled={selectableDataOutputs.length === 0}>
+                    <Button
+                        type="link"
+                        onClick={handleSelectAll}
+                        disabled={isLinking || selectableDataOutputs.length === 0}
+                    >
                         {allSelected ? t('Deselect All') : t('Select All')}
                     </Button>
                 </Flex>
@@ -203,20 +224,20 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
                             <Flex align="center" gap="medium" style={{ width: '100%' }}>
                                 <Checkbox
                                     checked={selectedOutputs.has(output.id)}
-                                    disabled={!plugins || !allowsConsumers}
+                                    disabled={isLinking || !plugins || !allowsConsumers}
                                     onChange={() => handleOutputToggle(output.id)}
                                 />
                                 <CustomSvgIconLoader
                                     iconComponent={getTechnicalAssetIcon(output.configuration.name, plugins)}
                                 />
                                 <Flex vertical style={{ flex: 1 }}>
-                                    <Flex gap="small" align="center">
-                                        <Typography.Text strong disabled={!allowsConsumers}>
-                                            {output.result_string}
-                                        </Typography.Text>
-                                        {!allowsConsumers && <NoConsumersTag />}
-                                    </Flex>
+                                    <Typography.Text strong disabled={!allowsConsumers}>
+                                        {output.result_string}
+                                    </Typography.Text>
                                     <Typography.Text type="secondary">{output.name}</Typography.Text>
+                                    <AllowedConsumersLabel
+                                        allowedConsumers={getAllowedConsumers(output.configuration.name, plugins)}
+                                    />
                                 </Flex>
                             </Flex>
                         </List.Item>

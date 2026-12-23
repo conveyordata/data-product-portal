@@ -4,8 +4,10 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
+from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.authorization.roles.schema import Scope
 from app.core.authz import Action
+from app.data_products.model import DataProductVisibility
 from app.data_products.output_port_technical_assets_link.model import (
     TechnicalAssetOutputPortAssociation as TechnicalAssetOutputPortAssociationModel,
 )
@@ -25,6 +27,7 @@ from tests.factories import (
     RoleFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 from tests.factories.access_mode import AccessModeFactory
@@ -157,6 +160,101 @@ class TestOutputPortsTechnicalAssetsLinkRouter:
         )
         assert response.status_code == 409, response.text
         assert "cannot be linked" in response.text, response.text
+
+    @staticmethod
+    def _linker_of_output_port_with_consumers(*consumer_statuses: InputPortStatus):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
+        )
+        data_product = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
+        )
+        technical_asset = TechnicalAssetFactory(owner=data_product)
+        output_port = OutputPortFactory(data_product=data_product)
+        for index, consumer_status in enumerate(consumer_statuses):
+            InputPortFactory(
+                output_port=output_port,
+                consuming_abstract_data_product=DataProductFactory(
+                    name=f"Consumer {index}"
+                ),
+                status=consumer_status,
+            )
+        TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers="identities")
+        return data_product, technical_asset, output_port
+
+    @pytest.mark.parametrize(
+        "consumer_status", [InputPortStatus.APPROVED, InputPortStatus.PENDING]
+    )
+    def test_link_output_port_to_technical_asset__cuts_off_consumers(
+        self, client, consumer_status
+    ):
+        data_product, technical_asset, output_port = (
+            self._linker_of_output_port_with_consumers(consumer_status)
+        )
+
+        response = self.request_technical_asset_output_port_link(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"] == (
+            "This would cut off current consumers: Consumer 0"
+        )
+
+    def test_link_output_port_to_technical_asset__names_five_consumers(self, client):
+        data_product, technical_asset, output_port = (
+            self._linker_of_output_port_with_consumers(*[InputPortStatus.APPROVED] * 7)
+        )
+
+        response = self.request_technical_asset_output_port_link(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"] == (
+            "This would cut off current consumers: Consumer 0, Consumer 1,"
+            " Consumer 2, Consumer 3, Consumer 4 and 2 more"
+        )
+
+    def test_link_output_port_to_technical_asset__counts_hidden_consumers_without_naming(
+        self, client
+    ):
+        data_product, technical_asset, output_port = (
+            self._linker_of_output_port_with_consumers(InputPortStatus.APPROVED)
+        )
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=DataProductFactory(
+                name="Secret project", visibility=DataProductVisibility.HIDDEN
+            ),
+        )
+
+        response = self.request_technical_asset_output_port_link(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"] == (
+            "This would cut off current consumers: Consumer 0 and 1 more"
+        )
+
+    def test_link_output_port_to_technical_asset__former_consumers_dont_count(
+        self, client
+    ):
+        data_product, technical_asset, output_port = (
+            self._linker_of_output_port_with_consumers(
+                InputPortStatus.EXPIRED, InputPortStatus.DENIED
+            )
+        )
+
+        response = self.request_technical_asset_output_port_link(
+            client, data_product.id, technical_asset.id, output_port.id
+        )
+
+        assert response.status_code == 200, response.text
 
     def test_link_output_port_to_technical_asset__plugin_not_installed(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
