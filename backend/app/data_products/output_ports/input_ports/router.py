@@ -150,8 +150,8 @@ def _record_identity_event(
             actor_id=actor_id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=output_port_id, event_id=event_id
+    NotificationService(db).create_identity_consumer_notifications(
+        dataset_id=output_port_id, identity_id=identity_id, event_id=event_id
     )
 
 
