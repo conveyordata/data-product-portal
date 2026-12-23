@@ -93,6 +93,38 @@ class TestAccessDurationsRouter:
         assert response.status_code == 422
 
     @pytest.mark.usefixtures("admin")
+    @pytest.mark.parametrize("days", [0, -5])
+    def test_update_time_bound_with_non_positive_days_returns_422(
+        self, client, days: int
+    ):
+        response = client.put(
+            f"{ENDPOINT}/data_products",
+            json={
+                "access_duration_type": "time_bound",
+                "days": days,
+                "alternative_allowed": False,
+                "alternative_days": None,
+            },
+        )
+        assert response.status_code == 422
+
+    @pytest.mark.usefixtures("admin")
+    @pytest.mark.parametrize("alternative_days", [0, -5])
+    def test_update_permanent_with_non_positive_alternative_days_returns_422(
+        self, client, alternative_days: int
+    ):
+        response = client.put(
+            f"{ENDPOINT}/data_products",
+            json={
+                "access_duration_type": "permanent",
+                "days": None,
+                "alternative_allowed": True,
+                "alternative_days": alternative_days,
+            },
+        )
+        assert response.status_code == 422
+
+    @pytest.mark.usefixtures("admin")
     def test_update_with_alternative_creates_two_rows(self, client):
         payload = {
             "access_duration_type": "time_bound",

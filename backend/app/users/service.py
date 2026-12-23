@@ -10,9 +10,6 @@ from sqlalchemy.orm import Session
 from app.authorization.role_assignments.data_product.service import (
     RoleAssignmentService,
 )
-from app.data_products.output_port_technical_assets_link.service import (
-    TechnicalAssetOutputPortService,
-)
 from app.data_products.output_ports.input_ports.service import InputPortService
 from app.groups.model import Group, GroupMembership
 from app.groups.schema_response import GroupGet
@@ -167,10 +164,6 @@ class UserService:
 
     def get_user_pending_actions(self, user: User) -> PendingActionResponse:
         input_port_actions = InputPortService(self.db).get_user_pending_actions(user)
-
-        technical_asset_output_port_actions = TechnicalAssetOutputPortService(
-            self.db
-        ).get_user_pending_actions(user)
         data_product_role_assignment_actions = RoleAssignmentService(
             self.db
         ).get_pending_data_product_role_assignments(user)
@@ -178,7 +171,6 @@ class UserService:
             pending_actions=sorted(
                 chain[Request](
                     input_port_actions,
-                    technical_asset_output_port_actions,
                     data_product_role_assignment_actions,
                 ),
                 key=lambda action: (action.requested_on is None, action.requested_on),
@@ -191,9 +183,6 @@ class UserService:
         input_port_requests = InputPortService(self.db).get_user_requests(
             user, hide_old_inactive
         )
-        technical_asset_output_port_requests = TechnicalAssetOutputPortService(
-            self.db
-        ).get_user_requests(user, hide_old_inactive)
         data_product_role_requests = RoleAssignmentService(self.db).get_user_requests(
             user, hide_old_inactive
         )
@@ -201,7 +190,6 @@ class UserService:
             my_requests=sorted(
                 chain[Request](
                     input_port_requests,
-                    technical_asset_output_port_requests,
                     data_product_role_requests,
                 ),
                 key=lambda action: (action.requested_on is None, action.requested_on),

@@ -290,31 +290,29 @@ class TestRequestInputPortsDuration:
         port = OutputPortFactory(
             access_function=OutputPortAccessFunction.UNRESTRICTED,
         )
-        denied_mode = AccessModeFactory(name="denied mode")
-        approved_mode = AccessModeFactory(name="approved mode")
+        first_mode = AccessModeFactory(name="first mode")
+        second_mode = AccessModeFactory(name="second mode")
         TechnicalAssetOutputPortAssociationFactory(
-            technical_asset=TechnicalAssetFactory(access_modes=[denied_mode]),
+            technical_asset=TechnicalAssetFactory(access_modes=[first_mode]),
             output_port=port,
-            status=DecisionStatus.DENIED,
         )
         TechnicalAssetOutputPortAssociationFactory(
-            technical_asset=TechnicalAssetFactory(access_modes=[approved_mode]),
+            technical_asset=TechnicalAssetFactory(access_modes=[second_mode]),
             output_port=port,
-            status=DecisionStatus.APPROVED,
         )
 
         [ip] = AbstractDataProductService(session).request_input_ports(
             dp.id,
             [
                 RequestInputPortsForAbstractDataProductRequestItem(
-                    output_port_id=port.id, access_mode_id=approved_mode.id
+                    output_port_id=port.id, access_mode_id=second_mode.id
                 )
             ],
             "need access",
             actor=actor,
         )
 
-        assert ip.latest_request.access_mode_id == approved_mode.id
+        assert ip.latest_request.access_mode_id == second_mode.id
 
     def _restricted_time_bound_port(self):
         port = OutputPortFactory(

@@ -1,5 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import {
+    AllowedConsumers,
     type PlatformTile,
     type PlatformTileResponse,
     type PluginResponse,
@@ -88,6 +89,7 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         parent_platform: 'aws',
         platform_tile: null,
         show_in_form: true,
+        allowed_consumers: AllowedConsumers.DataProductsAndExplorations,
         detailed_name: 'Path',
     },
     {
@@ -121,6 +123,7 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         parent_platform: null,
         platform_tile: null,
         show_in_form: true,
+        allowed_consumers: AllowedConsumers.DataProductsAndExplorations,
         detailed_name: 'Repository',
     },
 ];

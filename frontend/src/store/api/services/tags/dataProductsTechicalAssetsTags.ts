@@ -57,32 +57,6 @@ export const dataProductTechnicalAssetsTags = {
             },
         ],
     },
-    approveOutputPortTechnicalAssetLink: {
-        invalidatesTags: (
-            _,
-            __,
-            {
-                dataProductId,
-                outputPortId,
-                approveLinkBetweenTechnicalAssetAndOutputPortRequest: { technical_asset_id },
-            },
-        ) => [
-            ...invalidateTechnicalAssetOutputPort(dataProductId, outputPortId),
-            ...invalidateTechnicalAsset(dataProductId, technical_asset_id),
-            ...requestListTags,
-        ],
-    },
-    denyOutputPortTechnicalAssetLink: {
-        invalidatesTags: (
-            _,
-            __,
-            { dataProductId, outputPortId, denyLinkBetweenTechnicalAssetAndOutputPortRequest: { technical_asset_id } },
-        ) => [
-            ...invalidateTechnicalAssetOutputPort(dataProductId, outputPortId),
-            ...invalidateTechnicalAsset(dataProductId, technical_asset_id),
-            ...requestListTags,
-        ],
-    },
     linkOutputPortToTechnicalAsset: {
         extraOptions: {
             suppressErrorToast: true,

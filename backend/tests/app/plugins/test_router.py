@@ -12,6 +12,7 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     RoleFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 from tests.factories.platform_service import PlatformServiceFactory
@@ -44,17 +45,22 @@ class TestPluginEndpoints:
             assert "result_tooltip" in plugin
             assert isinstance(plugin["ui_metadata"], list)
 
-    def test_list_plugins__shareable_flag(
-        self, client: TestClient, unshareable_fake_plugin
-    ):
+    def test_list_plugins__allowed_consumers_defaults_to_all(self, client: TestClient):
+        TechnicalAssetTypeAllowedConsumersFactory(
+            technical_asset_type="FakeTechnicalAssetConfiguration",
+            allowed_consumers="none",
+        )
+
         response = client.get(ENDPOINT)
 
         assert response.status_code == 200
-        shareable = {p["plugin"]: p["shareable"] for p in response.json()["plugins"]}
-        assert shareable == {
-            "FakeTechnicalAssetConfiguration": False,
-            "FakeLinkPlugin": True,
-            "SizingTechnicalAssetConfiguration": True,
+        allowed_consumers = {
+            p["plugin"]: p["allowed_consumers"] for p in response.json()["plugins"]
+        }
+        assert allowed_consumers == {
+            "FakeTechnicalAssetConfiguration": "none",
+            "FakeLinkPlugin": "all",
+            "SizingTechnicalAssetConfiguration": "all",
         }
 
     def test_list_plugins__exposes_namespace_length_override(self, client, monkeypatch):

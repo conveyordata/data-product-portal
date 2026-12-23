@@ -6,8 +6,15 @@ sidebar_position: 200
 
 ## Unreleased
 
+### breaking changes
+
+- **[API/SDK/UI]**: Linking a Technical Asset to an Output Port of the same Data Product no longer needs approval. Anyone with the Link Technical Asset permission (`DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK`, formerly Request Technical Asset Link) links it at once. The `approve_link_request` and `deny_link_request` endpoints, their SDK and CLI functions, the Accept Technical Asset link permission (`OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST`) and the Remove Technical Asset link permission (`OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK`) are removed; the upgrade takes both permissions out of every role. Unlinking still needs Remove Access to Output Port (`DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS`) on the Data Product, as before; the Remove Technical Asset link permission only showed the button. The `add` response only carries `link_id`, links no longer have a `status`, and Technical Asset links no longer appear in pending actions or my requests. The upgrade deletes links that were still pending or denied, and keeps one link per Technical Asset and Output Port.
+- **[Plugins]**: Plugins no longer decide whether their Technical Asset type is shareable: `shareable` is removed from `PlatformMetadata`, and a plugin that still sets it is ignored. An admin now chooses it per type under **Settings → Access Policy → Sharing settings**. The upgrade sets the Parameter Store type to None (not shareable) and every other type to All, including a type from your own plugin that set `shareable=False`: set such a type to None in the Sharing settings after upgrading. Types from plugins added later also start on All. See [Adding integrations](./developer-guide/adding-integrations.md).
+- **[API/SDK]**: `GET /api/v2/plugins` returns `allowed_consumers` (`none`, `data_products_and_explorations`, `identities` or `all`) for each plugin instead of `shareable`.
+
 ### features
 
+- **[API/UI]**: Admins choose per Technical Asset type who may consume its Technical Assets: All, None, Users and groups, or Data Products and Explorations, under **Settings → Access Policy → Sharing settings** or with `PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}`, which needs the Manage configuration permission. For now only None has an effect: Technical Assets of a type set to None can't be linked to an Output Port. Users and groups takes effect in a later release.
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
 
@@ -15,9 +22,12 @@ sidebar_position: 200
 
 - **[Deployment]**: Upgrading an existing database with Technical Assets no longer fails on a missing `users.deactivated_at` column while calculating Data Product search embeddings.
 - **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
+- **[MCP]**: Reading the `data-product://{id}` and `output-port://{id}` resources no longer fails. They no longer list an owner; use the `get_resource_roles` tool for that. The Output Port resource shows `*Redacted*` as the name of a Hidden Data Product you can't see.
 - **[SDK]**: `ReconcileManager` waits for the exponential backoff delay before retrying a failed reconcile, instead of retrying immediately. A long run of failures (1025 with the default settings) no longer stops the worker, so other resources keep reconciling. An event for a resource that is being reconciled now runs `default_delay` after it arrived, or as soon as the reconcile finishes if that is later, instead of always as soon as the reconcile finishes.
 - **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
 - **[UI/Plugins]**: Text fields and checkboxes in the Technical Asset form are read-only when the plugin sets `disabled`, or, for text fields, when `use_namespace_when_not_source_aligned` fills them in. Before, only dropdowns and radio buttons were. All plugin fields, including dropdowns and radio buttons, are now also locked while the form is loading or the Technical Asset is being created.
+- **[UI]**: The access mode dropdown in the cart only lists the access modes of the Output Port. Before, it listed every access mode configured in the portal. If the cart holds an access mode that the Output Port does not have, you pick a valid one before you can submit.
+- **[API/SDK/CLI]**: Updating the access duration configuration with `days` or `alternative_days` below 1 returns a 422. Before, these values were accepted: a time-bound grant approved with a negative value was already expired, and one with zero expired at the end of the day. Values that are already stored are not changed: check them under **Settings → Access Policy → Access Durations**.
 
 ## 0.9.0
 

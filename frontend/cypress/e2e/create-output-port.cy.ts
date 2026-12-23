@@ -64,13 +64,11 @@ describe('Create Output port', () => {
             });
 
         cy.intercept('POST', '**/technical_assets/add').as('linkTechnicalAsset');
-        cy.intercept('POST', '**/technical_assets/approve_link_request').as('approveTechnicalAssetLink');
         cy.contains('[data-cy="technical-asset-link-item"]', technicalAssetName)
             .find('input[type="checkbox"]')
             .check({ force: true });
         cy.contains('button', /Link \d+ assets?/).click();
         cy.wait('@linkTechnicalAsset', { timeout: 30000 });
-        cy.wait('@approveTechnicalAssetLink', { timeout: 30000 });
 
         // The toast is transient and may already be gone by now; assert on the
         // resulting state instead, which is what actually matters.

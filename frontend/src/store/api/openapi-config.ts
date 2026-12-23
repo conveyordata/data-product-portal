@@ -20,6 +20,7 @@ const services = [
     { name: 'Configuration - Tags', file: 'configurationTags' },
     { name: 'Configuration - Access Modes', file: 'configurationAccessModes' },
     { name: 'Configuration - Access Durations', file: 'configurationAccessDurations' },
+    { name: 'Configuration - Allowed Consumers', file: 'configurationAllowedConsumers' },
     { name: 'Plugins', file: 'plugins' },
     { name: 'Data Products', file: 'dataProducts' },
     { name: 'Data Products - Technical assets', file: 'dataProductsTechnicalAssets' },

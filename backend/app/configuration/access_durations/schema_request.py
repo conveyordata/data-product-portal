@@ -1,13 +1,13 @@
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.configuration.access_durations.enums import AccessDurationType
 
 
 class AccessDurationUpdate(BaseModel):
     access_duration_type: AccessDurationType
-    days: int | None = None
+    days: int | None = Field(default=None, ge=1)
     alternative_allowed: bool
-    alternative_days: int | None = None
+    alternative_days: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def validate_days(self) -> "AccessDurationUpdate":

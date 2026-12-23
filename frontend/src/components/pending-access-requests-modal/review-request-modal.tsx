@@ -24,29 +24,18 @@ import { Link } from 'react-router';
 import AccessMode from '@/components/access-modes/access-mode.component.tsx';
 import BlurredText from '@/components/blurred/blurred-text';
 import EllipsisParagraph from '@/components/ellipsis-paragraph/ellipsis-paragraph.component';
-import {
-    AbstractProductIcon,
-    DataProductOutlined,
-    OutputPortOutlined,
-    TechnicalAssetOutlined,
-} from '@/components/icons';
+import { AbstractProductIcon, DataProductOutlined, OutputPortOutlined } from '@/components/icons';
 import { IdentityIcon } from '@/components/identity-avatar/identity-avatar.component.tsx';
 import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { AccessDurationType } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import { InputPortStatus } from '@/store/api/services/generated/dataProductsApi.ts';
 import { RenewalStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import type { AbstractDataProductType, InputPortRequest } from '@/store/api/services/generated/usersApi.ts';
-import {
-    createDataOutputIdPath,
-    createDataProductIdPath,
-    createExplorationIdPath,
-    createOutputPortPath,
-} from '@/types/navigation.ts';
+import { createDataProductIdPath, createExplorationIdPath, createOutputPortPath } from '@/types/navigation.ts';
 import {
     type Request,
     RequestType_DataProductRoleAssignment,
     RequestType_InputPort,
-    RequestType_TechnicalAssetOutputPort,
 } from '@/types/request-types/request-types.tsx';
 import { formatDate } from '@/utils/date.helper.ts';
 import { getIdentityDisplayName, getIdentitySecondaryLabel, getIdentityTypeLabel } from '@/utils/identity.ts';
@@ -227,31 +216,6 @@ function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): R
                           validUntil: action.input_port.current_request.valid_until,
                       }
                     : null,
-        };
-    }
-
-    if (action.request_type === RequestType_TechnicalAssetOutputPort) {
-        return {
-            requester: action.requested_by,
-            requesterName: `${action.requested_by.first_name} ${action.requested_by.last_name}`,
-            requesterEmail: action.requested_by.email,
-            source: {
-                name: action.technical_asset.name,
-                email: action.requested_by.email,
-                type: t('Technical Asset'),
-                icon: <TechnicalAssetOutlined />,
-                linkTo: createDataOutputIdPath(action.technical_asset_id, action.technical_asset.owner_id),
-            },
-            target: {
-                name: action.output_port.name,
-                type: t('Output Port'),
-                icon: <OutputPortOutlined />,
-                linkTo: createOutputPortPath(action.output_port.data_product_id, action.output_port_id),
-            },
-            justification: '',
-            hasJustification: false,
-            requestedOn: action.requested_on,
-            title: t('Review Technical Asset Request'),
         };
     }
 

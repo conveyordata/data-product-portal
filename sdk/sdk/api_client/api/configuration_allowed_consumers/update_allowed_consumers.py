@@ -1,32 +1,30 @@
 from http import HTTPStatus
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
-from uuid import UUID
 
 import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.deny_link_between_technical_asset_and_output_port_request import (
-    DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-)
+from ...models.allowed_consumers_update import AllowedConsumersUpdate
 from ...models.http_validation_error import HTTPValidationError
+from ...models.technical_asset_type_allowed_consumers import (
+    TechnicalAssetTypeAllowedConsumers,
+)
 from ...types import Response
 
 
 def _get_kwargs(
-    data_product_id: UUID,
-    output_port_id: UUID,
+    technical_asset_type: str,
     *,
-    body: DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
+    body: AllowedConsumersUpdate,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
     _kwargs: dict[str, Any] = {
-        "method": "post",
-        "url": "/api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/deny_link_request".format(
-            data_product_id=quote(str(data_product_id), safe=""),
-            output_port_id=quote(str(output_port_id), safe=""),
+        "method": "put",
+        "url": "/api/v2/configuration/allowed_consumers/{technical_asset_type}".format(
+            technical_asset_type=quote(str(technical_asset_type), safe=""),
         ),
     }
 
@@ -40,10 +38,15 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | HTTPValidationError | None:
+) -> Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers | None:
     if response.status_code == 200:
-        response_200 = response.json()
+        response_200 = TechnicalAssetTypeAllowedConsumers.from_dict(response.json())
+
         return response_200
+
+    if response.status_code == 404:
+        response_404 = cast(Any, None)
+        return response_404
 
     if response.status_code == 422:
         response_422 = HTTPValidationError.from_dict(response.json())
@@ -58,7 +61,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | HTTPValidationError]:
+) -> Response[Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -68,30 +71,27 @@ def _build_response(
 
 
 def sync_detailed(
-    data_product_id: UUID,
-    output_port_id: UUID,
+    technical_asset_type: str,
     *,
     client: AuthenticatedClient | Client,
-    body: DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-) -> Response[Any | HTTPValidationError]:
-    """Deny Output Port Technical Asset Link
+    body: AllowedConsumersUpdate,
+) -> Response[Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers]:
+    """Update Allowed Consumers
 
     Args:
-        data_product_id (UUID):
-        output_port_id (UUID):
-        body (DenyLinkBetweenTechnicalAssetAndOutputPortRequest):
+        technical_asset_type (str):
+        body (AllowedConsumersUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | HTTPValidationError]
+        Response[Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers]
     """
 
     kwargs = _get_kwargs(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
+        technical_asset_type=technical_asset_type,
         body=body,
     )
 
@@ -103,60 +103,54 @@ def sync_detailed(
 
 
 def sync(
-    data_product_id: UUID,
-    output_port_id: UUID,
+    technical_asset_type: str,
     *,
     client: AuthenticatedClient | Client,
-    body: DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-) -> Any | HTTPValidationError | None:
-    """Deny Output Port Technical Asset Link
+    body: AllowedConsumersUpdate,
+) -> Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers | None:
+    """Update Allowed Consumers
 
     Args:
-        data_product_id (UUID):
-        output_port_id (UUID):
-        body (DenyLinkBetweenTechnicalAssetAndOutputPortRequest):
+        technical_asset_type (str):
+        body (AllowedConsumersUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | HTTPValidationError
+        Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers
     """
 
     return sync_detailed(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
+        technical_asset_type=technical_asset_type,
         client=client,
         body=body,
     ).parsed
 
 
 async def asyncio_detailed(
-    data_product_id: UUID,
-    output_port_id: UUID,
+    technical_asset_type: str,
     *,
     client: AuthenticatedClient | Client,
-    body: DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-) -> Response[Any | HTTPValidationError]:
-    """Deny Output Port Technical Asset Link
+    body: AllowedConsumersUpdate,
+) -> Response[Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers]:
+    """Update Allowed Consumers
 
     Args:
-        data_product_id (UUID):
-        output_port_id (UUID):
-        body (DenyLinkBetweenTechnicalAssetAndOutputPortRequest):
+        technical_asset_type (str):
+        body (AllowedConsumersUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | HTTPValidationError]
+        Response[Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers]
     """
 
     kwargs = _get_kwargs(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
+        technical_asset_type=technical_asset_type,
         body=body,
     )
 
@@ -166,31 +160,28 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    data_product_id: UUID,
-    output_port_id: UUID,
+    technical_asset_type: str,
     *,
     client: AuthenticatedClient | Client,
-    body: DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-) -> Any | HTTPValidationError | None:
-    """Deny Output Port Technical Asset Link
+    body: AllowedConsumersUpdate,
+) -> Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers | None:
+    """Update Allowed Consumers
 
     Args:
-        data_product_id (UUID):
-        output_port_id (UUID):
-        body (DenyLinkBetweenTechnicalAssetAndOutputPortRequest):
+        technical_asset_type (str):
+        body (AllowedConsumersUpdate):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | HTTPValidationError
+        Any | HTTPValidationError | TechnicalAssetTypeAllowedConsumers
     """
 
     return (
         await asyncio_detailed(
-            data_product_id=data_product_id,
-            output_port_id=output_port_id,
+            technical_asset_type=technical_asset_type,
             client=client,
             body=body,
         )

@@ -7,8 +7,6 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.decision_status import DecisionStatus
-
 if TYPE_CHECKING:
     from ..models.output_port import OutputPort
 
@@ -23,14 +21,12 @@ class OutputPortLink:
         id (UUID):
         output_port_id (UUID):
         technical_asset_id (UUID):
-        status (DecisionStatus):
         output_port (OutputPort):
     """
 
     id: UUID
     output_port_id: UUID
     technical_asset_id: UUID
-    status: DecisionStatus
     output_port: OutputPort
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -41,8 +37,6 @@ class OutputPortLink:
 
         technical_asset_id = str(self.technical_asset_id)
 
-        status = self.status.value
-
         output_port = self.output_port.to_dict()
 
         field_dict: dict[str, Any] = {}
@@ -52,7 +46,6 @@ class OutputPortLink:
                 "id": id,
                 "output_port_id": output_port_id,
                 "technical_asset_id": technical_asset_id,
-                "status": status,
                 "output_port": output_port,
             }
         )
@@ -70,15 +63,12 @@ class OutputPortLink:
 
         technical_asset_id = UUID(d.pop("technical_asset_id"))
 
-        status = DecisionStatus(d.pop("status"))
-
         output_port = OutputPort.from_dict(d.pop("output_port"))
 
         output_port_link = cls(
             id=id,
             output_port_id=output_port_id,
             technical_asset_id=technical_asset_id,
-            status=status,
             output_port=output_port,
         )
 

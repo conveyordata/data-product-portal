@@ -11,9 +11,6 @@ if TYPE_CHECKING:
         DataProductRoleAssignmentRequest,
     )
     from ..models.input_port_request import InputPortRequest
-    from ..models.technical_asset_output_port_request import (
-        TechnicalAssetOutputPortRequest,
-    )
 
 
 T = TypeVar("T", bound="MyRequestsResponse")
@@ -23,28 +20,19 @@ T = TypeVar("T", bound="MyRequestsResponse")
 class MyRequestsResponse:
     """
     Attributes:
-        my_requests (list[DataProductRoleAssignmentRequest | InputPortRequest | TechnicalAssetOutputPortRequest]):
+        my_requests (list[DataProductRoleAssignmentRequest | InputPortRequest]):
     """
 
-    my_requests: list[
-        DataProductRoleAssignmentRequest
-        | InputPortRequest
-        | TechnicalAssetOutputPortRequest
-    ]
+    my_requests: list[DataProductRoleAssignmentRequest | InputPortRequest]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.input_port_request import InputPortRequest  # noqa: PLC0415
-        from ..models.technical_asset_output_port_request import (
-            TechnicalAssetOutputPortRequest,  # noqa: PLC0415
-        )
 
         my_requests = []
         for my_requests_item_data in self.my_requests:
             my_requests_item: dict[str, Any]
             if isinstance(my_requests_item_data, InputPortRequest):
-                my_requests_item = my_requests_item_data.to_dict()
-            elif isinstance(my_requests_item_data, TechnicalAssetOutputPortRequest):
                 my_requests_item = my_requests_item_data.to_dict()
             else:
                 my_requests_item = my_requests_item_data.to_dict()
@@ -67,9 +55,6 @@ class MyRequestsResponse:
             DataProductRoleAssignmentRequest,  # noqa: PLC0415
         )
         from ..models.input_port_request import InputPortRequest  # noqa: PLC0415
-        from ..models.technical_asset_output_port_request import (
-            TechnicalAssetOutputPortRequest,  # noqa: PLC0415
-        )
 
         d = dict(src_dict)
         my_requests = []
@@ -78,11 +63,7 @@ class MyRequestsResponse:
 
             def _parse_my_requests_item(
                 data: object,
-            ) -> (
-                DataProductRoleAssignmentRequest
-                | InputPortRequest
-                | TechnicalAssetOutputPortRequest
-            ):
+            ) -> DataProductRoleAssignmentRequest | InputPortRequest:
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
@@ -91,23 +72,13 @@ class MyRequestsResponse:
                     return my_requests_item_type_0
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    my_requests_item_type_1 = TechnicalAssetOutputPortRequest.from_dict(
-                        data
-                    )
-
-                    return my_requests_item_type_1
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
                 if not isinstance(data, dict):
                     raise TypeError()
-                my_requests_item_type_2 = DataProductRoleAssignmentRequest.from_dict(
+                my_requests_item_type_1 = DataProductRoleAssignmentRequest.from_dict(
                     data
                 )
 
-                return my_requests_item_type_2
+                return my_requests_item_type_1
 
             my_requests_item = _parse_my_requests_item(my_requests_item_data)
 
