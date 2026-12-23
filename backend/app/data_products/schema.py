@@ -3,7 +3,6 @@ from uuid import UUID
 
 from pydantic import Field, field_validator
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.data_product_types.schema import DataProductType
 from app.data_products.status import AbstractDataProductStatus
 from app.shared.schema import ORMModel
@@ -41,8 +40,5 @@ class DataProductEmbedModel(ORMModel):
         return [
             technical_asset
             for technical_asset in v
-            if any(
-                link.status == DecisionStatus.APPROVED
-                for link in technical_asset.output_port_links
-            )
+            if technical_asset.output_port_links
         ]

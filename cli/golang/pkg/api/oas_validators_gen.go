@@ -574,10 +574,6 @@ func (s AuthorizationAction) Validate() error {
 		return nil
 	case 408:
 		return nil
-	case 409:
-		return nil
-	case 410:
-		return nil
 	case 411:
 		return nil
 	case 412:
@@ -5746,17 +5742,6 @@ func (s *OutputPortLink) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := s.Status.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "status",
-			Error: err,
-		})
-	}
-	if err := func() error {
 		if err := s.OutputPort.Validate(); err != nil {
 			return err
 		}
@@ -6825,17 +6810,6 @@ func (s *TechnicalAssetLink) Validate() error {
 	}
 
 	var failures []validate.FieldError
-	if err := func() error {
-		if err := s.Status.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "status",
-			Error: err,
-		})
-	}
 	if err := func() error {
 		if err := s.TechnicalAsset.Validate(); err != nil {
 			return err

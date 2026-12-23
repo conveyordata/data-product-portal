@@ -17,9 +17,6 @@ if TYPE_CHECKING:
     from app.authorization.role_assignments.output_port.model import (
         DatasetRoleAssignment,
     )
-    from app.data_products.output_port_technical_assets_link.model import (
-        TechnicalAssetOutputPortAssociation,
-    )
     from app.data_products.output_ports.model import (
         OutputPort,
     )
@@ -73,29 +70,6 @@ class User(Identity):
     )
     datasets: AssociationProxy[list["OutputPort"]] = association_proxy(
         "dataset_roles", "dataset"
-    )
-
-    # Relationships - Data outputs
-    requested_dataoutputs: Mapped[list["TechnicalAssetOutputPortAssociation"]] = (
-        relationship(
-            foreign_keys="TechnicalAssetOutputPortAssociation.requested_by_id",
-            back_populates="requested_by",
-            lazy="raise",
-        )
-    )
-    denied_dataoutputs: Mapped[list["TechnicalAssetOutputPortAssociation"]] = (
-        relationship(
-            foreign_keys="TechnicalAssetOutputPortAssociation.denied_by_id",
-            back_populates="denied_by",
-            lazy="raise",
-        )
-    )
-    approved_dataoutputs: Mapped[list["TechnicalAssetOutputPortAssociation"]] = (
-        relationship(
-            foreign_keys="TechnicalAssetOutputPortAssociation.approved_by_id",
-            back_populates="approved_by",
-            lazy="raise",
-        )
     )
 
     __mapper_args__ = {

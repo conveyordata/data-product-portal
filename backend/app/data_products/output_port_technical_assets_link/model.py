@@ -1,10 +1,8 @@
-from datetime import datetime
 from typing import TYPE_CHECKING, Sequence
 
-from sqlalchemy import UUID, Column, Enum, ForeignKey
+from sqlalchemy import UUID, Column, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.core.webhooks.events import OutputPortTechnicalAssetLinkEvent, V2Event
 from app.database.database import Base
 from app.database.event_mixin import EventTrackedMixin
@@ -13,36 +11,27 @@ from app.settings import settings
 if TYPE_CHECKING:
     from app.data_products.output_ports.model import OutputPort
     from app.data_products.technical_assets.model import TechnicalAsset
-    from app.users.model import User
 
 import uuid
 
-from app.shared.model import BaseORM, UTCDateTime, utcnow
+from app.shared.model import BaseORM
 
 
 class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
     __tablename__ = "data_outputs_datasets"
+    __table_args__ = (
+        UniqueConstraint(
+            "data_output_id", "dataset_id", name="uq_data_outputs_datasets_link"
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    status: Mapped[DecisionStatus] = mapped_column(
-        Enum(DecisionStatus),
-        default=DecisionStatus.PENDING,
-    )
-    requested_on: Mapped[datetime | None] = mapped_column(
-        UTCDateTime(), server_default=utcnow()
-    )
-    approved_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
-    denied_on: Mapped[datetime | None] = mapped_column(UTCDateTime())
-
     technical_asset_id: Mapped[uuid.UUID] = mapped_column(
         "data_output_id", ForeignKey("data_outputs.id")
     )
     output_port_id: Mapped[uuid.UUID] = mapped_column(
         "dataset_id", ForeignKey("datasets.id")
     )
-    requested_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    approved_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    denied_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
 
     technical_asset: Mapped["TechnicalAsset"] = relationship(
         back_populates="output_port_links",
@@ -53,19 +42,6 @@ class TechnicalAssetOutputPortAssociation(Base, BaseORM, EventTrackedMixin):
         back_populates="technical_asset_links",
         order_by="OutputPort.name",
         lazy="joined",
-    )
-    requested_by: Mapped["User"] = relationship(
-        foreign_keys=[requested_by_id],
-        back_populates="requested_dataoutputs",
-        lazy="joined",
-    )
-    approved_by: Mapped["User"] = relationship(
-        foreign_keys=[approved_by_id],
-        back_populates="approved_dataoutputs",
-        lazy="joined",
-    )
-    denied_by: Mapped["User"] = relationship(
-        foreign_keys=[denied_by_id], back_populates="denied_dataoutputs", lazy="joined"
     )
 
     def generate_extra_events(self, connection) -> Sequence[V2Event]:

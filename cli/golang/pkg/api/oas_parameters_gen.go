@@ -38,12 +38,6 @@ type ApproveOutputPortAsInputPortParams struct {
 	OutputPortID  uuid.UUID
 }
 
-// ApproveOutputPortTechnicalAssetLinkParams is parameters of approve_output_port_technical_asset_link operation.
-type ApproveOutputPortTechnicalAssetLinkParams struct {
-	DataProductID uuid.UUID
-	OutputPortID  uuid.UUID
-}
-
 // CancelInputPortForDataProductParams is parameters of cancel_input_port_for_data_product operation.
 type CancelInputPortForDataProductParams struct {
 	ID           uuid.UUID
@@ -136,12 +130,6 @@ type DeleteOutputPortRoleAssignmentParams struct {
 
 // DenyOutputPortAsInputPortParams is parameters of deny_output_port_as_input_port operation.
 type DenyOutputPortAsInputPortParams struct {
-	DataProductID uuid.UUID
-	OutputPortID  uuid.UUID
-}
-
-// DenyOutputPortTechnicalAssetLinkParams is parameters of deny_output_port_technical_asset_link operation.
-type DenyOutputPortTechnicalAssetLinkParams struct {
 	DataProductID uuid.UUID
 	OutputPortID  uuid.UUID
 }

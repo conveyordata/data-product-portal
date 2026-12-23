@@ -11,9 +11,6 @@ if TYPE_CHECKING:
         DataProductRoleAssignmentRequest,
     )
     from ..models.input_port_request import InputPortRequest
-    from ..models.technical_asset_output_port_request import (
-        TechnicalAssetOutputPortRequest,
-    )
 
 
 T = TypeVar("T", bound="PendingActionResponse")
@@ -23,28 +20,19 @@ T = TypeVar("T", bound="PendingActionResponse")
 class PendingActionResponse:
     """
     Attributes:
-        pending_actions (list[DataProductRoleAssignmentRequest | InputPortRequest | TechnicalAssetOutputPortRequest]):
+        pending_actions (list[DataProductRoleAssignmentRequest | InputPortRequest]):
     """
 
-    pending_actions: list[
-        DataProductRoleAssignmentRequest
-        | InputPortRequest
-        | TechnicalAssetOutputPortRequest
-    ]
+    pending_actions: list[DataProductRoleAssignmentRequest | InputPortRequest]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.input_port_request import InputPortRequest  # noqa: PLC0415
-        from ..models.technical_asset_output_port_request import (
-            TechnicalAssetOutputPortRequest,  # noqa: PLC0415
-        )
 
         pending_actions = []
         for pending_actions_item_data in self.pending_actions:
             pending_actions_item: dict[str, Any]
             if isinstance(pending_actions_item_data, InputPortRequest):
-                pending_actions_item = pending_actions_item_data.to_dict()
-            elif isinstance(pending_actions_item_data, TechnicalAssetOutputPortRequest):
                 pending_actions_item = pending_actions_item_data.to_dict()
             else:
                 pending_actions_item = pending_actions_item_data.to_dict()
@@ -67,9 +55,6 @@ class PendingActionResponse:
             DataProductRoleAssignmentRequest,  # noqa: PLC0415
         )
         from ..models.input_port_request import InputPortRequest  # noqa: PLC0415
-        from ..models.technical_asset_output_port_request import (
-            TechnicalAssetOutputPortRequest,  # noqa: PLC0415
-        )
 
         d = dict(src_dict)
         pending_actions = []
@@ -78,11 +63,7 @@ class PendingActionResponse:
 
             def _parse_pending_actions_item(
                 data: object,
-            ) -> (
-                DataProductRoleAssignmentRequest
-                | InputPortRequest
-                | TechnicalAssetOutputPortRequest
-            ):
+            ) -> DataProductRoleAssignmentRequest | InputPortRequest:
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
@@ -91,23 +72,13 @@ class PendingActionResponse:
                     return pending_actions_item_type_0
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    pending_actions_item_type_1 = (
-                        TechnicalAssetOutputPortRequest.from_dict(data)
-                    )
-
-                    return pending_actions_item_type_1
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
                 if not isinstance(data, dict):
                     raise TypeError()
-                pending_actions_item_type_2 = (
+                pending_actions_item_type_1 = (
                     DataProductRoleAssignmentRequest.from_dict(data)
                 )
 
-                return pending_actions_item_type_2
+                return pending_actions_item_type_1
 
             pending_actions_item = _parse_pending_actions_item(
                 pending_actions_item_data

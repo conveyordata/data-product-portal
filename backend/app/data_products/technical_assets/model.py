@@ -72,7 +72,7 @@ class TechnicalAsset(Base, BaseORM, EventTrackedMixin):
             "TechnicalAssetOutputPortAssociation",
             back_populates="technical_asset",
             cascade="all, delete-orphan",
-            order_by="TechnicalAssetOutputPortAssociation.status.desc()",
+            order_by="TechnicalAssetOutputPortAssociation.created_on",
             lazy="raise",
         )
     )

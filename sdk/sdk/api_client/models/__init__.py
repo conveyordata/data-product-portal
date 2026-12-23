@@ -15,9 +15,6 @@ from .access_response import AccessResponse
 from .admin_elevation_response import AdminElevationResponse
 from .announcement import Announcement
 from .announcement_type import AnnouncementType
-from .approve_link_between_technical_asset_and_output_port_request import (
-    ApproveLinkBetweenTechnicalAssetAndOutputPortRequest,
-)
 from .approve_output_port_as_input_port_request import (
     ApproveOutputPortAsInputPortRequest,
 )
@@ -150,9 +147,6 @@ from .delete_domain_role_assignment_response import DeleteDomainRoleAssignmentRe
 from .delete_global_role_assignment_response import DeleteGlobalRoleAssignmentResponse
 from .delete_output_port_role_assignment_response import (
     DeleteOutputPortRoleAssignmentResponse,
-)
-from .deny_link_between_technical_asset_and_output_port_request import (
-    DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
 )
 from .deny_output_port_as_input_port_request import DenyOutputPortAsInputPortRequest
 from .device_flow import DeviceFlow
@@ -450,7 +444,6 @@ from .technical_asset_environment_configuration_update_environment_values_additi
 )
 from .technical_asset_event import TechnicalAssetEvent
 from .technical_asset_link import TechnicalAssetLink
-from .technical_asset_output_port_request import TechnicalAssetOutputPortRequest
 from .technical_asset_plugin import TechnicalAssetPlugin
 from .technical_asset_status import TechnicalAssetStatus
 from .technical_asset_status_update import TechnicalAssetStatusUpdate
@@ -507,7 +500,6 @@ __all__ = (
     "AdminElevationResponse",
     "Announcement",
     "AnnouncementType",
-    "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest",
     "ApproveOutputPortAsInputPortRequest",
     "AssignmentFilter",
     "AuthorizationAction",
@@ -605,7 +597,6 @@ __all__ = (
     "DeleteDomainRoleAssignmentResponse",
     "DeleteGlobalRoleAssignmentResponse",
     "DeleteOutputPortRoleAssignmentResponse",
-    "DenyLinkBetweenTechnicalAssetAndOutputPortRequest",
     "DenyOutputPortAsInputPortRequest",
     "DeviceFlow",
     "DeviceFlowStatus",
@@ -824,7 +815,6 @@ __all__ = (
     "TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty",
     "TechnicalAssetEvent",
     "TechnicalAssetLink",
-    "TechnicalAssetOutputPortRequest",
     "TechnicalAssetPlugin",
     "TechnicalAssetStatus",
     "TechnicalAssetStatusUpdate",

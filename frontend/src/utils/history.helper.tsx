@@ -170,6 +170,16 @@ export function getEventTypeDisplayName(
                     components={{ element }}
                 />
             );
+        case EventType.DATA_OUTPUT_DATASET_LINK_ADDED:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="EventDataOutputDatasetLinkAdded"
+                    defaults="Added producing link with the <element>{{entity}}</element> {{entity_type}}"
+                    values={{ entity, entity_type }}
+                    components={{ element }}
+                />
+            );
         case EventType.DATA_OUTPUT_DATASET_LINK_REMOVED:
             return (
                 <Trans
@@ -642,6 +652,8 @@ function getEventTypeDisplayTranslation(
             return t('EventDataOutputDatasetLinkApproved', { entity, entity_type });
         case EventType.DATA_OUTPUT_DATASET_LINK_DENIED:
             return t('EventDataOutputDatasetLinkDenied', { entity, entity_type });
+        case EventType.DATA_OUTPUT_DATASET_LINK_ADDED:
+            return t('EventDataOutputDatasetLinkAdded', { entity, entity_type });
         case EventType.DATA_OUTPUT_DATASET_LINK_REMOVED:
             return t('EventDataOutputDatasetLinkRemoved', { entity, entity_type });
 

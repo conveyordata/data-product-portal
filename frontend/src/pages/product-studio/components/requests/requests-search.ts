@@ -2,7 +2,6 @@ import {
     type Request,
     RequestType_DataProductRoleAssignment,
     RequestType_InputPort,
-    RequestType_TechnicalAssetOutputPort,
 } from '@/types/request-types/request-types.tsx';
 import { identityMatchesSearch } from '@/utils/identity.ts';
 
@@ -13,16 +12,10 @@ export function filterBySearch(requests: Request[], searchTerm: string): Request
 
     return requests.filter((action) => {
         // Check data link requests
-        if (
-            action.request_type === RequestType_InputPort ||
-            action.request_type === RequestType_TechnicalAssetOutputPort
-        ) {
-            const outputPort = 'input_port' in action ? action.input_port.output_port : action.output_port;
+        if (action.request_type === RequestType_InputPort) {
             return (
-                outputPort.name.toLowerCase().includes(lowerSearch) ||
-                ('input_port' in action &&
-                    action.input_port.consuming_abstract_data_product.name.toLowerCase().includes(lowerSearch)) ||
-                ('technical_asset' in action && action.technical_asset.name.toLowerCase().includes(lowerSearch)) ||
+                action.input_port.output_port.name.toLowerCase().includes(lowerSearch) ||
+                action.input_port.consuming_abstract_data_product.name.toLowerCase().includes(lowerSearch) ||
                 action.requested_by.first_name.toLowerCase().includes(lowerSearch) ||
                 action.requested_by.last_name.toLowerCase().includes(lowerSearch) ||
                 action.requested_by.email.toLowerCase().includes(lowerSearch)

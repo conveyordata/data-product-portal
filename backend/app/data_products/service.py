@@ -524,8 +524,7 @@ class DataProductService(AbstractDataProductService):
                             id=f"{downstream_datasets.output_port_id}-{technical_asset.id}-2",
                             target=f"{downstream_datasets.output_port_id}_2",
                             source=technical_asset.id,
-                            animated=downstream_datasets.status
-                            == DecisionStatus.APPROVED,
+                            animated=True,
                         )
                     )
                     if level >= 3:
