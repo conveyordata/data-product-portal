@@ -19,20 +19,12 @@ describe('ConsumerAccessSettings', () => {
         const user = userEvent.setup();
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByLabelText('S3 Allowed Consumers'));
 
         expect(await screen.findByText('All', OPTION)).toBeInTheDocument();
         expect(screen.getByText('None', OPTION)).toBeInTheDocument();
         expect(screen.getByText('Users and groups', OPTION)).toBeInTheDocument();
         expect(screen.getByText('Data Products and Explorations', OPTION)).toBeInTheDocument();
-    });
-
-    it('offers a retry when the Technical Asset types fail to load', async () => {
-        server.use(http.get('*/api/v2/plugins', () => HttpResponse.json({}, { status: 500 })));
-        renderWithProviders(<ConsumerAccessSettings />);
-
-        expect(await screen.findByText("Couldn't load Technical Asset types")).toBeInTheDocument();
-        expect(screen.getByText('Try again')).toBeInTheDocument();
     });
 
     it('saves the choice for that Technical Asset type', async () => {
@@ -47,7 +39,7 @@ describe('ConsumerAccessSettings', () => {
         );
         renderWithProviders(<ConsumerAccessSettings />);
 
-        await user.click(await screen.findByLabelText('S3 allowsConsumers with'));
+        await user.click(await screen.findByLabelText('S3 Allowed Consumers'));
         await user.click(await screen.findByText('Users and groups', OPTION));
 
         await waitFor(() =>

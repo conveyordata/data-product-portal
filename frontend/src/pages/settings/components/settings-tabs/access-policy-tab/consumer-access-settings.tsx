@@ -24,14 +24,12 @@ export default function ConsumerAccessSettings() {
     ];
 
     const save = async (technicalAssetType: string, allowedConsumers: AllowedConsumers) => {
-        try {
-            await updateAllowedConsumers({
-                technicalAssetType,
-                allowedConsumersUpdate: { allowed_consumers: allowedConsumers },
-            }).unwrap();
+        const result = await updateAllowedConsumers({
+            technicalAssetType,
+            allowedConsumersUpdate: { allowed_consumers: allowedConsumers },
+        });
+        if (!('error' in result)) {
             dispatchMessage({ content: t('Allowed Consumers saved'), type: 'success' });
-        } catch {
-            dispatchMessage({ content: t('Failed to update the Allowed Consumers'), type: 'error' });
         }
     };
 
@@ -64,7 +62,7 @@ export default function ConsumerAccessSettings() {
                         key: 'allowed_consumers',
                         render: ({ plugin, display_name, allowed_consumers }: UiElementMetadataResponse) => (
                             <Select
-                                aria-label={t('{{type}} allowsConsumers with', { type: display_name })}
+                                aria-label={t('{{type}} Allowed Consumers', { type: display_name })}
                                 options={options}
                                 value={allowed_consumers}
                                 disabled={isSaving}
