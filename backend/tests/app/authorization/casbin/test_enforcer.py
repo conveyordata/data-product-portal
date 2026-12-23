@@ -32,14 +32,16 @@ class TestConstruction:
         self, enforcer: CasbinEnforcer, monkeypatch
     ):
         monkeypatch.setattr(settings, "AUTHORIZER_AUTOLOAD_ENABLED", True)
+        set_watcher = Mock()
+        monkeypatch.setattr(enforcer_module.SyncedEnforcer, "set_watcher", set_watcher)
 
         casbin = CasbinEnforcer._construct_enforcer(MODEL_PATH, enforcer.adapter)
 
         assert casbin.is_auto_loading_running() is False
-        assert casbin.watcher is None
+        set_watcher.assert_not_called()
 
     def test_init__registers_reload_on_the_watcher(
-        self, enforcer: CasbinEnforcer, monkeypatch
+        self, enforcer: CasbinEnforcer, session: Session, monkeypatch
     ):
         watcher = Mock()
         monkeypatch.setattr(enforcer_module, "watcher_from_settings", lambda: watcher)
@@ -50,9 +52,12 @@ class TestConstruction:
         # Bypass Singleton.__call__ so the session fixture keeps its instance.
         replica = type.__call__(CasbinEnforcer)
 
-        assert replica._watcher is watcher
         watcher.set_update_callback.assert_called_once_with(replica.reload)
-        assert replica._enforcer.watcher is None
+        rule = GlobalRole("watcher_user", "watcher_role")
+        add_rules(_another_replica(session), [rule])
+        assert (rule.ptype, *rule) not in replica.rules()
+        watcher.set_update_callback.call_args.args[0]()
+        assert (rule.ptype, *rule) in replica.rules()
         assert CasbinEnforcer() is enforcer
 
 
