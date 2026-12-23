@@ -51,6 +51,9 @@ function mockOutputPorts() {
                 output_ports: [
                     { id: 'port-1', name: 'Orders' },
                     { id: 'port-2', name: 'Events' },
+                    { id: 'port-3', name: 'Invoices' },
+                    { id: 'port-4', name: 'Shipments' },
+                    { id: 'port-5', name: 'Returns' },
                 ],
             }),
         ),
@@ -222,9 +225,41 @@ describe('Governance scorecard', () => {
         const interoperability = screen.getByText('Interoperability').closest('.ant-card') as HTMLElement;
         expect(within(interoperability).queryByText('Go to Output Ports')).not.toBeInTheDocument();
         const reliability = screen.getByText('Reliability').closest('.ant-card') as HTMLElement;
-        expect(within(reliability).getByText('Go to Output Ports')).toBeInTheDocument();
+        expect(within(reliability).queryByText('Go to Output Ports')).not.toBeInTheDocument();
         const reuse = screen.getByText('Reuse').closest('.ant-card') as HTMLElement;
         expect(within(reuse).getByText('No checks in this area yet.')).toBeInTheDocument();
+    });
+
+    it('shows two failing Output Ports and expands the rest on request', async () => {
+        const noReport = (id: string) => ({
+            output_port_id: id,
+            summary_id: null,
+            reported_at: null,
+            overall_status: null,
+        });
+        renderScorecard({
+            ...assessment,
+            assessment: {
+                ...assessment.assessment,
+                checks: [
+                    {
+                        ...assessment.assessment.checks[2],
+                        earned_fraction: 0,
+                        observed_count: 0,
+                        eligible_count: 4,
+                        quality_observations: ['port-2', 'port-3', 'port-4', 'port-5'].map(noReport),
+                    },
+                ],
+            },
+        });
+
+        expect(await screen.findByText('Events')).toBeInTheDocument();
+        expect(screen.getByText('Invoices')).toBeInTheDocument();
+        expect(screen.queryByText('Shipments')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByText('+2 more'));
+        expect(screen.getByText('Shipments')).toBeInTheDocument();
+        expect(screen.getByText('Returns')).toBeInTheDocument();
+        expect(screen.queryByText('+2 more')).not.toBeInTheDocument();
     });
 
     it('does not infer restricted, unavailable or inapplicable checks are failing', async () => {

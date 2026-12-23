@@ -69,8 +69,8 @@ export function GovernanceScore({ dataProductId, prominent = false }: Props) {
             onClick={(event) => event.stopPropagation()}
         >
             <Flex vertical={prominent} align={prominent ? 'center' : undefined} gap="small" wrap="wrap">
-                {prominent && <Typography.Text strong>{t('Governance score')}</Typography.Text>}
                 {score == null ? <Tag>{value}</Tag> : <ScoreIndicator score={score} large={prominent} />}
+                {prominent && <Typography.Text strong>{t('Governance score')}</Typography.Text>}
                 {query.currentData?.stale && <Tag color="warning">{t('Out of date')}</Tag>}
                 {query.isError && query.currentData && <Tag color="warning">{t('Could not refresh')}</Tag>}
             </Flex>
