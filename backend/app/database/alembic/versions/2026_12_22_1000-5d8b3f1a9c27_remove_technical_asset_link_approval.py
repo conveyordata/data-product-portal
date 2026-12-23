@@ -1,8 +1,8 @@
 """remove the approval of technical asset links
 
 Revision ID: 5d8b3f1a9c27
-Revises: 7a2e4c9d1f38
-Create Date: 2026-12-14 10:00:00.000000
+Revises: f29b68078aaa
+Create Date: 2026-12-22 10:00:00.000000
 """
 
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import ENUM as PG_ENUM
 
 revision: str = "5d8b3f1a9c27"
-down_revision: Union[str, None] = "7a2e4c9d1f38"
+down_revision: Union[str, None] = "f29b68078aaa"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -51,8 +51,8 @@ def upgrade() -> None:
     op.execute(
         """
         UPDATE roles
-        SET permissions = array_remove(permissions, 409)
-        WHERE permissions @> ARRAY[409]
+        SET permissions = array_remove(array_remove(permissions, 409), 410)
+        WHERE permissions && ARRAY[409, 410]
         """
     )
 
@@ -61,10 +61,10 @@ def downgrade() -> None:
     op.execute(
         """
         UPDATE roles
-        SET permissions = permissions || ARRAY[409]
+        SET permissions = permissions || ARRAY[409, 410]
         WHERE scope = 'dataset'
-          AND permissions @> ARRAY[410]
-          AND NOT (permissions @> ARRAY[409])
+          AND prototype = 2
+          AND NOT (permissions && ARRAY[409, 410])
         """
     )
     op.drop_constraint(

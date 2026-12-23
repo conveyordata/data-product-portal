@@ -86,7 +86,7 @@ def test_upgrade__keeps_only_approved_links_once(session: Session):
             select(roles.c.permissions).where(roles.c.id == role_id)
         ).scalar_one()
     assert kept == {approved["id"], mixed["id"]}
-    assert permissions == [408, 410]
+    assert permissions == [408]
 
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(

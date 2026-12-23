@@ -536,12 +536,6 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                     name: t('Manage Technical Assets'),
                 },
                 {
-                    type: 'Instance',
-                    id: AuthorizationAction.OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK,
-                    name: t('Remove Technical Asset link'),
-                    description: t('Allows unlinking Technical Assets from the Output Port'),
-                },
-                {
                     type: 'Group',
                     id: 'Manage Read Access',
                     name: t('Manage Read Access'),

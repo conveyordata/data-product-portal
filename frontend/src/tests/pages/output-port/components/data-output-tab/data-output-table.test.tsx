@@ -25,7 +25,7 @@ const query = { isFetching: false, isUninitialized: false, isError: false, curre
 describe('DataOutputTable', () => {
     it.each([
         [AuthorizationAction.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS, 'dp-1', true],
-        [AuthorizationAction.OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK, 'op-1', false],
+        [AuthorizationAction.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS, 'op-1', false],
     ])('shows Revoke Access when %s is allowed on %s: %s', async (allowedAction, allowedResource, visible) => {
         mockGetPlugins();
         let answered = false;

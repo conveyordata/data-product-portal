@@ -406,7 +406,6 @@ export type AuthorizationAction =
   | 406
   | 407
   | 408
-  | 410
   | 411
   | 412
   | 413
