@@ -24,6 +24,10 @@ api.enhanceEndpoints({
             extraOptions: { suppressErrorToast: true },
             providesTags: (_, __, id) => [{ type: TagTypes.DataProductOutputPorts, id }],
         },
+        getGovernanceHistory: {
+            extraOptions: { suppressErrorToast: true },
+            providesTags: (_, __, { id }) => [{ type: TagTypes.DataProductOutputPorts, id }],
+        },
         checkAccess: {
             providesTags: [TagTypes.Access],
         },

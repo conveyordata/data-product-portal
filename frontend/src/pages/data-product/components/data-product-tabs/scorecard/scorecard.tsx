@@ -1,6 +1,7 @@
 import { DashboardOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Flex, Tooltip, Typography, theme } from 'antd';
+import { Alert, Button, Card, Col, Flex, Row, Tooltip, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
@@ -11,6 +12,12 @@ import {
     type Area,
     AreaCard,
 } from '@/pages/data-product/components/data-product-tabs/scorecard/area-card.component.tsx';
+import {
+    HistoryPeriodSelect,
+    HistoryWindow,
+    ScoreHistoryChart,
+    useScoreHistory,
+} from '@/pages/data-product/components/data-product-tabs/scorecard/scorecard-history.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { CheckKey, useGetGovernanceQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
@@ -27,6 +34,8 @@ type Props = {
 export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
+    const [period, setPeriod] = useState(HistoryWindow.SixMonths);
+    const historyQuery = useScoreHistory(dataProductId, period);
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
     const { data: editAccess } = useCheckAccessQuery(
         { resource: dataProductId, action: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES },
@@ -148,24 +157,40 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                 </Tooltip>
                             </Flex>
                         }
+                        extra={
+                            <HistoryPeriodSelect
+                                value={period}
+                                onChange={setPeriod}
+                                disabled={historyQuery.isFetching}
+                            />
+                        }
                     >
-                        <Flex align="center" gap="large" wrap="wrap">
-                            {assessment.score === null ? (
-                                <Typography.Text type="secondary">{t('Score unavailable')}</Typography.Text>
-                            ) : (
-                                <ScoreIndicator score={Math.round(assessment.score)} size="large" />
-                            )}
-                            <Flex vertical gap="small">
-                                <Typography.Text>
-                                    {t('Assessed {{age}}', {
-                                        age: formatDateToNowFromISOString(assessment.evaluated_at),
-                                    })}
-                                </Typography.Text>
-                                <Typography.Text type="secondary">
-                                    {t('Assessments run daily. Changes appear after a later successful assessment.')}
-                                </Typography.Text>
-                            </Flex>
-                        </Flex>
+                        <Row gutter={[token.paddingXL, token.paddingLG]} align="middle">
+                            <Col xs={24} lg={10}>
+                                <Flex vertical align="center" gap="middle" style={{ textAlign: 'center' }}>
+                                    {assessment.score === null ? (
+                                        <Typography.Text type="secondary">{t('Score unavailable')}</Typography.Text>
+                                    ) : (
+                                        <ScoreIndicator score={Math.round(assessment.score)} size="large" />
+                                    )}
+                                    <Flex vertical gap="small">
+                                        <Typography.Text>
+                                            {t('Assessed {{age}}', {
+                                                age: formatDateToNowFromISOString(assessment.evaluated_at),
+                                            })}
+                                        </Typography.Text>
+                                        <Typography.Text type="secondary">
+                                            {t(
+                                                'Assessments run daily. Changes appear after a later successful assessment.',
+                                            )}
+                                        </Typography.Text>
+                                    </Flex>
+                                </Flex>
+                            </Col>
+                            <Col xs={24} lg={14}>
+                                <ScoreHistoryChart dataProductId={dataProductId} period={period} />
+                            </Col>
+                        </Row>
                     </Card>
                     {!SUPPORTED_GOVERNANCE_REVISIONS.includes(assessment.assessment_revision) ? (
                         <Alert
