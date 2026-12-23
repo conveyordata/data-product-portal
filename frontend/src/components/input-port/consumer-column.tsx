@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import BlurredText from '@/components/blurred/blurred-text.tsx';
-import { AbstractProductIcon } from '@/components/icons';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import type {
     AbstractDataProductInfo,
@@ -35,7 +34,6 @@ export function ConsumerColumn({ consumingAbstractDataProduct, consumingAbstract
                           consumingAbstractDataProduct.abstract_data_product_type,
                       )
             }
-            icon={<AbstractProductIcon type={consumingAbstractDataProduct.abstract_data_product_type} />}
             title={
                 consumingAbstractDataProduct.is_redacted ? (
                     <BlurredText>{consumingAbstractDataProduct.name}</BlurredText>
