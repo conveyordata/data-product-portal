@@ -3339,6 +3339,8 @@ WHERE
     AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;
 
 -- Daily governance history over six months for Customer Churn Prediction, crossing the change to assessment revision 2.
+TRUNCATE TABLE public.governance_runs CASCADE;
+
 WITH checks_per_day AS (
     SELECT
         days_ago,
