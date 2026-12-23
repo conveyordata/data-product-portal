@@ -33,7 +33,11 @@ class TestAllowedConsumersService:
         output_port = OutputPortFactory()
         session.execute(select(func.set_config("lock_timeout", "100ms", True)))
         with engine.connect() as admin, admin.begin():
-            admin.execute(select(func.pg_advisory_xact_lock(ALLOWED_CONSUMERS_LOCK)))
+            admin.execute(
+                select(
+                    func.pg_advisory_xact_lock(func.hashtext(ALLOWED_CONSUMERS_LOCK))
+                )
+            )
             with pytest.raises(OperationalError, match="lock timeout"):
                 ensure(AllowedConsumersService(session), output_port.id)
         session.rollback()
@@ -42,7 +46,11 @@ class TestAllowedConsumersService:
         session.execute(select(func.set_config("lock_timeout", "100ms", True)))
         with engine.connect() as owner, owner.begin():
             owner.execute(
-                select(func.pg_advisory_xact_lock_shared(ALLOWED_CONSUMERS_LOCK))
+                select(
+                    func.pg_advisory_xact_lock_shared(
+                        func.hashtext(ALLOWED_CONSUMERS_LOCK)
+                    )
+                )
             )
             with pytest.raises(OperationalError, match="lock timeout"):
                 AllowedConsumersService(session).update_allowed_consumers(
@@ -59,7 +67,11 @@ class TestAllowedConsumersService:
         session.execute(select(func.set_config("lock_timeout", "100ms", True)))
         with engine.connect() as owner, owner.begin():
             owner.execute(
-                select(func.pg_advisory_xact_lock_shared(ALLOWED_CONSUMERS_LOCK))
+                select(
+                    func.pg_advisory_xact_lock_shared(
+                        func.hashtext(ALLOWED_CONSUMERS_LOCK)
+                    )
+                )
             )
             with pytest.raises(OperationalError, match="lock timeout"):
                 TechnicalAssetService(session).link_output_port_to_technical_asset(

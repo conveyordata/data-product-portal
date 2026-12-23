@@ -50,7 +50,7 @@ OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR = HTTPException(
 )
 
 
-ALLOWED_CONSUMERS_LOCK = 2_026_122_201
+ALLOWED_CONSUMERS_LOCK = "allowed_consumers"
 
 
 CONSUMERS_CUT_OFF_MESSAGE = "This would cut off current consumers"
@@ -140,12 +140,16 @@ class AllowedConsumersService:
         self, output_port_id: UUID
     ) -> AllowedConsumers:
         self.db.execute(
-            select(func.pg_advisory_xact_lock_shared(ALLOWED_CONSUMERS_LOCK))
+            select(
+                func.pg_advisory_xact_lock_shared(func.hashtext(ALLOWED_CONSUMERS_LOCK))
+            )
         )
         return self.get_output_port_allowed_consumers(output_port_id)
 
     def lock_for_change(self) -> None:
-        self.db.execute(select(func.pg_advisory_xact_lock(ALLOWED_CONSUMERS_LOCK)))
+        self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtext(ALLOWED_CONSUMERS_LOCK)))
+        )
 
     def ensure_allows_data_products(self, output_port_id: UUID) -> None:
         if not self._allowed_consumers_for_new_consumer(
