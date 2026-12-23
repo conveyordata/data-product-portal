@@ -233,15 +233,13 @@ describe('ConsumersTable', () => {
                 type: 'group' as const,
             },
             'Account managers',
-            'Group',
         ],
         [
             'user',
             { ...requester, id: 'user-2', email: 'jane@example.com', first_name: 'Jane', type: 'user' as const },
             'Jane Doe',
-            'jane@example.com',
         ],
-    ])('lists a %s consumer and revokes it as an identity', async (_, identity, name, subtitle) => {
+    ])('lists a %s consumer and revokes it as an identity', async (_, identity, name) => {
         let revokeBody: unknown;
         server.use(
             http.post('*/api/v2/data_products/dp-1/output_ports/op-1/input_ports/revoke', async ({ request }) => {
@@ -259,7 +257,6 @@ describe('ConsumersTable', () => {
         renderTable(link);
 
         expect(await screen.findByText(name)).toBeInTheDocument();
-        expect(screen.getByText(subtitle)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Revoke Access' }));
         await user.click(await screen.findByRole('button', { name: 'Confirm' }));

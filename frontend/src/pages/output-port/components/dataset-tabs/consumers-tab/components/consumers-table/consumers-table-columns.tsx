@@ -14,7 +14,7 @@ import {
 import { getInputPortStatusBadgeStatus, getInputPortStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper';
 import { Sorter } from '@/utils/table-sorter.helper';
-import { consumerName, revokeRequestFor } from '../../consumer.ts';
+import { consumerName, consumerType, revokeRequestFor } from '../../consumer.ts';
 
 type Props = {
     t: TFunction;
@@ -78,6 +78,14 @@ export const getConsumerColumns = ({
             },
             sorter: sorter.stringSorter(consumerName),
             defaultSortOrder: 'ascend',
+        },
+        {
+            title: t('Type'),
+            dataIndex: 'type',
+            width: '12%',
+            render: (_, inputPort) => consumerType(t, inputPort),
+            ...new FilterSettings(dataProductLinks, (inputPort) => consumerType(t, inputPort)),
+            sorter: sorter.stringSorter((inputPort) => consumerType(t, inputPort)),
         },
         {
             title: t('Status'),

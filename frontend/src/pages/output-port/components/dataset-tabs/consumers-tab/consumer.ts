@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type {
     OutputPortInputPort,
     RevokeOutputPortAsInputPortRequest,
@@ -21,4 +22,14 @@ export function revokeRequestFor({
     return consuming_identity_id
         ? { consuming_identity_id }
         : { consuming_data_product_id: consuming_abstract_data_product_id };
+}
+
+export function consumerType(
+    t: TFunction,
+    { consuming_identity, consuming_abstract_data_product }: OutputPortInputPort,
+): string {
+    if (consuming_identity) return consuming_identity.type === 'user' ? t('User') : t('Group');
+    return consuming_abstract_data_product?.abstract_data_product_type === 'explorations'
+        ? t('Exploration')
+        : t('Data Product');
 }

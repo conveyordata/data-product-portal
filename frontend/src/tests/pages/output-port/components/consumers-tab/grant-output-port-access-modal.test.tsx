@@ -120,6 +120,38 @@ describe('GrantOutputPortAccessModal', () => {
         );
     });
 
+    it('stays locked until every grant in the batch has finished', async () => {
+        mockApi();
+        let releaseFirstGrant = (): void => undefined;
+        const firstGrantHeld = new Promise<void>((resolve) => {
+            releaseFirstGrant = resolve;
+        });
+        server.use(
+            http.post(
+                '*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/input_ports/grant',
+                async ({ request }) => {
+                    const body = (await request.json()) as { consuming_identity_id?: string };
+                    if (!body.consuming_identity_id) await firstGrantHeld;
+                    return HttpResponse.json(null);
+                },
+            ),
+        );
+        const user = userEvent.setup();
+        renderModal();
+
+        await openConsumers(user);
+        await user.click(await screen.findByText('Consumer'));
+        await user.click(screen.getByText('Account managers'));
+        await user.type(screen.getByLabelText('Business justification'), 'Weekly review');
+        await user.click(screen.getByRole('button', { name: 'Grant Access' }));
+        await delay(100);
+
+        expect(screen.getByRole('button', { name: /Grant Access/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        expect(screen.getAllByRole('combobox')[0]).toBeDisabled();
+        releaseFirstGrant();
+    });
+
     it('keeps only the consumers that failed selected, so a retry sends just those', async () => {
         const grants = mockApi();
         server.use(

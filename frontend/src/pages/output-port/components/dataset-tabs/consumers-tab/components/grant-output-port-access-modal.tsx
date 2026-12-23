@@ -1,6 +1,6 @@
 import { TeamOutlined, UserOutlined } from '@ant-design/icons';
 import { Flex, Form, Input, Modal, Select, Typography } from 'antd';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessModeSelector } from '@/components/data-products/technical-asset-form/access-mode-selector.component.tsx';
 import { DataProductOutlined, ExplorationOutlined } from '@/components/icons';
@@ -61,7 +61,8 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
     const { data: { groups = [] } = {}, isFetching: isFetchingGroups } = useGetGroupsQuery();
     const { data: { users = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery(undefined);
     const { data: outputPort } = useGetOutputPortQuery({ dataProductId, id: outputPortId });
-    const [grantOutputPortAccess, { isLoading }] = useGrantOutputPortAccessMutation();
+    const [grantOutputPortAccess] = useGrantOutputPortAccessMutation();
+    const [isGranting, setIsGranting] = useState(false);
 
     const allowed = outputPort?.allowed_consumers;
     const allowsDataProducts =
@@ -148,6 +149,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
     ]);
 
     const onFinish = async (values: FormValues) => {
+        setIsGranting(true);
         const results = await Promise.allSettled(
             values.consumers.map((value) =>
                 grantOutputPortAccess({
@@ -161,6 +163,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                 }).unwrap(),
             ),
         );
+        setIsGranting(false);
         const failedConsumers = values.consumers.filter((_, index) => results[index].status === 'rejected');
         const failed = failedConsumers.length;
         if (failed === 0) {
@@ -185,10 +188,10 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
             centered
             onCancel={onClose}
             onOk={() => form.submit()}
-            confirmLoading={isLoading}
+            confirmLoading={isGranting}
             okText={t('Grant Access')}
-            okButtonProps={{ disabled: isLoading || !outputPort }}
-            cancelButtonProps={{ disabled: isLoading }}
+            okButtonProps={{ disabled: isGranting || !outputPort }}
+            cancelButtonProps={{ disabled: isGranting }}
         >
             <Form<FormValues>
                 form={form}
@@ -197,7 +200,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                 onFinishFailed={() =>
                     dispatchMessage({ content: t('Please check for invalid form fields'), type: 'info' })
                 }
-                disabled={isLoading}
+                disabled={isGranting}
             >
                 <Form.Item<FormValues>
                     name="consumers"
@@ -213,7 +216,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                         loading={
                             isFetchingDataProducts || isFetchingExplorations || isFetchingGroups || isFetchingUsers
                         }
-                        disabled={!outputPort}
+                        disabled={isGranting || !outputPort}
                         showSearch={{ optionFilterProp: 'name' }}
                         optionLabelProp="name"
                         options={options}
