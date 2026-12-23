@@ -19,7 +19,7 @@ const history = {
             assessment_revision: 2,
             checks: [
                 passing(CheckKey.Description),
-                passing(CheckKey.About),
+                passing(CheckKey.DataProductAbout),
                 passing(CheckKey.PublishedOutputPort),
                 passing(CheckKey.ReportedQuality),
             ],
@@ -30,7 +30,7 @@ const history = {
             assessment_revision: 2,
             checks: [
                 passing(CheckKey.Description),
-                failing(CheckKey.About),
+                failing(CheckKey.DataProductAbout),
                 passing(CheckKey.PublishedOutputPort),
                 passing(CheckKey.ReportedQuality),
             ],
@@ -41,6 +41,7 @@ const history = {
             assessment_revision: 1,
             checks: [
                 passing(CheckKey.Description),
+                passing(CheckKey.DataProductAbout),
                 passing(CheckKey.PublishedOutputPort),
                 passing(CheckKey.ReportedQuality),
             ],
@@ -51,6 +52,7 @@ const history = {
             assessment_revision: 1,
             checks: [
                 passing(CheckKey.Description),
+                passing(CheckKey.DataProductAbout),
                 passing(CheckKey.PublishedOutputPort),
                 failing(CheckKey.ReportedQuality),
             ],
@@ -76,7 +78,7 @@ describe('Governance score history', () => {
         ).toBeVisible();
         expect(
             screen.getByText(
-                'Rules changed on 1st Dec 2026 (revision 2). The About check was added. Part of the score change comes from the new rules.',
+                'Rules changed on 1st Dec 2026 (revision 2). Part of the score change comes from the new rules.',
             ),
         ).toBeInTheDocument();
     });
@@ -86,18 +88,16 @@ describe('Governance score history', () => {
             assessments: [
                 {
                     ...history.assessments[0],
-                    evaluated_at: '2026-12-20T04:00:00Z',
-                    assessment_revision: 3,
-                    checks: history.assessments[0].checks.filter((check) => check.key !== CheckKey.About),
+                    checks: history.assessments[0].checks.filter((check) => check.key !== CheckKey.DataProductAbout),
                 },
-                history.assessments[0],
-                history.assessments[1],
+                history.assessments[2],
+                history.assessments[3],
             ],
         });
 
         expect(
             await screen.findByText(
-                'Rules changed on 20th Dec 2026 (revision 3). The About check was removed. Part of the score change comes from the new rules.',
+                'Rules changed on 15th Dec 2026 (revision 2). The About check was removed. Part of the score change comes from the new rules.',
             ),
         ).toBeInTheDocument();
     });

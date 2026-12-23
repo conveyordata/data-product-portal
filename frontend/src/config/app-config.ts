@@ -46,11 +46,6 @@ interface Config {
     POSTHOG_KEY: string;
     POSTHOG_HOST: string;
     POSTHOG_ENABLED: boolean;
-
-    /**
-     * Indicates whether the governance score and scorecard are shown.
-     * @description Defaults to true when not set.
-     */
     GOVERNANCE_ENABLED?: boolean;
 }
 

@@ -1151,7 +1151,7 @@ type CheckKey string
 
 const (
 	CheckKeyDescription         CheckKey = "description"
-	CheckKeyAbout               CheckKey = "about"
+	CheckKeyDataProductAbout    CheckKey = "data_product_about"
 	CheckKeyPublishedOutputPort CheckKey = "published_output_port"
 	CheckKeyReportedQuality     CheckKey = "reported_quality"
 )
@@ -1160,7 +1160,7 @@ const (
 func (CheckKey) AllValues() []CheckKey {
 	return []CheckKey{
 		CheckKeyDescription,
-		CheckKeyAbout,
+		CheckKeyDataProductAbout,
 		CheckKeyPublishedOutputPort,
 		CheckKeyReportedQuality,
 	}
@@ -1171,7 +1171,7 @@ func (s CheckKey) MarshalText() ([]byte, error) {
 	switch s {
 	case CheckKeyDescription:
 		return []byte(s), nil
-	case CheckKeyAbout:
+	case CheckKeyDataProductAbout:
 		return []byte(s), nil
 	case CheckKeyPublishedOutputPort:
 		return []byte(s), nil
@@ -1188,8 +1188,8 @@ func (s *CheckKey) UnmarshalText(data []byte) error {
 	case CheckKeyDescription:
 		*s = CheckKeyDescription
 		return nil
-	case CheckKeyAbout:
-		*s = CheckKeyAbout
+	case CheckKeyDataProductAbout:
+		*s = CheckKeyDataProductAbout
 		return nil
 	case CheckKeyPublishedOutputPort:
 		*s = CheckKeyPublishedOutputPort

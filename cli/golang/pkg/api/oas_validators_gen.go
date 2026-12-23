@@ -584,7 +584,7 @@ func (s CheckKey) Validate() error {
 	switch s {
 	case "description":
 		return nil
-	case "about":
+	case "data_product_about":
 		return nil
 	case "published_output_port":
 		return nil

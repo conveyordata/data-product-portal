@@ -6,23 +6,26 @@ import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-
 import { useGetGovernanceQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import { createDataProductIdPath } from '@/types/navigation';
 
+type ScoreSize = 'small' | 'large';
+
 type Props = {
     dataProductId: string;
-    prominent?: boolean;
+    size?: ScoreSize;
 };
 
 export function ScoreIndicator({
     score,
-    large = false,
+    size = 'small',
     tooltip,
 }: {
     score: number;
-    large?: boolean;
+    size?: ScoreSize;
     tooltip?: string;
 }) {
     const { t } = useTranslation();
     const color = useScoreColor()(score);
     const label = `${score}%`;
+    const large = size === 'large';
     const visual = large ? (
         <Progress
             type="circle"
@@ -53,7 +56,8 @@ export function ScoreIndicator({
     );
 }
 
-export function GovernanceScore({ dataProductId, prominent = false }: Props) {
+export function GovernanceScore({ dataProductId, size = 'small' }: Props) {
+    const large = size === 'large';
     const { t } = useTranslation();
     const query = useGetGovernanceQuery(dataProductId);
     const assessment = query.currentData?.assessment;
@@ -68,9 +72,9 @@ export function GovernanceScore({ dataProductId, prominent = false }: Props) {
             to={createDataProductIdPath(dataProductId, TabKeys.Scorecard)}
             onClick={(event) => event.stopPropagation()}
         >
-            <Flex vertical={prominent} align={prominent ? 'center' : undefined} gap="small" wrap="wrap">
-                {score == null ? <Tag>{value}</Tag> : <ScoreIndicator score={score} large={prominent} />}
-                {prominent && <Typography.Text strong>{t('Governance score')}</Typography.Text>}
+            <Flex vertical={large} align={large ? 'center' : undefined} gap="small" wrap="wrap">
+                {score == null ? <Tag>{value}</Tag> : <ScoreIndicator score={score} size={size} />}
+                {large && <Typography.Text strong>{t('Governance score')}</Typography.Text>}
                 {query.currentData?.stale && <Tag color="warning">{t('Out of date')}</Tag>}
                 {query.isError && query.currentData && <Tag color="warning">{t('Could not refresh')}</Tag>}
             </Flex>

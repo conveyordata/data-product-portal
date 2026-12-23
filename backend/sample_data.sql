@@ -3338,7 +3338,7 @@ WHERE
     env.is_global = TRUE
     AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;
 
--- Daily governance history over six months for Customer Churn Prediction, crossing the change to assessment revision 2.
+-- Daily governance history over six months for Customer Churn Prediction.
 TRUNCATE TABLE public.governance_runs CASCADE;
 
 WITH checks_per_day AS (
@@ -3346,8 +3346,7 @@ WITH checks_per_day AS (
         days_ago,
         1 AS description,
         1 AS published,
-        CASE WHEN days_ago > 40 THEN 1 ELSE 2 END AS revision,
-        CASE WHEN days_ago > 40 THEN NULL WHEN days_ago > 20 THEN 0 ELSE 1 END AS about,
+        CASE WHEN days_ago > 20 THEN 0 ELSE 1 END AS about,
         CASE
             WHEN days_ago > 140 THEN 0.0
             WHEN days_ago > 70 THEN 0.5
@@ -3360,8 +3359,8 @@ WITH checks_per_day AS (
 history AS (
     SELECT
         checks_per_day.*,
-        100 * (checks_per_day.description + coalesce(checks_per_day.about, 0) + checks_per_day.published + checks_per_day.quality)
-        / (CASE WHEN checks_per_day.about IS NULL THEN 3 ELSE 4 END) AS score
+        100 * (checks_per_day.description + checks_per_day.about + checks_per_day.published + checks_per_day.quality)
+        / 4 AS score
     FROM checks_per_day
 ),
 
@@ -3385,7 +3384,7 @@ evaluations AS (
         '{{ customer_churn_prediction }}'::uuid,
         runs.scheduled_for + time '04:00',
         history.score,
-        history.revision
+        1
     FROM runs
     INNER JOIN history ON runs.scheduled_for = (timezone('utc', now()) - make_interval(days => history.days_ago))::date
     RETURNING id, evaluated_at
@@ -3408,8 +3407,7 @@ CROSS JOIN
     LATERAL (
         VALUES
         ('description', history.description::float, history.description, NULL::int),
-        ('about', history.about::float, history.about, NULL::int),
+        ('data_product_about', history.about::float, history.about, NULL::int),
         ('published_output_port', history.published::float, 2, NULL::int),
         ('reported_quality', history.quality, (history.quality * 2)::int, 2)
-    ) AS checks (check_key, earned_fraction, observed_count, eligible_count)
-WHERE checks.earned_fraction IS NOT NULL;
+    ) AS checks (check_key, earned_fraction, observed_count, eligible_count);

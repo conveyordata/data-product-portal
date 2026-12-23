@@ -111,7 +111,7 @@ export function DataProduct() {
             {AppConfig.isGovernanceEnabled() ? (
                 <Flex justify="space-between" align="start" gap="large" wrap="wrap">
                     <div style={{ flex: '1 1 400px', minWidth: 0 }}>{description}</div>
-                    <GovernanceScore dataProductId={dataProduct.id} prominent />
+                    <GovernanceScore dataProductId={dataProduct.id} size="large" />
                 </Flex>
             ) : (
                 description

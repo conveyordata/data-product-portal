@@ -4,7 +4,7 @@ from enum import UNIQUE, StrEnum, verify
 @verify(UNIQUE)
 class CheckKey(StrEnum):
     DESCRIPTION = "description"
-    ABOUT = "about"
+    DATA_PRODUCT_ABOUT = "data_product_about"
     PUBLISHED_OUTPUT_PORT = "published_output_port"
     REPORTED_QUALITY = "reported_quality"
 
