@@ -2,8 +2,9 @@ from typing import Iterable, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import selectin_polymorphic
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -21,9 +22,13 @@ from app.data_products.technical_assets.model import (
 )
 from app.database.database import UNFILTERED
 from app.database.deps import DbSession
+from app.groups.model import Group
+from app.identities.model import Identity
+from app.identities.service import get_identity_display_name
 from app.plugins.registry import plugin_registry
 from app.shared.model import utcnow
 from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
+from app.users.model import User
 
 DEFAULT_ALLOWED_CONSUMERS = AllowedConsumers.ALL
 
@@ -31,6 +36,21 @@ TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR = HTTPException(
     status_code=status.HTTP_404_NOT_FOUND,
     detail="Technical asset type does not exist or is not enabled",
 )
+
+
+OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="This Output Port can't be consumed by Data Products and Explorations",
+)
+
+
+OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail="This Output Port can't be consumed by users and groups",
+)
+
+
+ALLOWED_CONSUMERS_LOCK = "allowed_consumers"
 
 
 CONSUMERS_CUT_OFF_MESSAGE = "This would cut off current consumers"
@@ -53,6 +73,15 @@ def consumers_cut_off_error(visible_names: list[str], total: int) -> HTTPExcepti
 
 
 CONSUMERS_CUT_OFF_ERROR = consumers_cut_off_error(["Sales Forecast"], 3)
+
+
+def _is_current_consumer():
+    return or_(
+        InputPort.status.in_([InputPortStatus.PENDING, InputPortStatus.APPROVED]),
+        InputPort.requests.any(
+            InputPortRequest.decision == InputPortRequestDecision.PENDING
+        ),
+    )
 
 
 class AllowedConsumersService:
@@ -107,6 +136,33 @@ class AllowedConsumersService:
         ).all()
         return AllowedConsumers.strictest(self.get_allowed_consumers(types).values())
 
+    def _allowed_consumers_for_new_consumer(
+        self, output_port_id: UUID
+    ) -> AllowedConsumers:
+        self.db.execute(
+            select(
+                func.pg_advisory_xact_lock_shared(func.hashtext(ALLOWED_CONSUMERS_LOCK))
+            )
+        )
+        return self.get_output_port_allowed_consumers(output_port_id)
+
+    def lock_for_change(self) -> None:
+        self.db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtext(ALLOWED_CONSUMERS_LOCK)))
+        )
+
+    def ensure_allows_data_products(self, output_port_id: UUID) -> None:
+        if not self._allowed_consumers_for_new_consumer(
+            output_port_id
+        ).allows_data_products:
+            raise OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR
+
+    def ensure_allows_identities(self, output_port_id: UUID) -> None:
+        if not self._allowed_consumers_for_new_consumer(
+            output_port_id
+        ).allows_identities:
+            raise OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR
+
     def _allowed_consumers_by_output_port_after_update(
         self, technical_asset_type: str, allowed_consumers: AllowedConsumers
     ) -> dict[UUID, AllowedConsumers]:
@@ -140,35 +196,49 @@ class AllowedConsumersService:
     def ensure_no_consumers_cut_off(
         self, allowed_consumers_by_output_port: dict[UUID, AllowedConsumers]
     ) -> None:
-        cut_off = [
+        cut_off_for_data_products = [
             output_port_id
             for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
             if not allowed_consumers.allows_data_products
         ]
-        if not cut_off:
-            return
-        consumers = (
+        cut_off_for_identities = [
+            output_port_id
+            for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
+            if not allowed_consumers.allows_identities
+        ]
+        data_products = (
             select(AbstractDataProduct.id, AbstractDataProduct.name)
             .join(
                 InputPort,
                 InputPort.consuming_abstract_data_product_id == AbstractDataProduct.id,
             )
             .where(
-                InputPort.output_port_id.in_(cut_off),
-                or_(
-                    InputPort.status.in_(
-                        [InputPortStatus.PENDING, InputPortStatus.APPROVED]
-                    ),
-                    InputPort.requests.any(
-                        InputPortRequest.decision == InputPortRequestDecision.PENDING
-                    ),
-                ),
+                InputPort.output_port_id.in_(cut_off_for_data_products),
+                _is_current_consumer(),
             )
             .distinct()
         )
-        total = len(self.db.execute(consumers, execution_options=UNFILTERED).all())
+        identities = (
+            self.db.scalars(
+                select(Identity)
+                .options(selectin_polymorphic(Identity, [User, Group]))
+                .join(InputPort, InputPort.consuming_identity_id == Identity.id)
+                .where(
+                    InputPort.output_port_id.in_(cut_off_for_identities),
+                    _is_current_consumer(),
+                )
+            )
+            .unique()
+            .all()
+        )
+        total = len(
+            self.db.execute(data_products, execution_options=UNFILTERED).all()
+        ) + len(identities)
         if total:
-            visible_names = sorted(row.name for row in self.db.execute(consumers))
+            visible_names = sorted(
+                [row.name for row in self.db.execute(data_products)]
+                + [get_identity_display_name(identity) for identity in identities]
+            )
             raise consumers_cut_off_error(visible_names, total)
 
     def update_allowed_consumers(
@@ -178,6 +248,7 @@ class AllowedConsumersService:
             plugin.name for plugin in plugin_registry.enabled()
         }:
             raise TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR
+        self.lock_for_change()
         self.ensure_no_consumers_cut_off(
             self._allowed_consumers_by_output_port_after_update(
                 technical_asset_type, allowed_consumers

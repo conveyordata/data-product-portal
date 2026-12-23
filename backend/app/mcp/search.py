@@ -178,6 +178,7 @@ def get_consuming_products(
                 "namespace": ip.consuming_abstract_data_product.namespace,
             }
             for ip in consuming_products
+            if ip.consuming_abstract_data_product is not None
         ],
     }
 

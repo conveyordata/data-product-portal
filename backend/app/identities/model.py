@@ -10,6 +10,7 @@ from app.shared.model import BaseORM
 
 # Added for type checking in the IDE, disabled at runtime to avoid circular dependencies
 if TYPE_CHECKING:
+    from app.abstract_data_product.input_ports.model import InputPort
     from app.authorization.role_assignments.data_product.model import (
         DataProductRoleAssignment,
     )
@@ -56,6 +57,12 @@ class Identity(Base, BaseORM):
     domain_roles: Mapped[list["DomainRoleAssignment"]] = relationship(
         foreign_keys="DomainRoleAssignment.identity_id",
         back_populates="identity",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+
+    input_ports: Mapped[list["InputPort"]] = relationship(
+        back_populates="consuming_identity",
         cascade="all, delete-orphan",
         lazy="raise",
     )

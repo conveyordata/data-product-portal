@@ -1,6 +1,6 @@
 """Typed Pydantic models for each v2 webhook event payload."""
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -67,6 +67,18 @@ class InputPortEvent(V2Event):
     @classmethod
     def event_type(cls) -> str:
         return "input_port.event"
+
+
+class IdentityInputPortEvent(V2Event):
+    id: UUID
+    consuming_identity_id: UUID
+    consuming_identity_type: Literal["user", "group"]
+    output_port_id: UUID
+    producing_data_product_id: UUID
+
+    @classmethod
+    def event_type(cls) -> str:
+        return "identity_input_port.event"
 
 
 class DataProductRoleAssignmentEvent(V2Event):

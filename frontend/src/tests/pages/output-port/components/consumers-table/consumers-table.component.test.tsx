@@ -1,13 +1,15 @@
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ConsumersTable } from '@/pages/output-port/components/dataset-tabs/consumers-tab/components/consumers-table/consumers-table.component.tsx';
-import { ConsumersTab } from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
+import {
+    ConsumersTab,
+    type DataProductInputPort,
+} from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
 import {
     AbstractDataProductType,
     AccessDurationType,
     InputPortRequestDecision,
     InputPortStatus,
-    type OutputPortInputPort,
     RenewalStatus,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
@@ -36,7 +38,7 @@ function consumer(
     status: InputPortStatus,
     renewalStatus: RenewalStatus | null,
     validUntil: string | null,
-): OutputPortInputPort {
+): DataProductInputPort {
     return {
         id: 'input-port-1',
         status,
@@ -68,7 +70,7 @@ function mockApi() {
     mockExpiringSoonThreshold();
 }
 
-function renderTable(link: OutputPortInputPort) {
+function renderTable(link: DataProductInputPort) {
     mockApi();
     renderWithProviders(
         <ConsumersTable

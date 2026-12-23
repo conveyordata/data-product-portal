@@ -214,14 +214,18 @@ def _data_product_id_visible(data_product_id, user_id: UUID) -> ColumnElement[bo
     )
 
 
-def _member(data_product_id, user_id: UUID) -> ColumnElement[bool]:
-    assignments = DataProductRoleAssignment.__table__
+def _group_ids(user_id: UUID) -> Select:
     memberships = GroupMembership.__table__
-    group_ids = (
+    return (
         select(memberships.c.group_id)
         .where(memberships.c.member_identity_id == user_id)
         .correlate_except(memberships)
     )
+
+
+def _member(data_product_id, user_id: UUID) -> ColumnElement[bool]:
+    assignments = DataProductRoleAssignment.__table__
+    group_ids = _group_ids(user_id)
     return (
         select(assignments.c.id)
         .where(
@@ -244,7 +248,11 @@ def _consumes(output_port_id, user_id: UUID) -> ColumnElement[bool]:
         .where(
             input_ports.c.dataset_id == output_port_id,
             input_ports.c.status == InputPortStatus.APPROVED,
-            _member(input_ports.c.consuming_abstract_data_product_id, user_id),
+            or_(
+                _member(input_ports.c.consuming_abstract_data_product_id, user_id),
+                input_ports.c.consuming_identity_id == user_id,
+                input_ports.c.consuming_identity_id.in_(_group_ids(user_id)),
+            ),
         )
         .correlate_except(input_ports)
         .exists()

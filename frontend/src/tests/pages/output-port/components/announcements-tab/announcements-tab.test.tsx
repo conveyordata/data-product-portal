@@ -15,14 +15,14 @@ const announcement: Announcement = {
     created_at: '2026-10-26T10:00:00Z',
 };
 
-function mockApi(allowed: boolean, announcements: Announcement[]) {
+function mockApi(allowed: boolean, announcements: Announcement[], inputPorts: object[] = []) {
     server.use(
         http.get('*/api/v2/authz/access/:action', () => HttpResponse.json({ allowed })),
         http.get('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/announcements', () =>
             HttpResponse.json({ announcements }),
         ),
         http.get('*/api/v2/data_products/:dataProductId/output_ports/:outputPortId/input_ports/', () =>
-            HttpResponse.json({ input_ports: [] }),
+            HttpResponse.json({ input_ports: inputPorts }),
         ),
     );
 }
@@ -81,5 +81,22 @@ describe('AnnouncementsTab', () => {
 
         expect(await screen.findByText('No announcements yet')).toBeInTheDocument();
         expect(screen.queryByText('New Announcement')).not.toBeInTheDocument();
+    });
+
+    it('counts only Consuming Data Products, which get the announcement', async () => {
+        mockApi(
+            true,
+            [],
+            [
+                { status: 'approved', consuming_abstract_data_product_id: 'data-product-2' },
+                { status: 'approved', consuming_abstract_data_product_id: null, consuming_identity_id: 'group-1' },
+            ],
+        );
+
+        renderWithProviders(<AnnouncementsTab dataProductId="data-product-id" outputPortId="output-port-id" />, {
+            routerProps: {},
+        });
+
+        expect(await screen.findByText(/\b1 consumers use this Output Port today/)).toBeInTheDocument();
     });
 });

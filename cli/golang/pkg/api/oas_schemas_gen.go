@@ -7618,14 +7618,20 @@ func (*GrantOutputPortAccessOKApplicationJSON) grantOutputPortAccessRes() {}
 
 // Ref: #/components/schemas/GrantOutputPortAccessRequest
 type GrantOutputPortAccessRequest struct {
-	ConsumingAbstractDataProductID uuid.UUID  `json:"consuming_abstract_data_product_id"`
+	ConsumingAbstractDataProductID OptNilUUID `json:"consuming_abstract_data_product_id"`
+	ConsumingIdentityID            OptNilUUID `json:"consuming_identity_id"`
 	Justification                  string     `json:"justification"`
 	AccessModeID                   OptNilUUID `json:"access_mode_id"`
 }
 
 // GetConsumingAbstractDataProductID returns the value of ConsumingAbstractDataProductID.
-func (s *GrantOutputPortAccessRequest) GetConsumingAbstractDataProductID() uuid.UUID {
+func (s *GrantOutputPortAccessRequest) GetConsumingAbstractDataProductID() OptNilUUID {
 	return s.ConsumingAbstractDataProductID
+}
+
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *GrantOutputPortAccessRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
 }
 
 // GetJustification returns the value of Justification.
@@ -7639,8 +7645,13 @@ func (s *GrantOutputPortAccessRequest) GetAccessModeID() OptNilUUID {
 }
 
 // SetConsumingAbstractDataProductID sets the value of ConsumingAbstractDataProductID.
-func (s *GrantOutputPortAccessRequest) SetConsumingAbstractDataProductID(val uuid.UUID) {
+func (s *GrantOutputPortAccessRequest) SetConsumingAbstractDataProductID(val OptNilUUID) {
 	s.ConsumingAbstractDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *GrantOutputPortAccessRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // SetJustification sets the value of Justification.
@@ -10376,6 +10387,74 @@ func (o OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues)
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Or(d NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilAbstractDataProductInfo returns new OptNilAbstractDataProductInfo with value set to v.
+func NewOptNilAbstractDataProductInfo(v AbstractDataProductInfo) OptNilAbstractDataProductInfo {
+	return OptNilAbstractDataProductInfo{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilAbstractDataProductInfo is optional nullable AbstractDataProductInfo.
+type OptNilAbstractDataProductInfo struct {
+	Value AbstractDataProductInfo
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilAbstractDataProductInfo was set.
+func (o OptNilAbstractDataProductInfo) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilAbstractDataProductInfo) Reset() {
+	var v AbstractDataProductInfo
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilAbstractDataProductInfo) SetTo(v AbstractDataProductInfo) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilAbstractDataProductInfo) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilAbstractDataProductInfo) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v AbstractDataProductInfo
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilAbstractDataProductInfo) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilAbstractDataProductInfo) Get() (v AbstractDataProductInfo, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilAbstractDataProductInfo) Or(d AbstractDataProductInfo) AbstractDataProductInfo {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -13667,12 +13746,14 @@ func (s *OutputPortDataQualitySummaryResponseDimensions) init() OutputPortDataQu
 
 // Ref: #/components/schemas/OutputPortInputPort
 type OutputPortInputPort struct {
-	ID                             uuid.UUID               `json:"id"`
-	Status                         InputPortStatus         `json:"status"`
-	CurrentRequest                 InputPortRequestBase    `json:"current_request"`
-	RenewalStatus                  OptNilRenewalStatus     `json:"renewal_status"`
-	ConsumingAbstractDataProductID uuid.UUID               `json:"consuming_abstract_data_product_id"`
-	ConsumingAbstractDataProduct   AbstractDataProductInfo `json:"consuming_abstract_data_product"`
+	ID                             uuid.UUID                     `json:"id"`
+	Status                         InputPortStatus               `json:"status"`
+	CurrentRequest                 InputPortRequestBase          `json:"current_request"`
+	RenewalStatus                  OptNilRenewalStatus           `json:"renewal_status"`
+	ConsumingAbstractDataProductID OptNilUUID                    `json:"consuming_abstract_data_product_id"`
+	ConsumingAbstractDataProduct   OptNilAbstractDataProductInfo `json:"consuming_abstract_data_product"`
+	ConsumingIdentityID            OptNilUUID                    `json:"consuming_identity_id"`
+	ConsumingIdentity              OptNilIdentityGet             `json:"consuming_identity"`
 }
 
 // GetID returns the value of ID.
@@ -13696,13 +13777,23 @@ func (s *OutputPortInputPort) GetRenewalStatus() OptNilRenewalStatus {
 }
 
 // GetConsumingAbstractDataProductID returns the value of ConsumingAbstractDataProductID.
-func (s *OutputPortInputPort) GetConsumingAbstractDataProductID() uuid.UUID {
+func (s *OutputPortInputPort) GetConsumingAbstractDataProductID() OptNilUUID {
 	return s.ConsumingAbstractDataProductID
 }
 
 // GetConsumingAbstractDataProduct returns the value of ConsumingAbstractDataProduct.
-func (s *OutputPortInputPort) GetConsumingAbstractDataProduct() AbstractDataProductInfo {
+func (s *OutputPortInputPort) GetConsumingAbstractDataProduct() OptNilAbstractDataProductInfo {
 	return s.ConsumingAbstractDataProduct
+}
+
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *OutputPortInputPort) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
+}
+
+// GetConsumingIdentity returns the value of ConsumingIdentity.
+func (s *OutputPortInputPort) GetConsumingIdentity() OptNilIdentityGet {
+	return s.ConsumingIdentity
 }
 
 // SetID sets the value of ID.
@@ -13726,13 +13817,23 @@ func (s *OutputPortInputPort) SetRenewalStatus(val OptNilRenewalStatus) {
 }
 
 // SetConsumingAbstractDataProductID sets the value of ConsumingAbstractDataProductID.
-func (s *OutputPortInputPort) SetConsumingAbstractDataProductID(val uuid.UUID) {
+func (s *OutputPortInputPort) SetConsumingAbstractDataProductID(val OptNilUUID) {
 	s.ConsumingAbstractDataProductID = val
 }
 
 // SetConsumingAbstractDataProduct sets the value of ConsumingAbstractDataProduct.
-func (s *OutputPortInputPort) SetConsumingAbstractDataProduct(val AbstractDataProductInfo) {
+func (s *OutputPortInputPort) SetConsumingAbstractDataProduct(val OptNilAbstractDataProductInfo) {
 	s.ConsumingAbstractDataProduct = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *OutputPortInputPort) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
+}
+
+// SetConsumingIdentity sets the value of ConsumingIdentity.
+func (s *OutputPortInputPort) SetConsumingIdentity(val OptNilIdentityGet) {
+	s.ConsumingIdentity = val
 }
 
 // Ref: #/components/schemas/OutputPortLink
@@ -15486,17 +15587,28 @@ func (*RevokeOutputPortAsInputPortOKApplicationJSON) revokeOutputPortAsInputPort
 
 // Ref: #/components/schemas/RevokeOutputPortAsInputPortRequest
 type RevokeOutputPortAsInputPortRequest struct {
-	ConsumingDataProductID uuid.UUID `json:"consuming_data_product_id"`
+	ConsumingDataProductID OptNilUUID `json:"consuming_data_product_id"`
+	ConsumingIdentityID    OptNilUUID `json:"consuming_identity_id"`
 }
 
 // GetConsumingDataProductID returns the value of ConsumingDataProductID.
-func (s *RevokeOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+func (s *RevokeOutputPortAsInputPortRequest) GetConsumingDataProductID() OptNilUUID {
 	return s.ConsumingDataProductID
 }
 
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *RevokeOutputPortAsInputPortRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
+}
+
 // SetConsumingDataProductID sets the value of ConsumingDataProductID.
-func (s *RevokeOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+func (s *RevokeOutputPortAsInputPortRequest) SetConsumingDataProductID(val OptNilUUID) {
 	s.ConsumingDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *RevokeOutputPortAsInputPortRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // Ref: #/components/schemas/Role

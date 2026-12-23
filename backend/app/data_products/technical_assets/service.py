@@ -382,6 +382,7 @@ class TechnicalAssetService:
         technical_asset = self.get_technical_asset(data_product_id, id)
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
+        AllowedConsumersService(self.db).lock_for_change()
         ensure_technical_asset_allows_consumers(self.db, technical_asset)
         ensure_link_cuts_off_no_consumers(self.db, technical_asset, output_port.id)
 
