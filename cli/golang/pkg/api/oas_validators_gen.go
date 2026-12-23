@@ -361,6 +361,44 @@ func (s *AdminElevationResponse) Validate() error {
 	return nil
 }
 
+func (s AllowedConsumers) Validate() error {
+	switch s {
+	case "none":
+		return nil
+	case "data_products_and_explorations":
+		return nil
+	case "identities":
+		return nil
+	case "all":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *AllowedConsumersUpdate) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.AllowedConsumers.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "allowed_consumers",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s *Announcement) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -6863,6 +6901,29 @@ func (s *TechnicalAssetStatusUpdate) Validate() error {
 	return nil
 }
 
+func (s *TechnicalAssetTypeAllowedConsumers) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.AllowedConsumers.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "allowed_consumers",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s *TechnicalAssetUpdate) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -7030,6 +7091,17 @@ func (s *UIElementMetadataResponse) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "environment_ui_metadata",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.AllowedConsumers.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "allowed_consumers",
 			Error: err,
 		})
 	}

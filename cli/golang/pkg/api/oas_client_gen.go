@@ -1074,6 +1074,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/configuration/access_modes/{id}
 	UpdateAccessMode(ctx context.Context, request *AccessModeUpdate, params UpdateAccessModeParams) (UpdateAccessModeRes, error)
+	// UpdateAllowedConsumers invokes update_allowed_consumers operation.
+	//
+	// Update Allowed Consumers.
+	//
+	// PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}
+	UpdateAllowedConsumers(ctx context.Context, request *AllowedConsumersUpdate, params UpdateAllowedConsumersParams) (UpdateAllowedConsumersRes, error)
 	// UpdateDataProduct invokes update_data_product operation.
 	//
 	// Update Data Product.
@@ -12661,6 +12667,70 @@ func (c *Client) sendUpdateAccessMode(ctx context.Context, request *AccessModeUp
 	}()
 
 	result, err := decodeUpdateAccessModeResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UpdateAllowedConsumers invokes update_allowed_consumers operation.
+//
+// Update Allowed Consumers.
+//
+// PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}
+func (c *Client) UpdateAllowedConsumers(ctx context.Context, request *AllowedConsumersUpdate, params UpdateAllowedConsumersParams) (UpdateAllowedConsumersRes, error) {
+	res, err := c.sendUpdateAllowedConsumers(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendUpdateAllowedConsumers(ctx context.Context, request *AllowedConsumersUpdate, params UpdateAllowedConsumersParams) (res UpdateAllowedConsumersRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/configuration/allowed_consumers/"
+	{
+		// Encode "technical_asset_type" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "technical_asset_type",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.StringToString(params.TechnicalAssetType))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeUpdateAllowedConsumersRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeUpdateAllowedConsumersResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

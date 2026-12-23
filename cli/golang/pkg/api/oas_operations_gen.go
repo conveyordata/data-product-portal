@@ -181,6 +181,7 @@ const (
 	UnlinkOutputPortFromTechnicalAssetOperation                OperationName = "UnlinkOutputPortFromTechnicalAsset"
 	UpdateAccessDurationOperation                              OperationName = "UpdateAccessDuration"
 	UpdateAccessModeOperation                                  OperationName = "UpdateAccessMode"
+	UpdateAllowedConsumersOperation                            OperationName = "UpdateAllowedConsumers"
 	UpdateDataProductOperation                                 OperationName = "UpdateDataProduct"
 	UpdateDataProductAboutOperation                            OperationName = "UpdateDataProductAbout"
 	UpdateDataProductDomainOperation                           OperationName = "UpdateDataProductDomain"

@@ -13,6 +13,8 @@ from .access_mode_update import AccessModeUpdate
 from .access_mode_with_type import AccessModeWithType
 from .access_response import AccessResponse
 from .admin_elevation_response import AdminElevationResponse
+from .allowed_consumers import AllowedConsumers
+from .allowed_consumers_update import AllowedConsumersUpdate
 from .announcement import Announcement
 from .announcement_type import AnnouncementType
 from .approve_output_port_as_input_port_request import (
@@ -447,6 +449,7 @@ from .technical_asset_link import TechnicalAssetLink
 from .technical_asset_plugin import TechnicalAssetPlugin
 from .technical_asset_status import TechnicalAssetStatus
 from .technical_asset_status_update import TechnicalAssetStatusUpdate
+from .technical_asset_type_allowed_consumers import TechnicalAssetTypeAllowedConsumers
 from .technical_asset_update import TechnicalAssetUpdate
 from .technical_info import TechnicalInfo
 from .technical_mapping import TechnicalMapping
@@ -498,6 +501,8 @@ __all__ = (
     "AccessModeWithType",
     "AccessResponse",
     "AdminElevationResponse",
+    "AllowedConsumers",
+    "AllowedConsumersUpdate",
     "Announcement",
     "AnnouncementType",
     "ApproveOutputPortAsInputPortRequest",
@@ -818,6 +823,7 @@ __all__ = (
     "TechnicalAssetPlugin",
     "TechnicalAssetStatus",
     "TechnicalAssetStatusUpdate",
+    "TechnicalAssetTypeAllowedConsumers",
     "TechnicalAssetUpdate",
     "TechnicalInfo",
     "TechnicalMapping",

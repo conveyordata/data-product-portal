@@ -8,6 +8,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.configuration.access_modes.model import AccessMode as AccessModeModel
+from app.configuration.allowed_consumers.enums import AllowedConsumers
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.core.context import queue_event
@@ -61,16 +65,23 @@ TECHNICAL_ASSET_NOT_ACTIVE_ERROR = HTTPException(
     detail="Cannot link technical asset that is not active",
 )
 
-TECHNICAL_ASSET_NOT_SHAREABLE_ERROR = HTTPException(
+TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
-    detail="Technical assets of this type are not shareable and cannot be linked to an Output Port",
+    detail="Technical assets of this type allow no consumers and cannot be linked to an Output Port",
 )
 
 
-def ensure_technical_asset_shareable(technical_asset: TechnicalAssetModel) -> None:
-    plugin = plugin_registry.get(technical_asset.configuration.configuration_type)
-    if not plugin.get_platform_metadata().shareable:
-        raise TECHNICAL_ASSET_NOT_SHAREABLE_ERROR
+def ensure_technical_asset_allows_consumers(
+    db: Session, technical_asset: TechnicalAssetModel
+) -> None:
+    technical_asset_type = plugin_registry.get(
+        technical_asset.configuration.configuration_type
+    ).name
+    allowed_consumers = AllowedConsumersService(db).get_allowed_consumers(
+        [technical_asset_type]
+    )
+    if allowed_consumers[technical_asset_type] == AllowedConsumers.NONE:
+        raise TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR
 
 
 class TechnicalAssetService:
@@ -352,7 +363,7 @@ class TechnicalAssetService:
         technical_asset = self.get_technical_asset(data_product_id, id)
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
-        ensure_technical_asset_shareable(technical_asset)
+        ensure_technical_asset_allows_consumers(self.db, technical_asset)
 
         if (
             technical_asset.access_modes
