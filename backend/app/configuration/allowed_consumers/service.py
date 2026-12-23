@@ -143,6 +143,9 @@ class AllowedConsumersService:
         )
         return self.get_output_port_allowed_consumers(output_port_id)
 
+    def lock_for_change(self) -> None:
+        self.db.execute(select(func.pg_advisory_xact_lock(ALLOWED_CONSUMERS_LOCK)))
+
     def ensure_allows_data_products(self, output_port_id: UUID) -> None:
         if not self._allowed_consumers_for_new_consumer(
             output_port_id
@@ -188,7 +191,6 @@ class AllowedConsumersService:
     def ensure_no_consumers_cut_off(
         self, allowed_consumers_by_output_port: dict[UUID, AllowedConsumers]
     ) -> None:
-        self.db.execute(select(func.pg_advisory_xact_lock(ALLOWED_CONSUMERS_LOCK)))
         cut_off_for_data_products = [
             output_port_id
             for output_port_id, allowed_consumers in allowed_consumers_by_output_port.items()
@@ -240,6 +242,7 @@ class AllowedConsumersService:
             plugin.name for plugin in plugin_registry.enabled()
         }:
             raise TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR
+        self.lock_for_change()
         self.ensure_no_consumers_cut_off(
             self._allowed_consumers_by_output_port_after_update(
                 technical_asset_type, allowed_consumers
