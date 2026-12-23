@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
-import { NotShareableTag } from '@/components/technical-assets/not-shareable-tag/not-shareable-tag.component.tsx';
+import { NoConsumersTag } from '@/components/technical-assets/no-consumers-tag/no-consumers-tag.component.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type GetTechnicalAssetsResponseItem,
@@ -16,7 +16,7 @@ import { useGetPluginsQuery } from '@/store/api/services/generated/pluginsApi';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createDataOutputIdPath } from '@/types/navigation';
 import { dispatchMessage } from '@/utils/feedback.ts';
-import { getTechnicalAssetIcon, isTechnicalAssetShareable } from '@/utils/technical-asset-type.helper.ts';
+import { getTechnicalAssetIcon, technicalAssetAllowsConsumers } from '@/utils/technical-asset-type.helper.ts';
 import styles from './technical-asset-card.module.scss';
 
 type Props = {
@@ -106,9 +106,9 @@ export function TechnicalAssetCard({ technicalAsset, dataProductId, onDragStart,
 
     const canRemove = deleteAccess?.allowed ?? false;
     const isActive = technicalAsset.status === TechnicalAssetStatus.Active;
-    const isShareable = isTechnicalAssetShareable(technicalAsset.configuration.name, plugins);
+    const allowsConsumers = technicalAssetAllowsConsumers(technicalAsset.configuration.name, plugins);
     const getDragDisabledReason = () => {
-        if (!isShareable) {
+        if (!allowsConsumers) {
             return t('Technical Assets of this type cannot be linked to an Output Port');
         }
         if (!isActive) {
@@ -179,7 +179,7 @@ export function TechnicalAssetCard({ technicalAsset, dataProductId, onDragStart,
                                     </Typography.Text>
                                 </Link>
                             </Flex>
-                            {!isShareable && <NotShareableTag />}
+                            {!allowsConsumers && <NoConsumersTag />}
                         </Flex>
                         <Popconfirm
                             title={t('Remove Technical Asset')}

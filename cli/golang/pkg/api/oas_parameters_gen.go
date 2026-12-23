@@ -698,6 +698,11 @@ type UpdateAccessModeParams struct {
 	ID uuid.UUID
 }
 
+// UpdateAllowedConsumersParams is parameters of update_allowed_consumers operation.
+type UpdateAllowedConsumersParams struct {
+	TechnicalAssetType string
+}
+
 // UpdateDataProductParams is parameters of update_data_product operation.
 type UpdateDataProductParams struct {
 	ID uuid.UUID

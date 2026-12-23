@@ -685,6 +685,10 @@ type UpdateAccessModeRes interface {
 	updateAccessModeRes()
 }
 
+type UpdateAllowedConsumersRes interface {
+	updateAllowedConsumersRes()
+}
+
 type UpdateDataProductAboutRes interface {
 	updateDataProductAboutRes()
 }

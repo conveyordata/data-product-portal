@@ -124,7 +124,6 @@ class PlatformMetadata(ORMModel):
     result_tooltip: str = "The output you can access through this technical asset"
     detailed_name: str
     show_in_form: bool = True
-    shareable: bool = True
     namespace_max_length: int = Field(default=settings.NAMESPACE_MAX_LENGTH, gt=0)
     result_string_template: Optional[str] = None
     technical_info_template: Optional[str] = None
