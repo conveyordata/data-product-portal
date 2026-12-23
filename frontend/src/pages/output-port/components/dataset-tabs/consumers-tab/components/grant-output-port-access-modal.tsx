@@ -41,7 +41,7 @@ type Props = {
     onClose: () => void;
 };
 
-type Candidate = { id: string; name: string; description?: string };
+type Candidate = { id: string; name: string; description?: string; email?: string };
 
 function consumerFor(
     value: string,
@@ -84,6 +84,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
             options: candidates.filter(notYet).map((candidate) => ({
                 value: `${kind}:${candidate.id}`,
                 name: candidate.name,
+                search: [candidate.name, candidate.email].filter(Boolean).join(' '),
                 disabled: !!disabledReason,
                 label: (
                     <Flex align="center" gap="small">
@@ -131,6 +132,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                     id,
                     name: `${first_name} ${last_name}`,
                     description: email,
+                    email,
                 })),
                 notForIdentities,
             ),
@@ -217,7 +219,7 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                             isFetchingDataProducts || isFetchingExplorations || isFetchingGroups || isFetchingUsers
                         }
                         disabled={isGranting || !outputPort}
-                        showSearch={{ optionFilterProp: 'name' }}
+                        showSearch={{ optionFilterProp: 'search' }}
                         optionLabelProp="name"
                         options={options}
                     />
