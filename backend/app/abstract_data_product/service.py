@@ -276,7 +276,12 @@ class AbstractDataProductService:
         actor: User,
     ) -> InputPortModel:
         output_port = ensure_output_port_exists(
-            output_port_id, self.db, data_product_id=data_product_id
+            output_port_id,
+            self.db,
+            data_product_id=data_product_id,
+            options=[selectinload(OutputPortModel.data_product)],
+            execution_options=UNFILTERED,
+            populate_existing=True,
         )
         self._ensure_not_deleting(output_port.data_product)
         identity = ensure_identity_exists(identity_id, self.db)

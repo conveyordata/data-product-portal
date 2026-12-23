@@ -11,8 +11,9 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Text,
+    select,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -21,7 +22,7 @@ from app.abstract_data_product.input_ports.enums import (
 )
 from app.configuration.access_durations.enums import AccessDurationType
 from app.core.webhooks.events import IdentityInputPortEvent, InputPortEvent
-from app.database.database import Base
+from app.database.database import UNFILTERED, Base
 from app.database.event_mixin import EventTrackedMixin
 from app.shared.model import BaseORM, UTCDateTime, utc_today, utcnow
 
@@ -202,6 +203,19 @@ class InputPort(
             case InputPortRequestDecision.DENIED:
                 self._set_status(InputPortStatus.DENIED)
 
+    def _producing_data_product_id(self) -> uuid.UUID:
+        from app.data_products.output_ports.model import OutputPort
+
+        session = object_session(self)
+        if session is None:
+            raise ValueError("Input port is not attached to a session")
+        return session.scalars(
+            select(OutputPort.data_product_id).where(
+                OutputPort.id == self.output_port_id
+            ),
+            execution_options=UNFILTERED,
+        ).one()
+
     def to_event(self) -> InputPortEvent | IdentityInputPortEvent:
         if self.consuming_identity_id is not None:
             return IdentityInputPortEvent(
@@ -209,14 +223,14 @@ class InputPort(
                 consuming_identity_id=self.consuming_identity_id,
                 consuming_identity_type=self.consuming_identity.type,
                 output_port_id=self.output_port_id,
-                producing_data_product_id=self.output_port.data_product_id,
+                producing_data_product_id=self._producing_data_product_id(),
             )
         consumer = self.data_product_consumer
         return InputPortEvent(
             id=self.id,
             consuming_abstract_data_product_id=consumer.id,
             consuming_abstract_data_product_type=consumer.abstract_data_product_type,
-            producing_data_product_id=self.output_port.data_product_id,
+            producing_data_product_id=self._producing_data_product_id(),
         )
 
 
