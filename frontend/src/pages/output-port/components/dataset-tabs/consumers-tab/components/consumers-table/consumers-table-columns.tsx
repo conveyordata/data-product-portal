@@ -52,7 +52,7 @@ export const getConsumerColumns = ({
         {
             title: t('Name'),
             dataIndex: 'name',
-            width: '22%',
+            width: '18%',
             render: (
                 _,
                 {
@@ -82,7 +82,7 @@ export const getConsumerColumns = ({
         {
             title: t('Type'),
             dataIndex: 'type',
-            width: '12%',
+            width: '10%',
             render: (_, inputPort) => consumerType(t, inputPort),
             ...new FilterSettings(dataProductLinks, (inputPort) => consumerType(t, inputPort)),
             sorter: sorter.stringSorter((inputPort) => consumerType(t, inputPort)),
@@ -90,7 +90,7 @@ export const getConsumerColumns = ({
         {
             title: t('Status'),
             dataIndex: 'status',
-            width: '18%',
+            width: '12%',
             render: (_, { status, renewal_status, current_request }) => (
                 <Flex vertical align="flex-start" gap="small">
                     <Badge status={getInputPortStatusBadgeStatus(status)} text={getInputPortStatusLabel(t, status)} />
@@ -108,8 +108,8 @@ export const getConsumerColumns = ({
         {
             title: t('Business justification'),
             dataIndex: ['current_request', 'justification'],
-            width: '25%',
-            render: (_, { current_request }) => <EllipsisParagraph text={current_request.justification} />,
+            width: '20%',
+            render: (_, { current_request }) => <EllipsisParagraph text={current_request.justification} rows={2} />,
         },
         {
             title: t('Access mode'),
@@ -121,15 +121,16 @@ export const getConsumerColumns = ({
         {
             title: t('Expiry date'),
             dataIndex: ['current_request', 'valid_until'],
-            width: '12%',
+            width: '13%',
             render: (_, { status, current_request }) => (
                 <ExpiryDate status={status} validUntil={current_request.valid_until} />
             ),
         },
         {
             title: t('Decision note'),
+            width: '21%',
             dataIndex: ['current_request', 'decision_note'],
-            render: (_, { current_request }) => <EllipsisParagraph text={current_request.decision_note} />,
+            render: (_, { current_request }) => <EllipsisParagraph text={current_request.decision_note} rows={2} />,
         },
         {
             title: t('Actions'),
