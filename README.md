@@ -185,6 +185,7 @@ you can translate the data product portal configuration to a practical implement
 Right now we support the following integrations (see the [plugins](plugins/) folder):
 - **AWS**: S3, Glue, Athena, Redshift, Parameter Store
 - **Azure**: Blob Storage
+- **Google Cloud**: BigQuery
 - **Databricks**, **Snowflake** and **PostgreSQL**
 - **Conveyor**: A data product workflow manager that helps you build data products in a self-service manner
 

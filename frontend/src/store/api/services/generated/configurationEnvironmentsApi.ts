@@ -143,9 +143,6 @@ export type AwsGlueConfig = {
   s3_path: string;
   athena_workgroup_template?: string;
 };
-export type DatabricksConfig = {
-  identifier: string;
-};
 export type SnowflakeConfig = {
   identifier: string;
   database_name: string;
@@ -169,6 +166,13 @@ export type AzureBlobConfig = {
     [key: string]: string;
   };
 };
+export type BigQueryConfig = {
+  identifier: string;
+  location: string;
+};
+export type DatabricksConfig = {
+  identifier: string;
+};
 export type Platform = {
   id: string;
   name: string;
@@ -184,11 +188,12 @@ export type EnvironmentConfigsGetItem = {
   config: (
     | Awss3Config
     | AwsGlueConfig
-    | DatabricksConfig
     | SnowflakeConfig
     | RedshiftConfig
     | PostgreSqlConfig
     | AzureBlobConfig
+    | BigQueryConfig
+    | DatabricksConfig
   )[];
   id: string;
   platform: Platform;
@@ -213,11 +218,15 @@ export type AzureEnvironmentPlatformConfiguration = {
   subscription_id: string;
   region: string;
 };
+export type GcpEnvironmentPlatformConfiguration = {
+  project_id: string;
+};
 export type EnvironmentPlatformConfigGet = {
   config:
     | AwsEnvironmentPlatformConfiguration
     | DatabricksEnvironmentPlatformConfiguration
-    | AzureEnvironmentPlatformConfiguration;
+    | AzureEnvironmentPlatformConfiguration
+    | GcpEnvironmentPlatformConfiguration;
   id: string;
   environment: Environment;
   platform: Platform;

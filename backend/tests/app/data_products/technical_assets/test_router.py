@@ -88,6 +88,33 @@ class TestTechnicalAssetsRouter:
         assert created_technical_asset.status_code == 200, created_technical_asset.text
         assert "id" in created_technical_asset.json()
 
+    @pytest.mark.parametrize(
+        ("technical_mapping", "hook"),
+        [
+            ("default", "validate_configuration"),
+            ("custom", "validate_custom_configuration"),
+        ],
+    )
+    def test_create_technical_asset__runs_the_check_of_its_technical_mapping(
+        self,
+        technical_asset_payload,
+        data_product_role_assignment,
+        client,
+        monkeypatch,
+        technical_mapping,
+        hook,
+    ):
+        def refuse(*_):
+            raise ValueError(f"refused by {hook}")
+
+        monkeypatch.setattr(FakeTechnicalAssetConfiguration, hook, refuse)
+        technical_asset_payload["technical_mapping"] = technical_mapping
+
+        response = self.create_technical_asset(client, technical_asset_payload)
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == f"refused by {hook}"
+
     def test_create_technical_asset__with_platform_and_service_omitted(
         self, technical_asset_payload, data_product_role_assignment, client
     ):
