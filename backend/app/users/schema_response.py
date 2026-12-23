@@ -11,9 +11,6 @@ from app.authorization.role_assignments.data_product.schema import (
 from app.authorization.role_assignments.global_.schema import (
     GlobalRoleAssignmentResponse,
 )
-from app.data_products.output_port_technical_assets_link.schema_response import (
-    TechnicalAssetOutputPortAssociationsGet,
-)
 from app.data_products.output_ports.input_ports.schema import InputPortRequestBase
 from app.data_products.output_ports.schema import OutputPort
 from app.shared.schema import ApiDateTime, ORMModel
@@ -46,12 +43,6 @@ class UserCreateResponse(ORMModel):
     id: UUID
 
 
-class TechnicalAssetOutputPortRequest(TechnicalAssetOutputPortAssociationsGet):
-    request_type: Literal[RequestTypes.TechnicalAssetOutputPort] = (
-        RequestTypes.TechnicalAssetOutputPort
-    )
-
-
 class DataProductRoleAssignmentRequest(DataProductRoleAssignmentResponse):
     request_type: Literal[RequestTypes.DataProductRoleAssignment] = (
         RequestTypes.DataProductRoleAssignment
@@ -75,7 +66,6 @@ class InputPortRequest(InputPortRequestBase):
 
 Request = Union[
     InputPortRequest,
-    TechnicalAssetOutputPortRequest,
     DataProductRoleAssignmentRequest,
 ]
 

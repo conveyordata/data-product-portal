@@ -1,6 +1,10 @@
 import type { TFunction } from 'i18next';
 
-import type { PlatformTile, UiElementMetadataResponse } from '@/store/api/services/generated/pluginsApi';
+import {
+    AllowedConsumers,
+    type PlatformTile,
+    type UiElementMetadataResponse,
+} from '@/store/api/services/generated/pluginsApi';
 import { getIcon, getIconFromDataUri } from './icon-loader';
 
 export function getTechnicalAssetIcon(name: string | undefined, plugins?: UiElementMetadataResponse[]) {
@@ -41,6 +45,9 @@ export function getPlatformTileIcon(tile: PlatformTile) {
     return tile.icon_data_uri ? getIconFromDataUri(tile.icon_data_uri) : getIcon(tile.icon_name);
 }
 
-export function isTechnicalAssetShareable(name: string | undefined, plugins: UiElementMetadataResponse[] | undefined) {
-    return plugins?.find((p) => p.plugin === name)?.shareable !== false;
+export function technicalAssetAllowsConsumers(
+    name: string | undefined,
+    plugins: UiElementMetadataResponse[] | undefined,
+) {
+    return plugins?.find((p) => p.plugin === name)?.allowed_consumers !== AllowedConsumers.None;
 }

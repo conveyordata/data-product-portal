@@ -8,11 +8,15 @@ from app.data_products.technical_assets.model import TechnicalAsset
 from app.data_products.technical_assets.schema_request import (
     CreateTechnicalAssetRequest,
 )
-from app.data_products.technical_assets.service import TechnicalAssetService
+from app.data_products.technical_assets.service import (
+    TECHNICAL_ASSET_ALREADY_LINKED_ERROR,
+    TechnicalAssetService,
+)
 from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
 from tests import session_factory
 from tests.factories import (
     DataProductFactory,
+    OutputPortFactory,
     PlatformServiceFactory,
     TechnicalAssetFactory,
 )
@@ -32,6 +36,21 @@ class TestTechnicalAssetService:
         assert session.get(TechnicalAsset, technical_asset_id) is None
         assert session.get(configuration_type, configuration_id) is None
         assert session.get(TechnicalAssetConfiguration, configuration_id) is None
+
+    def test_link_output_port_to_technical_asset__already_linked(self, session):
+        technical_asset = TechnicalAssetFactory()
+        output_port = OutputPortFactory(data_product=technical_asset.owner)
+        service = TechnicalAssetService(session)
+        service.link_output_port_to_technical_asset(
+            technical_asset.owner_id, technical_asset.id, output_port.id
+        )
+
+        with pytest.raises(HTTPException) as error:
+            service.link_output_port_to_technical_asset(
+                technical_asset.owner_id, technical_asset.id, output_port.id
+            )
+
+        assert error.value is TECHNICAL_ASSET_ALREADY_LINKED_ERROR
 
 
 @pytest.mark.commits

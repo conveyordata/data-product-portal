@@ -14,13 +14,9 @@ from app.authorization.roles.schema import Scope
 from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
-from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from app.users.model import User
 from app.users.service import SYSTEM_ACCOUNT
-from tests.app.data_products.output_port_technical_assets_link.test_router import (
-    TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT,
-)
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
@@ -33,7 +29,6 @@ from tests.factories import (
     MachineUserFactory,
     OutputPortFactory,
     RoleFactory,
-    TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
@@ -103,7 +98,6 @@ class TestUsersRouter:
         user = UserFactory()
         InputPortRequestFactory(requested_by=user)
         InputPortRequestFactory(decided_by=user)
-        TechnicalAssetOutputPortAssociationFactory(requested_by=user)
         ExplorationFactory(owner=user)
 
         response = client.delete(f"{ENDPOINT}/{user.id}")
@@ -322,69 +316,6 @@ class TestUsersRouter:
             ]["name"]
             == REDACTION_VALUE
         )
-
-    def test_get_pending_actions(self, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        data_product = DataProductFactory()
-        technical_asset = TechnicalAssetFactory(owner=data_product)
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[
-                AuthorizationAction.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK
-            ],
-        )
-        DataProductRoleAssignmentFactory(
-            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
-        )
-
-        ds = OutputPortFactory(data_product=data_product)
-        role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[
-                AuthorizationAction.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST
-            ],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=user.id, role_id=role.id, output_port_id=ds.id
-        )
-
-        response = client.post(
-            f"{TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT.format(data_product.id, ds.id)}/add",
-            json={"technical_asset_id": f"{technical_asset.id}"},
-        )
-        assert response.status_code == 200
-        response = client.get("/api/v2/users/current/pending_actions")
-        assert response.json()["pending_actions"][0]["technical_asset_id"] == str(
-            technical_asset.id
-        )
-        assert response.json()["pending_actions"][0]["status"] == "pending"
-
-    def test_get_pending_actions__technical_asset_link_on_hidden_data_product(
-        self, client
-    ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        output_port = OutputPortFactory(
-            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
-            access_function=OutputPortAccessFunction.PRIVATE,
-        )
-        role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[
-                AuthorizationAction.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST
-            ],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=user.id, role_id=role.id, output_port_id=output_port.id
-        )
-        link = TechnicalAssetOutputPortAssociationFactory(
-            output_port=output_port, status=DecisionStatus.PENDING
-        )
-
-        response = client.get("/api/v2/users/current/pending_actions")
-
-        assert response.status_code == 200, response.text
-        assert [a["id"] for a in response.json()["pending_actions"]] == [str(link.id)]
-        assert "owner" not in response.json()["pending_actions"][0]["technical_asset"]
 
     def test_get_current_user(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

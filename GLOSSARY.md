@@ -61,6 +61,10 @@ _Avoid_: Private Data Product, public Data Product
 A user with an approved role on a Data Product, held directly or through one of their groups. A pending or denied request does not make someone a Member.
 _Avoid_: owner, team member (when meaning any role)
 
+**Identity**:
+A user or group that consumes an Output Port directly, without a Data Product or Exploration. The portal shows identities as "Users and groups".
+_Avoid_: people
+
 **Admin**:
 A user with an active Elevation, who sees and may do everything. The system account holds a permanent Elevation. Groups and machine users are never admin.
 _Avoid_: superuser

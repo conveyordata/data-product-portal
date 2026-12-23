@@ -23,6 +23,7 @@ import {
     useValidateNewTechnicalAssetEnvironmentConfigurationMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import {
+    AllowedConsumers,
     type PlatformTile,
     TechnicalMapping,
     useGetPlatformTilesQuery,
@@ -531,7 +532,7 @@ export function TechnicalAssetForm({ mode, dataProductId, onCreated, onCancel, d
                 </Form.Item>
                 {currentDataProduct && pluginMetadata && (
                     <>
-                        {pluginMetadata.shareable === false && (
+                        {pluginMetadata.allowed_consumers === AllowedConsumers.None && (
                             <Form.Item>
                                 <Alert
                                     type="warning"

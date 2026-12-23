@@ -207,13 +207,9 @@ def create_output_port(
     return op_id
 
 
-def link_and_approve_ta(dp_id: str, op_id: str, ta_id: str):
-    """Request and immediately approve a TA link on an output port."""
+def link_ta(dp_id: str, op_id: str, ta_id: str):
     add_url = f"{PORTAL_URL}/api/v2/data_products/{dp_id}/output_ports/{op_id}/technical_assets/add"
     requests.post(add_url, json={"technical_asset_id": ta_id}).raise_for_status()
-
-    approve_url = f"{PORTAL_URL}/api/v2/data_products/{dp_id}/output_ports/{op_id}/technical_assets/approve_link_request"
-    requests.post(approve_url, json={"technical_asset_id": ta_id}).raise_for_status()
 
 
 def set_curated_queries(dp_id: str, op_id: str, queries: list[dict]):
@@ -1043,10 +1039,10 @@ def provision_product(product: dict):
         owner_id=product.get("owner_id", OWNER_ID),
     )
 
-    # Link and approve both technical assets
+    # Link both technical assets
     for ta_id in ta_ids:
-        link_and_approve_ta(dp_id, op_id, ta_id)
-    print(f"  Linked and approved {len(ta_ids)} technical assets to output port.")
+        link_ta(dp_id, op_id, ta_id)
+    print(f"  Linked {len(ta_ids)} technical assets to output port.")
 
     # Set curated queries
     set_curated_queries(dp_id, op_id, op_cfg["curated_queries"])

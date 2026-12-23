@@ -708,7 +708,6 @@ export type TechnicalAssetLink = {
   id: string;
   output_port_id: string;
   technical_asset_id: string;
-  status: DecisionStatus;
   technical_asset: TechnicalAsset;
 };
 export type GetOutputPortResponse = {
@@ -909,11 +908,6 @@ export enum DataProductSettingType {
 export enum DataProductSettingScope {
   Dataproduct = "dataproduct",
   Dataset = "dataset",
-}
-export enum DecisionStatus {
-  Approved = "approved",
-  Pending = "pending",
-  Denied = "denied",
 }
 export enum TechnicalAssetStatus {
   Pending = "pending",

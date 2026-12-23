@@ -1,7 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.data_products.model import DataProduct
 from app.data_products.schema import DataProductEmbedModel
 from app.data_products.technical_assets.model import TechnicalAsset
@@ -20,16 +19,10 @@ class TestDataProductEmbedModel:
     ):
         data_product = DataProductFactory()
         output_port = OutputPortFactory(data_product=data_product)
-        for name, status in [
-            ("approved", DecisionStatus.APPROVED),
-            ("pending", DecisionStatus.PENDING),
-            ("denied", DecisionStatus.DENIED),
-        ]:
-            TechnicalAssetOutputPortAssociationFactory(
-                output_port=output_port,
-                technical_asset=TechnicalAssetFactory(owner=data_product, name=name),
-                status=status,
-            )
+        TechnicalAssetOutputPortAssociationFactory(
+            output_port=output_port,
+            technical_asset=TechnicalAssetFactory(owner=data_product, name="linked"),
+        )
         TechnicalAssetFactory(owner=data_product, name="unlinked")
         session.flush()
         session.expire_all()
@@ -48,4 +41,4 @@ class TestDataProductEmbedModel:
 
         embed = DataProductEmbedModel.model_validate(loaded)
 
-        assert [ta.name for ta in embed.technical_assets] == ["approved"]
+        assert [ta.name for ta in embed.technical_assets] == ["linked"]

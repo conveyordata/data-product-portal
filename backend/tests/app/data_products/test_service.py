@@ -1,12 +1,8 @@
 from sqlalchemy import select
 
 from app.authorization.casbin.rules import ResourceRole
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.core.context import close_event_context, open_event_context, pop_events
 from app.data_products.model import DataProduct
-from app.data_products.output_port_technical_assets_link.service import (
-    TechnicalAssetOutputPortService,
-)
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
@@ -139,19 +135,17 @@ class TestDataProductService:
 
         assert self._embeddings(session, data_product_id) != before
 
-    def test_approve_technical_asset_link__recalculates_data_product_search(
+    def test_link_output_port_to_technical_asset__recalculates_data_product_search(
         self, session
     ):
-        link = TechnicalAssetOutputPortAssociationFactory(status=DecisionStatus.PENDING)
-        data_product_id = link.output_port.data_product_id
+        output_port = OutputPortFactory()
+        technical_asset = TechnicalAssetFactory(owner=output_port.data_product)
+        data_product_id = output_port.data_product_id
         DataProductService(session).recalculate_search(data_product_id)
         before = self._embeddings(session, data_product_id)
 
-        TechnicalAssetOutputPortService(session).approve_technical_asset_link(
-            data_product_id=data_product_id,
-            technical_asset_id=link.technical_asset_id,
-            output_port_id=link.output_port_id,
-            actor=UserFactory(),
+        TechnicalAssetService(session).link_output_port_to_technical_asset(
+            data_product_id, technical_asset.id, output_port.id
         )
 
         assert self._embeddings(session, data_product_id) != before

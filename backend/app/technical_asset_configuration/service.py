@@ -5,6 +5,10 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy import select
 
+from app.configuration.allowed_consumers.enums import AllowedConsumers
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.configuration.environments.model import (
     ENVIRONMENT_DISPLAY_ORDER,
 )
@@ -39,10 +43,19 @@ class PluginService:
         self,
     ) -> Sequence[UIElementMetadataResponse]:
         """Generate UI metadata for every enabled plugin"""
+        plugins = plugin_registry.enabled()
+        allowed_consumers = AllowedConsumersService(self.db).get_allowed_consumers(
+            plugin.name for plugin in plugins
+        )
         return [
             metadata_response
-            for plugin in plugin_registry.enabled()
-            if (metadata_response := self._build_metadata_response(plugin)) is not None
+            for plugin in plugins
+            if (
+                metadata_response := self._build_metadata_response(
+                    plugin, allowed_consumers[plugin.name]
+                )
+            )
+            is not None
         ]
 
     def get_technical_asset_ui_metadata_by_name(
@@ -61,7 +74,9 @@ class PluginService:
         return plugin
 
     def _build_metadata_response(
-        self, plugin_class: type[TechnicalAssetPlugin]
+        self,
+        plugin_class: type[TechnicalAssetPlugin],
+        allowed_consumers: AllowedConsumers,
     ) -> Optional[UIElementMetadataResponse]:
         """Build a complete metadata response for a plugin"""
         try:
@@ -80,7 +95,7 @@ class PluginService:
                 result_tooltip=platform_meta.result_tooltip,
                 detailed_name=platform_meta.detailed_name,
                 show_in_form=platform_meta.show_in_form,
-                shareable=platform_meta.shareable,
+                allowed_consumers=allowed_consumers,
                 namespace_max_length=platform_meta.namespace_max_length,
             )
         except NotImplementedError:
@@ -94,7 +109,7 @@ class PluginService:
                 icon_name=platform_meta.icon_name,
                 parent_platform=platform_meta.parent_platform,
                 show_in_form=platform_meta.show_in_form,
-                shareable=platform_meta.shareable,
+                allowed_consumers=allowed_consumers,
                 namespace_max_length=platform_meta.namespace_max_length,
                 result_label=platform_meta.result_label,
                 result_tooltip=platform_meta.result_tooltip,

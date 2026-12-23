@@ -2,7 +2,6 @@ import numpy as np
 import pytest
 from sqlalchemy import select
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.data_products.model import DataProduct, DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.service import DataProductService
@@ -39,13 +38,10 @@ def test_upgrade__matches_search_for_ports_and_exposed_assets(session):
         name="Existing product", description="Product description", about="More detail"
     )
     port = OutputPortFactory(data_product=product)
-    approved_asset = TechnicalAssetFactory(owner=product)
-    pending_asset = TechnicalAssetFactory(owner=product)
+    linked_asset = TechnicalAssetFactory(owner=product)
+    TechnicalAssetFactory(owner=product)
     TechnicalAssetOutputPortAssociationFactory(
-        output_port=port, technical_asset=approved_asset, status=DecisionStatus.APPROVED
-    )
-    TechnicalAssetOutputPortAssociationFactory(
-        output_port=port, technical_asset=pending_asset, status=DecisionStatus.PENDING
+        output_port=port, technical_asset=linked_asset
     )
     hidden_product = DataProductFactory(
         name="Hidden product", visibility=DataProductVisibility.HIDDEN

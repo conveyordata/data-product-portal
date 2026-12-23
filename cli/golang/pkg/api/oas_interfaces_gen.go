@@ -25,10 +25,6 @@ type ApproveOutputPortAsInputPortRes interface {
 	approveOutputPortAsInputPortRes()
 }
 
-type ApproveOutputPortTechnicalAssetLinkRes interface {
-	approveOutputPortTechnicalAssetLinkRes()
-}
-
 type BecomeAdminRes interface {
 	becomeAdminRes()
 }
@@ -191,10 +187,6 @@ type DeleteOutputPortRoleAssignmentRes interface {
 
 type DenyOutputPortAsInputPortRes interface {
 	denyOutputPortAsInputPortRes()
-}
-
-type DenyOutputPortTechnicalAssetLinkRes interface {
-	denyOutputPortTechnicalAssetLinkRes()
 }
 
 type GetAWSCredentialsRes interface {
@@ -691,6 +683,10 @@ type UpdateAccessDurationRes interface {
 
 type UpdateAccessModeRes interface {
 	updateAccessModeRes()
+}
+
+type UpdateAllowedConsumersRes interface {
+	updateAllowedConsumersRes()
 }
 
 type UpdateDataProductAboutRes interface {

@@ -489,7 +489,7 @@ class OutputPortService:
                     id=f"{technical_asset.id}-{output_port.id}",
                     source=technical_asset.id,
                     target=output_port.id,
-                    animated=technical_asset_link.status == DecisionStatus.APPROVED,
+                    animated=True,
                 )
             )
             if level >= 2 and owner is not None:

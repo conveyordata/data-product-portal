@@ -59,12 +59,6 @@ type Invoker interface {
 	//
 	// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/input_ports/approve
 	ApproveOutputPortAsInputPort(ctx context.Context, request *ApproveOutputPortAsInputPortRequest, params ApproveOutputPortAsInputPortParams) (ApproveOutputPortAsInputPortRes, error)
-	// ApproveOutputPortTechnicalAssetLink invokes approve_output_port_technical_asset_link operation.
-	//
-	// Approve Output Port Technical Asset Link.
-	//
-	// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/approve_link_request
-	ApproveOutputPortTechnicalAssetLink(ctx context.Context, request *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest, params ApproveOutputPortTechnicalAssetLinkParams) (ApproveOutputPortTechnicalAssetLinkRes, error)
 	// BecomeAdmin invokes become_admin operation.
 	//
 	// Become Admin.
@@ -312,12 +306,6 @@ type Invoker interface {
 	//
 	// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/input_ports/deny
 	DenyOutputPortAsInputPort(ctx context.Context, request *DenyOutputPortAsInputPortRequest, params DenyOutputPortAsInputPortParams) (DenyOutputPortAsInputPortRes, error)
-	// DenyOutputPortTechnicalAssetLink invokes deny_output_port_technical_asset_link operation.
-	//
-	// Deny Output Port Technical Asset Link.
-	//
-	// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/deny_link_request
-	DenyOutputPortTechnicalAssetLink(ctx context.Context, request *DenyLinkBetweenTechnicalAssetAndOutputPortRequest, params DenyOutputPortTechnicalAssetLinkParams) (DenyOutputPortTechnicalAssetLinkRes, error)
 	// GetAWSCredentials invokes get_aws_credentials operation.
 	//
 	// Get Aws Credentials.
@@ -1086,6 +1074,12 @@ type Invoker interface {
 	//
 	// PUT /api/v2/configuration/access_modes/{id}
 	UpdateAccessMode(ctx context.Context, request *AccessModeUpdate, params UpdateAccessModeParams) (UpdateAccessModeRes, error)
+	// UpdateAllowedConsumers invokes update_allowed_consumers operation.
+	//
+	// Update Allowed Consumers.
+	//
+	// PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}
+	UpdateAllowedConsumers(ctx context.Context, request *AllowedConsumersUpdate, params UpdateAllowedConsumersParams) (UpdateAllowedConsumersRes, error)
 	// UpdateDataProduct invokes update_data_product operation.
 	//
 	// Update Data Product.
@@ -1709,90 +1703,6 @@ func (c *Client) sendApproveOutputPortAsInputPort(ctx context.Context, request *
 	}()
 
 	result, err := decodeApproveOutputPortAsInputPortResponse(resp)
-	if err != nil {
-		return res, errors.Wrap(err, "decode response")
-	}
-
-	return result, nil
-}
-
-// ApproveOutputPortTechnicalAssetLink invokes approve_output_port_technical_asset_link operation.
-//
-// Approve Output Port Technical Asset Link.
-//
-// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/approve_link_request
-func (c *Client) ApproveOutputPortTechnicalAssetLink(ctx context.Context, request *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest, params ApproveOutputPortTechnicalAssetLinkParams) (ApproveOutputPortTechnicalAssetLinkRes, error) {
-	res, err := c.sendApproveOutputPortTechnicalAssetLink(ctx, request, params)
-	return res, err
-}
-
-func (c *Client) sendApproveOutputPortTechnicalAssetLink(ctx context.Context, request *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest, params ApproveOutputPortTechnicalAssetLinkParams) (res ApproveOutputPortTechnicalAssetLinkRes, err error) {
-
-	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [5]string
-	pathParts[0] = "/api/v2/data_products/"
-	{
-		// Encode "data_product_id" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "data_product_id",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.DataProductID))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[1] = encoded
-	}
-	pathParts[2] = "/output_ports/"
-	{
-		// Encode "output_port_id" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "output_port_id",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.OutputPortID))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[3] = encoded
-	}
-	pathParts[4] = "/technical_assets/approve_link_request"
-	uri.AddPathParts(u, pathParts[:]...)
-
-	r, err := ht.NewRequest(ctx, "POST", u)
-	if err != nil {
-		return res, errors.Wrap(err, "create request")
-	}
-	if err := encodeApproveOutputPortTechnicalAssetLinkRequest(request, r); err != nil {
-		return res, errors.Wrap(err, "encode request")
-	}
-
-	resp, err := c.cfg.Client.Do(r)
-	if err != nil {
-		return res, errors.Wrap(err, "do request")
-	}
-	body := resp.Body
-	defer func() {
-		// Drain the body to EOF before closing, so the underlying
-		// connection can be reused by the Transport regardless of the
-		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
-		_, _ = io.Copy(io.Discard, body)
-		_ = body.Close()
-	}()
-
-	result, err := decodeApproveOutputPortTechnicalAssetLinkResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -4099,90 +4009,6 @@ func (c *Client) sendDenyOutputPortAsInputPort(ctx context.Context, request *Den
 	}()
 
 	result, err := decodeDenyOutputPortAsInputPortResponse(resp)
-	if err != nil {
-		return res, errors.Wrap(err, "decode response")
-	}
-
-	return result, nil
-}
-
-// DenyOutputPortTechnicalAssetLink invokes deny_output_port_technical_asset_link operation.
-//
-// Deny Output Port Technical Asset Link.
-//
-// POST /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets/deny_link_request
-func (c *Client) DenyOutputPortTechnicalAssetLink(ctx context.Context, request *DenyLinkBetweenTechnicalAssetAndOutputPortRequest, params DenyOutputPortTechnicalAssetLinkParams) (DenyOutputPortTechnicalAssetLinkRes, error) {
-	res, err := c.sendDenyOutputPortTechnicalAssetLink(ctx, request, params)
-	return res, err
-}
-
-func (c *Client) sendDenyOutputPortTechnicalAssetLink(ctx context.Context, request *DenyLinkBetweenTechnicalAssetAndOutputPortRequest, params DenyOutputPortTechnicalAssetLinkParams) (res DenyOutputPortTechnicalAssetLinkRes, err error) {
-
-	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [5]string
-	pathParts[0] = "/api/v2/data_products/"
-	{
-		// Encode "data_product_id" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "data_product_id",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.DataProductID))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[1] = encoded
-	}
-	pathParts[2] = "/output_ports/"
-	{
-		// Encode "output_port_id" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "output_port_id",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.OutputPortID))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[3] = encoded
-	}
-	pathParts[4] = "/technical_assets/deny_link_request"
-	uri.AddPathParts(u, pathParts[:]...)
-
-	r, err := ht.NewRequest(ctx, "POST", u)
-	if err != nil {
-		return res, errors.Wrap(err, "create request")
-	}
-	if err := encodeDenyOutputPortTechnicalAssetLinkRequest(request, r); err != nil {
-		return res, errors.Wrap(err, "encode request")
-	}
-
-	resp, err := c.cfg.Client.Do(r)
-	if err != nil {
-		return res, errors.Wrap(err, "do request")
-	}
-	body := resp.Body
-	defer func() {
-		// Drain the body to EOF before closing, so the underlying
-		// connection can be reused by the Transport regardless of the
-		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
-		_, _ = io.Copy(io.Discard, body)
-		_ = body.Close()
-	}()
-
-	result, err := decodeDenyOutputPortTechnicalAssetLinkResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -12841,6 +12667,70 @@ func (c *Client) sendUpdateAccessMode(ctx context.Context, request *AccessModeUp
 	}()
 
 	result, err := decodeUpdateAccessModeResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UpdateAllowedConsumers invokes update_allowed_consumers operation.
+//
+// Update Allowed Consumers.
+//
+// PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}
+func (c *Client) UpdateAllowedConsumers(ctx context.Context, request *AllowedConsumersUpdate, params UpdateAllowedConsumersParams) (UpdateAllowedConsumersRes, error) {
+	res, err := c.sendUpdateAllowedConsumers(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendUpdateAllowedConsumers(ctx context.Context, request *AllowedConsumersUpdate, params UpdateAllowedConsumersParams) (res UpdateAllowedConsumersRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/api/v2/configuration/allowed_consumers/"
+	{
+		// Encode "technical_asset_type" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "technical_asset_type",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.StringToString(params.TechnicalAssetType))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeUpdateAllowedConsumersRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeUpdateAllowedConsumersResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

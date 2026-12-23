@@ -708,6 +708,77 @@ func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
 
 func (*AdminElevationResponse) getAdminElevationRes() {}
 
+// Ref: #/components/schemas/AllowedConsumers
+type AllowedConsumers string
+
+const (
+	AllowedConsumersNone                        AllowedConsumers = "none"
+	AllowedConsumersDataProductsAndExplorations AllowedConsumers = "data_products_and_explorations"
+	AllowedConsumersIdentities                  AllowedConsumers = "identities"
+	AllowedConsumersAll                         AllowedConsumers = "all"
+)
+
+// AllValues returns all AllowedConsumers values.
+func (AllowedConsumers) AllValues() []AllowedConsumers {
+	return []AllowedConsumers{
+		AllowedConsumersNone,
+		AllowedConsumersDataProductsAndExplorations,
+		AllowedConsumersIdentities,
+		AllowedConsumersAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AllowedConsumers) MarshalText() ([]byte, error) {
+	switch s {
+	case AllowedConsumersNone:
+		return []byte(s), nil
+	case AllowedConsumersDataProductsAndExplorations:
+		return []byte(s), nil
+	case AllowedConsumersIdentities:
+		return []byte(s), nil
+	case AllowedConsumersAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AllowedConsumers) UnmarshalText(data []byte) error {
+	switch AllowedConsumers(data) {
+	case AllowedConsumersNone:
+		*s = AllowedConsumersNone
+		return nil
+	case AllowedConsumersDataProductsAndExplorations:
+		*s = AllowedConsumersDataProductsAndExplorations
+		return nil
+	case AllowedConsumersIdentities:
+		*s = AllowedConsumersIdentities
+		return nil
+	case AllowedConsumersAll:
+		*s = AllowedConsumersAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AllowedConsumersUpdate
+type AllowedConsumersUpdate struct {
+	AllowedConsumers AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
 	ID           uuid.UUID        `json:"id"`
@@ -844,21 +915,6 @@ type AppSharedSchemaNonEmptyStr2 string
 
 type AppSharedSchemaNonEmptyStr3 string
 
-// Ref: #/components/schemas/ApproveLinkBetweenTechnicalAssetAndOutputPortRequest
-type ApproveLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type ApproveOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*ApproveOutputPortAsInputPortOKApplicationJSON) approveOutputPortAsInputPortRes() {}
@@ -887,21 +943,6 @@ func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid
 // SetDecisionNote sets the value of DecisionNote.
 func (s *ApproveOutputPortAsInputPortRequest) SetDecisionNote(val OptNilString) {
 	s.DecisionNote = val
-}
-
-type ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkOKApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
 }
 
 // Ref: #/components/schemas/AssignmentFilter
@@ -997,8 +1038,6 @@ const (
 	AuthorizationAction406 AuthorizationAction = 406
 	AuthorizationAction407 AuthorizationAction = 407
 	AuthorizationAction408 AuthorizationAction = 408
-	AuthorizationAction409 AuthorizationAction = 409
-	AuthorizationAction410 AuthorizationAction = 410
 	AuthorizationAction411 AuthorizationAction = 411
 	AuthorizationAction412 AuthorizationAction = 412
 	AuthorizationAction413 AuthorizationAction = 413
@@ -1055,8 +1094,6 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction406,
 		AuthorizationAction407,
 		AuthorizationAction408,
-		AuthorizationAction409,
-		AuthorizationAction410,
 		AuthorizationAction411,
 		AuthorizationAction412,
 		AuthorizationAction413,
@@ -4111,21 +4148,6 @@ func (s *DeleteOutputPortRoleAssignmentResponse) SetOutputPortID(val uuid.UUID) 
 
 func (*DeleteOutputPortRoleAssignmentResponse) deleteOutputPortRoleAssignmentRes() {}
 
-// Ref: #/components/schemas/DenyLinkBetweenTechnicalAssetAndOutputPortRequest
-type DenyLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type DenyOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*DenyOutputPortAsInputPortOKApplicationJSON) denyOutputPortAsInputPortRes() {}
@@ -4155,10 +4177,6 @@ func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UU
 func (s *DenyOutputPortAsInputPortRequest) SetDecisionNote(val string) {
 	s.DecisionNote = val
 }
-
-type DenyOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*DenyOutputPortTechnicalAssetLinkOKApplicationJSON) denyOutputPortTechnicalAssetLinkRes() {}
 
 // Ref: #/components/schemas/DeviceFlow
 type DeviceFlow struct {
@@ -8081,7 +8099,6 @@ func (*HTTPValidationError) addExplorationFinalizerRes()                        
 func (*HTTPValidationError) addGroupMembersRes()                                   {}
 func (*HTTPValidationError) addOutputPortDataQualityRunRes()                       {}
 func (*HTTPValidationError) approveOutputPortAsInputPortRes()                      {}
-func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()               {}
 func (*HTTPValidationError) becomeAdminRes()                                       {}
 func (*HTTPValidationError) cancelInputPortForDataProductRes()                     {}
 func (*HTTPValidationError) cancelInputPortForExplorationRes()                     {}
@@ -8123,7 +8140,6 @@ func (*HTTPValidationError) deleteMachineUsersBatchRes()                        
 func (*HTTPValidationError) deleteOutputPortQueryStatRes()                         {}
 func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()                    {}
 func (*HTTPValidationError) denyOutputPortAsInputPortRes()                         {}
-func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()                  {}
 func (*HTTPValidationError) getAWSCredentialsRes()                                 {}
 func (*HTTPValidationError) getAccessModesRes()                                    {}
 func (*HTTPValidationError) getAdminElevationRes()                                 {}
@@ -8248,6 +8264,7 @@ func (*HTTPValidationError) setValueForOutputPortRes()                          
 func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()                {}
 func (*HTTPValidationError) updateAccessDurationRes()                              {}
 func (*HTTPValidationError) updateAccessModeRes()                                  {}
+func (*HTTPValidationError) updateAllowedConsumersRes()                            {}
 func (*HTTPValidationError) updateDataProductAboutRes()                            {}
 func (*HTTPValidationError) updateDataProductDomainRes()                           {}
 func (*HTTPValidationError) updateDataProductLifecycleRes()                        {}
@@ -9036,6 +9053,10 @@ func NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail(
 	s.SetEnvironmentFieldErrorArray(v)
 	return s
 }
+
+type LinkOutputPortToTechnicalAssetBadRequestApplicationJSON jx.Raw
+
+func (*LinkOutputPortToTechnicalAssetBadRequestApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
 
 type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
 
@@ -13901,11 +13922,10 @@ func (s *OutputPortInputPort) SetConsumingAbstractDataProduct(val AbstractDataPr
 
 // Ref: #/components/schemas/OutputPortLink
 type OutputPortLink struct {
-	ID               uuid.UUID      `json:"id"`
-	OutputPortID     uuid.UUID      `json:"output_port_id"`
-	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
-	OutputPort       OutputPort     `json:"output_port"`
+	ID               uuid.UUID  `json:"id"`
+	OutputPortID     uuid.UUID  `json:"output_port_id"`
+	TechnicalAssetID uuid.UUID  `json:"technical_asset_id"`
+	OutputPort       OutputPort `json:"output_port"`
 }
 
 // GetID returns the value of ID.
@@ -13921,11 +13941,6 @@ func (s *OutputPortLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *OutputPortLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *OutputPortLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetOutputPort returns the value of OutputPort.
@@ -13946,11 +13961,6 @@ func (s *OutputPortLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *OutputPortLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *OutputPortLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetOutputPort sets the value of OutputPort.
@@ -16861,7 +16871,6 @@ type TechnicalAssetLink struct {
 	ID               uuid.UUID      `json:"id"`
 	OutputPortID     uuid.UUID      `json:"output_port_id"`
 	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
 	TechnicalAsset   TechnicalAsset `json:"technical_asset"`
 }
 
@@ -16878,11 +16887,6 @@ func (s *TechnicalAssetLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *TechnicalAssetLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetTechnicalAsset returns the value of TechnicalAsset.
@@ -16903,11 +16907,6 @@ func (s *TechnicalAssetLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *TechnicalAssetLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetTechnicalAsset sets the value of TechnicalAsset.
@@ -16978,6 +16977,34 @@ func (s *TechnicalAssetStatusUpdate) GetStatus() TechnicalAssetStatus {
 func (s *TechnicalAssetStatusUpdate) SetStatus(val TechnicalAssetStatus) {
 	s.Status = val
 }
+
+// Ref: #/components/schemas/TechnicalAssetTypeAllowedConsumers
+type TechnicalAssetTypeAllowedConsumers struct {
+	TechnicalAssetType string           `json:"technical_asset_type"`
+	AllowedConsumers   AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetTechnicalAssetType returns the value of TechnicalAssetType.
+func (s *TechnicalAssetTypeAllowedConsumers) GetTechnicalAssetType() string {
+	return s.TechnicalAssetType
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetTechnicalAssetType sets the value of TechnicalAssetType.
+func (s *TechnicalAssetTypeAllowedConsumers) SetTechnicalAssetType(val string) {
+	s.TechnicalAssetType = val
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
+func (*TechnicalAssetTypeAllowedConsumers) updateAllowedConsumersRes() {}
 
 // Ref: #/components/schemas/TechnicalAssetUpdate
 type TechnicalAssetUpdate struct {
@@ -17305,7 +17332,7 @@ type UIElementMetadataResponse struct {
 	ParentPlatform        OptNilString            `json:"parent_platform"`
 	PlatformTile          OptNilPlatformTile      `json:"platform_tile"`
 	ShowInForm            OptBool                 `json:"show_in_form"`
-	Shareable             OptBool                 `json:"shareable"`
+	AllowedConsumers      AllowedConsumers        `json:"allowed_consumers"`
 	NamespaceMaxLength    OptInt                  `json:"namespace_max_length"`
 	DetailedName          string                  `json:"detailed_name"`
 }
@@ -17380,9 +17407,9 @@ func (s *UIElementMetadataResponse) GetShowInForm() OptBool {
 	return s.ShowInForm
 }
 
-// GetShareable returns the value of Shareable.
-func (s *UIElementMetadataResponse) GetShareable() OptBool {
-	return s.Shareable
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
 }
 
 // GetNamespaceMaxLength returns the value of NamespaceMaxLength.
@@ -17465,9 +17492,9 @@ func (s *UIElementMetadataResponse) SetShowInForm(val OptBool) {
 	s.ShowInForm = val
 }
 
-// SetShareable sets the value of Shareable.
-func (s *UIElementMetadataResponse) SetShareable(val OptBool) {
-	s.Shareable = val
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
 // SetNamespaceMaxLength sets the value of NamespaceMaxLength.
@@ -17700,6 +17727,10 @@ func (*UpdateAccessDurationResponse) updateAccessDurationRes() {}
 type UpdateAccessModeBadRequestApplicationJSON jx.Raw
 
 func (*UpdateAccessModeBadRequestApplicationJSON) updateAccessModeRes() {}
+
+type UpdateAllowedConsumersNotFoundApplicationJSON jx.Raw
+
+func (*UpdateAllowedConsumersNotFoundApplicationJSON) updateAllowedConsumersRes() {}
 
 type UpdateDataProductAboutNotFoundApplicationJSON jx.Raw
 

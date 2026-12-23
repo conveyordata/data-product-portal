@@ -10,7 +10,7 @@ export enum ExistingOrNew {
     new = 'new',
 }
 
-type CartOutputPort = {
+export type CartOutputPort = {
     outputPortId: string;
     accessModeId?: string;
 };

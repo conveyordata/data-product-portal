@@ -2,32 +2,38 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any, TypeVar
-from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-T = TypeVar("T", bound="ApproveLinkBetweenTechnicalAssetAndOutputPortRequest")
+from ..models.allowed_consumers import AllowedConsumers
+
+T = TypeVar("T", bound="TechnicalAssetTypeAllowedConsumers")
 
 
 @_attrs_define
-class ApproveLinkBetweenTechnicalAssetAndOutputPortRequest:
+class TechnicalAssetTypeAllowedConsumers:
     """
     Attributes:
-        technical_asset_id (UUID):
+        technical_asset_type (str):
+        allowed_consumers (AllowedConsumers):
     """
 
-    technical_asset_id: UUID
+    technical_asset_type: str
+    allowed_consumers: AllowedConsumers
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        technical_asset_id = str(self.technical_asset_id)
+        technical_asset_type = self.technical_asset_type
+
+        allowed_consumers = self.allowed_consumers.value
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "technical_asset_id": technical_asset_id,
+                "technical_asset_type": technical_asset_type,
+                "allowed_consumers": allowed_consumers,
             }
         )
 
@@ -36,14 +42,17 @@ class ApproveLinkBetweenTechnicalAssetAndOutputPortRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        technical_asset_id = UUID(d.pop("technical_asset_id"))
+        technical_asset_type = d.pop("technical_asset_type")
 
-        approve_link_between_technical_asset_and_output_port_request = cls(
-            technical_asset_id=technical_asset_id,
+        allowed_consumers = AllowedConsumers(d.pop("allowed_consumers"))
+
+        technical_asset_type_allowed_consumers = cls(
+            technical_asset_type=technical_asset_type,
+            allowed_consumers=allowed_consumers,
         )
 
-        approve_link_between_technical_asset_and_output_port_request.additional_properties = d
-        return approve_link_between_technical_asset_and_output_port_request
+        technical_asset_type_allowed_consumers.additional_properties = d
+        return technical_asset_type_allowed_consumers
 
     @property
     def additional_keys(self) -> list[str]:

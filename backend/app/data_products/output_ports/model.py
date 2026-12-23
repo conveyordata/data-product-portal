@@ -131,7 +131,7 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
         relationship(
             "TechnicalAssetOutputPortAssociation",
             back_populates="output_port",
-            order_by="TechnicalAssetOutputPortAssociation.status.desc()",
+            order_by="TechnicalAssetOutputPortAssociation.created_on",
             cascade="all, delete-orphan",
             lazy="raise",
         )

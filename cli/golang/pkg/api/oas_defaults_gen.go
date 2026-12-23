@@ -273,10 +273,6 @@ func (s *UIElementMetadataResponse) setDefaults() {
 		s.ShowInForm.SetTo(val)
 	}
 	{
-		val := bool(true)
-		s.Shareable.SetTo(val)
-	}
-	{
 		val := int(64)
 		s.NamespaceMaxLength.SetTo(val)
 	}
