@@ -173,7 +173,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
                     icon: <TeamOutlined />,
                     title: t('No consumers yet'),
                     description: t(
-                        'Data Products, Explorations, users and groups that are granted access to this Output Port appear here.',
+                        'Data Products, Explorations, People and Groups that are granted access to this Output Port appear here.',
                     ),
                 }}
                 onChange={onChange}
