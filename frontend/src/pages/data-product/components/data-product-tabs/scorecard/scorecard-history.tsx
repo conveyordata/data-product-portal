@@ -3,7 +3,6 @@ import { HistoryOutlined } from '@ant-design/icons';
 import { Alert, Flex, Select, Typography, theme } from 'antd';
 import { format, parseISO, subMonths } from 'date-fns';
 import type { TFunction } from 'i18next';
-import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
@@ -81,23 +80,6 @@ export function HistoryPeriodSelect({
                 { value: HistoryWindow.All, label: t('Since first assessment') },
             ]}
         />
-    );
-}
-
-function ScoreLine(config: LineConfig) {
-    const container = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(0);
-    useEffect(() => {
-        const node = container.current;
-        if (!node) return;
-        const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, []);
-    return (
-        <div ref={container} style={{ minHeight: CHART_HEIGHT }}>
-            {width > 0 && <Line {...config} autoFit={false} width={width} />}
-        </div>
     );
 }
 
@@ -183,7 +165,7 @@ export function ScoreHistoryChart({ dataProductId, period }: { dataProductId: st
                     score: latest.score == null ? '—' : `${latest.score}%`,
                 })}
             >
-                <ScoreLine {...config} />
+                <Line {...config} />
             </div>
             {revisionChanges.map(({ assessment, before }) => (
                 <Alert

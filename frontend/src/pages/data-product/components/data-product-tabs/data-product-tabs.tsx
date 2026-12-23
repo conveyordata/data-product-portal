@@ -237,6 +237,7 @@ export function DataProductTabs({ dataProductId }: Props) {
                         icon,
                         disabled: !dataProductId,
                         className: styles.tabPane,
+                        destroyOnHidden: key === TabKeys.Scorecard,
                     };
                 })}
                 size="medium"

@@ -93,7 +93,8 @@
         "typescript": "^7.0.2",
         "vite": "^8.4.2",
         "vite-plugin-svgr": "^5.2.0",
-        "vitest": "^5.1.2"
+        "vitest": "^5.1.2",
+        "vitest-canvas-mock": "^1.2.0"
     },
     "volta": {
         "node": "22.22.0"
