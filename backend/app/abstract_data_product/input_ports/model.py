@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Text,
+    inspect,
     select,
 )
 from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
@@ -206,6 +207,9 @@ class InputPort(
     def _producing_data_product_id(self) -> uuid.UUID:
         from app.data_products.output_ports.model import OutputPort
 
+        loaded = inspect(self).attrs.output_port.loaded_value
+        if isinstance(loaded, OutputPort):
+            return loaded.data_product_id
         session = object_session(self)
         if session is None:
             raise ValueError("Input port is not attached to a session")

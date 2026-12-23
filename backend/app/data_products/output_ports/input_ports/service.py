@@ -42,6 +42,7 @@ from app.events.enums import EventEntityType, EventType
 from app.events.model import Event as EventModel
 from app.events.schema import CreateEvent
 from app.events.service import EventService
+from app.groups.model import Group
 from app.settings import settings
 from app.shared.model import utc_today
 from app.users.model import User as UserModel
@@ -364,6 +365,9 @@ class InputPortService:
                 selectinload(OutputPortModel.data_product_links).selectinload(
                     InputPortModel.requests
                 ),
+                selectinload(OutputPortModel.data_product_links)
+                .selectinload(InputPortModel.consuming_identity)
+                .selectin_polymorphic([UserModel, Group]),
             ),
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )

@@ -33,7 +33,7 @@ from tests.factories import (
     UserFactory,
 )
 from tests.factories.machine_user import MachineUserFactory
-from tests.session_util import as_user
+from tests.session_util import as_user, recorded_selects
 from tests.webhook_util import assert_event_in_queue, assert_event_not_in_queue
 
 ENDPOINT = "/api/v2/data_products/{}/output_ports/{}/input_ports"
@@ -351,6 +351,38 @@ class TestListIdentityConsumers:
             item["consuming_abstract_data_product_id"] is None
             for item in response.json()["input_ports"]
         )
+
+    def test_get_input_ports_for_output_port__query_count_is_constant(
+        self, client, session
+    ):
+        output_port = OutputPortFactory()
+        approver(output_port)
+
+        def add_grants(n: int) -> None:
+            for _ in range(n):
+                for identity in (UserFactory(), GroupFactory()):
+                    InputPortFactory(
+                        output_port=output_port,
+                        consuming_abstract_data_product=None,
+                        consuming_identity=identity,
+                        status=InputPortStatus.APPROVED,
+                    )
+
+        def count_queries() -> int:
+            session.expire_all()
+            with recorded_selects() as queries:
+                response = client.get(
+                    f"{ENDPOINT.format(output_port.data_product_id, output_port.id)}/"
+                )
+            assert response.status_code == 200, response.text
+            return len(queries)
+
+        add_grants(1)
+        count_queries()
+        baseline = count_queries()
+        add_grants(4)
+
+        assert count_queries() == baseline
 
 
 class TestDeleteGroupWithAccess:

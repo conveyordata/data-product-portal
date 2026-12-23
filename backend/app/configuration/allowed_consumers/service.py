@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import selectin_polymorphic
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -21,11 +22,13 @@ from app.data_products.technical_assets.model import (
 )
 from app.database.database import UNFILTERED
 from app.database.deps import DbSession
+from app.groups.model import Group
 from app.identities.model import Identity
 from app.identities.service import get_identity_display_name
 from app.plugins.registry import plugin_registry
 from app.shared.model import utcnow
 from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration
+from app.users.model import User
 
 DEFAULT_ALLOWED_CONSUMERS = AllowedConsumers.ALL
 
@@ -214,6 +217,7 @@ class AllowedConsumersService:
         identities = (
             self.db.scalars(
                 select(Identity)
+                .options(selectin_polymorphic(Identity, [User, Group]))
                 .join(InputPort, InputPort.consuming_identity_id == Identity.id)
                 .where(
                     InputPort.output_port_id.in_(cut_off_for_identities),
