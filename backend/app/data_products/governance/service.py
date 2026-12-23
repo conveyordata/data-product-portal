@@ -42,16 +42,11 @@ from app.database.database import UNFILTERED
 from app.shared.model import naive_utc_now, utc_today
 from app.shared.schema import ApiDateTime
 
-ASSESSMENT_REVISION: Final = 2
+ASSESSMENT_REVISION: Final = 1
 ASSESSMENT_DEFINITIONS: Final = {
     1: {
         CheckKey.DESCRIPTION: 1,
-        CheckKey.PUBLISHED_OUTPUT_PORT: 1,
-        CheckKey.REPORTED_QUALITY: 1,
-    },
-    2: {
-        CheckKey.DESCRIPTION: 1,
-        CheckKey.ABOUT: 1,
+        CheckKey.DATA_PRODUCT_ABOUT: 1,
         CheckKey.PUBLISHED_OUTPUT_PORT: 1,
         CheckKey.REPORTED_QUALITY: 1,
     },
@@ -110,9 +105,10 @@ class DescriptionCheck(GovernanceCheck):
 
 
 class AboutCheck(GovernanceCheck):
-    key = CheckKey.ABOUT
+    key = CheckKey.DATA_PRODUCT_ABOUT
 
     def evaluate(self, facts: AssessmentFacts) -> CheckResult:
+        # The About editor (Tiptap) saves an emptied page as markup such as <p></p>.
         has_about = bool(
             facts.about and HTML_TAG.sub("", facts.about).replace("&nbsp;", " ").strip()
         )

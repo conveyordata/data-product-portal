@@ -188,10 +188,10 @@ describe('Governance scorecard', () => {
                     ...assessment,
                     assessment: {
                         ...assessment.assessment,
-                        assessment_revision: 2,
+                        assessment_revision: 1,
                         checks: [
                             ...assessment.assessment.checks,
-                            { key: CheckKey.About, redacted: false, earned_fraction: 0 },
+                            { key: CheckKey.DataProductAbout, redacted: false, earned_fraction: 0 },
                         ],
                     },
                 }),

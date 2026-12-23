@@ -11778,7 +11778,7 @@
         "type": "string",
         "enum": [
           "description",
-          "about",
+          "data_product_about",
           "published_output_port",
           "reported_quality"
         ],

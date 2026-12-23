@@ -3317,8 +3317,8 @@ func (s *CheckKey) Decode(d *jx.Decoder) error {
 	switch CheckKey(v) {
 	case CheckKeyDescription:
 		*s = CheckKeyDescription
-	case CheckKeyAbout:
-		*s = CheckKeyAbout
+	case CheckKeyDataProductAbout:
+		*s = CheckKeyDataProductAbout
 	case CheckKeyPublishedOutputPort:
 		*s = CheckKeyPublishedOutputPort
 	case CheckKeyReportedQuality:

@@ -840,7 +840,7 @@ export enum DataProductSettingScope {
 }
 export enum CheckKey {
   Description = "description",
-  About = "about",
+  DataProductAbout = "data_product_about",
   PublishedOutputPort = "published_output_port",
   ReportedQuality = "reported_quality",
 }

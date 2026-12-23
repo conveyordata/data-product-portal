@@ -34,7 +34,7 @@ class TestGovernanceAssessmentService:
 
         assert result.score == pytest.approx(100 * (earned + 1) / 3)
         assert checks[CheckKey.DESCRIPTION].earned_fraction == earned
-        assert checks[CheckKey.ABOUT].earned_fraction == 1
+        assert checks[CheckKey.DATA_PRODUCT_ABOUT].earned_fraction == 1
         assert checks[CheckKey.PUBLISHED_OUTPUT_PORT].earned_fraction == 0
         assert checks[CheckKey.REPORTED_QUALITY].earned_fraction is None
         assert checks[CheckKey.REPORTED_QUALITY].reason is CheckReason.INAPPLICABLE
@@ -57,7 +57,9 @@ class TestGovernanceAssessmentService:
         product = DataProductFactory(about=about)
 
         result = GovernanceAssessmentService(session).assess(product.id)
-        check = next(check for check in result.checks if check.key == CheckKey.ABOUT)
+        check = next(
+            check for check in result.checks if check.key == CheckKey.DATA_PRODUCT_ABOUT
+        )
 
         assert check.earned_fraction == earned
         assert check.observed_count == earned
