@@ -1,7 +1,5 @@
-import { useTranslation } from 'react-i18next';
-import GroupOutlinedIcon from '@/assets/icons/outline-icons/group-outline-icon.svg?react';
-import UserOutlinedIcon from '@/assets/icons/outline-icons/user-outline-icon.svg?react';
-import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
+import { TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { theme } from 'antd';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import type { IdentityGet } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 
@@ -10,21 +8,15 @@ type Props = {
 };
 
 export function IdentityConsumerColumn({ identity }: Props) {
-    const { t } = useTranslation();
+    const { token } = theme.useToken();
+    const style = { color: token.colorLink };
     if (identity.type === 'user') {
         return (
             <TableCellAvatar
-                icon={<CustomSvgIconLoader iconComponent={UserOutlinedIcon} size="default" />}
+                icon={<UserOutlined style={style} />}
                 title={`${identity.first_name} ${identity.last_name}`}
-                subtitle={identity.email}
             />
         );
     }
-    return (
-        <TableCellAvatar
-            icon={<CustomSvgIconLoader iconComponent={GroupOutlinedIcon} size="default" />}
-            title={identity.display_name}
-            subtitle={t('Group')}
-        />
-    );
+    return <TableCellAvatar icon={<TeamOutlined style={style} />} title={identity.display_name} />;
 }
