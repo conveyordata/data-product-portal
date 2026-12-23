@@ -2,6 +2,7 @@ import { DashboardOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, ConfigProvider, Empty, Flex, Table, Tooltip, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { EmptyState, hasFailed, isAwaitingData } from '@/components/empty-state/empty-state.component.tsx';
@@ -30,6 +31,7 @@ import { getGovernanceCheckLabels, SUPPORTED_GOVERNANCE_REVISIONS } from '@/util
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
 const PARTIAL_CHECKS = [CheckKey.ReportedQuality];
+const VISIBLE_PORTS = 2;
 
 type Props = {
     dataProductId: string;
@@ -41,13 +43,19 @@ type EvidenceRow = {
     observation: GovernanceQualityObservation;
 };
 
+type MoreRow = {
+    key: string;
+    checkKey: CheckKey;
+    hidden: number;
+};
+
 type CheckRow = {
     key: CheckKey;
     title: string;
     description: string;
     action: ReactNode;
     check: GovernanceCheckResponse;
-    rows?: EvidenceRow[];
+    rows?: (EvidenceRow | MoreRow)[];
 };
 
 type Area = {
@@ -66,6 +74,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const query = useGetGovernanceQuery(dataProductId, { skip: !dataProductId });
+    const [expandedChecks, setExpandedChecks] = useState<CheckKey[]>([]);
     const { data: editAccess } = useCheckAccessQuery(
         { resource: dataProductId, action: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES },
         { skip: !dataProductId },
@@ -101,7 +110,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         [CheckKey.Description]: editLink,
         [CheckKey.About]: tabLink(TabKeys.About, t('Go to About')),
         [CheckKey.PublishedOutputPort]: tabLink(TabKeys.OutputPorts, t('Go to Output Ports')),
-        [CheckKey.ReportedQuality]: tabLink(TabKeys.OutputPorts, t('Go to Output Ports')),
+        [CheckKey.ReportedQuality]: null,
     };
     const areaDefinitions = [
         {
@@ -143,14 +152,15 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                 : (check.quality_observations ?? []).filter(
                       (observation) => observation.overall_status !== DataQualityStatus.Success,
                   );
-            const evidence =
-                failing.length === 0
-                    ? undefined
-                    : failing.map((observation) => ({
-                          key: `${key}-${observation.output_port_id}`,
-                          observation,
-                      }));
-            return [{ key, check, ...labels, action: checkActions[key], rows: evidence }];
+            const visible = expandedChecks.includes(key) ? failing : failing.slice(0, VISIBLE_PORTS);
+            const evidence: (EvidenceRow | MoreRow)[] = visible.map((observation) => ({
+                key: `${key}-${observation.output_port_id}`,
+                observation,
+            }));
+            if (visible.length < failing.length) {
+                evidence.push({ key: `${key}-more`, checkKey: key, hidden: failing.length - visible.length });
+            }
+            return [{ key, check, ...labels, action: checkActions[key], rows: evidence.length ? evidence : undefined }];
         });
         const fractions = all.map(({ check }) => checkFraction(check)).filter((value) => value != null);
         return [
@@ -169,7 +179,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
         const last = rows[rows.length - 1];
         return last?.rows?.length ? last.rows[last.rows.length - 1].key : last?.key;
     };
-    const cell = (lastKey: string | undefined, wrap: boolean) => (record: CheckRow | EvidenceRow) => ({
+    const cell = (lastKey: string | undefined, wrap: boolean) => (record: CheckRow | EvidenceRow | MoreRow) => ({
         style: {
             verticalAlign: 'top' as const,
             whiteSpace: wrap ? undefined : ('nowrap' as const),
@@ -185,13 +195,22 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             </Typography.Text>
         );
     };
-    const columns = (lastKey: string | undefined): ColumnsType<CheckRow | EvidenceRow> => [
+    const columns = (lastKey: string | undefined): ColumnsType<CheckRow | EvidenceRow | MoreRow> => [
         {
             title: t('Check'),
             key: 'check',
+            width: '100%',
             onCell: cell(lastKey, true),
             render: (_, row) =>
-                'observation' in row ? (
+                'hidden' in row ? (
+                    <Button
+                        type="link"
+                        style={linkStyle}
+                        onClick={() => setExpandedChecks((keys) => [...keys, row.checkKey])}
+                    >
+                        {t('+{{count}} more', { count: row.hidden })}
+                    </Button>
+                ) : 'observation' in row ? (
                     portName(row.observation)
                 ) : (
                     <CheckDetails
@@ -208,7 +227,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
             key: 'result',
             onCell: cell(lastKey, false),
             render: (_, row) =>
-                'observation' in row ? (
+                'hidden' in row ? null : 'observation' in row ? (
                     <QualityStatus status={row.observation.overall_status} />
                 ) : (
                     <CheckResult check={row.check} />
@@ -242,7 +261,7 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
     );
     const checksTable = (rows: CheckRow[]) => (
         <ConfigProvider theme={{ components: { Table: { cellPaddingInlineSM: token.paddingLG } } }}>
-            <Table<CheckRow | EvidenceRow>
+            <Table<CheckRow | EvidenceRow | MoreRow>
                 size="small"
                 pagination={false}
                 columns={columns(lastRowKey(rows))}
@@ -346,7 +365,11 @@ export function Scorecard({ dataProductId, onNavigate }: Props) {
                                         key={area.key}
                                         title={areaTitle(area)}
                                         extra={area.rows.length === 0 ? null : areaScore(area)}
-                                        style={{ flex: '1 1 360px', minWidth: 0 }}
+                                        style={{
+                                            flex: `1 1 calc(50% - ${token.padding}px)`,
+                                            minWidth: 360,
+                                            overflow: 'hidden',
+                                        }}
                                         styles={{ body: { padding: 0, paddingTop: token.lineWidth } }}
                                     >
                                         {area.rows.length === 0 ? (
