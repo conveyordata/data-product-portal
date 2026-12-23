@@ -46,6 +46,7 @@ interface Config {
     POSTHOG_KEY: string;
     POSTHOG_HOST: string;
     POSTHOG_ENABLED: boolean;
+    GOVERNANCE_ENABLED?: boolean;
 }
 
 declare global {
@@ -84,6 +85,10 @@ export class AppConfig {
             post_logout_redirect_uri: config.OIDC_POST_LOGOUT_REDIRECT_URI,
             redirect_uri: config.OIDC_REDIRECT_URI,
         };
+    }
+
+    public static isGovernanceEnabled(): boolean {
+        return config.GOVERNANCE_ENABLED ?? true;
     }
 
     public static ExplorationsEnabled(): boolean {

@@ -51,6 +51,9 @@ posthog:
   host: https://eu.i.posthog.com
   enabled: false
 
+governance:
+  enabled: true
+
 replicaCount: 1
 
 image:

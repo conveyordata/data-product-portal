@@ -5,6 +5,7 @@ export enum TabKeys {
     OutputPorts = 'outputs',
     Explorer = 'explorer',
     Team = 'team',
+    Scorecard = 'scorecard',
     Settings = 'settings',
     History = 'history',
 }

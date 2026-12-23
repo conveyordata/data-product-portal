@@ -20,6 +20,10 @@ api.enhanceEndpoints({
     addTagTypes: Object.values(TagTypes),
 
     endpoints: {
+        getGovernance: {
+            extraOptions: { suppressErrorToast: true },
+            providesTags: (_, __, id) => [{ type: TagTypes.DataProductOutputPorts, id }],
+        },
         checkAccess: {
             providesTags: [TagTypes.Access],
         },

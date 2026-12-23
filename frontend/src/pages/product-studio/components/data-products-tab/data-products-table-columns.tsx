@@ -1,7 +1,9 @@
 import { Badge, Popover, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
+import { AppConfig } from '@/config/app-config.ts';
 import type {
     AbstractDataProductStatus,
     Domain,
@@ -54,7 +56,7 @@ export const getDataProductTableColumns = ({
             },
             sorter: sorter.stringSorter((dp) => dp.name),
             defaultSortOrder: 'ascend',
-            width: '25%',
+            width: AppConfig.isGovernanceEnabled() ? '19%' : '25%',
         },
         {
             title: t('Domain'),
@@ -73,5 +75,17 @@ export const getDataProductTableColumns = ({
             },
             sorter: sorter.numberSorter((dp) => dp.input_port_count),
         },
+        ...(AppConfig.isGovernanceEnabled()
+            ? [
+                  {
+                      title: t('Governance Score'),
+                      key: 'governance',
+                      width: 140,
+                      render: (_: unknown, dataProduct: GetDataProductsResponseItem) => (
+                          <GovernanceScore dataProductId={dataProduct.id} />
+                      ),
+                  },
+              ]
+            : []),
     ];
 };

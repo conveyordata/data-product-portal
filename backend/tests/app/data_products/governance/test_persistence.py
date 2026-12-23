@@ -47,7 +47,7 @@ class TestGovernanceAssessmentService:
         session.expire_all()
 
         stored = session.get(GovernanceEvaluation, evaluation_id)
-        assert stored.score == pytest.approx(100 * 2.5 / 3)
+        assert stored.score == pytest.approx(100 * 3.5 / 4)
         assert stored.assessment_revision == ASSESSMENT_REVISION
         assert set(ASSESSMENT_DEFINITIONS[stored.assessment_revision]) == set(CheckKey)
         observations = {
@@ -84,7 +84,7 @@ class TestGovernanceAssessmentService:
         quality = session.get(
             GovernanceCheckResult, (evaluation.id, CheckKey.REPORTED_QUALITY)
         )
-        assert evaluation.score == 50
+        assert evaluation.score == pytest.approx(200 / 3)
         assert quality.earned_fraction is None
         assert quality.reason == CheckReason.INAPPLICABLE
         assert quality.eligible_count == 0

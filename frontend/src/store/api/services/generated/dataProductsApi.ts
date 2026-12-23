@@ -717,13 +717,13 @@ export type GovernanceQualityObservation = {
   output_port_id: string;
   summary_id: string | null;
   reported_at: string | null;
-  overall_status: string | null;
+  overall_status: DataQualityStatus | null;
 };
 export type GovernanceCheckResponse = {
-  key: string;
+  key: CheckKey;
   redacted: boolean;
   earned_fraction?: number | null;
-  reason?: string | null;
+  reason?: CheckReason | null;
   observed_at?: string | null;
   observed_count?: number | null;
   eligible_count?: number | null;
@@ -837,6 +837,22 @@ export enum DataProductSettingType {
 export enum DataProductSettingScope {
   Dataproduct = "dataproduct",
   Dataset = "dataset",
+}
+export enum CheckKey {
+  Description = "description",
+  DataProductAbout = "data_product_about",
+  PublishedOutputPort = "published_output_port",
+  ReportedQuality = "reported_quality",
+}
+export enum CheckReason {
+  Inapplicable = "inapplicable",
+}
+export enum DataQualityStatus {
+  Success = "success",
+  Failure = "failure",
+  Warning = "warning",
+  Error = "error",
+  Unknown = "unknown",
 }
 export const {
   useCreateDataProductMutation,

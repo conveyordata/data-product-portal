@@ -59,6 +59,7 @@ const config = (() => {
         POSTHOG_KEY: '<>',
         POSTHOG_HOST: 'https://eu.i.posthog.com',
         POSTHOG_ENABLED: false,
+        GOVERNANCE_ENABLED: true,
     };
 })();
 ```

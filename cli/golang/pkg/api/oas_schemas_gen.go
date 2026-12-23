@@ -1183,6 +1183,97 @@ func (s *CancelInputPortForExplorationResponse) SetInputPortID(val uuid.UUID) {
 
 func (*CancelInputPortForExplorationResponse) cancelInputPortForExplorationRes() {}
 
+// Ref: #/components/schemas/CheckKey
+type CheckKey string
+
+const (
+	CheckKeyDescription         CheckKey = "description"
+	CheckKeyDataProductAbout    CheckKey = "data_product_about"
+	CheckKeyPublishedOutputPort CheckKey = "published_output_port"
+	CheckKeyReportedQuality     CheckKey = "reported_quality"
+)
+
+// AllValues returns all CheckKey values.
+func (CheckKey) AllValues() []CheckKey {
+	return []CheckKey{
+		CheckKeyDescription,
+		CheckKeyDataProductAbout,
+		CheckKeyPublishedOutputPort,
+		CheckKeyReportedQuality,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CheckKey) MarshalText() ([]byte, error) {
+	switch s {
+	case CheckKeyDescription:
+		return []byte(s), nil
+	case CheckKeyDataProductAbout:
+		return []byte(s), nil
+	case CheckKeyPublishedOutputPort:
+		return []byte(s), nil
+	case CheckKeyReportedQuality:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CheckKey) UnmarshalText(data []byte) error {
+	switch CheckKey(data) {
+	case CheckKeyDescription:
+		*s = CheckKeyDescription
+		return nil
+	case CheckKeyDataProductAbout:
+		*s = CheckKeyDataProductAbout
+		return nil
+	case CheckKeyPublishedOutputPort:
+		*s = CheckKeyPublishedOutputPort
+		return nil
+	case CheckKeyReportedQuality:
+		*s = CheckKeyReportedQuality
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/CheckReason
+type CheckReason string
+
+const (
+	CheckReasonInapplicable CheckReason = "inapplicable"
+)
+
+// AllValues returns all CheckReason values.
+func (CheckReason) AllValues() []CheckReason {
+	return []CheckReason{
+		CheckReasonInapplicable,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CheckReason) MarshalText() ([]byte, error) {
+	switch s {
+	case CheckReasonInapplicable:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CheckReason) UnmarshalText(data []byte) error {
+	switch CheckReason(data) {
+	case CheckReasonInapplicable:
+		*s = CheckReasonInapplicable
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/CreateAnnouncement
 type CreateAnnouncement struct {
 	Type    AnnouncementType            `json:"type"`
@@ -7377,10 +7468,10 @@ func (s *GovernanceAssessmentResponse) SetChecks(val []GovernanceCheckResponse) 
 
 // Ref: #/components/schemas/GovernanceCheckResponse
 type GovernanceCheckResponse struct {
-	Key                 string                                  `json:"key"`
+	Key                 CheckKey                                `json:"key"`
 	Redacted            bool                                    `json:"redacted"`
 	EarnedFraction      OptNilFloat64                           `json:"earned_fraction"`
-	Reason              OptNilString                            `json:"reason"`
+	Reason              OptNilCheckReason                       `json:"reason"`
 	ObservedAt          OptNilDateTime                          `json:"observed_at"`
 	ObservedCount       OptNilInt                               `json:"observed_count"`
 	EligibleCount       OptNilInt                               `json:"eligible_count"`
@@ -7389,7 +7480,7 @@ type GovernanceCheckResponse struct {
 }
 
 // GetKey returns the value of Key.
-func (s *GovernanceCheckResponse) GetKey() string {
+func (s *GovernanceCheckResponse) GetKey() CheckKey {
 	return s.Key
 }
 
@@ -7404,7 +7495,7 @@ func (s *GovernanceCheckResponse) GetEarnedFraction() OptNilFloat64 {
 }
 
 // GetReason returns the value of Reason.
-func (s *GovernanceCheckResponse) GetReason() OptNilString {
+func (s *GovernanceCheckResponse) GetReason() OptNilCheckReason {
 	return s.Reason
 }
 
@@ -7434,7 +7525,7 @@ func (s *GovernanceCheckResponse) GetQualityObservations() OptNilGovernanceQuali
 }
 
 // SetKey sets the value of Key.
-func (s *GovernanceCheckResponse) SetKey(val string) {
+func (s *GovernanceCheckResponse) SetKey(val CheckKey) {
 	s.Key = val
 }
 
@@ -7449,7 +7540,7 @@ func (s *GovernanceCheckResponse) SetEarnedFraction(val OptNilFloat64) {
 }
 
 // SetReason sets the value of Reason.
-func (s *GovernanceCheckResponse) SetReason(val OptNilString) {
+func (s *GovernanceCheckResponse) SetReason(val OptNilCheckReason) {
 	s.Reason = val
 }
 
@@ -7547,10 +7638,10 @@ func (*GovernanceHistoryResponse) getGovernanceHistoryRes() {}
 
 // Ref: #/components/schemas/GovernanceQualityObservation
 type GovernanceQualityObservation struct {
-	OutputPortID  uuid.UUID   `json:"output_port_id"`
-	SummaryID     NilUUID     `json:"summary_id"`
-	ReportedAt    NilDateTime `json:"reported_at"`
-	OverallStatus NilString   `json:"overall_status"`
+	OutputPortID  uuid.UUID            `json:"output_port_id"`
+	SummaryID     NilUUID              `json:"summary_id"`
+	ReportedAt    NilDateTime          `json:"reported_at"`
+	OverallStatus NilDataQualityStatus `json:"overall_status"`
 }
 
 // GetOutputPortID returns the value of OutputPortID.
@@ -7569,7 +7660,7 @@ func (s *GovernanceQualityObservation) GetReportedAt() NilDateTime {
 }
 
 // GetOverallStatus returns the value of OverallStatus.
-func (s *GovernanceQualityObservation) GetOverallStatus() NilString {
+func (s *GovernanceQualityObservation) GetOverallStatus() NilDataQualityStatus {
 	return s.OverallStatus
 }
 
@@ -7589,7 +7680,7 @@ func (s *GovernanceQualityObservation) SetReportedAt(val NilDateTime) {
 }
 
 // SetOverallStatus sets the value of OverallStatus.
-func (s *GovernanceQualityObservation) SetOverallStatus(val NilString) {
+func (s *GovernanceQualityObservation) SetOverallStatus(val NilDataQualityStatus) {
 	s.OverallStatus = val
 }
 
@@ -9481,6 +9572,51 @@ func (o NilDataProductLifeCycle) Or(d DataProductLifeCycle) DataProductLifeCycle
 	return d
 }
 
+// NewNilDataQualityStatus returns new NilDataQualityStatus with value set to v.
+func NewNilDataQualityStatus(v DataQualityStatus) NilDataQualityStatus {
+	return NilDataQualityStatus{
+		Value: v,
+	}
+}
+
+// NilDataQualityStatus is nullable DataQualityStatus.
+type NilDataQualityStatus struct {
+	Value DataQualityStatus
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilDataQualityStatus) SetTo(v DataQualityStatus) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilDataQualityStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilDataQualityStatus) SetToNull() {
+	o.Null = true
+	var v DataQualityStatus
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilDataQualityStatus) Get() (v DataQualityStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilDataQualityStatus) Or(d DataQualityStatus) DataQualityStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilDate returns new NilDate with value set to v.
 func NewNilDate(v time.Time) NilDate {
 	return NilDate{
@@ -10697,6 +10833,74 @@ func (o OptNilBool) Get() (v bool, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilBool) Or(d bool) bool {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilCheckReason returns new OptNilCheckReason with value set to v.
+func NewOptNilCheckReason(v CheckReason) OptNilCheckReason {
+	return OptNilCheckReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilCheckReason is optional nullable CheckReason.
+type OptNilCheckReason struct {
+	Value CheckReason
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilCheckReason was set.
+func (o OptNilCheckReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilCheckReason) Reset() {
+	var v CheckReason
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilCheckReason) SetTo(v CheckReason) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilCheckReason) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilCheckReason) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v CheckReason
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilCheckReason) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilCheckReason) Get() (v CheckReason, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilCheckReason) Or(d CheckReason) CheckReason {
 	if v, ok := o.Get(); ok {
 		return v
 	}
