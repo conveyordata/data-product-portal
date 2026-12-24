@@ -1,3 +1,4 @@
+from collections import defaultdict
 from typing import Iterable, cast
 from uuid import UUID
 
@@ -55,6 +56,8 @@ def consumers_cut_off_error(visible_names: list[str], total: int) -> HTTPExcepti
 CONSUMERS_CUT_OFF_ERROR = consumers_cut_off_error(["Sales Forecast"], 3)
 
 
+# UNFILTERED: these checks must also count what the user can't see, or a hidden
+# Technical Asset or consumer would bypass them. Never return hidden names.
 class AllowedConsumersService:
     def __init__(self, db: DbSession) -> None:
         self.db = db
@@ -110,31 +113,38 @@ class AllowedConsumersService:
     def _allowed_consumers_by_output_port_after_update(
         self, technical_asset_type: str, allowed_consumers: AllowedConsumers
     ) -> dict[UUID, AllowedConsumers]:
-        affected = (
+        affected_output_port_ids = (
             self._linked_types()
             .where(
                 TechnicalAssetConfiguration.configuration_type == technical_asset_type
             )
             .with_only_columns(TechnicalAssetOutputPortAssociation.output_port_id)
         )
-        rows = self.db.execute(
+        linked_types_of_affected_output_ports = self.db.execute(
             self._linked_types().where(
-                TechnicalAssetOutputPortAssociation.output_port_id.in_(affected)
+                TechnicalAssetOutputPortAssociation.output_port_id.in_(
+                    affected_output_port_ids
+                )
             ),
             execution_options=UNFILTERED,
         ).all()
-        saved = self.get_allowed_consumers({row.configuration_type for row in rows})
-        saved[technical_asset_type] = allowed_consumers
-        types_by_output_port: dict[UUID, set[str]] = {}
-        for row in rows:
-            types_by_output_port.setdefault(row.output_port_id, set()).add(
-                row.configuration_type
+
+        allowed_consumers_by_type = self.get_allowed_consumers(
+            {link.configuration_type for link in linked_types_of_affected_output_ports}
+        )
+        allowed_consumers_by_type[technical_asset_type] = allowed_consumers
+
+        allowed_consumers_per_output_port: dict[UUID, list[AllowedConsumers]] = (
+            defaultdict(list)
+        )
+        for link in linked_types_of_affected_output_ports:
+            allowed_consumers_per_output_port[link.output_port_id].append(
+                allowed_consumers_by_type[link.configuration_type]
             )
+
         return {
-            output_port_id: AllowedConsumers.strictest(
-                saved[technical_asset_type] for technical_asset_type in types
-            )
-            for output_port_id, types in types_by_output_port.items()
+            output_port_id: AllowedConsumers.strictest(values)
+            for output_port_id, values in allowed_consumers_per_output_port.items()
         }
 
     def ensure_no_consumers_cut_off(

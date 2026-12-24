@@ -1,5 +1,5 @@
 from enum import UNIQUE, StrEnum, verify
-from typing import Iterable
+from typing import Collection
 
 
 @verify(UNIQUE)
@@ -21,8 +21,7 @@ class AllowedConsumers(StrEnum):
         return self in (AllowedConsumers.ALL, AllowedConsumers.IDENTITIES)
 
     @classmethod
-    def strictest(cls, values: Iterable["AllowedConsumers"]) -> "AllowedConsumers":
-        values = list(values)
+    def strictest(cls, values: Collection["AllowedConsumers"]) -> "AllowedConsumers":
         data_products = all(
             allowed_consumers.allows_data_products for allowed_consumers in values
         )

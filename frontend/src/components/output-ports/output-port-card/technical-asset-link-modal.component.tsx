@@ -41,7 +41,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
     const [searchTerm, setSearchTerm] = useState('');
     const { data: { plugins } = {} } = useGetPluginsQuery();
     const [isLinking, setIsLinking] = useState(false);
-    const [linkDatasets] = useLinkOutputPortToTechnicalAssetMutation();
+    const [linkOutputPorts] = useLinkOutputPortToTechnicalAssetMutation();
 
     const technicalAssetsQuery = useGetDataProductTechnicalAssetsQuery(dataProductId, { skip: !dataProductId });
     const { currentData: { technical_assets: technicalAssets = [] } = {} } = technicalAssetsQuery;
@@ -104,7 +104,7 @@ export function TechnicalAssetLinkModal({ onClose, dataProductId, datasetId, dat
         setIsLinking(true);
         const results = await Promise.allSettled(
             outputIds.map(async (outputId) => {
-                await linkDatasets({
+                await linkOutputPorts({
                     dataProductId,
                     outputPortId: datasetId,
                     linkTechnicalAssetToOutputPortRequest: {
