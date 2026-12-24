@@ -280,7 +280,6 @@ class AbstractDataProductService:
             execution_options=UNFILTERED,
         )
         self._ensure_not_deleting(adp)
-        self._ensure_owning_data_product_not_deleting(output_port)
         existing = next(
             (link for link in adp.input_ports if link.output_port_id == output_port.id),
             None,
@@ -290,6 +289,7 @@ class AbstractDataProductService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Input port connection to Output Port ({output_port_id}) not found in {adp.abstract_data_product_type} {adp.id}",
             )
+        self._ensure_owning_data_product_not_deleting(output_port)
         if existing.pending_request is not None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

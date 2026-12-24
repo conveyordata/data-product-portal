@@ -755,3 +755,39 @@ class TestRequestInputPortsHiddenDataProduct:
 
         assert response.status_code == 409, response.text
         assert "Secret merger" not in response.text
+
+    def test_renew_input_port__deletion_conflict_hides_hidden_data_product_name(
+        self, client, session, user
+    ):
+        port = self._port_shared_with(
+            user, name="Secret merger", status=AbstractDataProductStatus.DELETING
+        )
+        consumer = self._data_product_of(user)
+        InputPortFactory(consuming_abstract_data_product=consumer, output_port=port)
+        url = f"/api/v2/data_products/{consumer.id}/input_ports/{port.id}/renew"
+        session.expunge_all()
+
+        response = client.post(url)
+
+        assert response.status_code == 409, response.text
+        assert "Secret merger" not in response.text
+
+    def test_renew_input_port__deletion_conflict_hidden_from_non_consumers(
+        self, client, session, user
+    ):
+        port = OutputPortFactory(
+            name="Secret forecast",
+            data_product=DataProductFactory(
+                visibility=DataProductVisibility.HIDDEN,
+                status=AbstractDataProductStatus.DELETING,
+            ),
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        consumer = self._data_product_of(user)
+        url = f"/api/v2/data_products/{consumer.id}/input_ports/{port.id}/renew"
+        session.expunge_all()
+
+        response = client.post(url)
+
+        assert response.status_code == 404, response.text
+        assert "Secret forecast" not in response.text
