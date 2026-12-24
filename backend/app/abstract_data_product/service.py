@@ -31,7 +31,7 @@ from app.configuration.access_durations.service import AccessDurationService
 from app.configuration.allowed_consumers.service import (
     AllowedConsumersService,
 )
-from app.core.authz import Action
+from app.core.authz import Action, Authorization, OutputPortResolver
 from app.core.logging.posthog_analytics import (
     PosthogAnalyticsClient,
 )
@@ -49,9 +49,15 @@ from app.database.database import (
     UNFILTERED,
 )
 from app.database.visibility import restrict_to_visible_input_ports
-from app.identities.model import ensure_identity_exists
+from app.identities.model import Identity, ensure_identity_exists
+from app.identities.service import get_identity_display_name
 from app.identities.type import IdentityType
 from app.users.model import User, ensure_user_active
+
+ONLY_FOR_YOURSELF_ERROR = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail="You can only request access for yourself",
+)
 
 
 class AbstractDataProductService:
@@ -178,6 +184,25 @@ class AbstractDataProductService:
             )
         return input_port
 
+    def _auto_approval(
+        self, output_port: OutputPortModel, actor: User
+    ) -> Optional[tuple[Optional[User], str]]:
+        if output_port.access_function == OutputPortAccessFunction.UNRESTRICTED:
+            return None, "Auto approved for unrestricted output port"
+        context = OutputPortResolver.context(self.db, output_port.id)
+        if Authorization(self.db).has_role_access(
+            sub=str(actor.id),
+            dom=context.domain_id,
+            obj=context.object_id,
+            parent=context.parent_id,
+            act=Action.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST,
+        ):
+            return (
+                actor,
+                "Auto approved because the requester can approve requests for this Output Port",
+            )
+        return None
+
     def _add_single_input_port(
         self,
         adp: AbstractDataProduct,
@@ -284,6 +309,104 @@ class AbstractDataProductService:
             populate_existing=True,
         )
         self._ensure_not_deleting(output_port.data_product)
+        identity = self._get_consuming_identity(identity_id)
+        AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
+        existing = self._identity_input_port(output_port, identity)
+        if existing and (existing.active_grant or existing.pending_request):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{identity.type} {identity.id} already has access to Output Port {output_port.id}",
+            )
+        self._ensure_valid_access_mode(output_port, access_mode_id)
+        request = self._add_identity_request(
+            existing
+            or InputPortModel(output_port=output_port, consuming_identity=identity),
+            justification,
+            access_mode_id,
+            actor=actor,
+        )
+        InputPortService(self.db).approve_request(
+            request,
+            now=datetime.now(tz=timezone.utc),
+            decided_by=actor,
+            decision_note="Access granted directly by output port owner",
+        )
+        return request.input_port
+
+    def request_input_ports_for_identities(
+        self,
+        identity_ids: Sequence[UUID],
+        output_ports_requested: Sequence[
+            RequestInputPortsForAbstractDataProductRequestItem
+        ],
+        justification: str,
+        *,
+        actor: User,
+    ) -> list[InputPortModel]:
+        if set(identity_ids) != {actor.id}:
+            raise ONLY_FOR_YOURSELF_ERROR
+        identities = [self._get_consuming_identity(id) for id in sorted(identity_ids)]
+        input_ports = [
+            self._request_input_port_for_identity(
+                identity,
+                requested.output_port_id,
+                justification,
+                requested.access_mode_id,
+                actor=actor,
+            )
+            for requested in output_ports_requested
+            for identity in identities
+        ]
+        return [input_port for input_port in input_ports if input_port]
+
+    def _request_input_port_for_identity(
+        self,
+        identity: Identity,
+        output_port_id: UUID,
+        justification: str,
+        access_mode_id: Optional[UUID],
+        *,
+        actor: User,
+    ) -> Optional[InputPortModel]:
+        output_port = ensure_output_port_exists(
+            output_port_id,
+            self.db,
+            options=[selectinload(OutputPortModel.data_product)],
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
+            populate_existing=True,
+        )
+        existing = self._identity_input_port(output_port, identity)
+        if existing and (existing.active_grant or existing.pending_request):
+            return None
+        self._ensure_not_deleting(output_port.data_product)
+        if output_port.access_function == OutputPortAccessFunction.PRIVATE:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only the owner can grant access to an Invite only Output Port",
+            )
+        AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
+        self._ensure_valid_access_mode(output_port, access_mode_id)
+        request = self._add_identity_request(
+            existing
+            or InputPortModel(output_port=output_port, consuming_identity=identity),
+            justification,
+            access_mode_id,
+            actor=actor,
+        )
+        approval = self._auto_approval(output_port, actor)
+        if approval:
+            decided_by, decision_note = approval
+            InputPortService(self.db).approve_request(
+                request,
+                now=datetime.now(tz=timezone.utc),
+                decided_by=decided_by,
+                decision_note=decision_note,
+            )
+        else:
+            request.input_port.recompute_status()
+        return request.input_port
+
+    def _get_consuming_identity(self, identity_id: UUID) -> Identity:
         identity = ensure_identity_exists(identity_id, self.db)
         if identity.type == IdentityType.MACHINE_USER:
             raise HTTPException(
@@ -292,25 +415,29 @@ class AbstractDataProductService:
             )
         if identity.type == IdentityType.USER:
             ensure_user_active(identity.id, self.db)
-        AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
-        existing = self.db.scalar(
+        return identity
+
+    def _identity_input_port(
+        self, output_port: OutputPortModel, identity: Identity
+    ) -> Optional[InputPortModel]:
+        return self.db.scalar(
             select(InputPortModel)
             .where(
                 InputPortModel.output_port_id == output_port.id,
                 InputPortModel.consuming_identity_id == identity.id,
             )
             .options(selectinload(InputPortModel.requests))
+            .execution_options(populate_existing=True)
         )
-        if existing and (existing.active_grant or existing.pending_request):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"{identity.type} {identity.id} already has access to Output Port {output_port.id}",
-            )
-        self._ensure_valid_access_mode(output_port, access_mode_id)
 
-        input_port = existing or InputPortModel(
-            output_port=output_port, consuming_identity=identity
-        )
+    def _add_identity_request(
+        self,
+        input_port: InputPortModel,
+        justification: str,
+        access_mode_id: Optional[UUID],
+        *,
+        actor: User,
+    ) -> InputPortRequestModel:
         request = InputPortRequestModel(
             justification=justification,
             requested_by=actor,
@@ -321,13 +448,7 @@ class AbstractDataProductService:
         )
         self.db.add_all([input_port, request])
         self.db.flush()
-        InputPortService(self.db).approve_request(
-            request,
-            now=datetime.now(tz=timezone.utc),
-            decided_by=actor,
-            decision_note="Access granted directly by output port owner",
-        )
-        return input_port
+        return request
 
     def _renew_single_input_port(
         self,
@@ -601,10 +722,7 @@ class AbstractDataProductService:
         actor: User,
     ):
         for input_port in input_ports:
-            if (
-                input_port.output_port.access_function
-                != OutputPortAccessFunction.UNRESTRICTED
-            ):
+            if input_port.pending_request is not None:
                 approvers = OutputPortRoleAssignmentService(
                     self.db
                 ).users_with_authz_action(
@@ -615,7 +733,10 @@ class AbstractDataProductService:
                 if other_approvers:
                     background_tasks.add_task(
                         email.send_dataset_link_email(
-                            input_port.consuming_abstract_data_product,
+                            get_identity_display_name(input_port.consuming_identity)
+                            if input_port.consuming_identity
+                            else input_port.data_product_consumer.name,
+                            "User" if input_port.consuming_identity else "Data Product",
                             input_port.output_port,
                             requester=deepcopy(actor),
                             approvers=[

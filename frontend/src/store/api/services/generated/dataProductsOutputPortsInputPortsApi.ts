@@ -220,11 +220,13 @@ export type GetInputPortsForOutputPortResponse = {
   input_ports: OutputPortInputPort[];
 };
 export type ApproveOutputPortAsInputPortRequest = {
-  consuming_data_product_id: string;
+  consuming_data_product_id?: string | null;
+  consuming_identity_id?: string | null;
   decision_note?: string | null;
 };
 export type DenyOutputPortAsInputPortRequest = {
-  consuming_data_product_id: string;
+  consuming_data_product_id?: string | null;
+  consuming_identity_id?: string | null;
   decision_note: string;
 };
 export type RenewOutputPortAsInputPortRequest = {

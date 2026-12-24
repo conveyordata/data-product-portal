@@ -159,33 +159,47 @@ function LinkableCard({ linkTo, style, children }: { linkTo?: string; style?: CS
 const isInputPortRequest = (action: Request): action is InputPortRequest =>
     action.request_type === RequestType_InputPort;
 
+function getInputPortSource(
+    { input_port, requested_by }: InputPortRequest,
+    t: TFunction,
+    token: GlobalToken,
+): RequestDetails['source'] {
+    const {
+        consuming_identity: identity,
+        consuming_abstract_data_product: consumer,
+        consuming_abstract_data_product_id: consumerId,
+    } = input_port;
+    if (identity) {
+        return {
+            name: getIdentityDisplayName(identity),
+            email: getIdentitySecondaryLabel(identity),
+            type: getIdentityTypeLabel(identity, t),
+            icon: <IdentityIcon type={identity.type} />,
+        };
+    }
+    if (!consumer || !consumerId) {
+        return { name: '', email: requested_by.email, type: '', icon: null };
+    }
+    const path =
+        consumer.abstract_data_product_type === 'explorations'
+            ? createExplorationIdPath(consumerId)
+            : createDataProductIdPath(consumerId);
+    return {
+        name: consumer.is_redacted ? hiddenDataProductName(consumer.name, t, token) : consumer.name,
+        email: requested_by.email,
+        type: t(abstractDataProductTypeName(consumer.abstract_data_product_type)),
+        icon: <AbstractProductIcon type={consumer.abstract_data_product_type} />,
+        linkTo: consumer.is_redacted ? undefined : path,
+    };
+}
+
 function getRequestDetails(action: Request, t: TFunction, token: GlobalToken): RequestDetails | undefined {
     if (isInputPortRequest(action)) {
         return {
             requester: action.requested_by,
             requesterName: `${action.requested_by.first_name} ${action.requested_by.last_name}`,
             requesterEmail: action.requested_by.email,
-            source: {
-                name: action.input_port.consuming_abstract_data_product.is_redacted
-                    ? hiddenDataProductName(action.input_port.consuming_abstract_data_product.name, t, token)
-                    : action.input_port.consuming_abstract_data_product.name,
-                email: action.requested_by.email,
-                type: t(
-                    abstractDataProductTypeName(
-                        action.input_port.consuming_abstract_data_product.abstract_data_product_type,
-                    ),
-                ),
-                icon: (
-                    <AbstractProductIcon
-                        type={action.input_port.consuming_abstract_data_product.abstract_data_product_type}
-                    />
-                ),
-                linkTo: action.input_port.consuming_abstract_data_product.is_redacted
-                    ? undefined
-                    : action.input_port.consuming_abstract_data_product.abstract_data_product_type === 'explorations'
-                      ? createExplorationIdPath(action.input_port.consuming_abstract_data_product_id)
-                      : createDataProductIdPath(action.input_port.consuming_abstract_data_product_id),
-            },
+            source: getInputPortSource(action, t, token),
             target: {
                 name: action.input_port.output_port.name,
                 type: t('Output Port'),
@@ -289,6 +303,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
 
     if (!details) return null;
 
+    const showsIdentity = !isInputPortRequest(action) || !!action.input_port.consuming_identity;
     const sourceLinkTo = details.source.linkTo;
     const targetLinkTo = details.target.linkTo;
 
@@ -431,7 +446,7 @@ export function ReviewRequestModal({ action, open, onClose, onAccept, onReject, 
                                         ) : (
                                             details.source.name
                                         )}
-                                        {action.request_type === RequestType_DataProductRoleAssignment && (
+                                        {showsIdentity && (
                                             <>
                                                 <Typography.Text type="secondary">
                                                     {details.source.type}

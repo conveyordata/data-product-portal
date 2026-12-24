@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy import asc, or_, select
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.sql.base import ExecutableOption
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -46,6 +47,7 @@ from app.groups.model import Group
 from app.settings import settings
 from app.shared.model import utc_today
 from app.users.model import User as UserModel
+from app.users.model import ensure_user_active
 from app.users.notifications.service import NotificationService
 from app.users.schema_response import (
     InputPortRequest,
@@ -168,12 +170,7 @@ class InputPortService:
             consuming_data_product_id,
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
-        pending_request = current_link.pending_request
-        if pending_request is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="There is no pending request",
-            )
+        pending_request = self._pending_request(current_link)
         AllowedConsumersService(self.db).ensure_allows_data_products(output_port_id)
         self.approve_request(
             pending_request,
@@ -199,6 +196,32 @@ class InputPortService:
         # used in the get_link call above. Instead, we return a dataclass with only the relevant information.
         return RedactedInputPort.of(current_link, pending_request.requested_by_id)
 
+    def approve_identity_request(
+        self,
+        *,
+        data_product_id: UUID,
+        output_port_id: UUID,
+        consuming_identity_id: UUID,
+        actor: UserModel,
+        decision_note: Optional[str] = None,
+    ) -> None:
+        current_link = self.get_link(
+            data_product_id,
+            output_port_id,
+            None,
+            execution_options=UNFILTERED,
+            consuming_identity_id=consuming_identity_id,
+        )
+        pending_request = self._pending_request(current_link)
+        ensure_user_active(consuming_identity_id, self.db)
+        AllowedConsumersService(self.db).ensure_allows_identities(output_port_id)
+        self.approve_request(
+            pending_request,
+            now=datetime.now(timezone.utc),
+            decided_by=actor,
+            decision_note=decision_note,
+        )
+
     def deny_output_port_as_input_port(
         self,
         *,
@@ -214,24 +237,52 @@ class InputPortService:
             consuming_data_product_id,
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
-        target = current_link.pending_request
-        if target is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="There is no pending request to deny",
-            )
-
-        target.decided_by = actor
-        target.decided_on = datetime.now(timezone.utc)
-        target.decision_note = decision_note
-        target.decision = InputPortRequestDecision.DENIED
-        current_link.recompute_status()
+        self._deny_pending_request(current_link, actor, decision_note)
 
         # We don't return the raw model, as it might contain sensitive information. See `SKIP_DATA_PRODUCT_VISIBILITY_FILTER`
         # used in the get_link call above. Instead, we return a dataclass with only the relevant information.
         return RedactedInputPort.of(
             current_link, current_link.latest_request.requested_by_id
         )
+
+    def deny_identity_request(
+        self,
+        *,
+        data_product_id: UUID,
+        output_port_id: UUID,
+        consuming_identity_id: UUID,
+        actor: UserModel,
+        decision_note: str,
+    ) -> None:
+        current_link = self.get_link(
+            data_product_id,
+            output_port_id,
+            None,
+            execution_options=UNFILTERED,
+            consuming_identity_id=consuming_identity_id,
+        )
+        self._deny_pending_request(current_link, actor, decision_note)
+
+    @staticmethod
+    def _deny_pending_request(
+        link: InputPortModel, actor: UserModel, decision_note: str
+    ) -> None:
+        target = InputPortService._pending_request(
+            link, "There is no pending request to deny"
+        )
+        target.decided_by = actor
+        target.decided_on = datetime.now(timezone.utc)
+        target.decision_note = decision_note
+        target.decision = InputPortRequestDecision.DENIED
+        link.recompute_status()
+
+    @staticmethod
+    def _pending_request(
+        link: InputPortModel, missing: str = "There is no pending request"
+    ) -> InputPortRequestModel:
+        if link.pending_request is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=missing)
+        return link.pending_request
 
     def revoke_output_port_as_input_port(
         self,
@@ -415,11 +466,7 @@ class InputPortService:
                             ),
                         )
                     )
-                    .options(
-                        selectinload(InputPortRequestModel.input_port).selectinload(
-                            InputPortModel.requests
-                        )
-                    )
+                    .options(*self._request_options())
                     .order_by(asc(InputPortRequestModel.created_on)),
                     # Skip since we will authorize and redact manually
                     execution_options=UNFILTERED,
@@ -451,13 +498,12 @@ class InputPortService:
                 .join(InputPortModel.output_port)
                 .where(
                     InputPortRequestModel.requested_by_id == user.id,
-                    InputPortModel.consuming_abstract_data_product_id.is_not(None),
+                    or_(
+                        InputPortModel.consuming_abstract_data_product_id.is_not(None),
+                        InputPortModel.consuming_identity_id == user.id,
+                    ),
                 )
-                .options(
-                    selectinload(InputPortRequestModel.input_port).selectinload(
-                        InputPortModel.requests
-                    )
-                )
+                .options(*self._request_options())
                 .order_by(asc(InputPortRequestModel.requested_on))
             )
 
@@ -482,6 +528,16 @@ class InputPortService:
 
             return self._redact(requests)
 
+    @staticmethod
+    def _request_options() -> Sequence[ExecutableOption]:
+        input_port = selectinload(InputPortRequestModel.input_port)
+        return (
+            input_port.selectinload(InputPortModel.requests),
+            input_port.selectinload(
+                InputPortModel.consuming_identity
+            ).selectin_polymorphic([UserModel, Group]),
+        )
+
     def _redact(
         self, requests: Iterable[InputPortRequestModel]
     ) -> list[InputPortRequest]:
@@ -497,8 +553,9 @@ class InputPortService:
         result = []
         for request in requests:
             item = InputPortRequest.model_validate(request)
-            item.input_port.consuming_abstract_data_product.set_redacted(
-                request.input_port.consuming_abstract_data_product_id not in seen
-            )
+            if item.input_port.consuming_abstract_data_product is not None:
+                item.input_port.consuming_abstract_data_product.set_redacted(
+                    request.input_port.consuming_abstract_data_product_id not in seen
+                )
             result.append(item)
         return result

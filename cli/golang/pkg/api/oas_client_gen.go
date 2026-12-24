@@ -996,6 +996,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/explorations/{id}/input_ports
 	RequestInputPortsForExploration(ctx context.Context, request *RequestInputPortsForExplorationRequest, params RequestInputPortsForExplorationParams) (RequestInputPortsForExplorationRes, error)
+	// RequestInputPortsForIdentities invokes request_input_ports_for_identities operation.
+	//
+	// Request Input Ports For Identities.
+	//
+	// POST /api/v2/identities/input_ports
+	RequestInputPortsForIdentities(ctx context.Context, request *RequestInputPortsForIdentitiesRequest) (RequestInputPortsForIdentitiesRes, error)
 	// RequestOutputPortRoleAssignment invokes request_output_port_role_assignment operation.
 	//
 	// Request Output Port Role Assignment.
@@ -11707,6 +11713,52 @@ func (c *Client) sendRequestInputPortsForExploration(ctx context.Context, reques
 	}()
 
 	result, err := decodeRequestInputPortsForExplorationResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RequestInputPortsForIdentities invokes request_input_ports_for_identities operation.
+//
+// Request Input Ports For Identities.
+//
+// POST /api/v2/identities/input_ports
+func (c *Client) RequestInputPortsForIdentities(ctx context.Context, request *RequestInputPortsForIdentitiesRequest) (RequestInputPortsForIdentitiesRes, error) {
+	res, err := c.sendRequestInputPortsForIdentities(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRequestInputPortsForIdentities(ctx context.Context, request *RequestInputPortsForIdentitiesRequest) (res RequestInputPortsForIdentitiesRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/api/v2/identities/input_ports"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRequestInputPortsForIdentitiesRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeRequestInputPortsForIdentitiesResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

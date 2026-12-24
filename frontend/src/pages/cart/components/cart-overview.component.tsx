@@ -17,10 +17,14 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { useCartOverlapCheck } from '@/pages/cart/hooks/use-cart-overlap-check.ts';
 import { useAppDispatch } from '@/store';
-import type { GetOutputPortsResponseItem } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import type {
+    AllowedConsumers,
+    GetOutputPortsResponseItem,
+} from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
     type DataProductChoiceOptions,
     removeOutputPortFromCart,
@@ -152,12 +156,16 @@ type CartOverviewWarningProps = {
     outputPort: GetOutputPortsResponseItem;
     overlapping?: boolean;
     selectedDataProductId?: string;
+    warning?: string;
 };
-const CartOverviewWarning = ({ outputPort, overlapping, selectedDataProductId }: CartOverviewWarningProps) => {
+const CartOverviewWarning = ({ outputPort, overlapping, selectedDataProductId, warning }: CartOverviewWarningProps) => {
     const { token } = theme.useToken();
     const { t } = useTranslation();
 
     const warningTooltip = useMemo(() => {
+        if (warning) {
+            return warning;
+        }
         if (selectedDataProductId === outputPort.data_product_id) {
             return t('You can not request access to your own Output Ports');
         }
@@ -165,7 +173,7 @@ const CartOverviewWarning = ({ outputPort, overlapping, selectedDataProductId }:
             return t('The selected Data Product already has access, or an access request open for this Output Port');
         }
         return null;
-    }, [selectedDataProductId, outputPort.data_product_id, overlapping, t]);
+    }, [selectedDataProductId, outputPort.data_product_id, overlapping, warning, t]);
     if (warningTooltip === null) {
         return null;
     }
@@ -182,6 +190,8 @@ type CartOverviewProps = {
     selectedDataProductId?: string;
     selectedExplorationId?: string;
     dataProductTypeChoice: DataProductChoiceOptions | null;
+    warnings: Record<string, string>;
+    allowedConsumers: Record<string, AllowedConsumers | undefined>;
 };
 
 export const CartOverview = ({
@@ -190,6 +200,8 @@ export const CartOverview = ({
     selectedDataProductId,
     selectedExplorationId,
     dataProductTypeChoice,
+    warnings,
+    allowedConsumers,
 }: CartOverviewProps) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
@@ -210,6 +222,7 @@ export const CartOverview = ({
                             label: (
                                 <Flex vertical gap="small" align="flex-start">
                                     <Typography.Text>{outputPort.name}</Typography.Text>
+                                    <AllowedConsumersLabel allowedConsumers={allowedConsumers[outputPort.id]} />
                                     {dataProductTypeChoice && (
                                         <OutputPortAccessDuration
                                             outputPort={outputPort}
@@ -226,6 +239,7 @@ export const CartOverview = ({
                                         outputPort={outputPort}
                                         overlapping={overlappingOutputPortIds?.includes(outputPort.id)}
                                         selectedDataProductId={selectedDataProductId}
+                                        warning={warnings[outputPort.id]}
                                     />
                                     <Button
                                         type="text"

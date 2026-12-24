@@ -12,3 +12,7 @@ class IdentityBatchCreateError(ORMModel):
 class IdentityBatchCreateResponse(ORMModel):
     ids: list[UUID]
     errors: list[IdentityBatchCreateError]
+
+
+class RequestInputPortsForIdentitiesResponse(ORMModel):
+    input_port_ids: list[UUID]

@@ -1,3 +1,4 @@
+import { getConsumerName } from '@/pages/product-studio/components/requests/request-utils.ts';
 import {
     type Request,
     RequestType_DataProductRoleAssignment,
@@ -15,7 +16,7 @@ export function filterBySearch(requests: Request[], searchTerm: string): Request
         if (action.request_type === RequestType_InputPort) {
             return (
                 action.input_port.output_port.name.toLowerCase().includes(lowerSearch) ||
-                action.input_port.consuming_abstract_data_product.name.toLowerCase().includes(lowerSearch) ||
+                getConsumerName(action.input_port).toLowerCase().includes(lowerSearch) ||
                 action.requested_by.first_name.toLowerCase().includes(lowerSearch) ||
                 action.requested_by.last_name.toLowerCase().includes(lowerSearch) ||
                 action.requested_by.email.toLowerCase().includes(lowerSearch)

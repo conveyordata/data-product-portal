@@ -36,6 +36,7 @@ export enum PosthogEvents {
     CART_CHECKOUT_COMPLETED_NEW_DATA_PRODUCT = 'cart_checkout_completed_new_data_product',
     CART_CHECKOUT_COMPLETED_EXISTING_EXPLORATION = 'cart_checkout_completed_existing_exploration',
     CART_CHECKOUT_COMPLETED_NEW_EXPLORATION = 'cart_checkout_completed_new_exploration',
+    CART_CHECKOUT_COMPLETED_IDENTITY = 'cart_checkout_completed_identity',
 
     OUTPUT_PORT_TAB = 'output_port_tab',
     OUTPUT_PORT_DATA_MODEL_TABLE = 'output_port_data_model_table',

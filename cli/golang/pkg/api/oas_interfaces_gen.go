@@ -637,6 +637,10 @@ type RequestInputPortsForExplorationRes interface {
 	requestInputPortsForExplorationRes()
 }
 
+type RequestInputPortsForIdentitiesRes interface {
+	requestInputPortsForIdentitiesRes()
+}
+
 type RequestOutputPortRoleAssignmentRes interface {
 	requestOutputPortRoleAssignmentRes()
 }

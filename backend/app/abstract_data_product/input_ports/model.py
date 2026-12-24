@@ -117,6 +117,7 @@ class InputPort(
     def _has_real_grant(self) -> bool:
         return any(
             request.decision == InputPortRequestDecision.APPROVED
+            and (self.consuming_identity_id is None or request.revoked_at is None)
             for request in self.requests
         )
 

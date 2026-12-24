@@ -409,6 +409,12 @@ from .request_input_ports_for_exploration_request import (
 from .request_input_ports_for_exploration_response import (
     RequestInputPortsForExplorationResponse,
 )
+from .request_input_ports_for_identities_request import (
+    RequestInputPortsForIdentitiesRequest,
+)
+from .request_input_ports_for_identities_response import (
+    RequestInputPortsForIdentitiesResponse,
+)
 from .request_output_port_role_assignment import RequestOutputPortRoleAssignment
 from .resource_name_length_limits import ResourceNameLengthLimits
 from .resource_name_model import ResourceNameModel
@@ -796,6 +802,8 @@ __all__ = (
     "RequestInputPortsForDataProductResponse",
     "RequestInputPortsForExplorationRequest",
     "RequestInputPortsForExplorationResponse",
+    "RequestInputPortsForIdentitiesRequest",
+    "RequestInputPortsForIdentitiesResponse",
     "RequestOutputPortRoleAssignment",
     "ResourceNameLengthLimits",
     "ResourceNameModel",
