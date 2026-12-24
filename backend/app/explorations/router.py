@@ -112,21 +112,23 @@ def get_exploration_input_ports(
 def request_input_ports_for_exploration(
     id: UUID,
     request: RequestInputPortsForExplorationRequest,
+    background_tasks: BackgroundTasks,
     exploration_service: Annotated[ExplorationService, Depends(ExplorationService)],
     authenticated_user: AuthenticatedUser,
 ):
     exploration_service.ensure_owner(id, authenticated_user)
 
+    input_ports = exploration_service.request_input_ports(
+        id,
+        request.output_ports,
+        request.justification,
+        actor=authenticated_user,
+    )
+    exploration_service.send_input_port_requested_emails_to_output_port_owners(
+        input_ports, background_tasks, authenticated_user
+    )
     return RequestInputPortsForExplorationResponse(
-        input_port_ids=[
-            ip.id
-            for ip in exploration_service.request_input_ports(
-                id,
-                request.output_ports,
-                request.justification,
-                actor=authenticated_user,
-            )
-        ]
+        input_port_ids=[ip.id for ip in input_ports]
     )
 
 
@@ -134,6 +136,7 @@ def request_input_ports_for_exploration(
 def renew_input_port_for_exploration(
     id: UUID,
     output_port_id: UUID,
+    background_tasks: BackgroundTasks,
     exploration_service: Annotated[ExplorationService, Depends(ExplorationService)],
     authenticated_user: AuthenticatedUser,
 ) -> RenewInputPortForExplorationResponse:
@@ -141,6 +144,9 @@ def renew_input_port_for_exploration(
 
     input_port = exploration_service.renew_input_port(
         id, output_port_id, actor=authenticated_user
+    )
+    exploration_service.send_input_port_requested_emails_to_output_port_owners(
+        [input_port], background_tasks, authenticated_user
     )
     return RenewInputPortForExplorationResponse(input_port_id=input_port.id)
 
