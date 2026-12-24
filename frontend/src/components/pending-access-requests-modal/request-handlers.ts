@@ -2,6 +2,7 @@ import type {
     ApproveOutputPortAsInputPortApiArg,
     DenyOutputPortAsInputPortApiArg,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
+import type { InputPortRequest } from '@/store/api/services/generated/usersApi.ts';
 import {
     type Request,
     RequestType_DataProductRoleAssignment,
@@ -16,6 +17,12 @@ type ActionHandlers = {
     handleDenyAccessToDataProduct: (req: DataProductRoleRequest) => Promise<void>;
 };
 
+function consumerOf({ input_port: { consuming_identity_id, consuming_abstract_data_product_id } }: InputPortRequest) {
+    return consuming_identity_id
+        ? { consuming_identity_id }
+        : { consuming_data_product_id: consuming_abstract_data_product_id };
+}
+
 export async function acceptRequest(request: Request, handlers: ActionHandlers, decisionNote?: string): Promise<void> {
     switch (request.request_type) {
         case RequestType_InputPort:
@@ -23,7 +30,7 @@ export async function acceptRequest(request: Request, handlers: ActionHandlers, 
                 dataProductId: request.input_port.output_port.data_product_id,
                 outputPortId: request.input_port.output_port_id,
                 approveOutputPortAsInputPortRequest: {
-                    consuming_data_product_id: request.input_port.consuming_abstract_data_product_id,
+                    ...consumerOf(request),
                     decision_note: decisionNote,
                 },
             });
@@ -45,7 +52,7 @@ export async function rejectRequest(request: Request, handlers: ActionHandlers, 
                 dataProductId: request.input_port.output_port.data_product_id,
                 outputPortId: request.input_port.output_port_id,
                 denyOutputPortAsInputPortRequest: {
-                    consuming_data_product_id: request.input_port.consuming_abstract_data_product_id,
+                    ...consumerOf(request),
                     decision_note: decisionNote,
                 },
             });

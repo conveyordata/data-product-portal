@@ -921,13 +921,19 @@ func (*ApproveOutputPortAsInputPortOKApplicationJSON) approveOutputPortAsInputPo
 
 // Ref: #/components/schemas/ApproveOutputPortAsInputPortRequest
 type ApproveOutputPortAsInputPortRequest struct {
-	ConsumingDataProductID uuid.UUID    `json:"consuming_data_product_id"`
+	ConsumingDataProductID OptNilUUID   `json:"consuming_data_product_id"`
+	ConsumingIdentityID    OptNilUUID   `json:"consuming_identity_id"`
 	DecisionNote           OptNilString `json:"decision_note"`
 }
 
 // GetConsumingDataProductID returns the value of ConsumingDataProductID.
-func (s *ApproveOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+func (s *ApproveOutputPortAsInputPortRequest) GetConsumingDataProductID() OptNilUUID {
 	return s.ConsumingDataProductID
+}
+
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *ApproveOutputPortAsInputPortRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
 }
 
 // GetDecisionNote returns the value of DecisionNote.
@@ -936,8 +942,13 @@ func (s *ApproveOutputPortAsInputPortRequest) GetDecisionNote() OptNilString {
 }
 
 // SetConsumingDataProductID sets the value of ConsumingDataProductID.
-func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val OptNilUUID) {
 	s.ConsumingDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *ApproveOutputPortAsInputPortRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // SetDecisionNote sets the value of DecisionNote.
@@ -4067,13 +4078,19 @@ func (*DenyOutputPortAsInputPortOKApplicationJSON) denyOutputPortAsInputPortRes(
 
 // Ref: #/components/schemas/DenyOutputPortAsInputPortRequest
 type DenyOutputPortAsInputPortRequest struct {
-	ConsumingDataProductID uuid.UUID `json:"consuming_data_product_id"`
-	DecisionNote           string    `json:"decision_note"`
+	ConsumingDataProductID OptNilUUID `json:"consuming_data_product_id"`
+	ConsumingIdentityID    OptNilUUID `json:"consuming_identity_id"`
+	DecisionNote           string     `json:"decision_note"`
 }
 
 // GetConsumingDataProductID returns the value of ConsumingDataProductID.
-func (s *DenyOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+func (s *DenyOutputPortAsInputPortRequest) GetConsumingDataProductID() OptNilUUID {
 	return s.ConsumingDataProductID
+}
+
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *DenyOutputPortAsInputPortRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
 }
 
 // GetDecisionNote returns the value of DecisionNote.
@@ -4082,8 +4099,13 @@ func (s *DenyOutputPortAsInputPortRequest) GetDecisionNote() string {
 }
 
 // SetConsumingDataProductID sets the value of ConsumingDataProductID.
-func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val OptNilUUID) {
 	s.ConsumingDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *DenyOutputPortAsInputPortRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // SetDecisionNote sets the value of DecisionNote.
@@ -8191,6 +8213,7 @@ func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()                
 func (*HTTPValidationError) requestDataProductRoleAssignmentRes()                  {}
 func (*HTTPValidationError) requestInputPortsForDataProductRes()                   {}
 func (*HTTPValidationError) requestInputPortsForExplorationRes()                   {}
+func (*HTTPValidationError) requestInputPortsForIdentitiesRes()                    {}
 func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()                   {}
 func (*HTTPValidationError) revokeAdminRes()                                       {}
 func (*HTTPValidationError) revokeInputPortForDataProductRes()                     {}
@@ -15315,6 +15338,68 @@ func (s *RequestInputPortsForExplorationResponse) SetInputPortIds(val []uuid.UUI
 }
 
 func (*RequestInputPortsForExplorationResponse) requestInputPortsForExplorationRes() {}
+
+type RequestInputPortsForIdentitiesConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForIdentitiesConflictApplicationJSON) requestInputPortsForIdentitiesRes() {}
+
+type RequestInputPortsForIdentitiesForbiddenApplicationJSON jx.Raw
+
+func (*RequestInputPortsForIdentitiesForbiddenApplicationJSON) requestInputPortsForIdentitiesRes() {}
+
+// Ref: #/components/schemas/RequestInputPortsForIdentitiesRequest
+type RequestInputPortsForIdentitiesRequest struct {
+	ConsumingIdentityIds []uuid.UUID                                          `json:"consuming_identity_ids"`
+	OutputPorts          []RequestInputPortsForAbstractDataProductRequestItem `json:"output_ports"`
+	Justification        string                                               `json:"justification"`
+}
+
+// GetConsumingIdentityIds returns the value of ConsumingIdentityIds.
+func (s *RequestInputPortsForIdentitiesRequest) GetConsumingIdentityIds() []uuid.UUID {
+	return s.ConsumingIdentityIds
+}
+
+// GetOutputPorts returns the value of OutputPorts.
+func (s *RequestInputPortsForIdentitiesRequest) GetOutputPorts() []RequestInputPortsForAbstractDataProductRequestItem {
+	return s.OutputPorts
+}
+
+// GetJustification returns the value of Justification.
+func (s *RequestInputPortsForIdentitiesRequest) GetJustification() string {
+	return s.Justification
+}
+
+// SetConsumingIdentityIds sets the value of ConsumingIdentityIds.
+func (s *RequestInputPortsForIdentitiesRequest) SetConsumingIdentityIds(val []uuid.UUID) {
+	s.ConsumingIdentityIds = val
+}
+
+// SetOutputPorts sets the value of OutputPorts.
+func (s *RequestInputPortsForIdentitiesRequest) SetOutputPorts(val []RequestInputPortsForAbstractDataProductRequestItem) {
+	s.OutputPorts = val
+}
+
+// SetJustification sets the value of Justification.
+func (s *RequestInputPortsForIdentitiesRequest) SetJustification(val string) {
+	s.Justification = val
+}
+
+// Ref: #/components/schemas/RequestInputPortsForIdentitiesResponse
+type RequestInputPortsForIdentitiesResponse struct {
+	InputPortIds []uuid.UUID `json:"input_port_ids"`
+}
+
+// GetInputPortIds returns the value of InputPortIds.
+func (s *RequestInputPortsForIdentitiesResponse) GetInputPortIds() []uuid.UUID {
+	return s.InputPortIds
+}
+
+// SetInputPortIds sets the value of InputPortIds.
+func (s *RequestInputPortsForIdentitiesResponse) SetInputPortIds(val []uuid.UUID) {
+	s.InputPortIds = val
+}
+
+func (*RequestInputPortsForIdentitiesResponse) requestInputPortsForIdentitiesRes() {}
 
 // Ref: #/components/schemas/RequestOutputPortRoleAssignment
 type RequestOutputPortRoleAssignment struct {

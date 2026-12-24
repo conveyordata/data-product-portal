@@ -2591,8 +2591,16 @@ func (s *ApproveOutputPortAsInputPortRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ApproveOutputPortAsInputPortRequest) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("consuming_data_product_id")
-		json.EncodeUUID(e, s.ConsumingDataProductID)
+		if s.ConsumingDataProductID.Set {
+			e.FieldStart("consuming_data_product_id")
+			s.ConsumingDataProductID.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentityID.Set {
+			e.FieldStart("consuming_identity_id")
+			s.ConsumingIdentityID.Encode(e)
+		}
 	}
 	{
 		if s.DecisionNote.Set {
@@ -2602,9 +2610,10 @@ func (s *ApproveOutputPortAsInputPortRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfApproveOutputPortAsInputPortRequest = [2]string{
+var jsonFieldsNameOfApproveOutputPortAsInputPortRequest = [3]string{
 	0: "consuming_data_product_id",
-	1: "decision_note",
+	1: "consuming_identity_id",
+	2: "decision_note",
 }
 
 // Decode decodes ApproveOutputPortAsInputPortRequest from json.
@@ -2612,21 +2621,28 @@ func (s *ApproveOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ApproveOutputPortAsInputPortRequest to nil")
 	}
-	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "consuming_data_product_id":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ConsumingDataProductID = v
-				if err != nil {
+				s.ConsumingDataProductID.Reset()
+				if err := s.ConsumingDataProductID.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"consuming_data_product_id\"")
+			}
+		case "consuming_identity_id":
+			if err := func() error {
+				s.ConsumingIdentityID.Reset()
+				if err := s.ConsumingIdentityID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_id\"")
 			}
 		case "decision_note":
 			if err := func() error {
@@ -2644,38 +2660,6 @@ func (s *ApproveOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 		return nil
 	}); err != nil {
 		return errors.Wrap(err, "decode ApproveOutputPortAsInputPortRequest")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfApproveOutputPortAsInputPortRequest) {
-					name = jsonFieldsNameOfApproveOutputPortAsInputPortRequest[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
 	}
 
 	return nil
@@ -12043,8 +12027,16 @@ func (s *DenyOutputPortAsInputPortRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *DenyOutputPortAsInputPortRequest) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("consuming_data_product_id")
-		json.EncodeUUID(e, s.ConsumingDataProductID)
+		if s.ConsumingDataProductID.Set {
+			e.FieldStart("consuming_data_product_id")
+			s.ConsumingDataProductID.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentityID.Set {
+			e.FieldStart("consuming_identity_id")
+			s.ConsumingIdentityID.Encode(e)
+		}
 	}
 	{
 		e.FieldStart("decision_note")
@@ -12052,9 +12044,10 @@ func (s *DenyOutputPortAsInputPortRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfDenyOutputPortAsInputPortRequest = [2]string{
+var jsonFieldsNameOfDenyOutputPortAsInputPortRequest = [3]string{
 	0: "consuming_data_product_id",
-	1: "decision_note",
+	1: "consuming_identity_id",
+	2: "decision_note",
 }
 
 // Decode decodes DenyOutputPortAsInputPortRequest from json.
@@ -12067,19 +12060,27 @@ func (s *DenyOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "consuming_data_product_id":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ConsumingDataProductID = v
-				if err != nil {
+				s.ConsumingDataProductID.Reset()
+				if err := s.ConsumingDataProductID.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"consuming_data_product_id\"")
 			}
+		case "consuming_identity_id":
+			if err := func() error {
+				s.ConsumingIdentityID.Reset()
+				if err := s.ConsumingIdentityID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_id\"")
+			}
 		case "decision_note":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.DecisionNote = string(v)
@@ -12100,7 +12101,7 @@ func (s *DenyOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000011,
+		0b00000100,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -39754,6 +39755,350 @@ func (s *RequestInputPortsForExplorationResponse) MarshalJSON() ([]byte, error) 
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *RequestInputPortsForExplorationResponse) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RequestInputPortsForIdentitiesConflictApplicationJSON as json.
+func (s RequestInputPortsForIdentitiesConflictApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes RequestInputPortsForIdentitiesConflictApplicationJSON from json.
+func (s *RequestInputPortsForIdentitiesConflictApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestInputPortsForIdentitiesConflictApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = RequestInputPortsForIdentitiesConflictApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RequestInputPortsForIdentitiesConflictApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestInputPortsForIdentitiesConflictApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RequestInputPortsForIdentitiesForbiddenApplicationJSON as json.
+func (s RequestInputPortsForIdentitiesForbiddenApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := jx.Raw(s)
+
+	if len(unwrapped) != 0 {
+		e.Raw(unwrapped)
+	}
+}
+
+// Decode decodes RequestInputPortsForIdentitiesForbiddenApplicationJSON from json.
+func (s *RequestInputPortsForIdentitiesForbiddenApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestInputPortsForIdentitiesForbiddenApplicationJSON to nil")
+	}
+	var unwrapped jx.Raw
+	if err := func() error {
+		v, err := d.RawAppend(nil)
+		unwrapped = jx.Raw(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = RequestInputPortsForIdentitiesForbiddenApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RequestInputPortsForIdentitiesForbiddenApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestInputPortsForIdentitiesForbiddenApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RequestInputPortsForIdentitiesRequest) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RequestInputPortsForIdentitiesRequest) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("consuming_identity_ids")
+		e.ArrStart()
+		for _, elem := range s.ConsumingIdentityIds {
+			json.EncodeUUID(e, elem)
+		}
+		e.ArrEnd()
+	}
+	{
+		e.FieldStart("output_ports")
+		e.ArrStart()
+		for _, elem := range s.OutputPorts {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+	{
+		e.FieldStart("justification")
+		e.Str(s.Justification)
+	}
+}
+
+var jsonFieldsNameOfRequestInputPortsForIdentitiesRequest = [3]string{
+	0: "consuming_identity_ids",
+	1: "output_ports",
+	2: "justification",
+}
+
+// Decode decodes RequestInputPortsForIdentitiesRequest from json.
+func (s *RequestInputPortsForIdentitiesRequest) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestInputPortsForIdentitiesRequest to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "consuming_identity_ids":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.ConsumingIdentityIds = make([]uuid.UUID, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem uuid.UUID
+					v, err := json.DecodeUUID(d)
+					elem = v
+					if err != nil {
+						return err
+					}
+					s.ConsumingIdentityIds = append(s.ConsumingIdentityIds, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_ids\"")
+			}
+		case "output_ports":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				s.OutputPorts = make([]RequestInputPortsForAbstractDataProductRequestItem, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem RequestInputPortsForAbstractDataProductRequestItem
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.OutputPorts = append(s.OutputPorts, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"output_ports\"")
+			}
+		case "justification":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.Justification = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"justification\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RequestInputPortsForIdentitiesRequest")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRequestInputPortsForIdentitiesRequest) {
+					name = jsonFieldsNameOfRequestInputPortsForIdentitiesRequest[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RequestInputPortsForIdentitiesRequest) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestInputPortsForIdentitiesRequest) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RequestInputPortsForIdentitiesResponse) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RequestInputPortsForIdentitiesResponse) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("input_port_ids")
+		e.ArrStart()
+		for _, elem := range s.InputPortIds {
+			json.EncodeUUID(e, elem)
+		}
+		e.ArrEnd()
+	}
+}
+
+var jsonFieldsNameOfRequestInputPortsForIdentitiesResponse = [1]string{
+	0: "input_port_ids",
+}
+
+// Decode decodes RequestInputPortsForIdentitiesResponse from json.
+func (s *RequestInputPortsForIdentitiesResponse) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestInputPortsForIdentitiesResponse to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "input_port_ids":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.InputPortIds = make([]uuid.UUID, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem uuid.UUID
+					v, err := json.DecodeUUID(d)
+					elem = v
+					if err != nil {
+						return err
+					}
+					s.InputPortIds = append(s.InputPortIds, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"input_port_ids\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RequestInputPortsForIdentitiesResponse")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRequestInputPortsForIdentitiesResponse) {
+					name = jsonFieldsNameOfRequestInputPortsForIdentitiesResponse[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RequestInputPortsForIdentitiesResponse) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestInputPortsForIdentitiesResponse) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

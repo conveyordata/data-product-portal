@@ -168,6 +168,7 @@ const (
 	RequestDataProductRoleAssignmentOperation                  OperationName = "RequestDataProductRoleAssignment"
 	RequestInputPortsForDataProductOperation                   OperationName = "RequestInputPortsForDataProduct"
 	RequestInputPortsForExplorationOperation                   OperationName = "RequestInputPortsForExploration"
+	RequestInputPortsForIdentitiesOperation                    OperationName = "RequestInputPortsForIdentities"
 	RequestOutputPortRoleAssignmentOperation                   OperationName = "RequestOutputPortRoleAssignment"
 	ResourceNameConstraintsOperation                           OperationName = "ResourceNameConstraints"
 	RevokeAdminOperation                                       OperationName = "RevokeAdmin"

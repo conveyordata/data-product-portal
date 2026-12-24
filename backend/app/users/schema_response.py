@@ -13,6 +13,7 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.data_products.output_ports.input_ports.schema import InputPortRequestBase
 from app.data_products.output_ports.schema import OutputPort
+from app.identities.schema import IdentityGet
 from app.shared.schema import ApiDateTime, ORMModel
 from app.users.enums import RequestTypes
 
@@ -51,8 +52,10 @@ class DataProductRoleAssignmentRequest(DataProductRoleAssignmentResponse):
 
 class UserInputPort(ORMModel):
     id: UUID
-    consuming_abstract_data_product_id: UUID
-    consuming_abstract_data_product: AbstractDataProductInfo
+    consuming_abstract_data_product_id: Optional[UUID] = None
+    consuming_abstract_data_product: Optional[AbstractDataProductInfo] = None
+    consuming_identity_id: Optional[UUID] = None
+    consuming_identity: Optional[IdentityGet] = None
     output_port_id: UUID
     output_port: OutputPort
     renewal_status: Optional[RenewalStatus] = None

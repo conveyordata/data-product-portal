@@ -18,6 +18,7 @@ from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.mcp.search import get_consuming_products
 from app.settings import settings
+from app.users.model import User
 from app.users.notifications.model import Notification
 from tests.factories import (
     AdminElevationFactory,
@@ -38,10 +39,11 @@ from tests.session_util import as_user, recorded_selects
 from tests.webhook_util import assert_event_in_queue, assert_event_not_in_queue
 
 ENDPOINT = "/api/v2/data_products/{}/output_ports/{}/input_ports"
+RESTRICTED = OutputPortAccessFunction.RESTRICTED
 
 
-def approver(output_port):
-    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+def approver(output_port, user=None):
+    user = user or UserFactory(external_id=settings.DEFAULT_USERNAME)
     DatasetRoleAssignmentFactory(
         user_id=user.id,
         role_id=RoleFactory(
@@ -84,6 +86,31 @@ def identity_input_port(session, output_port, identity_id) -> InputPort:
 def restrict(output_port, allowed_consumers: AllowedConsumers) -> None:
     TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
     TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers=allowed_consumers)
+
+
+def pending_request_for(output_port, user: User) -> InputPort:
+    return InputPortFactory(
+        output_port=output_port,
+        consuming_abstract_data_product=None,
+        consuming_identity=user,
+        request__requested_by=user,
+        status=InputPortStatus.PENDING,
+    )
+
+
+def decide(client: TestClient, decision: str, output_port, user, note="Because"):
+    return client.post(
+        f"/api/v2/data_products/{output_port.data_product_id}/output_ports/{output_port.id}/input_ports/{decision}",
+        json={"consuming_identity_id": str(user.id), "decision_note": note},
+    )
+
+
+def notified(session, event_type: EventType) -> set:
+    return set(
+        session.scalars(
+            select(Notification.user_id).join(Event).where(Event.name == event_type)
+        )
+    )
 
 
 class TestGrantToIdentity:
@@ -565,3 +592,165 @@ class TestInviteOnlyVisibilityForIdentities:
             parent=str(output_port.data_product_id),
             sub=str(user.id),
         )
+
+
+class TestDecideOnIdentityRequest:
+    def test_approve_output_port_as_input_port__gives_user_access(
+        self, client, session, capture_events
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        me = approver(output_port)
+        co_owner = UserFactory()
+        approver(output_port, co_owner)
+        lisa = UserFactory()
+        pending_request_for(output_port, lisa)
+        capture_events.captured_events.clear()
+
+        response = decide(client, "approve", output_port, lisa, "Welcome")
+
+        assert response.status_code == 200, response.text
+        input_port = identity_input_port(session, output_port, lisa.id)
+        assert input_port.status == InputPortStatus.APPROVED
+        assert input_port.current_request.decided_by_id == me.id
+        assert input_port.current_request.decision_note == "Welcome"
+        assert_event_in_queue("identity_input_port.event", capture_events)
+        assert notified(session, EventType.DATA_PRODUCT_DATASET_LINK_APPROVED) == {
+            lisa.id,
+            co_owner.id,
+        }
+
+    def test_approve_output_port_as_input_port__refuses_when_users_no_longer_allowed(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        pending_request_for(output_port, lisa)
+        restrict(output_port, AllowedConsumers.DATA_PRODUCTS_AND_EXPLORATIONS)
+
+        response = decide(client, "approve", output_port, lisa)
+
+        assert response.status_code == 409, response.text
+        assert (
+            identity_input_port(session, output_port, lisa.id).status
+            == InputPortStatus.PENDING
+        )
+
+    def test_approve_output_port_as_input_port__refuses_deactivated_user(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        pending_request_for(output_port, lisa)
+
+        response = decide(client, "approve", output_port, lisa)
+
+        assert response.status_code == 400, response.text
+        assert (
+            identity_input_port(session, output_port, lisa.id).status
+            == InputPortStatus.PENDING
+        )
+
+    def test_deny_output_port_as_input_port__denies_and_notifies_user(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        pending_request_for(output_port, lisa)
+
+        response = decide(client, "deny", output_port, lisa, "Use the report")
+
+        assert response.status_code == 200, response.text
+        input_port = identity_input_port(session, output_port, lisa.id)
+        assert input_port.status == InputPortStatus.DENIED
+        assert input_port.current_request.decision_note == "Use the report"
+        assert notified(session, EventType.DATA_PRODUCT_DATASET_LINK_DENIED) == {
+            lisa.id
+        }
+
+    @pytest.mark.parametrize("decision", ["approve", "deny"])
+    def test_approve_or_deny_output_port_as_input_port__without_pending_request(
+        self, client, decision
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        pending_request_for(output_port, lisa)
+        decide(client, "deny", output_port, lisa)
+
+        assert decide(client, decision, output_port, lisa).status_code == 400
+
+    @pytest.mark.parametrize("decision", ["approve", "deny"])
+    def test_approve_or_deny_output_port_as_input_port__requires_approver(
+        self, client, session, decision
+    ):
+        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        pending_request_for(output_port, me)
+
+        assert decide(client, decision, output_port, me).status_code == 403
+        assert (
+            identity_input_port(session, output_port, me.id).status
+            == InputPortStatus.PENDING
+        )
+
+    @pytest.mark.parametrize("decision", ["approve", "deny"])
+    def test_approve_or_deny_output_port_as_input_port__requires_exactly_one_consumer(
+        self, client, decision
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        me = approver(output_port)
+        url = f"/api/v2/data_products/{output_port.data_product_id}/output_ports/{output_port.id}/input_ports/{decision}"
+
+        neither = client.post(url, json={"decision_note": "x"})
+        both = client.post(
+            url,
+            json={
+                "decision_note": "x",
+                "consuming_identity_id": str(me.id),
+                "consuming_data_product_id": str(output_port.data_product_id),
+            },
+        )
+
+        assert neither.status_code == both.status_code == 422
+
+
+class TestIdentityRequestLists:
+    def test_get_user_requests__shows_own_request(self, client):
+        me = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        client.post(
+            "/api/v2/identities/input_ports",
+            json={
+                "consuming_identity_ids": [str(me.id)],
+                "output_ports": [{"output_port_id": str(output_port.id)}],
+                "justification": "Quarterly forecast",
+            },
+        )
+
+        response = client.get("/api/v2/users/current/my_requests")
+
+        assert response.status_code == 200, response.text
+        [request] = response.json()["my_requests"]
+        assert request["decision"] == "pending"
+        assert request["input_port"]["output_port_id"] == str(output_port.id)
+        assert request["input_port"]["consuming_abstract_data_product"] is None
+        assert request["input_port"]["consuming_identity"]["type"] == "user"
+        assert request["input_port"]["consuming_identity"]["email"] == me.email
+
+    def test_get_user_pending_actions__shows_request_to_approver_only(self, client):
+        mine = OutputPortFactory(access_function=RESTRICTED)
+        approver(mine)
+        lisa = UserFactory()
+        pending_request_for(mine, lisa)
+        pending_request_for(OutputPortFactory(access_function=RESTRICTED), lisa)
+
+        response = client.get("/api/v2/users/current/pending_actions")
+
+        assert response.status_code == 200, response.text
+        [action] = response.json()["pending_actions"]
+        assert action["input_port"]["output_port_id"] == str(mine.id)
+        assert action["input_port"]["consuming_identity_id"] == str(lisa.id)
+        assert action["input_port"]["consuming_identity"]["email"] == lisa.email

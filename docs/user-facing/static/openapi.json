@@ -10766,6 +10766,67 @@
         }
       }
     },
+    "/api/v2/identities/input_ports": {
+      "post": {
+        "tags": [
+          "Identities"
+        ],
+        "summary": "Request Input Ports For Identities",
+        "operationId": "request_input_ports_for_identities",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInputPortsForIdentitiesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestInputPortsForIdentitiesResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You can only request access for yourself",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "You can only request access for yourself"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by users and groups",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by users and groups"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/authn/device/device_token": {
       "post": {
         "tags": [
@@ -11621,9 +11682,28 @@
       "ApproveOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "decision_note": {
             "anyOf": [
@@ -11638,9 +11718,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "consuming_data_product_id"
-        ],
         "title": "ApproveOutputPortAsInputPortRequest"
       },
       "AssignmentFilter": {
@@ -14286,9 +14363,28 @@
       "DenyOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "decision_note": {
             "type": "string",
@@ -14297,7 +14393,6 @@
         },
         "type": "object",
         "required": [
-          "consuming_data_product_id",
           "decision_note"
         ],
         "title": "DenyOutputPortAsInputPortRequest"
@@ -19805,6 +19900,55 @@
         ],
         "title": "RequestInputPortsForExplorationResponse"
       },
+      "RequestInputPortsForIdentitiesRequest": {
+        "properties": {
+          "consuming_identity_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Consuming Identity Ids"
+          },
+          "output_ports": {
+            "items": {
+              "$ref": "#/components/schemas/RequestInputPortsForAbstractDataProductRequestItem"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Output Ports"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consuming_identity_ids",
+          "output_ports",
+          "justification"
+        ],
+        "title": "RequestInputPortsForIdentitiesRequest"
+      },
+      "RequestInputPortsForIdentitiesResponse": {
+        "properties": {
+          "input_port_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Input Port Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_port_ids"
+        ],
+        "title": "RequestInputPortsForIdentitiesResponse"
+      },
       "RequestOutputPortRoleAssignment": {
         "properties": {
           "user_id": {
@@ -21699,12 +21843,48 @@
             "title": "Id"
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product": {
-            "$ref": "#/components/schemas/AbstractDataProductInfo"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
+          },
+          "consuming_identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityGet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "output_port_id": {
             "type": "string",
@@ -21731,8 +21911,6 @@
         "type": "object",
         "required": [
           "id",
-          "consuming_abstract_data_product_id",
-          "consuming_abstract_data_product",
           "output_port_id",
           "output_port",
           "current_request"

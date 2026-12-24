@@ -361,8 +361,10 @@ export type InputPortRequestBase = {
 };
 export type UserInputPort = {
   id: string;
-  consuming_abstract_data_product_id: string;
-  consuming_abstract_data_product: AbstractDataProductInfo;
+  consuming_abstract_data_product_id?: string | null;
+  consuming_abstract_data_product?: AbstractDataProductInfo | null;
+  consuming_identity_id?: string | null;
+  consuming_identity?: IdentityGet | null;
   output_port_id: string;
   output_port: OutputPort;
   renewal_status?: RenewalStatus | null;

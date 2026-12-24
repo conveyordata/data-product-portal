@@ -9,7 +9,7 @@ import {
     notifiedUser,
     requestNotification,
 } from '@/tests/mocks/userNotifications.ts';
-import { mockUserPendingActions, roleAssignmentRequest } from '@/tests/mocks/userPendingActions.ts';
+import { mockUserPendingActions, roleAssignmentRequest, userAccessRequest } from '@/tests/mocks/userPendingActions.ts';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
 
 function renderBlock() {
@@ -44,6 +44,36 @@ describe('HomeNotifications', () => {
         expect(screen.getByText('Waiting for your decision (7)')).toBeInTheDocument();
         expect(screen.getAllByRole('button', { name: 'Acknowledge' })).toHaveLength(7);
         expect(screen.getByText('Announcements (7)')).toBeInTheDocument();
+    });
+
+    it.each([
+        { button: 'Accept', endpoint: 'approve' },
+        { button: 'Decline', endpoint: 'deny' },
+    ])('sends $endpoint for a request from a user', async ({ button, endpoint }) => {
+        const user = userEvent.setup();
+        let decided: unknown;
+        mockUserPendingActions([userAccessRequest('r1', 'Sales dashboard')]);
+        mockUserNotifications([]);
+        server.use(
+            http.post(
+                `*/api/v2/data_products/data-product-1/output_ports/output-port-r1/input_ports/${endpoint}`,
+                async ({ request }) => {
+                    decided = await request.json();
+                    return HttpResponse.json(null);
+                },
+            ),
+        );
+
+        renderBlock();
+        expect(await screen.findByText(/Lena Wouters requests read access to Sales dashboard/)).toBeInTheDocument();
+        await user.click(screen.getByText('Review'));
+        expect(await screen.findByText('Quarterly forecast')).toBeInTheDocument();
+        await user.type(screen.getByLabelText('Decision note'), 'Noted');
+        await user.click(screen.getByText(button));
+
+        await waitFor(() =>
+            expect(decided).toEqual({ consuming_identity_id: notifiedUser.id, decision_note: 'Noted' }),
+        );
     });
 
     it('still shows announcements when requests fail to load', async () => {

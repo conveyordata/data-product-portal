@@ -1,3 +1,4 @@
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -199,12 +200,51 @@ def approve_output_port_as_input_port(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
+    match body:
+        case ApproveOutputPortAsInputPortRequest(
+            consuming_identity_id=UUID() as identity_id
+        ):
+            InputPortService(db).approve_identity_request(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_identity_id=identity_id,
+                actor=authenticated_user,
+                decision_note=body.decision_note,
+            )
+            _record_identity_event(
+                db,
+                EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                output_port_id,
+                identity_id,
+                authenticated_user.id,
+            )
+        case ApproveOutputPortAsInputPortRequest(
+            consuming_data_product_id=UUID() as consumer_id
+        ):
+            _approve_for_data_product(
+                db,
+                data_product_id,
+                output_port_id,
+                consumer_id,
+                body.decision_note,
+                authenticated_user,
+            )
+
+
+def _approve_for_data_product(
+    db: DbSession,
+    data_product_id: UUID,
+    output_port_id: UUID,
+    consumer_id: UUID,
+    decision_note: Optional[str],
+    authenticated_user: AuthenticatedUser,
+) -> None:
     approved_input_port = InputPortService(db).approve_output_port_as_input_port(
         data_product_id=data_product_id,
         output_port_id=output_port_id,
-        consuming_data_product_id=body.consuming_data_product_id,
+        consuming_data_product_id=consumer_id,
         actor=authenticated_user,
-        decision_note=body.decision_note,
+        decision_note=decision_note,
     )
 
     event_id = EventService(db).create_event(
@@ -245,12 +285,51 @@ def deny_output_port_as_input_port(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
+    match body:
+        case DenyOutputPortAsInputPortRequest(
+            consuming_identity_id=UUID() as identity_id
+        ):
+            InputPortService(db).deny_identity_request(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_identity_id=identity_id,
+                actor=authenticated_user,
+                decision_note=body.decision_note,
+            )
+            _record_identity_event(
+                db,
+                EventType.DATA_PRODUCT_DATASET_LINK_DENIED,
+                output_port_id,
+                identity_id,
+                authenticated_user.id,
+            )
+        case DenyOutputPortAsInputPortRequest(
+            consuming_data_product_id=UUID() as consumer_id
+        ):
+            _deny_for_data_product(
+                db,
+                data_product_id,
+                output_port_id,
+                consumer_id,
+                body.decision_note,
+                authenticated_user,
+            )
+
+
+def _deny_for_data_product(
+    db: DbSession,
+    data_product_id: UUID,
+    output_port_id: UUID,
+    consumer_id: UUID,
+    decision_note: str,
+    authenticated_user: AuthenticatedUser,
+) -> None:
     input_port = InputPortService(db).deny_output_port_as_input_port(
         data_product_id=data_product_id,
         output_port_id=output_port_id,
-        consuming_data_product_id=body.consuming_data_product_id,
+        consuming_data_product_id=consumer_id,
         actor=authenticated_user,
-        decision_note=body.decision_note,
+        decision_note=decision_note,
     )
 
     event_id = EventService(db).create_event(

@@ -1,4 +1,4 @@
-import { api } from "@/store/api/services/generated/machineUsersApi";
+import { api } from "@/store/api/services/generated/identitiesApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
     getDataProductsLifecycles: build.query<
