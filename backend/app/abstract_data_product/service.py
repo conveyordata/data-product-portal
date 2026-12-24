@@ -4,7 +4,7 @@ from typing import Optional, Sequence
 from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from app.abstract_data_product.input_ports.enums import InputPortRequestDecision
@@ -191,6 +191,8 @@ class AbstractDataProductService:
             ],
             populate_existing=True,
         )
+        if "input_ports" in inspect(adp).unloaded:
+            adp = self._get_adp_with_input_ports(adp.id)
         self._ensure_not_deleting(adp)
         self._ensure_not_deleting(output_port.data_product)
         existing = next(
