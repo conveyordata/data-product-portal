@@ -1,7 +1,7 @@
-import { Badge, type TableColumnsType } from 'antd';
+import type { TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 
-import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
+import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import { OutputPortPopoverTitle } from '@/components/output-ports/output-port-popover-title/output-port-popover-title.tsx';
@@ -9,9 +9,6 @@ import { OutputPortTitle } from '@/components/output-ports/output-port-title/out
 import { OutputPortActionButton } from '@/pages/technical-asset/components/technical-asset-tabs/output-port-tab/components/output-port-table/output-port-action-button.component.tsx';
 import type { OutputPortLink } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { createMarketplaceOutputPortPath } from '@/types/navigation.ts';
-import { DecisionStatus } from '@/types/roles';
-import { getDecisionStatusBadgeStatus, getDecisionStatusLabel } from '@/utils/status.helper.ts';
-import styles from './output-port-table.module.scss';
 
 type Props = {
     t: TFunction;
@@ -27,28 +24,16 @@ export const getDataOutputDatasetsColumns = ({ t, dataProductId }: Props): Table
         {
             title: t('Name'),
             dataIndex: 'name',
-            render: (_, { output_port, status }) => {
-                const isDatasetRequestApproved = status === DecisionStatus.Approved;
+            render: (_, { output_port }) => {
                 const popoverTitle = (
-                    <OutputPortPopoverTitle
-                        name={output_port.name}
-                        accessType={output_port.access_type}
-                        isApproved={isDatasetRequestApproved}
-                    />
+                    <OutputPortPopoverTitle name={output_port.name} accessType={output_port.access_type} isApproved />
                 );
                 return (
                     <TableCellAvatar
                         popover={{ title: popoverTitle, content: output_port.description }}
                         linkTo={createMarketplaceOutputPortPath(output_port.id, output_port.data_product_id)}
-                        icon={<CustomSvgIconLoader iconComponent={outputPortBorderIcon} />}
+                        icon={<CustomSvgIconLoader iconComponent={outputPortOutlineIcon} />}
                         title={<OutputPortTitle name={output_port.name} accessType={output_port.access_type} />}
-                        subtitle={
-                            <Badge
-                                status={getDecisionStatusBadgeStatus(status)}
-                                text={getDecisionStatusLabel(t, status)}
-                                className={styles.noSelect}
-                            />
-                        }
                     />
                 );
             },
@@ -57,13 +42,12 @@ export const getDataOutputDatasetsColumns = ({ t, dataProductId }: Props): Table
         {
             title: t('Actions'),
             key: 'action',
-            render: (_, { output_port, output_port_id, status }) => {
+            render: (_, { output_port, output_port_id }) => {
                 return (
                     <OutputPortActionButton
                         outputPort={output_port}
                         technicalAssetId={output_port_id}
                         dataProductId={dataProductId}
-                        status={status}
                     />
                 );
             },

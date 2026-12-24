@@ -207,6 +207,23 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/data_products/${queryArg}/settings`,
       }),
     }),
+    getGovernance: build.query<GetGovernanceApiResponse, GetGovernanceApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg}/computational_governance`,
+      }),
+    }),
+    getGovernanceHistory: build.query<
+      GetGovernanceHistoryApiResponse,
+      GetGovernanceHistoryApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/computational_governance/history`,
+        params: {
+          since: queryArg.since,
+          until: queryArg.until,
+        },
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -320,6 +337,16 @@ export type RemoveInputPortForDataProductApiArg = {
 export type GetDataProductSettingsApiResponse =
   /** status 200 Successful Response */ GetDataProductSettingsResponse;
 export type GetDataProductSettingsApiArg = string;
+export type GetGovernanceApiResponse =
+  /** status 200 Successful Response */ GovernanceCurrentResponse;
+export type GetGovernanceApiArg = string;
+export type GetGovernanceHistoryApiResponse =
+  /** status 200 Successful Response */ GovernanceHistoryResponse;
+export type GetGovernanceHistoryApiArg = {
+  id: string;
+  since?: string | null;
+  until?: string | null;
+};
 export type CreateDataProductResponse = {
   id: string;
 };
@@ -686,6 +713,38 @@ export type DataProductSettingValue = {
 export type GetDataProductSettingsResponse = {
   data_product_settings: DataProductSettingValue[];
 };
+export type GovernanceQualityObservation = {
+  output_port_id: string;
+  summary_id: string | null;
+  reported_at: string | null;
+  overall_status: DataQualityStatus | null;
+};
+export type GovernanceCheckResponse = {
+  key: CheckKey;
+  redacted: boolean;
+  earned_fraction?: number | null;
+  reason?: CheckReason | null;
+  observed_at?: string | null;
+  observed_count?: number | null;
+  eligible_count?: number | null;
+  output_port_ids?: string[] | null;
+  quality_observations?: GovernanceQualityObservation[] | null;
+};
+export type GovernanceAssessmentResponse = {
+  evaluated_at: string;
+  score: number | null;
+  assessment_revision: number;
+  checks: GovernanceCheckResponse[];
+};
+export type GovernanceCurrentResponse = {
+  assessment: GovernanceAssessmentResponse | null;
+  stale: boolean;
+  last_failure_at: string | null;
+  interrupted: boolean;
+};
+export type GovernanceHistoryResponse = {
+  assessments: GovernanceAssessmentResponse[];
+};
 export enum DataProductVisibility {
   Hidden = "hidden",
   Discoverable = "discoverable",
@@ -779,6 +838,22 @@ export enum DataProductSettingScope {
   Dataproduct = "dataproduct",
   Dataset = "dataset",
 }
+export enum CheckKey {
+  Description = "description",
+  DataProductAbout = "data_product_about",
+  PublishedOutputPort = "published_output_port",
+  ReportedQuality = "reported_quality",
+}
+export enum CheckReason {
+  Inapplicable = "inapplicable",
+}
+export enum DataQualityStatus {
+  Success = "success",
+  Failure = "failure",
+  Warning = "warning",
+  Error = "error",
+  Unknown = "unknown",
+}
 export const {
   useCreateDataProductMutation,
   useGetDataProductsQuery,
@@ -809,4 +884,8 @@ export const {
   useRemoveInputPortForDataProductMutation,
   useGetDataProductSettingsQuery,
   useLazyGetDataProductSettingsQuery,
+  useGetGovernanceQuery,
+  useLazyGetGovernanceQuery,
+  useGetGovernanceHistoryQuery,
+  useLazyGetGovernanceHistoryQuery,
 } = injectedRtkApi;

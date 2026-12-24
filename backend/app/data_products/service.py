@@ -56,7 +56,6 @@ from app.data_products.schema_request import (
     DataProductUsageUpdate,
 )
 from app.data_products.schema_response import (
-    GetDataProductResponse,
     UpdateDataProductResponse,
 )
 from app.data_products.technical_assets.environment_configuration_service import (
@@ -110,7 +109,7 @@ class DataProductService(AbstractDataProductService):
 
         return rolled_up_tags
 
-    def get_data_product(self, id: UUID) -> GetDataProductResponse:
+    def get_data_product(self, id: UUID) -> DataProductModel:
         # db.scalar instead of db.get: db.get uses the identity map and may return a
         # cached object without tags loaded, silently ignoring the selectinload option.
         data_product = self.db.scalar(
@@ -525,8 +524,7 @@ class DataProductService(AbstractDataProductService):
                             id=f"{downstream_datasets.output_port_id}-{technical_asset.id}-2",
                             target=f"{downstream_datasets.output_port_id}_2",
                             source=technical_asset.id,
-                            animated=downstream_datasets.status
-                            == DecisionStatus.APPROVED,
+                            animated=True,
                         )
                     )
                     if level >= 3:
@@ -630,9 +628,13 @@ class DataProductService(AbstractDataProductService):
     ) -> None:
         # Flush pending domain changes first so their events are not discarded below
         self.db.flush()
+        # One text per batch: a batch pads every text to its longest one
         embeddings = self.embedding_model.embed(
-            DataProductEmbedModel.model_validate(dp).model_dump_json()
-            for dp in data_products
+            (
+                DataProductEmbedModel.model_validate(dp).model_dump_json()
+                for dp in data_products
+            ),
+            batch_size=1,
         )
         # Search index maintenance is not a domain change, so emit no webhook events
         with discard_events():

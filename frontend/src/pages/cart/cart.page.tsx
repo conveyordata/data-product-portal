@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
-import ExplorationBorderIcon from '@/assets/icons/border-icons/exploration-border-icon.svg?react';
+import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
+import ExplorationOutlineIcon from '@/assets/icons/outline-icons/exploration-outline-icon.svg?react';
 import { CardSelection } from '@/components/card-selection/card-selection.tsx';
 import { EmptyState } from '@/components/empty-state/empty-state.component.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
@@ -25,10 +26,10 @@ import {
     selectCartDataProductTypeChoice,
     selectCartExistingOrNewChoice,
     selectCartOutputPortIds,
+    selectCartOutputPorts,
     setCartExplorationChoices,
 } from '@/store/features/cart/cart-slice.ts';
 import { ApplicationPaths } from '@/types/navigation.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 
 function ExplorationsCart() {
     const { t } = useTranslation();
@@ -83,8 +84,9 @@ function ExplorationsCart() {
         data: { output_ports: outputPorts = [] } = {},
         isFetching: fetchingOutputPorts,
         isSuccess,
-    } = useGetOutputPortsQuery(AssignmentFilter.All);
+    } = useGetOutputPortsQuery(AssignmentFilter.All, { refetchOnMountOrArgChange: true });
     const cartOutputPortIds = useSelector(selectCartOutputPortIds);
+    const cartItems = useSelector(selectCartOutputPorts);
 
     useEffect(() => {
         if (!isSuccess || cartOutputPortIds.length === 0) {
@@ -107,28 +109,52 @@ function ExplorationsCart() {
         }
         return outputPorts?.filter((outputPort) => cartOutputPortIds.includes(outputPort.id));
     }, [outputPorts, cartOutputPortIds]);
+    const hasMissingAccessMode = useMemo(
+        () =>
+            cartItems.some(({ outputPortId, accessModeId }) => {
+                const outputPort = outputPorts.find(({ id }) => id === outputPortId);
+                return (
+                    outputPort !== undefined &&
+                    outputPort.access_modes.length > 0 &&
+                    !outputPort.access_modes.some(({ id }) => id === accessModeId)
+                );
+            }),
+        [cartItems, outputPorts],
+    );
+    const requestedOutputPorts = useMemo(
+        () =>
+            cartItems.map(({ outputPortId, accessModeId }) => {
+                const outputPort = outputPorts.find(({ id }) => id === outputPortId);
+                return { outputPortId, accessModeId: outputPort?.access_modes.length === 0 ? undefined : accessModeId };
+            }),
+        [cartItems, outputPorts],
+    );
     const form = useMemo(() => {
         if (!dataProductTypeChoice || !existingOrNewChoice) {
             return null;
         }
+        const submitProps = {
+            cartOutputPorts: requestedOutputPorts,
+            submitBlocked: fetchingOutputPorts || hasMissingAccessMode,
+        };
         if (dataProductTypeChoice === DataProductChoiceOptions.data_product) {
             if (existingOrNewChoice === ExistingOrNew.existing) {
-                return <ExistingDataProductForm setSelectedDataProductId={setSelectedDataProductId} />;
+                return <ExistingDataProductForm setSelectedDataProductId={setSelectedDataProductId} {...submitProps} />;
             }
             if (existingOrNewChoice === ExistingOrNew.new) {
-                return <NewDataProductForm />;
+                return <NewDataProductForm {...submitProps} />;
             }
         }
         if (dataProductTypeChoice === DataProductChoiceOptions.exploration) {
             if (existingOrNewChoice === ExistingOrNew.new) {
-                return <NewExplorationForm />;
+                return <NewExplorationForm {...submitProps} />;
             }
             if (existingOrNewChoice === ExistingOrNew.existing) {
-                return <ExistingExplorationForm setSelectedExplorationId={setSelectedExplorationId} />;
+                return <ExistingExplorationForm setSelectedExplorationId={setSelectedExplorationId} {...submitProps} />;
             }
         }
         return null;
-    }, [dataProductTypeChoice, existingOrNewChoice]);
+    }, [dataProductTypeChoice, existingOrNewChoice, fetchingOutputPorts, hasMissingAccessMode, requestedOutputPorts]);
     if (cartOutputPortIds?.length === 0) {
         return (
             <EmptyState
@@ -154,7 +180,7 @@ function ExplorationsCart() {
                             {
                                 title: t('I want to explore this data'),
                                 description: t('I need a one-time answer or personal sandbox'),
-                                icon: <ExplorationBorderIcon />,
+                                icon: <ExplorationOutlineIcon />,
                                 value: DataProductChoiceOptions.exploration,
                                 dataCy: 'checkout-explore-data',
                             },
@@ -163,8 +189,7 @@ function ExplorationsCart() {
                                 description: t('I want to transform, govern and share data with others'),
                                 icon: (
                                     <CustomSvgIconLoader
-                                        iconComponent={getDataProductTypeIcon()}
-                                        hasRoundBorder={true}
+                                        iconComponent={dataProductOutlineIcon}
                                         color={
                                             dataProductTypeChoice === DataProductChoiceOptions.data_product
                                                 ? 'primary'

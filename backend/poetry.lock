@@ -387,18 +387,18 @@ files = [
 
 [[package]]
 name = "boto3"
-version = "1.44.21"
+version = "1.45.1"
 description = "The AWS SDK for Python (Boto3)"
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "plugins"]
 files = [
-    {file = "boto3-1.44.21-py3-none-any.whl", hash = "sha256:a205e807ca85035f6984b2b10da71085e8bb0f7641e849f496bcddff9a3232a2"},
-    {file = "boto3-1.44.21.tar.gz", hash = "sha256:4fd91567b81c77f45ef55843998a1f8a9afe1cd76b5696564911ad8ef7917803"},
+    {file = "boto3-1.45.1-py3-none-any.whl", hash = "sha256:d8fbe5594a579a03c796b0639ee73186c625c7ed631b157294fce5aa7c1d5bc7"},
+    {file = "boto3-1.45.1.tar.gz", hash = "sha256:ce56e9005d56212cfc99b19a19c762d4bf21cf2a282db3a9762d10acf3e2ea2c"},
 ]
 
 [package.dependencies]
-botocore = ">=1.44.21,<1.45.0"
+botocore = ">=1.45.1,<1.46.0"
 jmespath = ">=0.7.1,<2.0.0"
 s3transfer = ">=0.19.0,<0.20.0"
 
@@ -407,19 +407,19 @@ crt = ["botocore[crt] (>=1.21.0,<2.0a0)"]
 
 [[package]]
 name = "botocore"
-version = "1.44.23"
+version = "1.45.5"
 description = "Low-level, data-driven core of boto 3."
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "plugins"]
 files = [
-    {file = "botocore-1.44.23-py3-none-any.whl", hash = "sha256:881ae605df66fd9e45da8c8147ca20807a553bdf253da7432321db5c51b4bac8"},
-    {file = "botocore-1.44.23.tar.gz", hash = "sha256:839b05f77d46b7c2fda003c7274ae55bc3751516ad6213b707abf1687c3a6f4b"},
+    {file = "botocore-1.45.5-py3-none-any.whl", hash = "sha256:61c8dfd2c779b772305c3abb41f070424215eec602fb6ef2449ae5843982c3e4"},
+    {file = "botocore-1.45.5.tar.gz", hash = "sha256:7f9ce313e76d13cd78b6f32ad4de12e8e4e9d025f31c29df97dfd12ee688bda9"},
 ]
 
 [package.dependencies]
 jmespath = ">=0.7.1,<2.0.0"
-python-dateutil = ">=2.1,<3.0.0"
+python-dateutil = ">=2.1,<5"
 urllib3 = ">=1.25.4,!=2.2.0,<3"
 
 [package.extras]
@@ -427,14 +427,14 @@ crt = ["awscrt (==0.38.0)"]
 
 [[package]]
 name = "bracex"
-version = "3.2"
+version = "3.4"
 description = "Bash style brace expander."
 optional = false
-python-versions = ">=3.11"
+python-versions = ">=3.11.5"
 groups = ["main"]
 files = [
-    {file = "bracex-3.2-py3-none-any.whl", hash = "sha256:8f3e908a452f66707e1d6d91b3d7d7d4c649d248df18537c0dc710aeb9c30d87"},
-    {file = "bracex-3.2.tar.gz", hash = "sha256:0a3d40bfae4caae4d3bfd0ea715874799fab711c38fd4012cc35343e815405cd"},
+    {file = "bracex-3.4-py3-none-any.whl", hash = "sha256:75f1957b8ce1f673f3d39adcf2706436a8e8a380b631fdf3f4485fe25623f86f"},
+    {file = "bracex-3.4.tar.gz", hash = "sha256:97b698bd66691da354db9b8886070376ca7d42b104de2b520c67d251eeffbff8"},
 ]
 
 [[package]]
@@ -1440,14 +1440,14 @@ tzdata = ["tzdata"]
 
 [[package]]
 name = "fastapi"
-version = "0.166.0"
+version = "0.168.1"
 description = "FastAPI framework, high performance, easy to learn, fast to code, ready for production"
 optional = false
 python-versions = ">=3.11"
 groups = ["main", "plugins", "test"]
 files = [
-    {file = "fastapi-0.166.0-py3-none-any.whl", hash = "sha256:1fe7c83e328de6931066ac4c46eb442a5591ea4aa7232373d61cc61e606b0011"},
-    {file = "fastapi-0.166.0.tar.gz", hash = "sha256:187beb3fa5a749e0644fe90fd4b4cd9f0569e67dc04901b04da9a941a19c2db7"},
+    {file = "fastapi-0.168.1-py3-none-any.whl", hash = "sha256:8d1c9698383b146ec270dbe27d117371d899e0976f703e2b4c404eadc0308e3e"},
+    {file = "fastapi-0.168.1.tar.gz", hash = "sha256:d1fb01eb0cd91bb28f9363dd7b5f836e51d38df9d03361fe936d968354cb3d28"},
 ]
 
 [package.dependencies]
@@ -1456,7 +1456,7 @@ anyio = ">=4.1.0"
 opentelemetry-api = ">=1.44.0"
 pydantic = ">=2.9.0"
 starlette = ">=1.6.0"
-typing-extensions = ">=4.8.0"
+typing-extensions = ">=4.13.0"
 typing-inspection = ">=0.4.2"
 
 [package.extras]
@@ -1491,46 +1491,47 @@ tqdm = ">=4.66,<5"
 
 [[package]]
 name = "fastmcp"
-version = "4.2.7"
+version = "4.2.10"
 description = "The fast, Pythonic way to build MCP servers and clients."
 optional = false
 python-versions = ">=3.11"
 groups = ["main", "plugins"]
 files = [
-    {file = "fastmcp-4.2.7-py3-none-any.whl", hash = "sha256:551864d5ab78301a4d1c06260a1547c7d3460445af69f9ed0e881d8baad30aad"},
-    {file = "fastmcp-4.2.7.tar.gz", hash = "sha256:df6757b7612dde81fe06f0744931f3b5f5b06e6e1fe9f3ce0aabeee2ec2ca562"},
+    {file = "fastmcp-4.2.10-py3-none-any.whl", hash = "sha256:1a1d4388480eb09ea4597a414cf3400b89bd06d12d9d47d4ac70fc072964deb6"},
+    {file = "fastmcp-4.2.10.tar.gz", hash = "sha256:3bf4e2e8efdd6ea96a84bbc091249edb575dd9ac6566eed3bcd748d6247f9943"},
 ]
 
 [package.dependencies]
-fastmcp-slim = {version = "4.2.7", extras = ["client", "server"]}
+fastmcp-slim = {version = "4.2.10", extras = ["client", "server"]}
 
 [package.extras]
-anthropic = ["fastmcp-slim[anthropic] (==4.2.7)"]
-apps = ["fastmcp-slim[apps] (==4.2.7)"]
-azure = ["fastmcp-slim[azure] (==4.2.7)"]
-code-mode = ["fastmcp-slim[code-mode] (==4.2.7)"]
-events = ["fastmcp-events (==4.2.7)"]
-gemini = ["fastmcp-slim[gemini] (==4.2.7)"]
-jev = ["fastmcp-slim[jev] (==4.2.7)"]
-openai = ["fastmcp-slim[openai] (==4.2.7)"]
-tasks = ["fastmcp-tasks (==4.2.7)"]
+anthropic = ["fastmcp-slim[anthropic] (==4.2.10)"]
+apps = ["fastmcp-slim[apps] (==4.2.10)"]
+azure = ["fastmcp-slim[azure] (==4.2.10)"]
+code-mode = ["fastmcp-slim[code-mode] (==4.2.10)"]
+events = ["fastmcp-events (==4.2.10)"]
+gemini = ["fastmcp-slim[gemini] (==4.2.10)"]
+jev = ["fastmcp-slim[jev] (==4.2.10)"]
+openai = ["fastmcp-slim[openai] (==4.2.10)"]
+tasks = ["fastmcp-tasks (==4.2.10)"]
 
 [[package]]
 name = "fastmcp-slim"
-version = "4.2.7"
+version = "4.2.10"
 description = "The dependency-slim FastMCP package."
 optional = false
 python-versions = ">=3.11"
 groups = ["main", "plugins"]
 files = [
-    {file = "fastmcp_slim-4.2.7-py3-none-any.whl", hash = "sha256:0b9268d1c30834f19eca4551d01a1ab84589fe8d128232d6c052dcf33a948737"},
-    {file = "fastmcp_slim-4.2.7.tar.gz", hash = "sha256:4aedcf70593df8d8a19deadb2694d249e99fc8349c26ab0d90c9ef80518eab9c"},
+    {file = "fastmcp_slim-4.2.10-py3-none-any.whl", hash = "sha256:9f766c00705f6922cd005a5d177439dc7957538ef4870457b9ca7b85b918b2d5"},
+    {file = "fastmcp_slim-4.2.10.tar.gz", hash = "sha256:dc0513078d42a5f4382c827ea137fa72a7e437040d2233881a36be7c3e22d4cd"},
 ]
 
 [package.dependencies]
 beartype = {version = ">=0.23.0rc2", optional = true, markers = "python_version >= \"3.15\" and (extra == \"client\" or extra == \"server\")"}
 certifi = {version = ">=2026.10.19", optional = true, markers = "extra == \"server\""}
 cyclopts = {version = ">=4.0.0", optional = true, markers = "extra == \"server\""}
+email-validator = {version = ">=2.0.0", optional = true, markers = "extra == \"client\""}
 exceptiongroup = {version = ">=1.2.2", optional = true, markers = "extra == \"client\" or extra == \"server\""}
 griffelib = {version = ">=2.0.0", optional = true, markers = "extra == \"server\""}
 httpx2 = {version = ">=2.5.0", optional = true, markers = "extra == \"client\" or extra == \"server\""}
@@ -1542,15 +1543,15 @@ mcp = {version = ">=2.3.0,<3.0.0", optional = true, markers = "extra == \"client
 mcp-types = ">=2.0.0,<3.0.0"
 openapi-pydantic = {version = ">=0.6.0", optional = true, markers = "extra == \"server\""}
 opentelemetry-api = {version = ">=1.45.2", optional = true, markers = "extra == \"client\" or extra == \"server\""}
-packaging = {version = ">=24.0", optional = true, markers = "extra == \"server\""}
+packaging = {version = ">=24.0", optional = true, markers = "extra == \"client\" or extra == \"server\""}
 platformdirs = ">=4.0.0"
 py-key-value-aio = {version = ">=0.4.6,<0.6.0", extras = ["filetree", "memory"], optional = true, markers = "extra == \"client\" or extra == \"server\""}
-pydantic = {version = ">=2.12.0", extras = ["email"]}
+pydantic = ">=2.12.0"
 pydantic-settings = ">=2.0.0"
 pyperclip = {version = ">=1.9.0", optional = true, markers = "extra == \"server\""}
 python-dotenv = ">=1.1.0"
 python-multipart = {version = ">=0.0.26", optional = true, markers = "extra == \"server\""}
-pyyaml = {version = ">=6.0,<7.0", optional = true, markers = "extra == \"server\""}
+pyyaml = {version = ">=6.0,<7.0", optional = true, markers = "extra == \"client\" or extra == \"server\""}
 rich = ">=13.9.4"
 starlette = {version = ">=1.0.1", optional = true, markers = "extra == \"client\" or extra == \"server\""}
 typing-extensions = ">=4.0.0"
@@ -1563,11 +1564,11 @@ websockets = {version = ">=15.0.1", optional = true, markers = "extra == \"serve
 anthropic = ["anthropic (>=0.48.0,<2)", "certifi (>=2026.10.19)"]
 apps = ["prefab-ui (>=0.18.0)"]
 azure = ["azure-identity (>=1.16.0)", "certifi (>=2026.10.19)", "pyjwt (>=2.12.0)"]
-client = ["beartype (>=0.23.0rc2) ; python_version >= \"3.15\"", "exceptiongroup (>=1.2.2)", "httpx2 (>=2.5.0)", "mcp (>=2.3.0,<3.0.0)", "opentelemetry-api (>=1.45.2)", "py-key-value-aio[filetree,memory] (>=0.4.6,<0.6.0)", "starlette (>=1.0.1)"]
+client = ["beartype (>=0.23.0rc2) ; python_version >= \"3.15\"", "email-validator (>=2.0.0)", "exceptiongroup (>=1.2.2)", "httpx2 (>=2.5.0)", "mcp (>=2.3.0,<3.0.0)", "opentelemetry-api (>=1.45.2)", "packaging (>=24.0)", "py-key-value-aio[filetree,memory] (>=0.4.6,<0.6.0)", "pyyaml (>=6.0,<7.0)", "starlette (>=1.0.1)"]
 code-mode = ["pydantic-monty (>=1.1,<2)"]
 gemini = ["certifi (>=2026.10.19)", "google-genai (>=1.18.0)", "jsonref (>=1.1.0)"]
 jev = ["typesafe-sdk (>=0.5.7)"]
-mcp = ["exceptiongroup (>=1.2.2)", "httpx2 (>=2.5.0)", "mcp (>=2.3.0,<3.0.0)", "opentelemetry-api (>=1.45.2)", "starlette (>=1.0.1)"]
+mcp = ["exceptiongroup (>=1.2.2)", "httpx2 (>=2.5.0)", "mcp (>=2.3.0,<3.0.0)", "opentelemetry-api (>=1.45.2)", "pyyaml (>=6.0,<7.0)", "starlette (>=1.0.1)"]
 openai = ["certifi (>=2026.10.19)", "openai (>=1.102.0)"]
 server = ["beartype (>=0.23.0rc2) ; python_version >= \"3.15\"", "certifi (>=2026.10.19)", "cyclopts (>=4.0.0)", "exceptiongroup (>=1.2.2)", "griffelib (>=2.0.0)", "httpx2 (>=2.5.0)", "joserfc (>=1.7.6)", "jsonref (>=1.1.0)", "jsonschema (>=4.20.0)", "jsonschema-path (>=0.3.4)", "mcp (>=2.3.0,<3.0.0)", "openapi-pydantic (>=0.6.0)", "opentelemetry-api (>=1.45.2)", "packaging (>=24.0)", "py-key-value-aio[filetree,memory] (>=0.4.6,<0.6.0)", "pyperclip (>=1.9.0)", "python-multipart (>=0.0.26)", "pyyaml (>=6.0,<7.0)", "starlette (>=1.0.1)", "uncalled-for (>=0.6.1)", "uvicorn (>=0.35)", "watchfiles (>=1.0.0)", "websockets (>=15.0.1)"]
 
@@ -3935,20 +3936,21 @@ files = [
 
 [[package]]
 name = "posthog"
-version = "8.15.2"
+version = "8.17.7"
 description = "Integrate PostHog into any python application."
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "posthog-8.15.2-py3-none-any.whl", hash = "sha256:1fac77761af6899b3c0e5e86d5d4f98a0c94e3a8825374881ae53eb6c12c3a4d"},
-    {file = "posthog-8.15.2.tar.gz", hash = "sha256:2aa435ee73065eac621c9a3cd2b1afe2e6588d4955667665370c3871cc1cc8e1"},
+    {file = "posthog-8.17.7-py3-none-any.whl", hash = "sha256:fc47354be976a15981b4bca7e0e4bdaa21f72057368d098ba96c6e19ae093c91"},
+    {file = "posthog-8.17.7.tar.gz", hash = "sha256:9d7af7e46dd0f73c934d28c0d4f3055c3609a7a77f171ef63596cd90b2b79d58"},
 ]
 
 [package.dependencies]
 distro = ">=1.5.0"
-requests = ">=2.7,<3.0"
+requests = ">=2.32.4,<3.0"
 typing-extensions = ">=4.2.0"
+urllib3 = ">=1.26"
 
 [package.extras]
 async = ["httpx (>=0.27.0,<1.0)"]
@@ -3956,7 +3958,7 @@ dev = ["django-stubs", "griffe", "griffe2md", "lxml", "mypy", "mypy-baseline", "
 langchain = ["langchain (>=1.3.9)"]
 metrics = ["opentelemetry-exporter-otlp-proto-http (>=1.39.0)", "opentelemetry-instrumentation (>=0.60b0)", "opentelemetry-instrumentation-system-metrics (>=0.60b0)", "opentelemetry-sdk (>=1.39.0)"]
 otel = ["opentelemetry-exporter-otlp-proto-http (>=1.20.0)", "opentelemetry-sdk (>=1.20.0)"]
-test = ["anthropic (>=0.72)", "celery (>=5.3,<6)", "claude-agent-sdk", "coverage", "django (>=5.2.15,<6.0)", "djangorestframework (>=3.15,<4)", "fastapi (>=0.115,<1)", "fastmcp (>=2.0)", "flask (>=2.2)", "freezegun (==1.5.1)", "gevent (>=25.4.1) ; implementation_name == \"cpython\"", "google-genai", "griffe", "griffe2md", "jsonschema (>=4.18.0)", "langchain (>=1.3.9)", "langchain-anthropic (>=1.0)", "langchain-community (>=0.4)", "langchain-core (>=1.0)", "langchain-openai (>=1.1.14)", "langgraph (>=1.0)", "langgraph-checkpoint (>=4.1.1)", "mcp (>=1.28.1,<2)", "openai-agents (>=0.18)", "opentelemetry-exporter-otlp-proto-http (>=1.20.0)", "opentelemetry-instrumentation (>=0.60b0)", "opentelemetry-instrumentation-aiohttp-client (>=0.60b0)", "opentelemetry-instrumentation-celery (>=0.41b0)", "opentelemetry-instrumentation-django (>=0.60b0)", "opentelemetry-instrumentation-flask (>=0.60b0)", "opentelemetry-instrumentation-httpx (>=0.60b0)", "opentelemetry-instrumentation-requests (>=0.60b0)", "opentelemetry-instrumentation-sqlite3 (>=0.60b0)", "opentelemetry-instrumentation-system-metrics (>=0.60b0)", "opentelemetry-instrumentation-wsgi (>=0.60b0)", "opentelemetry-sdk (>=1.20.0)", "parameterized (>=0.8.1)", "pydantic (>=2.12.0)", "pytest", "pytest-asyncio", "pytest-bdd (>=8.1.0)", "pytest-timeout", "python-dateutil (>=2.9.0.post0)", "tiktoken (>=0.12.0)", "tzdata", "zstandard (>=0.23.0)"]
+test = ["anthropic (>=0.72)", "celery (>=5.3,<6)", "claude-agent-sdk", "coverage", "django (>=5.2.15,<6.0)", "djangorestframework (>=3.15,<4)", "fastapi (>=0.115,<1)", "fastmcp (>=3.4.10)", "flask (>=2.2)", "freezegun (==1.5.1)", "gevent (>=25.4.1) ; implementation_name == \"cpython\"", "google-genai", "griffe", "griffe2md", "jsonschema (>=4.18.0)", "langchain (>=1.3.9)", "langchain-anthropic (>=1.0)", "langchain-community (>=0.4)", "langchain-core (>=1.0)", "langchain-openai (>=1.1.14)", "langgraph (>=1.0)", "langgraph-checkpoint (>=4.1.1)", "mcp (>=1.30,<2)", "meteorjson[orjson] (>=3.13.0)", "openai-agents (>=0.18)", "opentelemetry-exporter-otlp-proto-http (>=1.20.0)", "opentelemetry-instrumentation (>=0.60b0)", "opentelemetry-instrumentation-aiohttp-client (>=0.60b0)", "opentelemetry-instrumentation-celery (>=0.41b0)", "opentelemetry-instrumentation-django (>=0.60b0)", "opentelemetry-instrumentation-flask (>=0.60b0)", "opentelemetry-instrumentation-httpx (>=0.60b0)", "opentelemetry-instrumentation-requests (>=0.60b0)", "opentelemetry-instrumentation-sqlite3 (>=0.60b0)", "opentelemetry-instrumentation-system-metrics (>=0.60b0)", "opentelemetry-instrumentation-wsgi (>=0.60b0)", "opentelemetry-sdk (>=1.20.0)", "parameterized (>=0.8.1)", "pydantic (>=2.12.0)", "pytest", "pytest-asyncio", "pytest-bdd (>=8.1.0)", "pytest-timeout", "python-dateutil (>=2.9.0.post0)", "tiktoken (>=0.12.0)", "tzdata", "zstandard (>=0.23.0)"]
 zstd = ["zstandard (>=0.23.0)"]
 
 [[package]]
@@ -4580,18 +4582,19 @@ python-dotenv = ">=0.9.1"
 
 [[package]]
 name = "pytest-xdist"
-version = "3.8.0"
+version = "3.9.0"
 description = "pytest xdist plugin for distributed testing, most importantly across multiple CPUs"
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.10"
 groups = ["test"]
 files = [
-    {file = "pytest_xdist-3.8.0-py3-none-any.whl", hash = "sha256:202ca578cfeb7370784a8c33d6d05bc6e13b4f25b5053c30a152269fd10f0b88"},
-    {file = "pytest_xdist-3.8.0.tar.gz", hash = "sha256:7e578125ec9bc6050861aa93f2d59f1d8d085595d6551c2c90b6f4fad8d3a9f1"},
+    {file = "pytest_xdist-3.9.0-py3-none-any.whl", hash = "sha256:e382b84c0dbd00d6183b03ca2e10a1f39778e0fadc9f36a50096417bbb577186"},
+    {file = "pytest_xdist-3.9.0.tar.gz", hash = "sha256:be6fc4abb8221993f209b7b10ff02a00c98c42b14cf891b917bd56910ac2d1c8"},
 ]
 
 [package.dependencies]
 execnet = ">=2.1"
+pluggy = ">=1.2"
 pytest = ">=7.0.0"
 
 [package.extras]
@@ -5527,14 +5530,14 @@ files = [
 
 [[package]]
 name = "types-pyyaml"
-version = "6.0.12.20261206"
+version = "6.0.12.20261216"
 description = "Typing stubs for PyYAML"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_pyyaml-6.0.12.20261206-py3-none-any.whl", hash = "sha256:ff9edf01ca2e513a10bfee745e6be045dc4e835491ecb4b2c55b583bfc6675a6"},
-    {file = "types_pyyaml-6.0.12.20261206.tar.gz", hash = "sha256:1acf26554738b7149f32e6ee4337cbee0ac2223d385f8369fdfb0c2c6b70a44e"},
+    {file = "types_pyyaml-6.0.12.20261216-py3-none-any.whl", hash = "sha256:722ce6fa4aa260a83686b8071a4d9e1c89706ce90da1a181eaa2b06ae39fa0e3"},
+    {file = "types_pyyaml-6.0.12.20261216.tar.gz", hash = "sha256:9dc2c77adbb9268dbb62426a930665ac390cddc3d9934eb4a6a36598beb845e6"},
 ]
 
 [[package]]
@@ -5624,14 +5627,14 @@ zstd = ["backports-zstd (>=1.0.0) ; python_version < \"3.14\""]
 
 [[package]]
 name = "uvicorn"
-version = "0.55.0"
+version = "0.57.0"
 description = "The lightning-fast ASGI server."
 optional = false
 python-versions = ">=3.11"
 groups = ["main", "plugins"]
 files = [
-    {file = "uvicorn-0.55.0-py3-none-any.whl", hash = "sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"},
-    {file = "uvicorn-0.55.0.tar.gz", hash = "sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c"},
+    {file = "uvicorn-0.57.0-py3-none-any.whl", hash = "sha256:b43db6f4fd31710c256e4f026f06c04a3a299e41941894a5ceba3b96c137e374"},
+    {file = "uvicorn-0.57.0.tar.gz", hash = "sha256:f5e31b22f98a13f276241bfc971f639e6fc97b7e34019d9056f99e9eeac3f276"},
 ]
 
 [package.dependencies]
@@ -5689,18 +5692,18 @@ anyio = ">=3.0.0"
 
 [[package]]
 name = "wcmatch"
-version = "11.2"
+version = "13.0"
 description = "Wildcard/glob file name matcher."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "wcmatch-11.2-py3-none-any.whl", hash = "sha256:952bab83c75c233836007a69550a3a8753cf06964c1eb3b84ff11ad5bff1c272"},
-    {file = "wcmatch-11.2.tar.gz", hash = "sha256:1605bde546fbde4c063628c7d89eda486909fd4337e51d73a873987fbcb2554c"},
+    {file = "wcmatch-13.0-py3-none-any.whl", hash = "sha256:361b2da2edc9bc70dc0ca2ac4b7c5b7d2739f922b6e340e711a53dfdd3f89822"},
+    {file = "wcmatch-13.0.tar.gz", hash = "sha256:ca57423a80aed39b7fb7f8b5def379df1eeab7b7a9c413e34f5a45c8a119e70c"},
 ]
 
 [package.dependencies]
-bracex = ">=3.2"
+bracex = ">=3.2.3"
 
 [[package]]
 name = "websocket-client"
@@ -6130,4 +6133,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "92fc4bd96f80ca0e87e86f9f2b6550034b892507331253fd1b14a4ead0277484"
+content-hash = "013e68f4babf929e4e43e7437920f6980d53c8a1a1d032643aa72611be0e144f"

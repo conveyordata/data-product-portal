@@ -2,11 +2,11 @@ import factory
 
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.global_.model import GlobalRoleAssignment
-from tests.factories.model_factory import AuthorizationSyncedFactory
+from tests.factories.model_factory import AuthorizationSyncedFactory, ModelFactory
 
 
 class GlobalRoleAssignmentFactory(
-    AuthorizationSyncedFactory, factory.alchemy.SQLAlchemyModelFactory
+    AuthorizationSyncedFactory, ModelFactory[GlobalRoleAssignment]
 ):
     class Meta:
         model = GlobalRoleAssignment

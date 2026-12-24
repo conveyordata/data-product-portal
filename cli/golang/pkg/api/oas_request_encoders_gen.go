@@ -98,20 +98,6 @@ func encodeApproveOutputPortAsInputPortRequest(
 	return nil
 }
 
-func encodeApproveOutputPortTechnicalAssetLinkRequest(
-	req *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest,
-	r *http.Request,
-) error {
-	const contentType = "application/json"
-	e := new(jx.Encoder)
-	{
-		req.Encode(e)
-	}
-	encoded := e.Bytes()
-	ht.SetBody(r, bytes.NewReader(encoded), contentType)
-	return nil
-}
-
 func encodeBecomeAdminRequest(
 	req *BecomeAdmin,
 	r *http.Request,
@@ -546,20 +532,6 @@ func encodeDenyOutputPortAsInputPortRequest(
 	return nil
 }
 
-func encodeDenyOutputPortTechnicalAssetLinkRequest(
-	req *DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-	r *http.Request,
-) error {
-	const contentType = "application/json"
-	e := new(jx.Encoder)
-	{
-		req.Encode(e)
-	}
-	encoded := e.Bytes()
-	ht.SetBody(r, bytes.NewReader(encoded), contentType)
-	return nil
-}
-
 func encodeGrantOutputPortAccessRequest(
 	req *GrantOutputPortAccessRequest,
 	r *http.Request,
@@ -891,6 +863,20 @@ func encodeUpdateAccessDurationRequest(
 
 func encodeUpdateAccessModeRequest(
 	req *AccessModeUpdate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateAllowedConsumersRequest(
+	req *AllowedConsumersUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

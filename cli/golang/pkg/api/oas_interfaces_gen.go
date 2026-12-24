@@ -25,10 +25,6 @@ type ApproveOutputPortAsInputPortRes interface {
 	approveOutputPortAsInputPortRes()
 }
 
-type ApproveOutputPortTechnicalAssetLinkRes interface {
-	approveOutputPortTechnicalAssetLinkRes()
-}
-
 type BecomeAdminRes interface {
 	becomeAdminRes()
 }
@@ -193,10 +189,6 @@ type DenyOutputPortAsInputPortRes interface {
 	denyOutputPortAsInputPortRes()
 }
 
-type DenyOutputPortTechnicalAssetLinkRes interface {
-	denyOutputPortTechnicalAssetLinkRes()
-}
-
 type GetAWSCredentialsRes interface {
 	getAWSCredentialsRes()
 }
@@ -311,6 +303,14 @@ type GetExplorationRes interface {
 
 type GetExplorationsRes interface {
 	getExplorationsRes()
+}
+
+type GetGovernanceHistoryRes interface {
+	getGovernanceHistoryRes()
+}
+
+type GetGovernanceRes interface {
+	getGovernanceRes()
 }
 
 type GetGroupMembersRes interface {
@@ -683,6 +683,10 @@ type UpdateAccessDurationRes interface {
 
 type UpdateAccessModeRes interface {
 	updateAccessModeRes()
+}
+
+type UpdateAllowedConsumersRes interface {
+	updateAllowedConsumersRes()
 }
 
 type UpdateDataProductAboutRes interface {

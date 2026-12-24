@@ -10,13 +10,6 @@ import {
     useApproveOutputPortAsInputPortMutation,
     useDenyOutputPortAsInputPortMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
-import {
-    type ApproveOutputPortTechnicalAssetLinkApiArg,
-    type DenyOutputPortTechnicalAssetLinkApiArg,
-    useApproveOutputPortTechnicalAssetLinkMutation,
-    useDenyOutputPortTechnicalAssetLinkMutation,
-} from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
-import { isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
 import { DecisionStatus } from '@/types/roles';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
@@ -36,10 +29,6 @@ export const usePendingActionHandlers = () => {
     const [approveDataProductLink, { isLoading: isApprovingDataProductLink }] =
         useApproveOutputPortAsInputPortMutation();
     const [rejectDataProductLink, { isLoading: isRejectingDataProductLink }] = useDenyOutputPortAsInputPortMutation();
-    const [approveDataOutputLink, { isLoading: isApprovingDataOutputLink }] =
-        useApproveOutputPortTechnicalAssetLinkMutation();
-    const [rejectDataOutputLink, { isLoading: isRejectingDataOutputLink }] =
-        useDenyOutputPortTechnicalAssetLinkMutation();
     const [decideDataProductRoleAssignment, { isLoading: isDecidingDataProductRoleAssignment }] =
         useDecideDataProductRoleAssignmentMutation();
     const [decideDatasetRoleAssignment, { isLoading: isDecidingDatasetRoleAssignment }] =
@@ -79,44 +68,6 @@ export const usePendingActionHandlers = () => {
             }
         },
         [rejectDataProductLink, t],
-    );
-
-    const handleAcceptDataOutputDatasetLink = useCallback(
-        async (request: ApproveOutputPortTechnicalAssetLinkApiArg) => {
-            try {
-                await approveDataOutputLink(request).unwrap();
-                dispatchMessage({
-                    content: t('Output Port request has been successfully approved'),
-                    type: 'success',
-                });
-            } catch (error) {
-                dispatchMessage({
-                    content: isTechnicalAssetNotShareableError(error)
-                        ? t("You can't approve this link because the Technical Asset type is not shareable")
-                        : t('Failed to approve Technical Asset Output Port link'),
-                    type: 'error',
-                });
-            }
-        },
-        [approveDataOutputLink, t],
-    );
-
-    const handleRejectDataOutputDatasetLink = useCallback(
-        async (request: DenyOutputPortTechnicalAssetLinkApiArg) => {
-            try {
-                await rejectDataOutputLink(request).unwrap();
-                dispatchMessage({
-                    content: t('Output Port access request has been successfully rejected'),
-                    type: 'success',
-                });
-            } catch (_error) {
-                dispatchMessage({
-                    content: t('Failed to reject Technical Asset Output Port link'),
-                    type: 'error',
-                });
-            }
-        },
-        [rejectDataOutputLink, t],
     );
 
     const handleGrantAccessToDataProduct = useCallback(
@@ -190,8 +141,6 @@ export const usePendingActionHandlers = () => {
     return {
         handleAcceptDataProductDatasetLink,
         handleRejectDataProductDatasetLink,
-        handleAcceptDataOutputDatasetLink,
-        handleRejectDataOutputDatasetLink,
         handleGrantAccessToDataProduct,
         handleDenyAccessToDataProduct,
         handleGrantAccessToDataset,
@@ -199,8 +148,6 @@ export const usePendingActionHandlers = () => {
 
         isApprovingDataProductLink,
         isRejectingDataProductLink,
-        isApprovingDataOutputLink,
-        isRejectingDataOutputLink,
         isDecidingDataProductRoleAssignment,
         isDecidingDatasetRoleAssignment,
     };

@@ -1,10 +1,6 @@
 import type { User } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import type { Request } from '@/types/request-types/request-types.tsx';
-import {
-    RequestType_DataProductRoleAssignment,
-    RequestType_InputPort,
-    RequestType_TechnicalAssetOutputPort,
-} from '@/types/request-types/request-types.tsx';
+import { RequestType_DataProductRoleAssignment, RequestType_InputPort } from '@/types/request-types/request-types.tsx';
 import type { DecisionStatus, InputPortRequestDecision } from '@/types/roles';
 import { getIdentityDisplayName } from '@/utils/identity.ts';
 
@@ -24,8 +20,6 @@ export function getRequestDescription(action: Request): string {
     switch (action.request_type) {
         case RequestType_InputPort:
             return `${action.input_port.consuming_abstract_data_product.name} requests read access to ${action.input_port.output_port.name}`;
-        case RequestType_TechnicalAssetOutputPort:
-            return `${action.technical_asset.name} requests to be included in ${action.output_port.name}`;
         case RequestType_DataProductRoleAssignment: {
             const identityName = getIdentityDisplayName(action.identity);
             const roleName = action.role?.name || 'role';
@@ -54,17 +48,6 @@ export function transformToTableRow(action: Request): TableRow {
                 decision: action.decision,
                 decisionNote: action.decision_note ?? null,
                 revokedAt: action.revoked_at ?? null,
-            };
-        case RequestType_TechnicalAssetOutputPort:
-            return {
-                ...baseRow,
-                requestedBy: action.requested_by,
-                decidedBy: action.approved_by ?? action.denied_by,
-                description: getRequestDescription(action),
-                date: action.requested_on,
-                decision: action.status,
-                decisionNote: null,
-                revokedAt: null,
             };
         case RequestType_DataProductRoleAssignment:
             return {

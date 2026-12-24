@@ -13,11 +13,10 @@ from .access_mode_update import AccessModeUpdate
 from .access_mode_with_type import AccessModeWithType
 from .access_response import AccessResponse
 from .admin_elevation_response import AdminElevationResponse
+from .allowed_consumers import AllowedConsumers
+from .allowed_consumers_update import AllowedConsumersUpdate
 from .announcement import Announcement
 from .announcement_type import AnnouncementType
-from .approve_link_between_technical_asset_and_output_port_request import (
-    ApproveLinkBetweenTechnicalAssetAndOutputPortRequest,
-)
 from .approve_output_port_as_input_port_request import (
     ApproveOutputPortAsInputPortRequest,
 )
@@ -40,6 +39,8 @@ from .cancel_input_port_for_data_product_response import (
 from .cancel_input_port_for_exploration_response import (
     CancelInputPortForExplorationResponse,
 )
+from .check_key import CheckKey
+from .check_reason import CheckReason
 from .cloud_event_data_product_environment_added_event import (
     CloudEventDataProductEnvironmentAddedEvent,
 )
@@ -151,9 +152,6 @@ from .delete_global_role_assignment_response import DeleteGlobalRoleAssignmentRe
 from .delete_output_port_role_assignment_response import (
     DeleteOutputPortRoleAssignmentResponse,
 )
-from .deny_link_between_technical_asset_and_output_port_request import (
-    DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-)
 from .deny_output_port_as_input_port_request import DenyOutputPortAsInputPortRequest
 from .device_flow import DeviceFlow
 from .device_flow_status import DeviceFlowStatus
@@ -231,6 +229,11 @@ from .get_user_notifications_response import GetUserNotificationsResponse
 from .get_user_notifications_response_item import GetUserNotificationsResponseItem
 from .get_users_response import GetUsersResponse
 from .global_role_assignment_response import GlobalRoleAssignmentResponse
+from .governance_assessment_response import GovernanceAssessmentResponse
+from .governance_check_response import GovernanceCheckResponse
+from .governance_current_response import GovernanceCurrentResponse
+from .governance_history_response import GovernanceHistoryResponse
+from .governance_quality_observation import GovernanceQualityObservation
 from .grant_output_port_access_request import GrantOutputPortAccessRequest
 from .graph import Graph
 from .group_create import GroupCreate
@@ -445,10 +448,10 @@ from .technical_asset_environment_configuration_update_environment_values_additi
 )
 from .technical_asset_event import TechnicalAssetEvent
 from .technical_asset_link import TechnicalAssetLink
-from .technical_asset_output_port_request import TechnicalAssetOutputPortRequest
 from .technical_asset_plugin import TechnicalAssetPlugin
 from .technical_asset_status import TechnicalAssetStatus
 from .technical_asset_status_update import TechnicalAssetStatusUpdate
+from .technical_asset_type_allowed_consumers import TechnicalAssetTypeAllowedConsumers
 from .technical_asset_update import TechnicalAssetUpdate
 from .technical_info import TechnicalInfo
 from .technical_mapping import TechnicalMapping
@@ -500,9 +503,10 @@ __all__ = (
     "AccessModeWithType",
     "AccessResponse",
     "AdminElevationResponse",
+    "AllowedConsumers",
+    "AllowedConsumersUpdate",
     "Announcement",
     "AnnouncementType",
-    "ApproveLinkBetweenTechnicalAssetAndOutputPortRequest",
     "ApproveOutputPortAsInputPortRequest",
     "AssignmentFilter",
     "AuthorizationAction",
@@ -517,6 +521,8 @@ __all__ = (
     "BitolContractRequest",
     "CancelInputPortForDataProductResponse",
     "CancelInputPortForExplorationResponse",
+    "CheckKey",
+    "CheckReason",
     "CloudEventDataProductEnvironmentAddedEvent",
     "CloudEventDataProductEvent",
     "CloudEventDataProductRoleAssignmentEvent",
@@ -600,7 +606,6 @@ __all__ = (
     "DeleteDomainRoleAssignmentResponse",
     "DeleteGlobalRoleAssignmentResponse",
     "DeleteOutputPortRoleAssignmentResponse",
-    "DenyLinkBetweenTechnicalAssetAndOutputPortRequest",
     "DenyOutputPortAsInputPortRequest",
     "DeviceFlow",
     "DeviceFlowStatus",
@@ -666,6 +671,11 @@ __all__ = (
     "GetUserNotificationsResponseItem",
     "GetUsersResponse",
     "GlobalRoleAssignmentResponse",
+    "GovernanceAssessmentResponse",
+    "GovernanceCheckResponse",
+    "GovernanceCurrentResponse",
+    "GovernanceHistoryResponse",
+    "GovernanceQualityObservation",
     "GrantOutputPortAccessRequest",
     "Graph",
     "GroupCreate",
@@ -814,10 +824,10 @@ __all__ = (
     "TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesAdditionalProperty",
     "TechnicalAssetEvent",
     "TechnicalAssetLink",
-    "TechnicalAssetOutputPortRequest",
     "TechnicalAssetPlugin",
     "TechnicalAssetStatus",
     "TechnicalAssetStatusUpdate",
+    "TechnicalAssetTypeAllowedConsumers",
     "TechnicalAssetUpdate",
     "TechnicalInfo",
     "TechnicalMapping",

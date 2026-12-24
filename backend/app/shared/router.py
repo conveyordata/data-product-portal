@@ -8,6 +8,9 @@ from app.configuration.access_durations.router import router as access_duration
 from app.configuration.access_modes.router import (
     router as access_modes,
 )
+from app.configuration.allowed_consumers.router import (
+    router as allowed_consumers,
+)
 from app.configuration.data_product_lifecycles.router import (
     router as data_product_lifecycle,
 )
@@ -25,6 +28,7 @@ from app.configuration.tags.router import router as tag
 from app.configuration.theme_settings.router import router as theme_settings
 from app.core.auth.auth import api_key_authenticated
 from app.core.config.env_var_parser import get_boolean_variable
+from app.data_products.governance.router import router as governance
 from app.data_products.output_port_technical_assets_link.router import (
     router as technical_asset_output_port,
 )
@@ -56,11 +60,13 @@ router.include_router(search_data_products)
 router.include_router(output_ports_router)
 router.include_router(dataset)
 router.include_router(data_product)
+router.include_router(governance)
 router.include_router(data_product_type)
 router.include_router(data_product_lifecycle)
 router.include_router(output_port_access_type)
 router.include_router(data_product_setting)
 router.include_router(access_modes)
+router.include_router(allowed_consumers)
 router.include_router(data_product_dataset)
 router.include_router(technical_asset_output_port)
 router.include_router(technical_assets)

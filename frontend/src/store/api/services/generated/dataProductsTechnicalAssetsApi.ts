@@ -1,26 +1,6 @@
 import { api } from "@/store/api/services/generated/dataProductsApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    approveOutputPortTechnicalAssetLink: build.mutation<
-      ApproveOutputPortTechnicalAssetLinkApiResponse,
-      ApproveOutputPortTechnicalAssetLinkApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg.dataProductId}/output_ports/${queryArg.outputPortId}/technical_assets/approve_link_request`,
-        method: "POST",
-        body: queryArg.approveLinkBetweenTechnicalAssetAndOutputPortRequest,
-      }),
-    }),
-    denyOutputPortTechnicalAssetLink: build.mutation<
-      DenyOutputPortTechnicalAssetLinkApiResponse,
-      DenyOutputPortTechnicalAssetLinkApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/v2/data_products/${queryArg.dataProductId}/output_ports/${queryArg.outputPortId}/technical_assets/deny_link_request`,
-        method: "POST",
-        body: queryArg.denyLinkBetweenTechnicalAssetAndOutputPortRequest,
-      }),
-    }),
     linkOutputPortToTechnicalAsset: build.mutation<
       LinkOutputPortToTechnicalAssetApiResponse,
       LinkOutputPortToTechnicalAssetApiArg
@@ -149,20 +129,6 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as api };
-export type ApproveOutputPortTechnicalAssetLinkApiResponse =
-  /** status 200 Successful Response */ any;
-export type ApproveOutputPortTechnicalAssetLinkApiArg = {
-  dataProductId: string;
-  outputPortId: string;
-  approveLinkBetweenTechnicalAssetAndOutputPortRequest: ApproveLinkBetweenTechnicalAssetAndOutputPortRequest;
-};
-export type DenyOutputPortTechnicalAssetLinkApiResponse =
-  /** status 200 Successful Response */ any;
-export type DenyOutputPortTechnicalAssetLinkApiArg = {
-  dataProductId: string;
-  outputPortId: string;
-  denyLinkBetweenTechnicalAssetAndOutputPortRequest: DenyLinkBetweenTechnicalAssetAndOutputPortRequest;
-};
 export type LinkOutputPortToTechnicalAssetApiResponse =
   /** status 200 Successful Response */ LinkTechnicalAssetsToOutputPortResponse;
 export type LinkOutputPortToTechnicalAssetApiArg = {
@@ -245,6 +211,9 @@ export type ValidateNewTechnicalAssetEnvironmentConfigurationApiArg = {
   dataProductId: string;
   newTechnicalAssetEnvironmentConfigurationValidation: NewTechnicalAssetEnvironmentConfigurationValidation;
 };
+export type LinkTechnicalAssetsToOutputPortResponse = {
+  link_id: string;
+};
 export type ValidationError = {
   loc: (string | number)[];
   msg: string;
@@ -254,15 +223,6 @@ export type ValidationError = {
 };
 export type HttpValidationError = {
   detail?: ValidationError[];
-};
-export type ApproveLinkBetweenTechnicalAssetAndOutputPortRequest = {
-  technical_asset_id: string;
-};
-export type DenyLinkBetweenTechnicalAssetAndOutputPortRequest = {
-  technical_asset_id: string;
-};
-export type LinkTechnicalAssetsToOutputPortResponse = {
-  link_id: string;
 };
 export type LinkTechnicalAssetToOutputPortRequest = {
   technical_asset_id: string;
@@ -327,7 +287,6 @@ export type OutputPortLink = {
   id: string;
   output_port_id: string;
   technical_asset_id: string;
-  status: DecisionStatus;
   output_port: OutputPort;
 };
 export type TechnicalInfo = {
@@ -614,11 +573,6 @@ export enum DataProductIconKey {
   Analytics = "analytics",
   Default = "default",
 }
-export enum DecisionStatus {
-  Approved = "approved",
-  Pending = "pending",
-  Denied = "denied",
-}
 export enum OutputPortStatus {
   Pending = "pending",
   Active = "active",
@@ -650,8 +604,6 @@ export enum NodeType {
   OutputPortNode = "outputPortNode",
 }
 export const {
-  useApproveOutputPortTechnicalAssetLinkMutation,
-  useDenyOutputPortTechnicalAssetLinkMutation,
   useLinkOutputPortToTechnicalAssetMutation,
   useUnlinkOutputPortFromTechnicalAssetMutation,
   useGetDataProductTechnicalAssetsQuery,

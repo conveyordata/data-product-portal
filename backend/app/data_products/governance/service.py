@@ -1,13 +1,15 @@
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Final
 from uuid import UUID
 
+from fastapi import HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import Select, select
+from sqlalchemy.orm import Session, selectinload
 
 from app.data_products.governance.enums import (
     CheckKey,
@@ -17,8 +19,17 @@ from app.data_products.governance.enums import (
 from app.data_products.governance.model import (
     GovernanceCheckResult,
     GovernanceEvaluation,
+    GovernanceEvaluationFailure,
     GovernanceOutputPortObservation,
     GovernanceResourceReference,
+    GovernanceRun,
+)
+from app.data_products.governance.schema_response import (
+    GovernanceAssessmentResponse,
+    GovernanceCheckResponse,
+    GovernanceCurrentResponse,
+    GovernanceHistoryResponse,
+    GovernanceQualityObservation,
 )
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
@@ -28,17 +39,19 @@ from app.data_products.output_ports.data_quality.model import (
 from app.data_products.output_ports.model import OutputPort
 from app.data_products.output_ports.status import OutputPortStatus
 from app.database.database import UNFILTERED
-from app.shared.model import naive_utc_now
+from app.shared.model import naive_utc_now, utc_today
 from app.shared.schema import ApiDateTime
 
 ASSESSMENT_REVISION: Final = 1
 ASSESSMENT_DEFINITIONS: Final = {
     1: {
         CheckKey.DESCRIPTION: 1,
+        CheckKey.DATA_PRODUCT_ABOUT: 1,
         CheckKey.PUBLISHED_OUTPUT_PORT: 1,
         CheckKey.REPORTED_QUALITY: 1,
-    }
+    },
 }
+HTML_TAG: Final = re.compile(r"<[^>]*>")
 
 
 class QualityObservation(BaseModel):
@@ -68,6 +81,7 @@ class Assessment(BaseModel):
 @dataclass(frozen=True)
 class AssessmentFacts:
     description: str | None
+    about: str | None
     quality_observations: list[QualityObservation]
 
 
@@ -87,6 +101,21 @@ class DescriptionCheck(GovernanceCheck):
             key=self.key,
             earned_fraction=float(has_description),
             observed_count=int(has_description),
+        )
+
+
+class AboutCheck(GovernanceCheck):
+    key = CheckKey.DATA_PRODUCT_ABOUT
+
+    def evaluate(self, facts: AssessmentFacts) -> CheckResult:
+        # The About editor (Tiptap) saves an emptied page as markup such as <p></p>.
+        has_about = bool(
+            facts.about and HTML_TAG.sub("", facts.about).replace("&nbsp;", " ").strip()
+        )
+        return CheckResult(
+            key=self.key,
+            earned_fraction=float(has_about),
+            observed_count=int(has_about),
         )
 
 
@@ -137,12 +166,14 @@ class GovernanceAssessmentService:
         )
         facts = AssessmentFacts(
             description=product.description,
+            about=product.about,
             quality_observations=self._quality_observations(data_product_id),
         )
         checks = [
             check.evaluate(facts)
             for check in (
                 DescriptionCheck(),
+                AboutCheck(),
                 PublishedOutputPortCheck(),
                 ReportedQualityCheck(),
             )
@@ -203,6 +234,161 @@ class GovernanceAssessmentService:
         self.db.add(evaluation)
         self.db.flush()
         return evaluation
+
+    def latest_assessment(self, data_product_id: UUID) -> GovernanceCurrentResponse:
+        product = ensure_data_product_exists(data_product_id, self.db)
+        evaluation = self.db.scalar(
+            self._evaluations(data_product_id)
+            .order_by(
+                GovernanceEvaluation.evaluated_at.desc(), GovernanceEvaluation.id.desc()
+            )
+            .limit(1)
+        )
+        failure = self.db.scalar(
+            select(GovernanceEvaluationFailure)
+            .where(GovernanceEvaluationFailure.data_product_id == data_product_id)
+            .order_by(
+                GovernanceEvaluationFailure.failed_at.desc(),
+                GovernanceEvaluationFailure.run_id.desc(),
+            )
+            .limit(1)
+        )
+        failure_at = (
+            failure.failed_at
+            if failure
+            and (not evaluation or failure.failed_at > evaluation.evaluated_at)
+            else None
+        )
+        interrupted_runs = select(GovernanceRun.id).where(
+            GovernanceRun.status == "interrupted"
+        )
+        if evaluation:
+            interrupted_runs = interrupted_runs.where(
+                GovernanceRun.started_at > evaluation.evaluated_at
+            )
+        elif product.created_on:
+            interrupted_runs = interrupted_runs.where(
+                GovernanceRun.started_at >= product.created_on
+            )
+        interrupted = bool(self.db.scalar(interrupted_runs.limit(1)))
+        assessment = self._serialize([evaluation])[0] if evaluation else None
+        return GovernanceCurrentResponse(
+            assessment=assessment,
+            stale=bool(failure_at or interrupted),
+            last_failure_at=failure_at,
+            interrupted=interrupted,
+        )
+
+    def history(
+        self, data_product_id: UUID, since: date | None, until: date | None
+    ) -> GovernanceHistoryResponse:
+        ensure_data_product_exists(data_product_id, self.db)
+        if since is None:
+            since = date.fromordinal(max(1, (until or utc_today()).toordinal() - 180))
+        if until is not None and until < since:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="until must not be before since",
+            )
+        query = self._evaluations(data_product_id).where(
+            GovernanceEvaluation.evaluated_at >= datetime.combine(since, time.min)
+        )
+        if until is not None:
+            query = query.where(
+                GovernanceEvaluation.evaluated_at <= datetime.combine(until, time.max)
+            )
+        evaluations = self.db.scalars(
+            query.order_by(
+                GovernanceEvaluation.evaluated_at.desc(), GovernanceEvaluation.id.desc()
+            )
+        ).all()
+        return GovernanceHistoryResponse(assessments=self._serialize(evaluations))
+
+    def _evaluations(self, data_product_id: UUID) -> Select[GovernanceEvaluation]:
+        return (
+            select(GovernanceEvaluation)
+            .where(GovernanceEvaluation.data_product_id == data_product_id)
+            .options(
+                selectinload(GovernanceEvaluation.checks).selectinload(
+                    GovernanceCheckResult.references
+                ),
+                selectinload(GovernanceEvaluation.checks).selectinload(
+                    GovernanceCheckResult.observations
+                ),
+            )
+        )
+
+    def _serialize(
+        self, evaluations: Sequence[GovernanceEvaluation]
+    ) -> list[GovernanceAssessmentResponse]:
+        output_port_ids = {
+            reference.resource_id
+            for evaluation in evaluations
+            for check in evaluation.checks
+            for reference in check.references
+            if reference.kind == ResourceKind.OUTPUT_PORT
+        }
+        visible_ids = set(
+            self.db.scalars(
+                select(OutputPort.id).where(OutputPort.id.in_(output_port_ids))
+            )
+        )
+        return [
+            GovernanceAssessmentResponse(
+                evaluated_at=evaluation.evaluated_at,
+                score=evaluation.score,
+                assessment_revision=evaluation.assessment_revision,
+                checks=[
+                    self._check(check, visible_ids)
+                    for check in sorted(
+                        evaluation.checks, key=lambda item: item.check_key
+                    )
+                ],
+            )
+            for evaluation in evaluations
+        ]
+
+    def _check(
+        self, check: GovernanceCheckResult, visible_ids: set[UUID]
+    ) -> GovernanceCheckResponse:
+        references = {
+            reference.resource_id
+            for reference in check.references
+            if reference.kind == ResourceKind.OUTPUT_PORT
+        }
+        if (
+            any(
+                reference.kind != ResourceKind.OUTPUT_PORT
+                for reference in check.references
+            )
+            or not references.issubset(visible_ids)
+            or any(
+                observation.output_port_id not in references
+                for observation in check.observations
+            )
+        ):
+            return GovernanceCheckResponse(key=check.check_key, redacted=True)
+        return GovernanceCheckResponse(
+            key=check.check_key,
+            redacted=False,
+            earned_fraction=check.earned_fraction,
+            reason=check.reason,
+            observed_at=check.observed_at,
+            observed_count=check.observed_count,
+            eligible_count=check.eligible_count,
+            output_port_ids=sorted(references),
+            quality_observations=[
+                GovernanceQualityObservation(
+                    output_port_id=observation.output_port_id,
+                    summary_id=observation.summary_id,
+                    reported_at=observation.reported_at,
+                    overall_status=observation.overall_status,
+                )
+                for observation in sorted(
+                    check.observations, key=lambda item: item.output_port_id
+                )
+            ],
+        )
 
     def _quality_observations(self, data_product_id: UUID) -> list[QualityObservation]:
         latest = latest_data_quality_summary()

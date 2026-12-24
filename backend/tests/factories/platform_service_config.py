@@ -3,11 +3,12 @@ import factory
 from app.configuration.platform_service_configurations.model import (
     PlatformServiceConfiguration,
 )
+from tests.factories.model_factory import ModelFactory
 
 from .platform_service import PlatformServiceFactory
 
 
-class PlatformServiceConfigFactory(factory.alchemy.SQLAlchemyModelFactory):
+class PlatformServiceConfigFactory(ModelFactory[PlatformServiceConfiguration]):
     class Meta:
         model = PlatformServiceConfiguration
 

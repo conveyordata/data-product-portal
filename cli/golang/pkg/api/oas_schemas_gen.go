@@ -708,6 +708,77 @@ func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
 
 func (*AdminElevationResponse) getAdminElevationRes() {}
 
+// Ref: #/components/schemas/AllowedConsumers
+type AllowedConsumers string
+
+const (
+	AllowedConsumersNone                        AllowedConsumers = "none"
+	AllowedConsumersDataProductsAndExplorations AllowedConsumers = "data_products_and_explorations"
+	AllowedConsumersIdentities                  AllowedConsumers = "identities"
+	AllowedConsumersAll                         AllowedConsumers = "all"
+)
+
+// AllValues returns all AllowedConsumers values.
+func (AllowedConsumers) AllValues() []AllowedConsumers {
+	return []AllowedConsumers{
+		AllowedConsumersNone,
+		AllowedConsumersDataProductsAndExplorations,
+		AllowedConsumersIdentities,
+		AllowedConsumersAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AllowedConsumers) MarshalText() ([]byte, error) {
+	switch s {
+	case AllowedConsumersNone:
+		return []byte(s), nil
+	case AllowedConsumersDataProductsAndExplorations:
+		return []byte(s), nil
+	case AllowedConsumersIdentities:
+		return []byte(s), nil
+	case AllowedConsumersAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AllowedConsumers) UnmarshalText(data []byte) error {
+	switch AllowedConsumers(data) {
+	case AllowedConsumersNone:
+		*s = AllowedConsumersNone
+		return nil
+	case AllowedConsumersDataProductsAndExplorations:
+		*s = AllowedConsumersDataProductsAndExplorations
+		return nil
+	case AllowedConsumersIdentities:
+		*s = AllowedConsumersIdentities
+		return nil
+	case AllowedConsumersAll:
+		*s = AllowedConsumersAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AllowedConsumersUpdate
+type AllowedConsumersUpdate struct {
+	AllowedConsumers AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
 // Ref: #/components/schemas/Announcement
 type Announcement struct {
 	ID           uuid.UUID        `json:"id"`
@@ -844,21 +915,6 @@ type AppSharedSchemaNonEmptyStr2 string
 
 type AppSharedSchemaNonEmptyStr3 string
 
-// Ref: #/components/schemas/ApproveLinkBetweenTechnicalAssetAndOutputPortRequest
-type ApproveLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type ApproveOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*ApproveOutputPortAsInputPortOKApplicationJSON) approveOutputPortAsInputPortRes() {}
@@ -887,21 +943,6 @@ func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid
 // SetDecisionNote sets the value of DecisionNote.
 func (s *ApproveOutputPortAsInputPortRequest) SetDecisionNote(val OptNilString) {
 	s.DecisionNote = val
-}
-
-type ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkOKApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
 }
 
 // Ref: #/components/schemas/AssignmentFilter
@@ -997,8 +1038,6 @@ const (
 	AuthorizationAction406 AuthorizationAction = 406
 	AuthorizationAction407 AuthorizationAction = 407
 	AuthorizationAction408 AuthorizationAction = 408
-	AuthorizationAction409 AuthorizationAction = 409
-	AuthorizationAction410 AuthorizationAction = 410
 	AuthorizationAction411 AuthorizationAction = 411
 	AuthorizationAction412 AuthorizationAction = 412
 	AuthorizationAction413 AuthorizationAction = 413
@@ -1055,8 +1094,6 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction406,
 		AuthorizationAction407,
 		AuthorizationAction408,
-		AuthorizationAction409,
-		AuthorizationAction410,
 		AuthorizationAction411,
 		AuthorizationAction412,
 		AuthorizationAction413,
@@ -1145,6 +1182,97 @@ func (s *CancelInputPortForExplorationResponse) SetInputPortID(val uuid.UUID) {
 }
 
 func (*CancelInputPortForExplorationResponse) cancelInputPortForExplorationRes() {}
+
+// Ref: #/components/schemas/CheckKey
+type CheckKey string
+
+const (
+	CheckKeyDescription         CheckKey = "description"
+	CheckKeyDataProductAbout    CheckKey = "data_product_about"
+	CheckKeyPublishedOutputPort CheckKey = "published_output_port"
+	CheckKeyReportedQuality     CheckKey = "reported_quality"
+)
+
+// AllValues returns all CheckKey values.
+func (CheckKey) AllValues() []CheckKey {
+	return []CheckKey{
+		CheckKeyDescription,
+		CheckKeyDataProductAbout,
+		CheckKeyPublishedOutputPort,
+		CheckKeyReportedQuality,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CheckKey) MarshalText() ([]byte, error) {
+	switch s {
+	case CheckKeyDescription:
+		return []byte(s), nil
+	case CheckKeyDataProductAbout:
+		return []byte(s), nil
+	case CheckKeyPublishedOutputPort:
+		return []byte(s), nil
+	case CheckKeyReportedQuality:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CheckKey) UnmarshalText(data []byte) error {
+	switch CheckKey(data) {
+	case CheckKeyDescription:
+		*s = CheckKeyDescription
+		return nil
+	case CheckKeyDataProductAbout:
+		*s = CheckKeyDataProductAbout
+		return nil
+	case CheckKeyPublishedOutputPort:
+		*s = CheckKeyPublishedOutputPort
+		return nil
+	case CheckKeyReportedQuality:
+		*s = CheckKeyReportedQuality
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/CheckReason
+type CheckReason string
+
+const (
+	CheckReasonInapplicable CheckReason = "inapplicable"
+)
+
+// AllValues returns all CheckReason values.
+func (CheckReason) AllValues() []CheckReason {
+	return []CheckReason{
+		CheckReasonInapplicable,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CheckReason) MarshalText() ([]byte, error) {
+	switch s {
+	case CheckReasonInapplicable:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CheckReason) UnmarshalText(data []byte) error {
+	switch CheckReason(data) {
+	case CheckReasonInapplicable:
+		*s = CheckReasonInapplicable
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 // Ref: #/components/schemas/CreateAnnouncement
 type CreateAnnouncement struct {
@@ -4020,21 +4148,6 @@ func (s *DeleteOutputPortRoleAssignmentResponse) SetOutputPortID(val uuid.UUID) 
 
 func (*DeleteOutputPortRoleAssignmentResponse) deleteOutputPortRoleAssignmentRes() {}
 
-// Ref: #/components/schemas/DenyLinkBetweenTechnicalAssetAndOutputPortRequest
-type DenyLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type DenyOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*DenyOutputPortAsInputPortOKApplicationJSON) denyOutputPortAsInputPortRes() {}
@@ -4064,10 +4177,6 @@ func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UU
 func (s *DenyOutputPortAsInputPortRequest) SetDecisionNote(val string) {
 	s.DecisionNote = val
 }
-
-type DenyOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*DenyOutputPortTechnicalAssetLinkOKApplicationJSON) denyOutputPortTechnicalAssetLinkRes() {}
 
 // Ref: #/components/schemas/DeviceFlow
 type DeviceFlow struct {
@@ -7309,6 +7418,272 @@ func (*GlobalRoleAssignmentResponse) createGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) decideGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) modifyGlobalRoleAssignmentRes() {}
 
+// Ref: #/components/schemas/GovernanceAssessmentResponse
+type GovernanceAssessmentResponse struct {
+	EvaluatedAt        time.Time                 `json:"evaluated_at"`
+	Score              NilFloat64                `json:"score"`
+	AssessmentRevision int                       `json:"assessment_revision"`
+	Checks             []GovernanceCheckResponse `json:"checks"`
+}
+
+// GetEvaluatedAt returns the value of EvaluatedAt.
+func (s *GovernanceAssessmentResponse) GetEvaluatedAt() time.Time {
+	return s.EvaluatedAt
+}
+
+// GetScore returns the value of Score.
+func (s *GovernanceAssessmentResponse) GetScore() NilFloat64 {
+	return s.Score
+}
+
+// GetAssessmentRevision returns the value of AssessmentRevision.
+func (s *GovernanceAssessmentResponse) GetAssessmentRevision() int {
+	return s.AssessmentRevision
+}
+
+// GetChecks returns the value of Checks.
+func (s *GovernanceAssessmentResponse) GetChecks() []GovernanceCheckResponse {
+	return s.Checks
+}
+
+// SetEvaluatedAt sets the value of EvaluatedAt.
+func (s *GovernanceAssessmentResponse) SetEvaluatedAt(val time.Time) {
+	s.EvaluatedAt = val
+}
+
+// SetScore sets the value of Score.
+func (s *GovernanceAssessmentResponse) SetScore(val NilFloat64) {
+	s.Score = val
+}
+
+// SetAssessmentRevision sets the value of AssessmentRevision.
+func (s *GovernanceAssessmentResponse) SetAssessmentRevision(val int) {
+	s.AssessmentRevision = val
+}
+
+// SetChecks sets the value of Checks.
+func (s *GovernanceAssessmentResponse) SetChecks(val []GovernanceCheckResponse) {
+	s.Checks = val
+}
+
+// Ref: #/components/schemas/GovernanceCheckResponse
+type GovernanceCheckResponse struct {
+	Key                 CheckKey                                `json:"key"`
+	Redacted            bool                                    `json:"redacted"`
+	EarnedFraction      OptNilFloat64                           `json:"earned_fraction"`
+	Reason              OptNilCheckReason                       `json:"reason"`
+	ObservedAt          OptNilDateTime                          `json:"observed_at"`
+	ObservedCount       OptNilInt                               `json:"observed_count"`
+	EligibleCount       OptNilInt                               `json:"eligible_count"`
+	OutputPortIds       OptNilUUIDArray                         `json:"output_port_ids"`
+	QualityObservations OptNilGovernanceQualityObservationArray `json:"quality_observations"`
+}
+
+// GetKey returns the value of Key.
+func (s *GovernanceCheckResponse) GetKey() CheckKey {
+	return s.Key
+}
+
+// GetRedacted returns the value of Redacted.
+func (s *GovernanceCheckResponse) GetRedacted() bool {
+	return s.Redacted
+}
+
+// GetEarnedFraction returns the value of EarnedFraction.
+func (s *GovernanceCheckResponse) GetEarnedFraction() OptNilFloat64 {
+	return s.EarnedFraction
+}
+
+// GetReason returns the value of Reason.
+func (s *GovernanceCheckResponse) GetReason() OptNilCheckReason {
+	return s.Reason
+}
+
+// GetObservedAt returns the value of ObservedAt.
+func (s *GovernanceCheckResponse) GetObservedAt() OptNilDateTime {
+	return s.ObservedAt
+}
+
+// GetObservedCount returns the value of ObservedCount.
+func (s *GovernanceCheckResponse) GetObservedCount() OptNilInt {
+	return s.ObservedCount
+}
+
+// GetEligibleCount returns the value of EligibleCount.
+func (s *GovernanceCheckResponse) GetEligibleCount() OptNilInt {
+	return s.EligibleCount
+}
+
+// GetOutputPortIds returns the value of OutputPortIds.
+func (s *GovernanceCheckResponse) GetOutputPortIds() OptNilUUIDArray {
+	return s.OutputPortIds
+}
+
+// GetQualityObservations returns the value of QualityObservations.
+func (s *GovernanceCheckResponse) GetQualityObservations() OptNilGovernanceQualityObservationArray {
+	return s.QualityObservations
+}
+
+// SetKey sets the value of Key.
+func (s *GovernanceCheckResponse) SetKey(val CheckKey) {
+	s.Key = val
+}
+
+// SetRedacted sets the value of Redacted.
+func (s *GovernanceCheckResponse) SetRedacted(val bool) {
+	s.Redacted = val
+}
+
+// SetEarnedFraction sets the value of EarnedFraction.
+func (s *GovernanceCheckResponse) SetEarnedFraction(val OptNilFloat64) {
+	s.EarnedFraction = val
+}
+
+// SetReason sets the value of Reason.
+func (s *GovernanceCheckResponse) SetReason(val OptNilCheckReason) {
+	s.Reason = val
+}
+
+// SetObservedAt sets the value of ObservedAt.
+func (s *GovernanceCheckResponse) SetObservedAt(val OptNilDateTime) {
+	s.ObservedAt = val
+}
+
+// SetObservedCount sets the value of ObservedCount.
+func (s *GovernanceCheckResponse) SetObservedCount(val OptNilInt) {
+	s.ObservedCount = val
+}
+
+// SetEligibleCount sets the value of EligibleCount.
+func (s *GovernanceCheckResponse) SetEligibleCount(val OptNilInt) {
+	s.EligibleCount = val
+}
+
+// SetOutputPortIds sets the value of OutputPortIds.
+func (s *GovernanceCheckResponse) SetOutputPortIds(val OptNilUUIDArray) {
+	s.OutputPortIds = val
+}
+
+// SetQualityObservations sets the value of QualityObservations.
+func (s *GovernanceCheckResponse) SetQualityObservations(val OptNilGovernanceQualityObservationArray) {
+	s.QualityObservations = val
+}
+
+// Ref: #/components/schemas/GovernanceCurrentResponse
+type GovernanceCurrentResponse struct {
+	Assessment    NilGovernanceAssessmentResponse `json:"assessment"`
+	Stale         bool                            `json:"stale"`
+	LastFailureAt NilDateTime                     `json:"last_failure_at"`
+	Interrupted   bool                            `json:"interrupted"`
+}
+
+// GetAssessment returns the value of Assessment.
+func (s *GovernanceCurrentResponse) GetAssessment() NilGovernanceAssessmentResponse {
+	return s.Assessment
+}
+
+// GetStale returns the value of Stale.
+func (s *GovernanceCurrentResponse) GetStale() bool {
+	return s.Stale
+}
+
+// GetLastFailureAt returns the value of LastFailureAt.
+func (s *GovernanceCurrentResponse) GetLastFailureAt() NilDateTime {
+	return s.LastFailureAt
+}
+
+// GetInterrupted returns the value of Interrupted.
+func (s *GovernanceCurrentResponse) GetInterrupted() bool {
+	return s.Interrupted
+}
+
+// SetAssessment sets the value of Assessment.
+func (s *GovernanceCurrentResponse) SetAssessment(val NilGovernanceAssessmentResponse) {
+	s.Assessment = val
+}
+
+// SetStale sets the value of Stale.
+func (s *GovernanceCurrentResponse) SetStale(val bool) {
+	s.Stale = val
+}
+
+// SetLastFailureAt sets the value of LastFailureAt.
+func (s *GovernanceCurrentResponse) SetLastFailureAt(val NilDateTime) {
+	s.LastFailureAt = val
+}
+
+// SetInterrupted sets the value of Interrupted.
+func (s *GovernanceCurrentResponse) SetInterrupted(val bool) {
+	s.Interrupted = val
+}
+
+func (*GovernanceCurrentResponse) getGovernanceRes() {}
+
+// Ref: #/components/schemas/GovernanceHistoryResponse
+type GovernanceHistoryResponse struct {
+	Assessments []GovernanceAssessmentResponse `json:"assessments"`
+}
+
+// GetAssessments returns the value of Assessments.
+func (s *GovernanceHistoryResponse) GetAssessments() []GovernanceAssessmentResponse {
+	return s.Assessments
+}
+
+// SetAssessments sets the value of Assessments.
+func (s *GovernanceHistoryResponse) SetAssessments(val []GovernanceAssessmentResponse) {
+	s.Assessments = val
+}
+
+func (*GovernanceHistoryResponse) getGovernanceHistoryRes() {}
+
+// Ref: #/components/schemas/GovernanceQualityObservation
+type GovernanceQualityObservation struct {
+	OutputPortID  uuid.UUID            `json:"output_port_id"`
+	SummaryID     NilUUID              `json:"summary_id"`
+	ReportedAt    NilDateTime          `json:"reported_at"`
+	OverallStatus NilDataQualityStatus `json:"overall_status"`
+}
+
+// GetOutputPortID returns the value of OutputPortID.
+func (s *GovernanceQualityObservation) GetOutputPortID() uuid.UUID {
+	return s.OutputPortID
+}
+
+// GetSummaryID returns the value of SummaryID.
+func (s *GovernanceQualityObservation) GetSummaryID() NilUUID {
+	return s.SummaryID
+}
+
+// GetReportedAt returns the value of ReportedAt.
+func (s *GovernanceQualityObservation) GetReportedAt() NilDateTime {
+	return s.ReportedAt
+}
+
+// GetOverallStatus returns the value of OverallStatus.
+func (s *GovernanceQualityObservation) GetOverallStatus() NilDataQualityStatus {
+	return s.OverallStatus
+}
+
+// SetOutputPortID sets the value of OutputPortID.
+func (s *GovernanceQualityObservation) SetOutputPortID(val uuid.UUID) {
+	s.OutputPortID = val
+}
+
+// SetSummaryID sets the value of SummaryID.
+func (s *GovernanceQualityObservation) SetSummaryID(val NilUUID) {
+	s.SummaryID = val
+}
+
+// SetReportedAt sets the value of ReportedAt.
+func (s *GovernanceQualityObservation) SetReportedAt(val NilDateTime) {
+	s.ReportedAt = val
+}
+
+// SetOverallStatus sets the value of OverallStatus.
+func (s *GovernanceQualityObservation) SetOverallStatus(val NilDataQualityStatus) {
+	s.OverallStatus = val
+}
+
 type GrantOutputPortAccessOKApplicationJSON jx.Raw
 
 func (*GrantOutputPortAccessOKApplicationJSON) grantOutputPortAccessRes() {}
@@ -7724,7 +8099,6 @@ func (*HTTPValidationError) addExplorationFinalizerRes()                        
 func (*HTTPValidationError) addGroupMembersRes()                                   {}
 func (*HTTPValidationError) addOutputPortDataQualityRunRes()                       {}
 func (*HTTPValidationError) approveOutputPortAsInputPortRes()                      {}
-func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()               {}
 func (*HTTPValidationError) becomeAdminRes()                                       {}
 func (*HTTPValidationError) cancelInputPortForDataProductRes()                     {}
 func (*HTTPValidationError) cancelInputPortForExplorationRes()                     {}
@@ -7766,7 +8140,6 @@ func (*HTTPValidationError) deleteMachineUsersBatchRes()                        
 func (*HTTPValidationError) deleteOutputPortQueryStatRes()                         {}
 func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()                    {}
 func (*HTTPValidationError) denyOutputPortAsInputPortRes()                         {}
-func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()                  {}
 func (*HTTPValidationError) getAWSCredentialsRes()                                 {}
 func (*HTTPValidationError) getAccessModesRes()                                    {}
 func (*HTTPValidationError) getAdminElevationRes()                                 {}
@@ -7796,6 +8169,8 @@ func (*HTTPValidationError) getEnvironmentsRes()                                
 func (*HTTPValidationError) getExplorationInputPortsRes()                          {}
 func (*HTTPValidationError) getExplorationRes()                                    {}
 func (*HTTPValidationError) getExplorationsRes()                                   {}
+func (*HTTPValidationError) getGovernanceHistoryRes()                              {}
+func (*HTTPValidationError) getGovernanceRes()                                     {}
 func (*HTTPValidationError) getGroupMembersRes()                                   {}
 func (*HTTPValidationError) getGroupRes()                                          {}
 func (*HTTPValidationError) getGroupsRes()                                         {}
@@ -7889,6 +8264,7 @@ func (*HTTPValidationError) setValueForOutputPortRes()                          
 func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()                {}
 func (*HTTPValidationError) updateAccessDurationRes()                              {}
 func (*HTTPValidationError) updateAccessModeRes()                                  {}
+func (*HTTPValidationError) updateAllowedConsumersRes()                            {}
 func (*HTTPValidationError) updateDataProductAboutRes()                            {}
 func (*HTTPValidationError) updateDataProductDomainRes()                           {}
 func (*HTTPValidationError) updateDataProductLifecycleRes()                        {}
@@ -8678,6 +9054,10 @@ func NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail(
 	return s
 }
 
+type LinkOutputPortToTechnicalAssetBadRequestApplicationJSON jx.Raw
+
+func (*LinkOutputPortToTechnicalAssetBadRequestApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
+
 type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
 
 func (*LinkOutputPortToTechnicalAssetConflictApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
@@ -9192,6 +9572,51 @@ func (o NilDataProductLifeCycle) Or(d DataProductLifeCycle) DataProductLifeCycle
 	return d
 }
 
+// NewNilDataQualityStatus returns new NilDataQualityStatus with value set to v.
+func NewNilDataQualityStatus(v DataQualityStatus) NilDataQualityStatus {
+	return NilDataQualityStatus{
+		Value: v,
+	}
+}
+
+// NilDataQualityStatus is nullable DataQualityStatus.
+type NilDataQualityStatus struct {
+	Value DataQualityStatus
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilDataQualityStatus) SetTo(v DataQualityStatus) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilDataQualityStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilDataQualityStatus) SetToNull() {
+	o.Null = true
+	var v DataQualityStatus
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilDataQualityStatus) Get() (v DataQualityStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilDataQualityStatus) Or(d DataQualityStatus) DataQualityStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilDate returns new NilDate with value set to v.
 func NewNilDate(v time.Time) NilDate {
 	return NilDate{
@@ -9282,6 +9707,51 @@ func (o NilDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewNilFloat64 returns new NilFloat64 with value set to v.
+func NewNilFloat64(v float64) NilFloat64 {
+	return NilFloat64{
+		Value: v,
+	}
+}
+
+// NilFloat64 is nullable float64.
+type NilFloat64 struct {
+	Value float64
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilFloat64) SetTo(v float64) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilFloat64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilFloat64) SetToNull() {
+	o.Null = true
+	var v float64
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilFloat64) Get() (v float64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilGlobalRoleAssignmentResponse returns new NilGlobalRoleAssignmentResponse with value set to v.
 func NewNilGlobalRoleAssignmentResponse(v GlobalRoleAssignmentResponse) NilGlobalRoleAssignmentResponse {
 	return NilGlobalRoleAssignmentResponse{
@@ -9321,6 +9791,51 @@ func (o NilGlobalRoleAssignmentResponse) Get() (v GlobalRoleAssignmentResponse, 
 
 // Or returns value if set, or given parameter if does not.
 func (o NilGlobalRoleAssignmentResponse) Or(d GlobalRoleAssignmentResponse) GlobalRoleAssignmentResponse {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilGovernanceAssessmentResponse returns new NilGovernanceAssessmentResponse with value set to v.
+func NewNilGovernanceAssessmentResponse(v GovernanceAssessmentResponse) NilGovernanceAssessmentResponse {
+	return NilGovernanceAssessmentResponse{
+		Value: v,
+	}
+}
+
+// NilGovernanceAssessmentResponse is nullable GovernanceAssessmentResponse.
+type NilGovernanceAssessmentResponse struct {
+	Value GovernanceAssessmentResponse
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilGovernanceAssessmentResponse) SetTo(v GovernanceAssessmentResponse) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilGovernanceAssessmentResponse) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilGovernanceAssessmentResponse) SetToNull() {
+	o.Null = true
+	var v GovernanceAssessmentResponse
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilGovernanceAssessmentResponse) Get() (v GovernanceAssessmentResponse, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilGovernanceAssessmentResponse) Or(d GovernanceAssessmentResponse) GovernanceAssessmentResponse {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9456,6 +9971,51 @@ func (o NilString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilUUID returns new NilUUID with value set to v.
+func NewNilUUID(v uuid.UUID) NilUUID {
+	return NilUUID{
+		Value: v,
+	}
+}
+
+// NilUUID is nullable uuid.UUID.
+type NilUUID struct {
+	Value uuid.UUID
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilUUID) SetTo(v uuid.UUID) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilUUID) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilUUID) SetToNull() {
+	o.Null = true
+	var v uuid.UUID
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilUUID) Get() (v uuid.UUID, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilUUID) Or(d uuid.UUID) uuid.UUID {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -10279,6 +10839,74 @@ func (o OptNilBool) Or(d bool) bool {
 	return d
 }
 
+// NewOptNilCheckReason returns new OptNilCheckReason with value set to v.
+func NewOptNilCheckReason(v CheckReason) OptNilCheckReason {
+	return OptNilCheckReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilCheckReason is optional nullable CheckReason.
+type OptNilCheckReason struct {
+	Value CheckReason
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilCheckReason was set.
+func (o OptNilCheckReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilCheckReason) Reset() {
+	var v CheckReason
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilCheckReason) SetTo(v CheckReason) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilCheckReason) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilCheckReason) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v CheckReason
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilCheckReason) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilCheckReason) Get() (v CheckReason, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilCheckReason) Or(d CheckReason) CheckReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilDataProduct returns new OptNilDataProduct with value set to v.
 func NewOptNilDataProduct(v DataProduct) OptNilDataProduct {
 	return OptNilDataProduct{
@@ -10749,6 +11377,142 @@ func (o OptNilFieldDependencyArray) Get() (v []FieldDependency, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilFieldDependencyArray) Or(d []FieldDependency) []FieldDependency {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilFloat64 returns new OptNilFloat64 with value set to v.
+func NewOptNilFloat64(v float64) OptNilFloat64 {
+	return OptNilFloat64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilFloat64 is optional nullable float64.
+type OptNilFloat64 struct {
+	Value float64
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilFloat64 was set.
+func (o OptNilFloat64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilFloat64) Reset() {
+	var v float64
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilFloat64) SetTo(v float64) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilFloat64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilFloat64) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v float64
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilFloat64) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilFloat64) Get() (v float64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilGovernanceQualityObservationArray returns new OptNilGovernanceQualityObservationArray with value set to v.
+func NewOptNilGovernanceQualityObservationArray(v []GovernanceQualityObservation) OptNilGovernanceQualityObservationArray {
+	return OptNilGovernanceQualityObservationArray{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilGovernanceQualityObservationArray is optional nullable []GovernanceQualityObservation.
+type OptNilGovernanceQualityObservationArray struct {
+	Value []GovernanceQualityObservation
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilGovernanceQualityObservationArray was set.
+func (o OptNilGovernanceQualityObservationArray) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilGovernanceQualityObservationArray) Reset() {
+	var v []GovernanceQualityObservation
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilGovernanceQualityObservationArray) SetTo(v []GovernanceQualityObservation) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilGovernanceQualityObservationArray) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilGovernanceQualityObservationArray) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v []GovernanceQualityObservation
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilGovernanceQualityObservationArray) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilGovernanceQualityObservationArray) Get() (v []GovernanceQualityObservation, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilGovernanceQualityObservationArray) Or(d []GovernanceQualityObservation) []GovernanceQualityObservation {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -13158,11 +13922,10 @@ func (s *OutputPortInputPort) SetConsumingAbstractDataProduct(val AbstractDataPr
 
 // Ref: #/components/schemas/OutputPortLink
 type OutputPortLink struct {
-	ID               uuid.UUID      `json:"id"`
-	OutputPortID     uuid.UUID      `json:"output_port_id"`
-	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
-	OutputPort       OutputPort     `json:"output_port"`
+	ID               uuid.UUID  `json:"id"`
+	OutputPortID     uuid.UUID  `json:"output_port_id"`
+	TechnicalAssetID uuid.UUID  `json:"technical_asset_id"`
+	OutputPort       OutputPort `json:"output_port"`
 }
 
 // GetID returns the value of ID.
@@ -13178,11 +13941,6 @@ func (s *OutputPortLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *OutputPortLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *OutputPortLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetOutputPort returns the value of OutputPort.
@@ -13203,11 +13961,6 @@ func (s *OutputPortLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *OutputPortLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *OutputPortLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetOutputPort sets the value of OutputPort.
@@ -16118,7 +16871,6 @@ type TechnicalAssetLink struct {
 	ID               uuid.UUID      `json:"id"`
 	OutputPortID     uuid.UUID      `json:"output_port_id"`
 	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
 	TechnicalAsset   TechnicalAsset `json:"technical_asset"`
 }
 
@@ -16135,11 +16887,6 @@ func (s *TechnicalAssetLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *TechnicalAssetLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetTechnicalAsset returns the value of TechnicalAsset.
@@ -16160,11 +16907,6 @@ func (s *TechnicalAssetLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *TechnicalAssetLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetTechnicalAsset sets the value of TechnicalAsset.
@@ -16235,6 +16977,34 @@ func (s *TechnicalAssetStatusUpdate) GetStatus() TechnicalAssetStatus {
 func (s *TechnicalAssetStatusUpdate) SetStatus(val TechnicalAssetStatus) {
 	s.Status = val
 }
+
+// Ref: #/components/schemas/TechnicalAssetTypeAllowedConsumers
+type TechnicalAssetTypeAllowedConsumers struct {
+	TechnicalAssetType string           `json:"technical_asset_type"`
+	AllowedConsumers   AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetTechnicalAssetType returns the value of TechnicalAssetType.
+func (s *TechnicalAssetTypeAllowedConsumers) GetTechnicalAssetType() string {
+	return s.TechnicalAssetType
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetTechnicalAssetType sets the value of TechnicalAssetType.
+func (s *TechnicalAssetTypeAllowedConsumers) SetTechnicalAssetType(val string) {
+	s.TechnicalAssetType = val
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
+func (*TechnicalAssetTypeAllowedConsumers) updateAllowedConsumersRes() {}
 
 // Ref: #/components/schemas/TechnicalAssetUpdate
 type TechnicalAssetUpdate struct {
@@ -16562,7 +17332,7 @@ type UIElementMetadataResponse struct {
 	ParentPlatform        OptNilString            `json:"parent_platform"`
 	PlatformTile          OptNilPlatformTile      `json:"platform_tile"`
 	ShowInForm            OptBool                 `json:"show_in_form"`
-	Shareable             OptBool                 `json:"shareable"`
+	AllowedConsumers      AllowedConsumers        `json:"allowed_consumers"`
 	NamespaceMaxLength    OptInt                  `json:"namespace_max_length"`
 	DetailedName          string                  `json:"detailed_name"`
 }
@@ -16637,9 +17407,9 @@ func (s *UIElementMetadataResponse) GetShowInForm() OptBool {
 	return s.ShowInForm
 }
 
-// GetShareable returns the value of Shareable.
-func (s *UIElementMetadataResponse) GetShareable() OptBool {
-	return s.Shareable
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
 }
 
 // GetNamespaceMaxLength returns the value of NamespaceMaxLength.
@@ -16722,9 +17492,9 @@ func (s *UIElementMetadataResponse) SetShowInForm(val OptBool) {
 	s.ShowInForm = val
 }
 
-// SetShareable sets the value of Shareable.
-func (s *UIElementMetadataResponse) SetShareable(val OptBool) {
-	s.Shareable = val
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
 // SetNamespaceMaxLength sets the value of NamespaceMaxLength.
@@ -16957,6 +17727,10 @@ func (*UpdateAccessDurationResponse) updateAccessDurationRes() {}
 type UpdateAccessModeBadRequestApplicationJSON jx.Raw
 
 func (*UpdateAccessModeBadRequestApplicationJSON) updateAccessModeRes() {}
+
+type UpdateAllowedConsumersNotFoundApplicationJSON jx.Raw
+
+func (*UpdateAllowedConsumersNotFoundApplicationJSON) updateAllowedConsumersRes() {}
 
 type UpdateDataProductAboutNotFoundApplicationJSON jx.Raw
 

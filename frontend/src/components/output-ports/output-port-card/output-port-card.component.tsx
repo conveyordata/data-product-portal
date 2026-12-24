@@ -2,7 +2,7 @@ import { Badge, Button, Card, Collapse, Flex, List, Popconfirm, Typography } fro
 import { type DragEvent, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
+import outputPortOutlineIcon from '@/assets/icons/outline-icons/output-port-outline-icon.svg?react';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component';
 import { useModal } from '@/hooks/use-modal';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
@@ -11,15 +11,14 @@ import {
     useRemoveOutputPortMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
-    useApproveOutputPortTechnicalAssetLinkMutation,
     useLinkOutputPortToTechnicalAssetMutation,
     useUnlinkOutputPortFromTechnicalAssetMutation,
 } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
-import { isIncompatibleAccessModesError, isTechnicalAssetNotShareableError } from '@/store/common/api-errors.ts';
+import { isIncompatibleAccessModesError, isTechnicalAssetAllowsNoConsumersError } from '@/store/common/api-errors.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { createMarketplaceOutputPortPath } from '@/types/navigation';
 import { dispatchMessage } from '@/utils/feedback.ts';
-import { getBadgeStatus, getDecisionStatusBadgeStatus, getStatusLabel } from '@/utils/status.helper';
+import { getBadgeStatus, getStatusLabel } from '@/utils/status.helper';
 import { IncompatibleAccessModesModal } from './incompatible-access-modes-modal.component';
 import styles from './output-port-card.module.scss';
 import { TechnicalAssetLinkModal } from './technical-asset-link-modal.component.tsx';
@@ -60,7 +59,6 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
     const [removeDataset, { isLoading: isRemoving }] = useRemoveOutputPortMutation();
     const [unlinkOutputPortFromTechnicalAsset] = useUnlinkOutputPortFromTechnicalAssetMutation();
     const [linkOutputPortToTechnicalAsset] = useLinkOutputPortToTechnicalAssetMutation();
-    const [approveLink] = useApproveOutputPortTechnicalAssetLinkMutation();
 
     const handleRemoveDataset = useCallback(async () => {
         setIsRemoved(true);
@@ -158,17 +156,11 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
                     },
                 }).unwrap();
                 dispatchMessage({
-                    content: t('Technical Asset {{name}} linked to Output Port successfully', { name: dragData.name }),
+                    content: t('Technical Asset {{name}} linked to Output Port successfully', {
+                        name: dragData.name,
+                    }),
                     type: 'success',
                 });
-                // TODO make this dependable on access rights
-                await approveLink({
-                    dataProductId,
-                    outputPortId,
-                    approveLinkBetweenTechnicalAssetAndOutputPortRequest: {
-                        technical_asset_id: dragData.id,
-                    },
-                }).unwrap();
             }
         } catch (error) {
             if (isIncompatibleAccessModesError(error)) {
@@ -177,10 +169,13 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
             }
 
             dispatchMessage({
-                content: isTechnicalAssetNotShareableError(error)
-                    ? t("You can't link {{name}} to an Output Port because its Technical Asset type is not shareable", {
-                          name: dragData.name,
-                      })
+                content: isTechnicalAssetAllowsNoConsumersError(error)
+                    ? t(
+                          "You can't link {{name}} to an Output Port because its Technical Asset type allows no consumers",
+                          {
+                              name: dragData.name,
+                          },
+                      )
                     : t('Failed to link Technical Asset to Output Port'),
                 type: 'error',
             });
@@ -216,7 +211,7 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
             >
                 <Flex vertical gap="small">
                     <Flex gap="small" align="center">
-                        <CustomSvgIconLoader iconComponent={outputPortBorderIcon} />
+                        <CustomSvgIconLoader iconComponent={outputPortOutlineIcon} />
                         <Flex vertical flex={1} style={{ minWidth: 0 }}>
                             {' '}
                             {/*Min width is needed to ensure the elipsis of description*/}
@@ -291,15 +286,7 @@ export function OutputPortCard({ outputPortId, dataProductId, draggedDataOutputI
                                             renderItem={(link) => (
                                                 <List.Item>
                                                     <Flex justify="space-between" style={{ width: '100%' }}>
-                                                        <Flex align="center" gap="small">
-                                                            <Badge
-                                                                status={getDecisionStatusBadgeStatus(link.status)}
-                                                                size="small"
-                                                            />
-                                                            <Typography.Text>
-                                                                {link.technical_asset.name}
-                                                            </Typography.Text>
-                                                        </Flex>
+                                                        <Typography.Text>{link.technical_asset.name}</Typography.Text>
                                                         <Button
                                                             type="text"
                                                             size="small"

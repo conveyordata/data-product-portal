@@ -19,6 +19,13 @@ from .environment import EnvironmentFactory
 from .environment import fake as environment_fake
 from .event import EventFactory
 from .exploration import ExplorationFactory
+from .governance import (
+    GovernanceCheckResultFactory,
+    GovernanceEvaluationFactory,
+    GovernanceEvaluationFailureFactory,
+    GovernanceOutputPortObservationFactory,
+    GovernanceResourceReferenceFactory,
+)
 from .governance_run import GovernanceRunFactory
 from .group import GroupFactory, GroupMembershipFactory
 from .input_port import InputPortFactory
@@ -48,6 +55,9 @@ from .technical_asset_configuration import (
     TechnicalAssetConfigurationFactory,
 )
 from .technical_asset_output_ports import TechnicalAssetOutputPortAssociationFactory
+from .technical_asset_type_allowed_consumers import (
+    TechnicalAssetTypeAllowedConsumersFactory,
+)
 from .theme_settings import ThemeSettingsFactory
 from .user import UserFactory
 from .user import fake as user_fake
@@ -98,6 +108,11 @@ factories = [
     EnvironmentFactory,
     EventFactory,
     GlobalRoleAssignmentFactory,
+    GovernanceCheckResultFactory,
+    GovernanceEvaluationFactory,
+    GovernanceEvaluationFailureFactory,
+    GovernanceOutputPortObservationFactory,
+    GovernanceResourceReferenceFactory,
     GovernanceRunFactory,
     LifecycleFactory,
     PlatformFactory,
@@ -114,6 +129,7 @@ factories = [
     NotificationFactory,
     ExplorationFactory,
     TechnicalAssetAccessModeFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     DeviceFlowFactory,
     GroupFactory,
     GroupMembershipFactory,

@@ -1,3 +1,4 @@
+import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DataProductMarketplaceCard } from '@/pages/marketplace/data-product-marketplace-card/data-product-marketplace-card.component.tsx';
 import {
@@ -5,6 +6,7 @@ import {
     type SearchDataProductsOutputPort,
     type SearchDataProductsResponseItem,
 } from '@/store/api/services/generated/dataProductsSearchApi.ts';
+import { server } from '@/tests/mocks/server.ts';
 import { renderWithProviders, screen, userEvent } from '@/tests/test-utils.tsx';
 
 const read = { id: 'read', name: 'Read', description: 'Read access' };
@@ -45,7 +47,31 @@ function renderCard(item: SearchDataProductsResponseItem, cartOutputPortIds?: st
 }
 
 describe('DataProductMarketplaceCard', () => {
-    beforeEach(() => localStorage.clear());
+    beforeEach(() => {
+        localStorage.clear();
+        server.use(
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
+                HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
+            ),
+        );
+    });
+
+    it('shows the recorded score and links to the scorecard', async () => {
+        server.use(
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
+                HttpResponse.json({
+                    assessment: { score: 65, evaluated_at: '2026-12-15T12:00:00Z', assessment_revision: 1, checks: [] },
+                    stale: true,
+                    interrupted: false,
+                    last_failure_at: '2026-12-16T12:00:00Z',
+                }),
+            ),
+        );
+        renderCard(dataProduct([]));
+
+        expect((await screen.findByText('65%')).closest('a')).toHaveAttribute('href', '/studio/dp-1?tab=scorecard');
+        expect(screen.getByText('Out of date')).toBeInTheDocument();
+    });
 
     it('explains instead of offering a cart button when the Data Product has no Output Ports', async () => {
         const user = userEvent.setup();

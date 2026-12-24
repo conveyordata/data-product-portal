@@ -38,12 +38,6 @@ type ApproveOutputPortAsInputPortParams struct {
 	OutputPortID  uuid.UUID
 }
 
-// ApproveOutputPortTechnicalAssetLinkParams is parameters of approve_output_port_technical_asset_link operation.
-type ApproveOutputPortTechnicalAssetLinkParams struct {
-	DataProductID uuid.UUID
-	OutputPortID  uuid.UUID
-}
-
 // CancelInputPortForDataProductParams is parameters of cancel_input_port_for_data_product operation.
 type CancelInputPortForDataProductParams struct {
 	ID           uuid.UUID
@@ -136,12 +130,6 @@ type DeleteOutputPortRoleAssignmentParams struct {
 
 // DenyOutputPortAsInputPortParams is parameters of deny_output_port_as_input_port operation.
 type DenyOutputPortAsInputPortParams struct {
-	DataProductID uuid.UUID
-	OutputPortID  uuid.UUID
-}
-
-// DenyOutputPortTechnicalAssetLinkParams is parameters of deny_output_port_technical_asset_link operation.
-type DenyOutputPortTechnicalAssetLinkParams struct {
 	DataProductID uuid.UUID
 	OutputPortID  uuid.UUID
 }
@@ -239,6 +227,18 @@ type GetExplorationInputPortsParams struct {
 // GetExplorationsParams is parameters of get_explorations operation.
 type GetExplorationsParams struct {
 	FilterToUserWithAssigment OptUUID `json:",omitempty,omitzero"`
+}
+
+// GetGovernanceParams is parameters of get_governance operation.
+type GetGovernanceParams struct {
+	ID uuid.UUID
+}
+
+// GetGovernanceHistoryParams is parameters of get_governance_history operation.
+type GetGovernanceHistoryParams struct {
+	ID    uuid.UUID
+	Since OptNilDate `json:",omitempty,omitzero"`
+	Until OptNilDate `json:",omitempty,omitzero"`
 }
 
 // GetGroupParams is parameters of get_group operation.
@@ -696,6 +696,11 @@ type UpdateAccessDurationParams struct {
 // UpdateAccessModeParams is parameters of update_access_mode operation.
 type UpdateAccessModeParams struct {
 	ID uuid.UUID
+}
+
+// UpdateAllowedConsumersParams is parameters of update_allowed_consumers operation.
+type UpdateAllowedConsumersParams struct {
+	TechnicalAssetType string
 }
 
 // UpdateDataProductParams is parameters of update_data_product operation.

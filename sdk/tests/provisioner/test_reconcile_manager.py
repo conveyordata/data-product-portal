@@ -232,6 +232,51 @@ async def test_failure_requeues_with_backoff_then_succeeds():
     assert reconciler.calls.count(key) == 3
 
 
+async def test_failure_waits_for_backoff_before_retrying():
+    reconciler = RecordingReconciler()
+    key = uuid.uuid4()
+    reconciler.fail_times[key] = 1
+    rate_limiter = RateLimiter(base_delay=0.3, max_delay=10, factor=2.0)
+    manager = _manager(
+        reconciler, default_delay=0.0, rate_limiter=rate_limiter, num_workers=1
+    )
+    manager.start()
+
+    await _enqueue(manager, key)
+    await _drain(reconciler, expected=1)
+    await asyncio.sleep(0.15)
+    assert reconciler.calls.count(key) == 1
+
+    await _drain(reconciler, expected=2)
+    await manager.stop()
+    assert reconciler.calls.count(key) == 2
+
+
+async def test_worker_survives_unexpected_error():
+    class BrokenRateLimiter(RateLimiter):
+        def when(self, key):
+            raise RuntimeError("rate limiter broke")
+
+    reconciler = RecordingReconciler()
+    failing, healthy = uuid.uuid4(), uuid.uuid4()
+    reconciler.fail_times[failing] = 1
+    manager = _manager(
+        reconciler,
+        default_delay=0.0,
+        rate_limiter=BrokenRateLimiter(),
+        num_workers=1,
+    )
+    manager.start()
+
+    await _enqueue(manager, failing)
+    await _drain(reconciler, expected=1)
+    await _enqueue(manager, healthy)
+    await _drain(reconciler, expected=2)
+    await manager.stop()
+
+    assert reconciler.calls == [failing, healthy]
+
+
 async def test_manager_dispatches_to_correct_reconciler():
     exploration = RecordingReconciler()
     data_product = RecordingReconciler()

@@ -1,10 +1,9 @@
 import uuid
 from copy import deepcopy
-from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
@@ -12,18 +11,13 @@ from app.core.authz import Action
 from app.data_products.model import DataProduct, DataProductEnvironment
 from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER
 from app.settings import settings
-from tests.app.data_products.output_port_technical_assets_link.test_router import (
-    TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT,
-)
 from tests.factories import (
     AccessModeFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
-    DatasetRoleAssignmentFactory,
     DomainFactory,
     EnvironmentFactory,
     EnvPlatformServiceConfigFactory,
-    OutputPortFactory,
     PlatformServiceFactory,
     RoleFactory,
     SizingTechnicalAssetConfigurationFactory,
@@ -833,81 +827,6 @@ class TestTechnicalAssetsRouter:
             response.json()["events"][0]["deleted_subject_identifier"]
             == technical_asset_name
         )
-
-    @patch("app.data_products.technical_assets.email.send_link_output_port_email")
-    def test_dataset_link_auto_approval_no_email_sent(
-        self, mock_send_email, client: TestClient
-    ):
-        """Test that no email is sent when dataset link request is auto-approved"""
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        data_product = DataProductFactory()
-        dataset = OutputPortFactory(data_product=data_product)
-        technical_asset = TechnicalAssetFactory(owner=data_product)
-
-        # Create role that allows linking datasets
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
-        )
-
-        DataProductRoleAssignmentFactory(
-            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
-        )
-        ds_role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=user.id, role_id=ds_role.id, output_port_id=dataset.id
-        )
-        # Mock auto-approval scenario (same data product owner)
-        response = client.post(
-            f"{TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT.format(data_product.id, dataset.id)}/add",
-            json={"technical_asset_id": f"{technical_asset.id}"},
-        )
-
-        assert response.status_code == 200
-        # Verify no email was sent for auto-approved request
-        mock_send_email.assert_not_called()
-
-    @patch("app.data_products.technical_assets.email.send_link_output_port_email")
-    def test_dataset_link_manual_approval_email_sent(
-        self, mock_send_email, client: TestClient
-    ):
-        """Test that email is sent when dataset link request requires manual approval"""
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        other_approver = UserFactory()
-        data_product = DataProductFactory()
-        dataset = OutputPortFactory(data_product=data_product)  # Different owner
-        technical_asset = TechnicalAssetFactory(owner=data_product)
-
-        # Create role that allows linking datasets
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
-        )
-        DataProductRoleAssignmentFactory(
-            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
-        )
-        approver_role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=other_approver.id,
-            role_id=approver_role.id,
-            output_port_id=dataset.id,
-        )
-
-        # Mock manual approval scenario (different data product owner)
-        response = client.post(
-            f"{TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT.format(data_product.id, dataset.id)}/add",
-            json={"technical_asset_id": f"{technical_asset.id}"},
-        )
-
-        assert response.status_code == 200
-        # Verify email was sent for manual approval request
-        mock_send_email.assert_called_once()
 
     @staticmethod
     def delete_technical_asset(

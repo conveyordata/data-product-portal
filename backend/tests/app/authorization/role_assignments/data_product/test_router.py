@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from unittest.mock import patch
+from uuid import UUID
 
 import pytest
 from fastapi import status
@@ -929,7 +930,7 @@ class TestDataProductRoleAssignmentsRouter:
         )
 
     @staticmethod
-    def delete_data_product(client: TestClient, data_product_id: str):
+    def delete_data_product(client: TestClient, data_product_id: UUID):
         return client.delete(f"/api/v2/data_products/{data_product_id}")
 
     @staticmethod

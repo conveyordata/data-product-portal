@@ -1,14 +1,17 @@
 import copy
-from datetime import datetime, timezone
 from typing import Sequence
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy import any_, exists, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.access_modes.model import AccessMode as AccessModeModel
+from app.configuration.allowed_consumers.enums import AllowedConsumers
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
 from app.core.context import queue_event
@@ -62,16 +65,23 @@ TECHNICAL_ASSET_NOT_ACTIVE_ERROR = HTTPException(
     detail="Cannot link technical asset that is not active",
 )
 
-TECHNICAL_ASSET_NOT_SHAREABLE_ERROR = HTTPException(
+TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
-    detail="Technical assets of this type are not shareable and cannot be linked to an Output Port",
+    detail="Technical assets of this type allow no consumers and cannot be linked to an Output Port",
 )
 
 
-def ensure_technical_asset_shareable(technical_asset: TechnicalAssetModel) -> None:
-    plugin = plugin_registry.get(technical_asset.configuration.configuration_type)
-    if not plugin.get_platform_metadata().shareable:
-        raise TECHNICAL_ASSET_NOT_SHAREABLE_ERROR
+def ensure_technical_asset_allows_consumers(
+    db: Session, technical_asset: TechnicalAssetModel
+) -> None:
+    technical_asset_type = plugin_registry.get(
+        technical_asset.configuration.configuration_type
+    ).name
+    allowed_consumers = AllowedConsumersService(db).get_allowed_consumers(
+        [technical_asset_type]
+    )
+    if allowed_consumers[technical_asset_type] == AllowedConsumers.NONE:
+        raise TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR
 
 
 class TechnicalAssetService:
@@ -341,8 +351,6 @@ class TechnicalAssetService:
         data_product_id: UUID,
         id: UUID,
         output_port_id: UUID,
-        *,
-        actor: UserModel,
     ) -> TechnicalAssetOutputPortAssociationModel:
         output_port = ensure_output_port_exists(
             output_port_id,
@@ -355,14 +363,8 @@ class TechnicalAssetService:
         technical_asset = self.get_technical_asset(data_product_id, id)
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
-        ensure_technical_asset_shareable(technical_asset)
+        ensure_technical_asset_allows_consumers(self.db, technical_asset)
 
-        if output_port.id in [
-            link.output_port_id
-            for link in technical_asset.output_port_links
-            if link.status != DecisionStatus.DENIED
-        ]:
-            raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR
         if (
             technical_asset.access_modes
             and output_port.access_modes
@@ -370,15 +372,15 @@ class TechnicalAssetService:
         ):
             raise TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR
 
-        # Data output requests always need to be approved
-        output_port_link = TechnicalAssetOutputPortAssociationModel(
-            output_port_id=output_port_id,
-            status=DecisionStatus.PENDING,
-            requested_by=actor,
-            requested_on=datetime.now(tz=timezone.utc),
-        )
-        technical_asset.output_port_links.append(output_port_link)
-        self.db.flush()
+        try:
+            with self.db.begin_nested():
+                output_port_link = TechnicalAssetOutputPortAssociationModel(
+                    output_port_id=output_port_id
+                )
+                technical_asset.output_port_links.append(output_port_link)
+        except IntegrityError as error:
+            raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR from error
+        DataProductService(self.db).recalculate_search(data_product_id)
         return output_port_link
 
     def unlink_output_port_from_technical_asset(

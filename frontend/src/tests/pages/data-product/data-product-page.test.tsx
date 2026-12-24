@@ -37,6 +37,9 @@ function setupDefaultMocks() {
     mockDataProductDetailCalls();
     mockUserCalls();
     server.use(
+        http.get('*/api/v2/data_products/:id/computational_governance', () =>
+            HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
+        ),
         http.get('*/api/v2/configuration/environments', () => {
             return HttpResponse.json({ environment_configs: [] });
         }),
@@ -116,6 +119,30 @@ describe('DataProduct Page', () => {
         expect(screen.getByText('Sales-domain')).toBeInTheDocument();
         expect(screen.getByText('Reporting')).toBeInTheDocument();
         expect(screen.getByText('analytics-tag')).toBeInTheDocument();
+    });
+
+    it('hides the governance score when governance is disabled in the config', async () => {
+        vi.stubGlobal('config', { ...config, GOVERNANCE_ENABLED: false });
+        setupDefaultMocks();
+        renderDataProductPage();
+
+        expect(await screen.findByText('About')).toBeInTheDocument();
+        expect(screen.queryByText('Not assessed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Governance score')).not.toBeInTheDocument();
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the governance scorecard', async () => {
+        setupDefaultMocks();
+        server.use(
+            http.get('*/api/v2/data_products/:id/computational_governance', () =>
+                HttpResponse.json({ assessment: null, stale: false, last_failure_at: null, interrupted: false }),
+            ),
+        );
+        renderDataProductPage();
+
+        await userEvent.click(await screen.findByText('Not assessed'));
+        expect(await screen.findByText('No assessment yet')).toBeInTheDocument();
     });
 
     it('shows edit button when user has edit access', async () => {

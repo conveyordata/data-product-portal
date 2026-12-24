@@ -1,4 +1,4 @@
-import { InboxOutlined } from '@ant-design/icons';
+import { CarryOutOutlined } from '@ant-design/icons';
 import { Flex, Input, Radio, Tooltip } from 'antd';
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs';
 import { useMemo } from 'react';
@@ -61,7 +61,7 @@ export function MyRequestsTab() {
                 columns={columns}
                 subject={t('requests')}
                 emptyState={{
-                    icon: <InboxOutlined />,
+                    icon: <CarryOutOutlined />,
                     title: t('No requests yet'),
                     description: t(
                         'Access you request to Output Ports appears here, together with the decision on it.',
