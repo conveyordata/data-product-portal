@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import faker
 
@@ -13,6 +14,7 @@ from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.settings import settings
 from tests.factories import (
     AccessDurationFactory,
+    DatasetRoleAssignmentFactory,
     DomainFactory,
     DomainRoleAssignmentFactory,
     GlobalRoleAssignmentFactory,
@@ -239,6 +241,78 @@ class TestExplorationRouter:
             },
         )
         assert response.status_code == 403, response.text
+
+    @patch("app.data_products.email.send_mail")
+    def test_request_input_ports_for_exploration__emails_the_approvers(
+        self, send_mail, client
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        exploration = ExplorationFactory(owner=user)
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.RESTRICTED
+        )
+        approver = self._approver_of(output_port)
+
+        response = client.post(
+            f"{ROUTE}/{exploration.id}/input_ports",
+            json={
+                "output_ports": [{"output_port_id": str(output_port.id)}],
+                "justification": "Quarterly forecast",
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        send_mail.assert_called_once()
+        assert [r.email for r in send_mail.call_args.kwargs["recipients"]] == [
+            approver.email
+        ]
+
+    @patch("app.data_products.email.send_mail")
+    def test_renew_input_port_for_exploration__emails_the_approvers(
+        self, send_mail, client
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        exploration = ExplorationFactory(owner=user)
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.RESTRICTED,
+            exploration_access_duration_type=AccessDurationType.TIME_BOUND,
+        )
+        AccessDurationFactory(
+            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            access_duration_type=AccessDurationType.TIME_BOUND,
+            days=15,
+        )
+        InputPortFactory(
+            consuming_abstract_data_product=exploration,
+            output_port=output_port,
+            status=DecisionStatus.APPROVED,
+            request__access_duration_type=AccessDurationType.TIME_BOUND,
+            request__valid_until=date.today() + timedelta(days=10),
+        )
+        approver = self._approver_of(output_port)
+
+        response = client.post(
+            f"{ROUTE}/{exploration.id}/input_ports/{output_port.id}/renew",
+        )
+
+        assert response.status_code == 200, response.text
+        send_mail.assert_called_once()
+        assert [r.email for r in send_mail.call_args.kwargs["recipients"]] == [
+            approver.email
+        ]
+
+    @staticmethod
+    def _approver_of(output_port):
+        approver = UserFactory()
+        DatasetRoleAssignmentFactory(
+            user_id=approver.id,
+            output_port_id=output_port.id,
+            role_id=RoleFactory(
+                scope=Scope.DATASET,
+                permissions=[Action.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST],
+            ).id,
+        )
+        return approver
 
     def test_renew_input_port_for_exploration(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
