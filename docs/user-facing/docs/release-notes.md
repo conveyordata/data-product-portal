@@ -20,7 +20,7 @@ sidebar_position: 200
 
 ### bugfixes
 
-- **[API/UI]**: Requesting access to an Output Port of a Hidden Data Product you're not a member of works again for Data Products and Explorations. Before, it returned a 500.
+- **[API/UI]**: If you have access to an Output Port of a Hidden Data Product without being a member of it, you can request it for your Data Product again. Before, this returned a 500.
 - **[Deployment]**: Upgrading an existing database with Technical Assets no longer fails on a missing `users.deactivated_at` column while calculating Data Product search embeddings.
 - **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
 - **[MCP]**: Reading the `data-product://{id}` and `output-port://{id}` resources no longer fails. They no longer list an owner; use the `get_resource_roles` tool for that. The Output Port resource shows `*Redacted*` as the name of a Hidden Data Product you can't see.

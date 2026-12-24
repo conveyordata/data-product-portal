@@ -234,7 +234,7 @@ class TestEnsureNotDeleting:
             )
 
         assert exc_info.value.status_code == 409
-        assert provider.name in exc_info.value.detail
+        assert output_port.name in exc_info.value.detail
 
 
 def _remove_unknown_finalizer(service, id):
