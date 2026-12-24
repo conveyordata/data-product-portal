@@ -90,7 +90,7 @@ Each Output Port has an access type. Administrators define the access types of t
 and map each of them to one of three access functions:
 
 - Auto-approve: All access requests are immediately approved. Any Data Product can use your Output Port as input.
-- Approval required: Access requests are delivered to the Output Port owners. These owners are in control over which Data Products can use the data downstream.
+- Approval required: Access requests are delivered to the Output Port owners. These owners are in control over which Data Products can use the data downstream. A request from someone who can approve it themselves is approved immediately.
 - Invite only (hidden): The Output Port is hidden except from members of its owning Data Product, users with direct access, and members of approved Consuming Data Products; access requests require approval.
 
 Out of the box, Portal provides the access types Unrestricted, Restricted and Private, mapped to these functions in that order.
@@ -120,7 +120,7 @@ For more information about input ports, take a look at the concept page describi
 2. **Go to the Input Ports Section**.
 3. **Click the 'Shop for new data' button**: This opens the Marketplace.
 4. **Request access to the Output Ports that you need**.
-   You can only use them after your request has been approved by the owners of the Output Port.
+   You can only use them after your request has been approved by the owners of the Output Port. If you can approve requests for the Output Port yourself, yours is approved immediately.
 
 ![Linking an Output port to an Input port](./img/linking-output-input-port.png)
 

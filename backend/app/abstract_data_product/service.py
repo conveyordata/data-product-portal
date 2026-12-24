@@ -28,7 +28,7 @@ from app.authorization.role_assignments.output_port.service import (
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import AccessDuration
 from app.configuration.access_durations.service import AccessDurationService
-from app.core.authz import Action
+from app.core.authz import Action, Authorization, OutputPortResolver
 from app.core.logging.posthog_analytics import (
     PosthogAnalyticsClient,
 )
@@ -140,17 +140,18 @@ class AbstractDataProductService:
         )
         self.db.add(request)
         self.db.flush()
-        if (
-            direct_grant
-            or output_port.access_function == OutputPortAccessFunction.UNRESTRICTED
-        ):
+        approval = (
+            (actor, "Access granted directly by output port owner")
+            if direct_grant
+            else self._auto_approval(output_port, actor)
+        )
+        if approval:
+            decided_by, decision_note = approval
             InputPortService(self.db).approve_request(
                 request,
                 now=datetime.now(tz=timezone.utc),
-                decided_by=actor if direct_grant else None,
-                decision_note="Access granted directly by output port owner"
-                if direct_grant
-                else "Auto approved for unrestricted output port",
+                decided_by=decided_by,
+                decision_note=decision_note,
             )
         else:
             request.decision = InputPortRequestDecision.PENDING
@@ -168,6 +169,25 @@ class AbstractDataProductService:
                 },
             )
         return input_port
+
+    def _auto_approval(
+        self, output_port: OutputPortModel, actor: User
+    ) -> Optional[tuple[Optional[User], str]]:
+        if output_port.access_function == OutputPortAccessFunction.UNRESTRICTED:
+            return None, "Auto approved for unrestricted output port"
+        context = OutputPortResolver.context(self.db, output_port.id)
+        if Authorization(self.db).has_role_access(
+            sub=str(actor.id),
+            dom=context.domain_id,
+            obj=context.object_id,
+            parent=context.parent_id,
+            act=Action.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST,
+        ):
+            return (
+                actor,
+                "Auto approved because the requester can approve requests for this Output Port",
+            )
+        return None
 
     def _add_single_input_port(
         self,
@@ -521,10 +541,7 @@ class AbstractDataProductService:
         actor: User,
     ):
         for input_port in input_ports:
-            if (
-                input_port.output_port.access_function
-                != OutputPortAccessFunction.UNRESTRICTED
-            ):
+            if input_port.pending_request is not None:
                 approvers = OutputPortRoleAssignmentService(
                     self.db
                 ).users_with_authz_action(

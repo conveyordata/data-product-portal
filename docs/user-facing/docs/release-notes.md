@@ -14,6 +14,7 @@ sidebar_position: 200
 
 ### features
 
+- **[API/UI]**: A request or renewal for a Data Product or Exploration is approved at once when your role lets you approve requests for the Output Port (`OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST`), directly or through its Data Product. Before, you had to accept your own request. The other approvers get no email or pending request for it; the Consumers tab and the decision note show who got access and why. Being admin alone doesn't approve your request.
 - **[API/UI]**: Admins choose per Technical Asset type who may consume its Technical Assets: All, None, Users and groups, or Data Products and Explorations, under **Settings → Access Policy → Sharing settings** or with `PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}`, which needs the Manage configuration permission. For now only None has an effect: Technical Assets of a type set to None can't be linked to an Output Port. Users and groups takes effect in a later release.
 - **[Marketplace]**: Each card lists its first two Output Ports by name, each with its own **Add to cart** button. When a Data Product has more Output Ports, the button next to **+N more** opens a dialog to pick the Output Ports.
 - **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
