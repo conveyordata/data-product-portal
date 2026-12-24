@@ -45,9 +45,13 @@ export function getPlatformTileIcon(tile: PlatformTile) {
     return tile.icon_data_uri ? getIconFromDataUri(tile.icon_data_uri) : getIcon(tile.icon_name);
 }
 
+export function getAllowedConsumers(name: string | undefined, plugins: UiElementMetadataResponse[] | undefined) {
+    return plugins?.find((p) => p.plugin === name)?.allowed_consumers;
+}
+
 export function technicalAssetAllowsConsumers(
     name: string | undefined,
     plugins: UiElementMetadataResponse[] | undefined,
 ) {
-    return plugins?.find((p) => p.plugin === name)?.allowed_consumers !== AllowedConsumers.None;
+    return getAllowedConsumers(name, plugins) !== AllowedConsumers.None;
 }

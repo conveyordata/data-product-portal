@@ -1499,6 +1499,10 @@ func (s *CreateDomainRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
 }
 
+type CreateExplorationConflictApplicationJSON jx.Raw
+
+func (*CreateExplorationConflictApplicationJSON) createExplorationRes() {}
+
 // Ref: #/components/schemas/CreateExplorationRequestWithInputPorts
 type CreateExplorationRequestWithInputPorts struct {
 	Name        string                                       `json:"name"`
@@ -6242,6 +6246,7 @@ type GetOutputPortResponse struct {
 	RolledUpTags                  []Tag                    `json:"rolled_up_tags"`
 	DataProductSettings           []OutputPortSettingValue `json:"data_product_settings"`
 	TechnicalAssetLinks           []TechnicalAssetLink     `json:"technical_asset_links"`
+	AllowedConsumers              AllowedConsumers         `json:"allowed_consumers"`
 }
 
 // GetID returns the value of ID.
@@ -6334,6 +6339,11 @@ func (s *GetOutputPortResponse) GetTechnicalAssetLinks() []TechnicalAssetLink {
 	return s.TechnicalAssetLinks
 }
 
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *GetOutputPortResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
 // SetID sets the value of ID.
 func (s *GetOutputPortResponse) SetID(val uuid.UUID) {
 	s.ID = val
@@ -6422,6 +6432,11 @@ func (s *GetOutputPortResponse) SetDataProductSettings(val []OutputPortSettingVa
 // SetTechnicalAssetLinks sets the value of TechnicalAssetLinks.
 func (s *GetOutputPortResponse) SetTechnicalAssetLinks(val []TechnicalAssetLink) {
 	s.TechnicalAssetLinks = val
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *GetOutputPortResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
 func (*GetOutputPortResponse) getOutputPortRes() {}
@@ -7683,6 +7698,10 @@ func (s *GovernanceQualityObservation) SetReportedAt(val NilDateTime) {
 func (s *GovernanceQualityObservation) SetOverallStatus(val NilDataQualityStatus) {
 	s.OverallStatus = val
 }
+
+type GrantOutputPortAccessConflictApplicationJSON jx.Raw
+
+func (*GrantOutputPortAccessConflictApplicationJSON) grantOutputPortAccessRes() {}
 
 type GrantOutputPortAccessOKApplicationJSON jx.Raw
 
@@ -15106,6 +15125,10 @@ type RenewInputPortForDataProductBadRequestApplicationJSON jx.Raw
 
 func (*RenewInputPortForDataProductBadRequestApplicationJSON) renewInputPortForDataProductRes() {}
 
+type RenewInputPortForDataProductConflictApplicationJSON jx.Raw
+
+func (*RenewInputPortForDataProductConflictApplicationJSON) renewInputPortForDataProductRes() {}
+
 type RenewInputPortForDataProductNotFoundApplicationJSON jx.Raw
 
 func (*RenewInputPortForDataProductNotFoundApplicationJSON) renewInputPortForDataProductRes() {}
@@ -15127,6 +15150,10 @@ func (s *RenewInputPortForDataProductResponse) SetInputPortLink(val uuid.UUID) {
 
 func (*RenewInputPortForDataProductResponse) renewInputPortForDataProductRes() {}
 
+type RenewInputPortForExplorationConflictApplicationJSON jx.Raw
+
+func (*RenewInputPortForExplorationConflictApplicationJSON) renewInputPortForExplorationRes() {}
+
 // Ref: #/components/schemas/RenewInputPortForExplorationResponse
 type RenewInputPortForExplorationResponse struct {
 	InputPortID uuid.UUID `json:"input_port_id"`
@@ -15143,6 +15170,10 @@ func (s *RenewInputPortForExplorationResponse) SetInputPortID(val uuid.UUID) {
 }
 
 func (*RenewInputPortForExplorationResponse) renewInputPortForExplorationRes() {}
+
+type RenewOutputPortAsInputPortConflictApplicationJSON jx.Raw
+
+func (*RenewOutputPortAsInputPortConflictApplicationJSON) renewOutputPortAsInputPortRes() {}
 
 type RenewOutputPortAsInputPortOKApplicationJSON jx.Raw
 
@@ -15290,6 +15321,10 @@ type RequestInputPortsForDataProductBadRequestApplicationJSON jx.Raw
 func (*RequestInputPortsForDataProductBadRequestApplicationJSON) requestInputPortsForDataProductRes() {
 }
 
+type RequestInputPortsForDataProductConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForDataProductConflictApplicationJSON) requestInputPortsForDataProductRes() {}
+
 type RequestInputPortsForDataProductNotFoundApplicationJSON jx.Raw
 
 func (*RequestInputPortsForDataProductNotFoundApplicationJSON) requestInputPortsForDataProductRes() {}
@@ -15336,6 +15371,10 @@ func (s *RequestInputPortsForDataProductResponse) SetInputPortLinks(val []uuid.U
 }
 
 func (*RequestInputPortsForDataProductResponse) requestInputPortsForDataProductRes() {}
+
+type RequestInputPortsForExplorationConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForExplorationConflictApplicationJSON) requestInputPortsForExplorationRes() {}
 
 // Ref: #/components/schemas/RequestInputPortsForExplorationRequest
 type RequestInputPortsForExplorationRequest struct {
@@ -17727,6 +17766,10 @@ func (*UpdateAccessDurationResponse) updateAccessDurationRes() {}
 type UpdateAccessModeBadRequestApplicationJSON jx.Raw
 
 func (*UpdateAccessModeBadRequestApplicationJSON) updateAccessModeRes() {}
+
+type UpdateAllowedConsumersConflictApplicationJSON jx.Raw
+
+func (*UpdateAllowedConsumersConflictApplicationJSON) updateAllowedConsumersRes() {}
 
 type UpdateAllowedConsumersNotFoundApplicationJSON jx.Raw
 

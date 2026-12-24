@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DataProductDescription } from '@/pages/data-product/components/data-product-description/data-product-description.tsx';
 import { OutputPortDescription } from '@/pages/output-port/components/dataset-description/output-port-description.tsx';
 import { TechnicalAssetDescription } from '@/pages/technical-asset/components/technical-asset-description/technical-asset-description.tsx';
+import { AllowedConsumers } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { TechnicalAssetStatus } from '@/store/api/services/generated/dataProductsTechnicalAssetsApi.ts';
 import { mockEnvironments } from '@/tests/mocks/configurationEnvironments.ts';
 import { mockDataProducts } from '@/tests/mocks/dataProducts.ts';
@@ -41,6 +42,7 @@ describe('Read-only inherited environments', () => {
                 lifecycle={null}
                 domain="Finance"
                 data_product={product}
+                allowedConsumers={AllowedConsumers.All}
             />,
         ],
         [
