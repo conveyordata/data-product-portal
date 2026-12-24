@@ -188,7 +188,9 @@ class AbstractDataProductService:
                 selectinload(OutputPortModel.data_product_links)
                 .selectinload(InputPortModel.consuming_abstract_data_product)
                 .selectinload(AbstractDataProduct.input_ports),
+                selectinload(OutputPortModel.data_product),
             ],
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
             populate_existing=True,
         )
         self._ensure_not_deleting(adp)

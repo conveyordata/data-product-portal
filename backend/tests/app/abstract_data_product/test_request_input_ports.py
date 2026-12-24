@@ -9,7 +9,7 @@ from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
     InputPortStatus,
 )
-from app.abstract_data_product.input_ports.model import InputPortRequest
+from app.abstract_data_product.input_ports.model import InputPort, InputPortRequest
 from app.abstract_data_product.schema_request import (
     RequestInputPortsForAbstractDataProductRequestItem,
 )
@@ -19,6 +19,7 @@ from app.authorization.role_assignments.enums import DecisionStatus
 from app.configuration.access_durations.enums import AccessDurationType
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.settings import settings
 from app.users.model import User
 from tests.factories import (
     AccessDurationFactory,
@@ -666,3 +667,41 @@ class TestRevokeOverlappingGrants:
         assert len(link.requests) == 2
         assert all(request.revoked_at is not None for request in link.requests)
         assert all(request.revoked_by_id == actor.id for request in link.requests)
+
+
+class TestRequestInputPortsHiddenDataProduct:
+    @pytest.mark.parametrize("kind", ["data_products", "explorations"])
+    def test_request_input_ports__output_port_of_hidden_data_product(
+        self, client, session, kind
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        if kind == "explorations":
+            consumer = ExplorationFactory(owner=user)
+        else:
+            consumer = DataProductFactory()
+            DataProductRoleAssignmentFactory(
+                data_product_id=consumer.id,
+                identity_id=user.id,
+                role_id=RoleFactory.data_product_owner().id,
+            )
+        port = OutputPortFactory(
+            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
+            access_function=OutputPortAccessFunction.RESTRICTED,
+        )
+        consumer_id, port_id = consumer.id, port.id
+        session.expunge_all()
+
+        response = client.post(
+            f"/api/v2/{kind}/{consumer_id}/input_ports",
+            json={
+                "output_ports": [{"output_port_id": str(port_id)}],
+                "justification": "Quarterly forecast",
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        [input_port] = session.scalars(
+            select(InputPort).where(InputPort.output_port_id == port_id)
+        ).all()
+        assert input_port.consuming_abstract_data_product_id == consumer_id
+        assert input_port.status == InputPortStatus.PENDING
