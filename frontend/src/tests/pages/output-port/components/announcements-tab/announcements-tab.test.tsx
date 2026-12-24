@@ -83,13 +83,14 @@ describe('AnnouncementsTab', () => {
         expect(screen.queryByText('New Announcement')).not.toBeInTheDocument();
     });
 
-    it('counts only Consuming Data Products, which get the announcement', async () => {
+    it('counts every consumer with access, which all get the announcement', async () => {
         mockApi(
             true,
             [],
             [
                 { status: 'approved', consuming_abstract_data_product_id: 'data-product-2' },
                 { status: 'approved', consuming_abstract_data_product_id: null, consuming_identity_id: 'group-1' },
+                { status: 'pending', consuming_abstract_data_product_id: null, consuming_identity_id: 'user-1' },
             ],
         );
 
@@ -97,6 +98,6 @@ describe('AnnouncementsTab', () => {
             routerProps: {},
         });
 
-        expect(await screen.findByText(/\b1 consumers use this Output Port today/)).toBeInTheDocument();
+        expect(await screen.findByText(/\b2 consumers use this Output Port today/)).toBeInTheDocument();
     });
 });
