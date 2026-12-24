@@ -59,12 +59,12 @@ const renderCart = (items: CartItem[]) => {
             return HttpResponse.json({ input_port_ids: [] });
         }),
     );
-    renderWithProviders(<Cart />, {
+    const { rerender } = renderWithProviders(<Cart />, {
         routerProps: { initialEntries: ['/cart'] },
         preloadedState: { cart: { DatasetIds: items.map(({ id }) => id) } },
         currentUser: mockUsers[0],
     });
-    return submitted;
+    return { submitted, rerender };
 };
 
 const tile = async (title: string) => (await screen.findByText(title)).closest('.ant-card');
@@ -76,7 +76,7 @@ describe('Cart for yourself', () => {
 
     it('requests access for the current user', async () => {
         const user = userEvent.setup();
-        const submitted = renderCart([{ id: 'a' }, { id: 'b' }]);
+        const { submitted } = renderCart([{ id: 'a' }, { id: 'b' }]);
 
         await user.click(await screen.findByText(FOR_MYSELF));
         await user.type(await screen.findByPlaceholderText(JUSTIFICATION), 'Quarterly forecast');
@@ -207,5 +207,20 @@ describe('Cart for yourself', () => {
 
         await waitFor(async () => expect(await submitButton()).toBeEnabled());
         expect(screen.queryByText(/everything in your cart/)).not.toBeInTheDocument();
+    });
+
+    it('picks up a denial when returning to the cart', async () => {
+        const user = userEvent.setup();
+        const item: CartItem = { id: 'a', myAccess: InputPortStatus.Pending };
+        const { rerender } = renderCart([item]);
+        await user.click(await screen.findByText(FOR_MYSELF));
+        await screen.findByText(/everything in your cart/);
+
+        rerender(<div />);
+        item.myAccess = InputPortStatus.Denied;
+        rerender(<Cart />);
+
+        await waitFor(() => expect(screen.queryByText(/everything in your cart/)).not.toBeInTheDocument());
+        expect(await submitButton()).toBeEnabled();
     });
 });

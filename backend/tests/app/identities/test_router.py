@@ -17,6 +17,7 @@ from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.authz import Action
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.data_products.status import AbstractDataProductStatus
 from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.settings import settings
@@ -183,25 +184,16 @@ class TestRequestInputPortsForIdentities:
 
         assert response.status_code == 404, response.text
 
-    def test_request_input_ports_for_identities__output_port_of_hidden_data_product(
-        self, client, session, me
-    ):
-        output_port = OutputPortFactory(
-            access_function=RESTRICTED,
-            data_product__visibility=DataProductVisibility.HIDDEN,
-        )
-
-        response = request_access(client, [me.id], output_port)
-
-        assert response.status_code == 200, response.text
-        assert input_port_of(session, output_port, me).status == InputPortStatus.PENDING
-
+    @pytest.mark.parametrize(
+        "status", [AbstractDataProductStatus.ACTIVE, AbstractDataProductStatus.DELETING]
+    )
     def test_request_input_ports_for_identities__refuses_invite_only_of_hidden_data_product(
-        self, client, me
+        self, client, me, status
     ):
         output_port = OutputPortFactory(
             access_function=OutputPortAccessFunction.PRIVATE,
             data_product__visibility=DataProductVisibility.HIDDEN,
+            data_product__status=status,
         )
         group = GroupFactory()
         GroupMembershipFactory(group=group, member=me)
@@ -215,6 +207,7 @@ class TestRequestInputPortsForIdentities:
         response = request_access(client, [me.id], output_port)
 
         assert response.status_code == 400, response.text
+        assert "Invite only" in response.json()["detail"]
 
     def test_request_input_ports_for_identities__one_refusal_requests_nothing(
         self, client, session, me

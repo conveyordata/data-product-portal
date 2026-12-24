@@ -3,7 +3,10 @@ import { shallowEqual, useSelector } from 'react-redux';
 import { type AppDispatch, type RootState, useAppDispatch } from '@/store';
 
 type Endpoint<Arg, Data> = {
-    initiate: (arg: Arg) => (
+    initiate: (
+        arg: Arg,
+        options: { forceRefetch: boolean },
+    ) => (
         dispatch: AppDispatch,
         getState: () => RootState,
         extra: unknown,
@@ -18,7 +21,9 @@ export function useEndpointForEach<Arg, Data>(endpoint: Endpoint<Arg, Data>, arg
     const key = JSON.stringify(args);
 
     useEffect(() => {
-        const subscriptions = (JSON.parse(key) as Arg[]).map((arg) => dispatch(endpoint.initiate(arg)));
+        const subscriptions = (JSON.parse(key) as Arg[]).map((arg) =>
+            dispatch(endpoint.initiate(arg, { forceRefetch: true })),
+        );
         return () => {
             for (const { unsubscribe } of subscriptions) unsubscribe();
         };

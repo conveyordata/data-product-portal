@@ -372,18 +372,17 @@ class AbstractDataProductService:
             output_port_id,
             self.db,
             options=[selectinload(OutputPortModel.data_product)],
-            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
             populate_existing=True,
         )
         existing = self._identity_input_port(output_port, identity)
         if existing and (existing.active_grant or existing.pending_request):
             return None
-        self._ensure_not_deleting(output_port.data_product)
         if output_port.access_function == OutputPortAccessFunction.PRIVATE:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Only the owner can grant access to an Invite only Output Port",
             )
+        self._ensure_not_deleting(output_port.data_product)
         AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
         self._ensure_valid_access_mode(output_port, access_mode_id)
         request = self._add_identity_request(
