@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -31,7 +31,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
-from tests.session_util import as_user
+from tests.session_util import as_user, row_lock_modes
 
 
 def _grant_and_pending_renewal(consumer, port, session):
@@ -403,3 +403,44 @@ class TestInputPortDecisions:
 
         with as_user(session, user.id):
             assert InputPortService(session).get_user_pending_actions(user) == []
+
+
+@pytest.mark.parametrize("consumer", ["user", "data_product"])
+@pytest.mark.parametrize("decision", ["approve", "deny"])
+def test_decide__refuses_a_request_decided_before_the_lock(session, consumer, decision):
+    actor = UserFactory()
+    output_port = OutputPortFactory(access_function=OutputPortAccessFunction.RESTRICTED)
+    service = InputPortService(session)
+    if consumer == "user":
+        link = InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=actor,
+            status=InputPortStatus.PENDING,
+        )
+        ids = {"consuming_data_product_id": None, "consuming_identity_id": actor.id}
+        decide = getattr(service, f"{decision}_identity_request")
+        decide_ids = {"consuming_identity_id": actor.id}
+    else:
+        link = InputPortFactory(output_port=output_port, status=InputPortStatus.PENDING)
+        ids = {"consuming_data_product_id": link.consuming_abstract_data_product_id}
+        decide = getattr(service, f"{decision}_output_port_as_input_port")
+        decide_ids = ids
+    port_ids = {
+        "data_product_id": output_port.data_product_id,
+        "output_port_id": output_port.id,
+    }
+    loaded = service.get_link(**port_ids, **ids)
+    assert loaded.pending_request is not None
+    session.execute(
+        update(InputPortRequestModel)
+        .where(InputPortRequestModel.input_port_id == link.id)
+        .values(decision=InputPortRequestDecision.DENIED)
+        .execution_options(synchronize_session=False)
+    )
+
+    with pytest.raises(HTTPException) as error:
+        decide(**port_ids, **decide_ids, actor=actor, decision_note="Because")
+
+    assert error.value.status_code == 400
+    assert "For Update" in row_lock_modes(session, InputPort.__table__, link.id)

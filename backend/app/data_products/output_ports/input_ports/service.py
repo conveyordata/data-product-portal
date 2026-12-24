@@ -96,6 +96,7 @@ class InputPortService:
         execution_options: Optional[dict] = None,
         *,
         consuming_identity_id: Optional[UUID] = None,
+        lock: bool = False,
     ) -> InputPortModel:
         consumer_filter = (
             InputPortModel.consuming_identity_id == consuming_identity_id
@@ -103,7 +104,7 @@ class InputPortService:
             else InputPortModel.consuming_abstract_data_product_id
             == consuming_data_product_id
         )
-        current_link = self.db.scalar(
+        query = (
             select(InputPortModel)
             .where(
                 consumer_filter,
@@ -117,8 +118,13 @@ class InputPortService:
                 OutputPort.data_product_id == data_product_id,
             )
             .options(selectinload(InputPortModel.requests))
-            .execution_options(**(execution_options or {})),
+            .execution_options(**(execution_options or {}))
         )
+        if lock:
+            query = query.with_for_update(of=InputPortModel).execution_options(
+                populate_existing=True
+            )
+        current_link = self.db.scalar(query)
         if not current_link:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -169,6 +175,7 @@ class InputPortService:
             output_port_id,
             consuming_data_product_id,
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
+            lock=True,
         )
         pending_request = self._pending_request(current_link)
         AllowedConsumersService(self.db).ensure_allows_data_products(output_port_id)
@@ -211,6 +218,7 @@ class InputPortService:
             None,
             execution_options=UNFILTERED,
             consuming_identity_id=consuming_identity_id,
+            lock=True,
         )
         pending_request = self._pending_request(current_link)
         ensure_user_active(consuming_identity_id, self.db)
@@ -236,6 +244,7 @@ class InputPortService:
             output_port_id,
             consuming_data_product_id,
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
+            lock=True,
         )
         self._deny_pending_request(current_link, actor, decision_note)
 
@@ -260,6 +269,7 @@ class InputPortService:
             None,
             execution_options=UNFILTERED,
             consuming_identity_id=consuming_identity_id,
+            lock=True,
         )
         self._deny_pending_request(current_link, actor, decision_note)
 
