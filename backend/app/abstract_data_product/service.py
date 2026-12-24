@@ -315,7 +315,7 @@ class AbstractDataProductService:
         if existing and (existing.active_grant or existing.pending_request):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"{identity.type} {identity.id} already has access to Output Port {output_port.id}",
+                detail=f"{identity.type} {identity.id} already has access to, or an open request for, Output Port {output_port.id}",
             )
         self._ensure_valid_access_mode(output_port, access_mode_id)
         request = self._add_identity_request(
