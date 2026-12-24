@@ -9,22 +9,27 @@ from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
     InputPortStatus,
 )
-from app.abstract_data_product.input_ports.model import InputPortRequest
+from app.abstract_data_product.input_ports.model import InputPort, InputPortRequest
 from app.abstract_data_product.schema_request import (
     RequestInputPortsForAbstractDataProductRequestItem,
 )
 from app.abstract_data_product.service import AbstractDataProductService
 from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import DecisionStatus
+from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
+from app.core.authz import Action
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.data_products.status import AbstractDataProductStatus
+from app.settings import settings
 from app.users.model import User
 from tests.factories import (
     AccessDurationFactory,
     AccessModeFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
+    DatasetRoleAssignmentFactory,
     ExplorationFactory,
     InputPortFactory,
     InputPortRequestFactory,
@@ -666,3 +671,123 @@ class TestRevokeOverlappingGrants:
         assert len(link.requests) == 2
         assert all(request.revoked_at is not None for request in link.requests)
         assert all(request.revoked_by_id == actor.id for request in link.requests)
+
+
+class TestRequestInputPortsHiddenDataProduct:
+    @pytest.fixture
+    def user(self, session):
+        return UserFactory(external_id=settings.DEFAULT_USERNAME)
+
+    @staticmethod
+    def _port_shared_with(user, **data_product):
+        port = OutputPortFactory(
+            data_product=DataProductFactory(
+                visibility=DataProductVisibility.HIDDEN, **data_product
+            ),
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        DatasetRoleAssignmentFactory(
+            user_id=user.id,
+            output_port_id=port.id,
+            role_id=RoleFactory(
+                scope=Scope.DATASET, permissions=[Action.HIDDEN__OUTPUT_PORT__READ]
+            ).id,
+        )
+        return port
+
+    @staticmethod
+    def _data_product_of(user):
+        data_product = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            data_product_id=data_product.id,
+            identity_id=user.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        return data_product
+
+    @staticmethod
+    def _request(client, session, kind, consumer, port):
+        url = f"/api/v2/{kind}/{consumer.id}/input_ports"
+        body = {
+            "output_ports": [{"output_port_id": str(port.id)}],
+            "justification": "Quarterly forecast",
+        }
+        session.expunge_all()
+        return client.post(url, json=body)
+
+    def test_request_input_ports__output_port_of_hidden_data_product(
+        self, client, session, user
+    ):
+        port = self._port_shared_with(user)
+        consumer = self._data_product_of(user)
+        consumer_id, port_id = consumer.id, port.id
+
+        response = self._request(client, session, "data_products", consumer, port)
+
+        assert response.status_code == 200, response.text
+        input_port = session.scalars(
+            select(InputPort).where(InputPort.output_port_id == port_id)
+        ).one()
+        assert input_port.consuming_abstract_data_product_id == consumer_id
+        assert input_port.status == InputPortStatus.PENDING
+
+    def test_request_input_ports__exploration_refused_for_hidden_data_product(
+        self, client, session, user
+    ):
+        port = self._port_shared_with(user)
+
+        response = self._request(
+            client, session, "explorations", ExplorationFactory(owner=user), port
+        )
+
+        assert response.status_code == 400, response.text
+
+    def test_request_input_ports__deletion_conflict_hides_hidden_data_product_name(
+        self, client, session, user
+    ):
+        port = self._port_shared_with(
+            user, name="Secret merger", status=AbstractDataProductStatus.DELETING
+        )
+
+        response = self._request(
+            client, session, "data_products", self._data_product_of(user), port
+        )
+
+        assert response.status_code == 409, response.text
+        assert "Secret merger" not in response.text
+
+    def test_renew_input_port__deletion_conflict_hides_hidden_data_product_name(
+        self, client, session, user
+    ):
+        port = self._port_shared_with(
+            user, name="Secret merger", status=AbstractDataProductStatus.DELETING
+        )
+        consumer = self._data_product_of(user)
+        InputPortFactory(consuming_abstract_data_product=consumer, output_port=port)
+        url = f"/api/v2/data_products/{consumer.id}/input_ports/{port.id}/renew"
+        session.expunge_all()
+
+        response = client.post(url)
+
+        assert response.status_code == 409, response.text
+        assert "Secret merger" not in response.text
+
+    def test_renew_input_port__deletion_conflict_hidden_from_non_consumers(
+        self, client, session, user
+    ):
+        port = OutputPortFactory(
+            name="Secret forecast",
+            data_product=DataProductFactory(
+                visibility=DataProductVisibility.HIDDEN,
+                status=AbstractDataProductStatus.DELETING,
+            ),
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        consumer = self._data_product_of(user)
+        url = f"/api/v2/data_products/{consumer.id}/input_ports/{port.id}/renew"
+        session.expunge_all()
+
+        response = client.post(url)
+
+        assert response.status_code == 404, response.text
+        assert "Secret forecast" not in response.text

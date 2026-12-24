@@ -61,6 +61,15 @@ class AbstractDataProductService:
                 detail=f"{adp.abstract_data_product_type.value} '{adp.name}' is pending deletion and cannot be modified",
             )
 
+    def _ensure_owning_data_product_not_deleting(
+        self, output_port: OutputPortModel
+    ) -> None:
+        if output_port.data_product.status == AbstractDataProductStatus.DELETING:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"The Data Product of Output Port '{output_port.name}' is pending deletion",
+            )
+
     def get_input_ports(self, data_product_id: UUID) -> Sequence[InputPortModel]:
         ensure_abstract_data_product_exists(data_product_id, self.db)
         query = restrict_to_visible_input_ports(
@@ -188,11 +197,13 @@ class AbstractDataProductService:
                 selectinload(OutputPortModel.data_product_links)
                 .selectinload(InputPortModel.consuming_abstract_data_product)
                 .selectinload(AbstractDataProduct.input_ports),
+                selectinload(OutputPortModel.data_product),
             ],
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
             populate_existing=True,
         )
         self._ensure_not_deleting(adp)
-        self._ensure_not_deleting(output_port.data_product)
+        self._ensure_owning_data_product_not_deleting(output_port)
         existing = next(
             (link for link in adp.input_ports if link.output_port_id == output_port.id),
             None,
@@ -269,7 +280,6 @@ class AbstractDataProductService:
             execution_options=UNFILTERED,
         )
         self._ensure_not_deleting(adp)
-        self._ensure_not_deleting(output_port.data_product)
         existing = next(
             (link for link in adp.input_ports if link.output_port_id == output_port.id),
             None,
@@ -279,6 +289,7 @@ class AbstractDataProductService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Input port connection to Output Port ({output_port_id}) not found in {adp.abstract_data_product_type} {adp.id}",
             )
+        self._ensure_owning_data_product_not_deleting(output_port)
         if existing.pending_request is not None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -396,7 +407,7 @@ class AbstractDataProductService:
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
         self._ensure_not_deleting(current_link.consuming_abstract_data_product)
-        self._ensure_not_deleting(current_link.output_port.data_product)
+        self._ensure_owning_data_product_not_deleting(current_link.output_port)
         if current_link.pending_request is not None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
