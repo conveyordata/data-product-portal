@@ -37,6 +37,19 @@ class Authorization:
     def any_of(cls, *rules: "Enforcement") -> "Enforcement":
         return _AnyOf(rules)
 
+    def has_role_access(
+        self,
+        *,
+        sub: str,
+        dom: str,
+        obj: str,
+        act: AuthorizationAction,
+        parent: str = "*",
+    ) -> bool:
+        return CasbinEnforcer().allows(
+            sub=sub, dom=dom, obj=obj, act=act, parent=parent
+        )
+
     def has_access(
         self,
         *,
@@ -46,7 +59,7 @@ class Authorization:
         act: AuthorizationAction,
         parent: str = "*",
     ) -> bool:
-        if CasbinEnforcer().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
+        if self.has_role_access(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
             return True
         try:
             user_id = UUID(sub)

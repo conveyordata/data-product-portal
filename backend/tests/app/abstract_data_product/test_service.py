@@ -1,5 +1,9 @@
 from unittest.mock import MagicMock, patch
 
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.service import AbstractDataProductService
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
@@ -47,6 +51,10 @@ class TestAbstractDataProductService:
         background_tasks = MagicMock()
 
         with as_user(session, UserFactory().id):
+            input_port = session.scalar(
+                select(InputPort).options(selectinload(InputPort.requests)),
+                execution_options={"populate_existing": True},
+            )
             AbstractDataProductService(
                 session
             ).send_input_port_requested_emails_to_output_port_owners(
@@ -88,6 +96,10 @@ class TestAbstractDataProductService:
         background_tasks = MagicMock()
 
         with as_user(session, UserFactory().id):
+            input_port = session.scalar(
+                select(InputPort).options(selectinload(InputPort.requests)),
+                execution_options={"populate_existing": True},
+            )
             AbstractDataProductService(
                 session
             ).send_input_port_requested_emails_to_output_port_owners(
