@@ -76,7 +76,7 @@ pytest-xdist = "^3.9.0"
 optional = true
 
 [tool.poetry.group.dev.dependencies]
-mypy = ">=2.3.1"
+mypy = ">=2.5.0"
 types-cachetools = "*"
 types-requests = "*"
 types-PyYAML = "*"
