@@ -1467,26 +1467,26 @@ standard-no-fastapi-cloud-cli = ["email-validator (>=2.0.0)", "fastapi-cli[stand
 
 [[package]]
 name = "fastembed"
-version = "0.9.1"
+version = "0.10.0"
 description = "Fast, light, accurate library built for retrieval embedding generation"
 optional = false
-python-versions = ">=3.10.0"
+python-versions = ">=3.11.0"
 groups = ["main"]
 files = [
-    {file = "fastembed-0.9.1-py3-none-any.whl", hash = "sha256:95042ac7f685bda6697861066d49f8b119fbde8b75ed5162bbb7e84e2dad0e1d"},
-    {file = "fastembed-0.9.1.tar.gz", hash = "sha256:8b4b2881ea85a4d36e8f284466671437b3fed869c33cdc71d6f6c48ddff115c7"},
+    {file = "fastembed-0.10.0-py3-none-any.whl", hash = "sha256:441aac5bd639e9d2a3297890cdbbed883f38c2ec78e72491ebc89ec74f24af04"},
+    {file = "fastembed-0.10.0.tar.gz", hash = "sha256:1822bb6e61bbce2acd26176450b537fef984a03260a5260c870c001aa2712987"},
 ]
 
 [package.dependencies]
-huggingface-hub = ">=0.20,<2.0"
-loguru = ">=0.7.2,<0.8"
+huggingface-hub = ">=0.20,<3.0"
+loguru = ">=0.7.2,<0.9"
 mmh3 = ">=4.1.0,<6.0.0"
 numpy = {version = ">=2.3.0", markers = "python_full_version >= \"3.14.0\""}
 onnxruntime = {version = ">=1.24.2", markers = "python_full_version >= \"3.14.0\""}
 pillow = {version = ">=12.0.0,<14.0", markers = "python_full_version >= \"3.14.0\""}
 py-rust-stemmers = ">=0.1.0,<0.2"
 requests = ">=2.31,<3"
-tokenizers = ">=0.15,<1.0"
+tokenizers = ">=0.20,<1.0"
 tqdm = ">=4.66,<5"
 
 [[package]]
@@ -6133,4 +6133,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "013e68f4babf929e4e43e7437920f6980d53c8a1a1d032643aa72611be0e144f"
+content-hash = "cb325630e4110d4810763de19c11cbb01f68e31cf7480970ff3257a2794358db"
