@@ -3936,14 +3936,14 @@ files = [
 
 [[package]]
 name = "posthog"
-version = "8.17.7"
+version = "8.19.1"
 description = "Integrate PostHog into any python application."
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "posthog-8.17.7-py3-none-any.whl", hash = "sha256:fc47354be976a15981b4bca7e0e4bdaa21f72057368d098ba96c6e19ae093c91"},
-    {file = "posthog-8.17.7.tar.gz", hash = "sha256:9d7af7e46dd0f73c934d28c0d4f3055c3609a7a77f171ef63596cd90b2b79d58"},
+    {file = "posthog-8.19.1-py3-none-any.whl", hash = "sha256:cdbe5aaef69435bc66ac3f1c7dec77d222d8a1d96b6c18ea83d4b84c8b28cae3"},
+    {file = "posthog-8.19.1.tar.gz", hash = "sha256:5645fb10b8595dfec07f7e377adec08fe57a6436848ec4bea7a62658736be953"},
 ]
 
 [package.dependencies]
@@ -6133,4 +6133,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "013e68f4babf929e4e43e7437920f6980d53c8a1a1d032643aa72611be0e144f"
+content-hash = "9e914e61e6ea3da901003bdbeafd91a6fd3ee984c8ac94ce2ebc43a0f5170dbd"
