@@ -387,18 +387,18 @@ files = [
 
 [[package]]
 name = "boto3"
-version = "1.45.1"
+version = "1.45.5"
 description = "The AWS SDK for Python (Boto3)"
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "plugins"]
 files = [
-    {file = "boto3-1.45.1-py3-none-any.whl", hash = "sha256:d8fbe5594a579a03c796b0639ee73186c625c7ed631b157294fce5aa7c1d5bc7"},
-    {file = "boto3-1.45.1.tar.gz", hash = "sha256:ce56e9005d56212cfc99b19a19c762d4bf21cf2a282db3a9762d10acf3e2ea2c"},
+    {file = "boto3-1.45.5-py3-none-any.whl", hash = "sha256:2c409a88c1da3402fbd6d0db87dc4bd77d0815b4ae95f9dc8a79cd7164900b82"},
+    {file = "boto3-1.45.5.tar.gz", hash = "sha256:f1f254d8a83fcc177244188361172ebfc33a6de4b033523b9a233f8f73a722b8"},
 ]
 
 [package.dependencies]
-botocore = ">=1.45.1,<1.46.0"
+botocore = ">=1.45.5,<1.46.0"
 jmespath = ">=0.7.1,<2.0.0"
 s3transfer = ">=0.19.0,<0.20.0"
 
@@ -6133,4 +6133,4 @@ testing = ["coverage[toml]", "zope.event", "zope.testing"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<4.0"
-content-hash = "013e68f4babf929e4e43e7437920f6980d53c8a1a1d032643aa72611be0e144f"
+content-hash = "3a030483d31b38d82d5290b7436258f2c4e3548f81490eb88e78c8f978a51019"
