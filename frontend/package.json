@@ -86,7 +86,7 @@
         "i18next-cli": "^1.98.0",
         "jsdom": "^31.3.0",
         "knip": "^6.56.2",
-        "msw": "^3.0.11",
+        "msw": "^3.0.12",
         "patch-package": "^8.0.1",
         "rollup-plugin-visualizer": "^7.3.0",
         "sass": "^1.109.0",
