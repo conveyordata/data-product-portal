@@ -170,9 +170,11 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
     def data_quality_status(self) -> Optional[str]:
         return self.quality_summary.overall_status if self.quality_summary else None
 
+    data_product_name_override = ""
+
     @property
     def data_product_name(self) -> str:
-        return self.data_product.name
+        return self.data_product_name_override or self.data_product.name
 
     access_modes: Mapped[list["AccessMode"]] = relationship(
         AccessMode,

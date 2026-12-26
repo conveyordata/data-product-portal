@@ -15,6 +15,7 @@ from app.authorization.role_assignments.enums import AssignmentFilter, DecisionS
 from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
 from app.configuration.access_durations.enums import AccessDurationType
+from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
@@ -1266,6 +1267,46 @@ class TestGetOutputPorts:
         assert item["data_product_name"] == output_port.data_product.name
         assert item["technical_assets_count"] == 1
         assert item["abstract_data_product_count"] == 1
+
+    def test_get_output_ports__redacts_hidden_data_product_name(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
+        output_port = OutputPortFactory(
+            data_product=data_product,
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        DatasetRoleAssignmentFactory(
+            output_port=output_port,
+            user_id=user.id,
+            role_id=RoleFactory.dataset_owner().id,
+            decision=DecisionStatus.APPROVED,
+        )
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        [item] = response.json()["output_ports"]
+        assert item["data_product_name"] == REDACTION_VALUE
+        assert item["domain"]["id"] == str(data_product.domain.id)
+
+    def test_get_output_ports__member_sees_hidden_data_product_name(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
+        DataProductRoleAssignmentFactory(
+            data_product_id=data_product.id,
+            identity_id=user.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        OutputPortFactory(
+            data_product=data_product,
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        [item] = response.json()["output_ports"]
+        assert item["data_product_name"] == data_product.name
 
     @pytest.mark.parametrize("data_quality_status", [None, *DataQualityStatus])
     def test_get_output_ports__data_quality_status(self, client, data_quality_status):
