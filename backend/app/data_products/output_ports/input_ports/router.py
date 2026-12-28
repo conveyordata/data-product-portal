@@ -111,7 +111,9 @@ def _grant_to_data_product(
         actor=authenticated_user,
     )
 
-    consumer = input_port.data_product_consumer
+    consumer = input_port.consuming_abstract_data_product
+    if consumer is None:
+        raise ValueError(f"Input port {input_port.id} has no Data Product consumer")
     event_id = EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,

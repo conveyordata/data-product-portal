@@ -167,3 +167,26 @@ class TestExpireInputPorts:
             select(Event).where(Event.name == EventType.INPUT_PORT_EXPIRING_SOON)
         )
         assert event.target_type == EventEntityType.EXPLORATION
+
+    def test_expire_input_ports__expiring_soon_grant_to_identity_is_skipped(
+        self, session
+    ):
+        UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
+        InputPortFactory(
+            status=InputPortStatus.APPROVED,
+            consuming_abstract_data_product=None,
+            consuming_identity=UserFactory(),
+            request__valid_until=TODAY + timedelta(days=10),
+            request__decided_by=None,
+        )
+
+        with _mock_emit():
+            asyncio.run(expire_input_ports(session))
+
+        assert session.scalars(select(Notification)).all() == []
+        assert (
+            session.scalar(
+                select(Event).where(Event.name == EventType.INPUT_PORT_EXPIRING_SOON)
+            )
+            is None
+        )

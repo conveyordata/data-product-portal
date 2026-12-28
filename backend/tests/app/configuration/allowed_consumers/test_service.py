@@ -106,17 +106,3 @@ class TestAllowedConsumersService:
         add_grants(4)
 
         assert count_queries() == baseline
-
-    def test_to_event__reuses_loaded_output_port(self, session):
-        input_port = InputPortFactory(
-            consuming_abstract_data_product=None,
-            consuming_identity=UserFactory(),
-            status=InputPortStatus.APPROVED,
-        )
-        assert input_port.output_port is not None
-
-        with recorded_selects() as queries:
-            event = input_port.to_event()
-
-        assert event.producing_data_product_id == input_port.output_port.data_product_id
-        assert queries == []

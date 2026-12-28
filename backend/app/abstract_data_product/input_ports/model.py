@@ -10,10 +10,8 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Text,
-    inspect,
-    select,
 )
-from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -21,8 +19,8 @@ from app.abstract_data_product.input_ports.enums import (
     RenewalStatus,
 )
 from app.configuration.access_durations.enums import AccessDurationType
-from app.core.webhooks.events import IdentityInputPortEvent, InputPortEvent
-from app.database.database import UNFILTERED, Base
+from app.core.webhooks.events import InputPortEvent, OutputPortEvent
+from app.database.database import Base
 from app.database.event_mixin import EventTrackedMixin
 from app.shared.model import BaseORM, UTCDateTime, utc_today, utcnow
 
@@ -85,12 +83,6 @@ class InputPort(
         passive_deletes=True,
         lazy="raise",
     )
-
-    @property
-    def data_product_consumer(self) -> "AbstractDataProduct":
-        if self.consuming_abstract_data_product is None:
-            raise ValueError(f"Input port {self.id} has no Data Product consumer")
-        return self.consuming_abstract_data_product
 
     @property
     def current_request(self) -> "InputPortRequest":
@@ -197,37 +189,20 @@ class InputPort(
             case InputPortRequestDecision.DENIED:
                 self._set_status(InputPortStatus.DENIED)
 
-    def _producing_data_product_id(self) -> uuid.UUID:
-        from app.data_products.output_ports.model import OutputPort
-
-        loaded = inspect(self).attrs.output_port.loaded_value
-        if isinstance(loaded, OutputPort):
-            return loaded.data_product_id
-        session = object_session(self)
-        if session is None:
-            raise ValueError("Input port is not attached to a session")
-        return session.scalars(
-            select(OutputPort.data_product_id).where(
-                OutputPort.id == self.output_port_id
-            ),
-            execution_options=UNFILTERED,
-        ).one()
-
-    def to_event(self) -> InputPortEvent | IdentityInputPortEvent:
+    def to_event(self) -> InputPortEvent | OutputPortEvent:
         if self.consuming_identity_id is not None:
-            return IdentityInputPortEvent(
-                id=self.id,
-                consuming_identity_id=self.consuming_identity_id,
-                consuming_identity_type=self.consuming_identity.type,
-                output_port_id=self.output_port_id,
-                producing_data_product_id=self._producing_data_product_id(),
+            return OutputPortEvent(
+                id=self.output_port_id,
+                data_product_id=self.output_port.data_product_id,
             )
-        consumer = self.data_product_consumer
+        consumer = self.consuming_abstract_data_product
+        if consumer is None:
+            raise ValueError(f"Input port {self.id} has no loaded consumer")
         return InputPortEvent(
             id=self.id,
             consuming_abstract_data_product_id=consumer.id,
             consuming_abstract_data_product_type=consumer.abstract_data_product_type,
-            producing_data_product_id=self._producing_data_product_id(),
+            producing_data_product_id=self.output_port.data_product_id,
         )
 
 

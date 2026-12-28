@@ -10989,9 +10989,6 @@
                     "$ref": "#/components/schemas/CloudEvent_InputPortEvent"
                   },
                   {
-                    "$ref": "#/components/schemas/CloudEvent_IdentityInputPortEvent"
-                  },
-                  {
                     "$ref": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent"
                   },
                   {
@@ -11024,7 +11021,6 @@
                     "data_product.event": "#/components/schemas/CloudEvent_DataProductEvent",
                     "data_product.environment_added": "#/components/schemas/CloudEvent_DataProductEnvironmentAddedEvent",
                     "input_port.event": "#/components/schemas/CloudEvent_InputPortEvent",
-                    "identity_input_port.event": "#/components/schemas/CloudEvent_IdentityInputPortEvent",
                     "data_product_role_assignment.event": "#/components/schemas/CloudEvent_DataProductRoleAssignmentEvent",
                     "domain_role_assignment.event": "#/components/schemas/CloudEvent_DomainRoleAssignmentEvent",
                     "output_port_role_assignment.event": "#/components/schemas/CloudEvent_OutputPortRoleAssignmentEvent",
@@ -12134,50 +12130,6 @@
           "data"
         ],
         "title": "CloudEvent_ExplorationEvent"
-      },
-      "CloudEvent_IdentityInputPortEvent": {
-        "properties": {
-          "specversion": {
-            "type": "string",
-            "title": "Specversion",
-            "description": "The CloudEvents specification version.",
-            "default": "1.0"
-          },
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "A unique UUID identifier for this specific event instance."
-          },
-          "source": {
-            "type": "string",
-            "title": "Source",
-            "description": "Identifies the context in which an event happened.",
-            "default": "data-product-portal"
-          },
-          "type": {
-            "type": "string",
-            "const": "identity_input_port.event",
-            "title": "Type",
-            "description": "The unique type string belonging to this event.",
-            "default": "identity_input_port.event"
-          },
-          "time": {
-            "type": "string",
-            "title": "Time",
-            "description": "Timestamp of when the event occurred in ISO 8601 UTC format."
-          },
-          "data": {
-            "$ref": "#/components/schemas/IdentityInputPortEvent",
-            "description": "The specific data payload corresponding to this event type."
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "time",
-          "data"
-        ],
-        "title": "CloudEvent_IdentityInputPortEvent"
       },
       "CloudEvent_InputPortEvent": {
         "properties": {
@@ -17356,47 +17308,6 @@
           }
         },
         "title": "IdentityGet"
-      },
-      "IdentityInputPortEvent": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "consuming_identity_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Consuming Identity Id"
-          },
-          "consuming_identity_type": {
-            "type": "string",
-            "enum": [
-              "user",
-              "group"
-            ],
-            "title": "Consuming Identity Type"
-          },
-          "output_port_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Output Port Id"
-          },
-          "producing_data_product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Producing Data Product Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "consuming_identity_id",
-          "consuming_identity_type",
-          "output_port_id",
-          "producing_data_product_id"
-        ],
-        "title": "IdentityInputPortEvent"
       },
       "IdentityType": {
         "type": "string",

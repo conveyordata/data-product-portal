@@ -109,7 +109,7 @@ class TestGrantToIdentity:
         assert request.justification == "Weekly sales review"
         assert request.access_duration_type == AccessDurationType.PERMANENT
         assert request.valid_until is None
-        assert_event_in_queue("identity_input_port.event", capture_events)
+        assert_event_in_queue("output_port.event", capture_events)
         assert_event_not_in_queue("input_port.event", capture_events)
 
     def test_grant_output_port_access__on_output_port_of_hidden_data_product(
@@ -128,7 +128,7 @@ class TestGrantToIdentity:
             InputPortStatus.APPROVED
         )
 
-    def test_grant_output_port_access__event_names_identity_and_output_port(
+    def test_grant_output_port_access__event_names_output_port_and_its_data_product(
         self, client, capture_events
     ):
         output_port = OutputPortFactory()
@@ -140,12 +140,10 @@ class TestGrantToIdentity:
         event = next(
             e
             for e in capture_events.captured_events
-            if e.event_type() == "identity_input_port.event"
+            if e.event_type() == "output_port.event"
         )
-        assert event.consuming_identity_id == group.id
-        assert event.consuming_identity_type == "group"
-        assert event.output_port_id == output_port.id
-        assert event.producing_data_product_id == output_port.data_product_id
+        assert event.id == output_port.id
+        assert event.data_product_id == output_port.data_product_id
 
     def test_grant_output_port_access__refuses_machine_user(self, client, session):
         output_port = OutputPortFactory()
@@ -296,7 +294,7 @@ class TestRevokeFromIdentity:
         assert response.status_code == 200, response.text
         input_port = identity_input_port(session, output_port, group.id)
         assert input_port.status == InputPortStatus.REVOKED
-        assert_event_in_queue("identity_input_port.event", capture_events)
+        assert_event_in_queue("output_port.event", capture_events)
         event = session.scalar(
             select(Event).where(
                 Event.name == EventType.DATA_PRODUCT_DATASET_LINK_REVOKED
@@ -402,10 +400,11 @@ class TestDeleteGroupWithAccess:
         assert response.status_code == 204, response.text
         session.expire_all()
         assert identity_input_port(session, output_port, group_id) is None
-        assert_event_in_queue("identity_input_port.event", capture_events)
+        assert_event_in_queue("output_port.event", capture_events)
 
+    @pytest.mark.parametrize("batch", [False, True])
     def test_delete_group__with_grant_on_output_port_caller_cannot_see(
-        self, client, session, capture_events
+        self, client, session, capture_events, batch
     ):
         manager = UserFactory(external_id=settings.DEFAULT_USERNAME)
         GlobalRoleAssignmentFactory(
@@ -425,10 +424,15 @@ class TestDeleteGroupWithAccess:
             status=InputPortStatus.APPROVED,
         )
 
-        response = client.delete(f"/api/v2/groups/{group.id}")
+        if batch:
+            response = client.request(
+                "DELETE", "/api/v2/groups/batch", json={"ids": [str(group.id)]}
+            )
+        else:
+            response = client.delete(f"/api/v2/groups/{group.id}")
 
         assert response.status_code == 204, response.text
-        assert_event_in_queue("identity_input_port.event", capture_events)
+        assert_event_in_queue("output_port.event", capture_events)
 
 
 class TestSurfacesWithoutIdentities:

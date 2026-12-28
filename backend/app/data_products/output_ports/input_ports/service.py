@@ -62,7 +62,9 @@ class RedactedInputPort:
 
     @staticmethod
     def of(link: InputPortModel, requested_by_id: UUID) -> "RedactedInputPort":
-        consumer = link.data_product_consumer
+        consumer = link.consuming_abstract_data_product
+        if consumer is None:
+            raise ValueError(f"Input port {link.id} has no Data Product consumer")
         return RedactedInputPort(
             output_port_id=link.output_port_id,
             consuming_abstract_data_product_id=consumer.id,
@@ -183,7 +185,11 @@ class InputPortService:
         )
         current_link.recompute_status()
 
-        consuming_data_product = current_link.data_product_consumer
+        consuming_data_product = current_link.consuming_abstract_data_product
+        if consuming_data_product is None:
+            raise ValueError(
+                f"Input port {current_link.id} has no Data Product consumer"
+            )
 
         self.posthog.capture(
             distinct_id=actor.id,
@@ -306,8 +312,10 @@ class InputPortService:
         self, input_port: InputPortModel, system_actor_id: UUID
     ) -> bool:
         grant = input_port.active_grant
+        consumer = input_port.consuming_abstract_data_product
         if (
-            input_port.status != InputPortStatus.APPROVED
+            consumer is None
+            or input_port.status != InputPortStatus.APPROVED
             or grant is None
             or grant.valid_until is None
             or input_port.renewal_status == RenewalStatus.PENDING
@@ -336,15 +344,15 @@ class InputPortService:
                 name=EventType.INPUT_PORT_EXPIRING_SOON,
                 subject_id=input_port.output_port_id,
                 subject_type=EventEntityType.OUTPUT_PORT,
-                target_id=input_port.data_product_consumer.id,
+                target_id=consumer.id,
                 target_type=EventEntityType.for_consumer(
-                    input_port.data_product_consumer.abstract_data_product_type
+                    consumer.abstract_data_product_type
                 ),
                 actor_id=system_actor_id,
             )
         )
         NotificationService(self.db).create_consumer_notifications(
-            consumer_id=input_port.data_product_consumer.id,
+            consumer_id=consumer.id,
             event_id=event_id,
             extra_receiver_ids=[grant.requested_by_id],
         )
