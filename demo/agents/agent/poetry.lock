@@ -1640,14 +1640,14 @@ full = ["httpx (>=0.27.0,<0.29.0)", "httpx2 (>=2.0.0)", "itsdangerous", "jinja2"
 
 [[package]]
 name = "typer"
-version = "0.29.3"
+version = "0.30.1"
 description = "Typer, build great CLIs. Easy to code. Based on Python type hints."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "typer-0.29.3-py3-none-any.whl", hash = "sha256:1fd37275046faecc86caa2e0e313978c10db71533fc0fe1a48f4e03a60efc23c"},
-    {file = "typer-0.29.3.tar.gz", hash = "sha256:8189a53bb9684dc551e0b61e71904b323214884f2eb14bfe71aa859ae980d10a"},
+    {file = "typer-0.30.1-py3-none-any.whl", hash = "sha256:598887a1a4367d0d2ff3d94006e35a60acd410a6911c63d1df4250e70391b0bd"},
+    {file = "typer-0.30.1.tar.gz", hash = "sha256:bd3dc915be19531d07f0414cef6b93353168238b323a310b48175d1c11aaedb0"},
 ]
 
 [package.dependencies]
