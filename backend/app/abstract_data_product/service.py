@@ -431,8 +431,8 @@ class AbstractDataProductService:
         access_mode_id: Optional[UUID],
         *,
         actor: User,
-    ) -> InputPortModel:
-        return self._add_single_input_port(
+    ) -> RedactedInputPort:
+        input_port = self._add_single_input_port(
             consumer_id,
             output_port_id,
             justification,
@@ -441,6 +441,7 @@ class AbstractDataProductService:
             direct_grant=True,
             actor=actor,
         )
+        return RedactedInputPort.of(input_port, actor.id)
 
     def renew_input_port(
         self,
