@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { DataProductOutlined } from '@/components/icons';
 import { useAppDispatch } from '@/store';
-import type { SearchDataProductsResponseItem } from '@/store/api/services/generated/dataProductsSearchApi.ts';
+import type { SearchDataProductsOutputPort } from '@/store/api/services/generated/dataProductsSearchApi.ts';
 import {
     addOutputPortToCart,
     removeOutputPortFromCart,
@@ -14,14 +14,13 @@ import {
 } from '@/store/features/cart/cart-slice.ts';
 
 type Props = {
-    dataProduct: SearchDataProductsResponseItem;
-    preselectedOutputPortId?: string;
+    dataProduct: { name: string; output_ports: SearchDataProductsOutputPort[] };
     onClose: () => void;
 };
 
 type Selection = Record<string, { checked: boolean; accessModeId?: string }>;
 
-export function SelectOutputPortsModal({ dataProduct, preselectedOutputPortId, onClose }: Props) {
+export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const dispatch = useAppDispatch();
@@ -35,10 +34,7 @@ export function SelectOutputPortsModal({ dataProduct, preselectedOutputPortId, o
                 return [
                     port.id,
                     {
-                        checked:
-                            entry !== undefined ||
-                            port.id === preselectedOutputPortId ||
-                            dataProduct.output_ports.length === 1,
+                        checked: entry !== undefined || dataProduct.output_ports.length === 1,
                         accessModeId: entry?.accessModeId ?? port.access_modes[0]?.id,
                     },
                 ];

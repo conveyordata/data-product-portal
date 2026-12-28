@@ -3,13 +3,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.abstract_data_product.service import AbstractDataProductService
+from app.abstract_data_product.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
+    AbstractDataProductService,
+)
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import (
     Action,
     Authorization,
     OutputPortResolver,
 )
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.data_products.output_ports.input_ports.schema_request import (
     ApproveOutputPortAsInputPortRequest,
     DenyOutputPortAsInputPortRequest,
@@ -36,6 +40,9 @@ router = APIRouter(
 
 @router.post(
     "/grant",
+    responses=process_errors_as_route_responses(
+        [OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR]
+    ),
     dependencies=[
         Depends(
             Authorization.enforce(
@@ -203,6 +210,9 @@ def deny_output_port_as_input_port(
 
 @router.post(
     "/renew",
+    responses=process_errors_as_route_responses(
+        [OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR]
+    ),
     dependencies=[
         Depends(
             Authorization.enforce(
