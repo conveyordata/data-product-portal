@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
@@ -9,6 +11,7 @@ from app.configuration.allowed_consumers.service import (
     ALLOWED_CONSUMERS_LOCK,
     AllowedConsumersService,
 )
+from app.data_products.service import DataProductService
 from app.data_products.technical_assets.service import TechnicalAssetService
 from tests import engine
 from tests.factories import (
@@ -58,7 +61,7 @@ class TestAllowedConsumersService:
                 )
         session.rollback()
 
-    def test_link_output_port_to_technical_asset__waits_while_a_consumer_is_added(
+    def test_link_output_port_to_technical_asset__computes_search_before_waiting_for_the_lock(
         self, session
     ):
         output_port = OutputPortFactory()
@@ -72,13 +75,17 @@ class TestAllowedConsumersService:
                     )
                 )
             )
-            with pytest.raises(OperationalError, match="lock timeout"):
+            with (
+                patch.object(DataProductService, "recalculate_search") as recalculate,
+                pytest.raises(OperationalError, match="lock timeout"),
+            ):
                 TechnicalAssetService(session).link_output_port_to_technical_asset(
                     output_port.data_product_id,
                     technical_asset.id,
                     output_port.id,
                 )
         session.rollback()
+        recalculate.assert_called_once_with(output_port.data_product_id)
 
     def test_ensure_no_consumers_cut_off__query_count_is_constant(self, session):
         output_port = OutputPortFactory()
