@@ -346,6 +346,8 @@ class AbstractDataProductService:
         *,
         actor: User,
     ) -> list[InputPortModel]:
+        if not output_ports_requested:
+            self._get_adp_with_input_ports(id)
         input_ports = [
             self._add_single_input_port(
                 id,

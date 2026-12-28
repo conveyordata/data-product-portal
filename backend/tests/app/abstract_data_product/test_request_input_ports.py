@@ -82,6 +82,14 @@ class TestRequestInputPortsDuration:
         assert req.requested_duration_days == 30
         assert req.valid_until == datetime.now(timezone.utc).date() + timedelta(days=30)
 
+    def test_request_input_ports__empty_batch_unknown_data_product(self, session):
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).request_input_ports(
+                uuid.uuid4(), [], "need access", actor=UserFactory()
+            )
+
+        assert error.value.status_code == 404
+
     def test_request_input_ports__private_output_port_no_access(self, session):
         actor = UserFactory()
         dp = DataProductFactory()
