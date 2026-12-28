@@ -1,15 +1,16 @@
-import { HttpResponse, http } from 'msw';
-import { Route, Routes } from 'react-router';
+import { delay, HttpResponse, http } from 'msw';
+import { Link, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { DataProduct } from '@/pages/data-product/data-product.page.tsx';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { mockEnvironments } from '@/tests/mocks/configurationEnvironments.ts';
 import { mockDataProductDetailCalls, mockDataProducts } from '@/tests/mocks/dataProducts.ts';
+import { mockGetOutputPorts, mockOutputPorts } from '@/tests/mocks/outputPorts.ts';
 import { mockGetPlatformTiles } from '@/tests/mocks/plugins.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { mockUserPendingActions } from '@/tests/mocks/userPendingActions.ts';
 import { mockUsers } from '@/tests/mocks/users.ts';
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
+import { fireEvent, renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
 import { DecisionStatus } from '@/types/roles';
 
 const savedScopeProduct = {
@@ -48,9 +49,12 @@ function setupDefaultMocks() {
 
 function renderDataProductPage(dataProductId = 'dp-1') {
     return renderWithProviders(
-        <Routes>
-            <Route path="/studio/:dataProductId" element={<DataProduct />} />
-        </Routes>,
+        <>
+            <Link to="/studio/dp-2">Next</Link>
+            <Routes>
+                <Route path="/studio/:dataProductId" element={<DataProduct />} />
+            </Routes>
+        </>,
         {
             routerProps: {
                 initialEntries: [`/studio/${dataProductId}`],
@@ -60,7 +64,55 @@ function renderDataProductPage(dataProductId = 'dp-1') {
     );
 }
 
+function mockOutputPortsOfTwoDataProducts(first: string[], second: string[]) {
+    const ports = (ids: string[]) => ids.map((id) => ({ ...mockOutputPorts[0], id, name: id }));
+    mockDataProductDetailCalls({ ...mockDataProducts[1], about: '' });
+    mockGetOutputPorts(ports([...first, ...second]));
+    server.use(
+        http.get('*/api/v2/data_products/dp-1/output_ports', () => HttpResponse.json({ output_ports: ports(first) })),
+        http.get('*/api/v2/data_products/dp-2/output_ports', async () => {
+            await delay(200);
+            return HttpResponse.json({ output_ports: ports(second) });
+        }),
+    );
+}
+
+async function enabledCartButton() {
+    await waitFor(() => expect(screen.getByText('Add to cart').closest('button')).toBeEnabled());
+    return screen.getByText('Add to cart');
+}
+
 describe('DataProduct Page', () => {
+    it('does not offer the Output Ports of the previous Data Product', async () => {
+        localStorage.clear();
+        setupDefaultMocks();
+        mockOutputPortsOfTwoDataProducts(['op-1'], ['op-2']);
+        renderDataProductPage();
+        await enabledCartButton();
+
+        fireEvent.click(screen.getByText('Next'));
+        await screen.findAllByText('Customer Insights');
+        expect(screen.getByText('Add to cart').closest('button')).toBeDisabled();
+
+        fireEvent.click(await enabledCartButton());
+        expect(JSON.parse(localStorage.getItem('CartOutputPortIds') ?? '[]')).toEqual([{ outputPortId: 'op-2' }]);
+    });
+
+    it('closes the selection dialog when going to another Data Product', async () => {
+        setupDefaultMocks();
+        mockOutputPortsOfTwoDataProducts(['op-1', 'op-2'], ['op-3', 'op-4']);
+        renderDataProductPage();
+        fireEvent.click(await enabledCartButton());
+        await screen.findByLabelText('op-1');
+
+        fireEvent.click(screen.getByText('Next'));
+        await screen.findAllByText('Customer Insights');
+        await enabledCartButton();
+
+        expect(screen.queryByLabelText('op-1')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('op-3')).not.toBeInTheDocument();
+    });
+
     it('shows the persisted environment scope', async () => {
         setupDefaultMocks();
         mockDataProductDetailCalls(savedScopeProduct);

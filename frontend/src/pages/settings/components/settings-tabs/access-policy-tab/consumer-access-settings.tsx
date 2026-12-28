@@ -36,7 +36,7 @@ export default function ConsumerAccessSettings() {
     return (
         <Flex vertical gap="medium">
             <SettingsSectionHeader
-                title={t('Sharing settings')}
+                title={t('Consumer Access')}
                 description={t('Choose who may consume Output Ports that hold Technical Assets of each type')}
             />
             <ListTable<UiElementMetadataResponse>

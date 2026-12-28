@@ -8,6 +8,6 @@ export const configurationAllowedConsumersTags = {
         providesTags: [TagTypes.Plugin],
     },
     updateAllowedConsumers: {
-        invalidatesTags: [TagTypes.Plugin],
+        invalidatesTags: [TagTypes.Plugin, TagTypes.OutputPort],
     },
 } satisfies EndpointDefinitions;

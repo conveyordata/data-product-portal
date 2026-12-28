@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
+from app.configuration.allowed_consumers.service import CONSUMERS_CUT_OFF_ERROR
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import DataProductResolver
@@ -47,6 +48,7 @@ router = APIRouter(
                 TECHNICAL_ASSET_ALREADY_LINKED_ERROR,
                 TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR,
                 TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR,
+                CONSUMERS_CUT_OFF_ERROR,
             ]
         ),
     },

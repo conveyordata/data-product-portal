@@ -71,16 +71,13 @@ export function TechnicalAsset() {
         <DetailPageLayout
             icon={<CustomSvgIconLoader iconComponent={dataOutputTypeIcon} size="large" />}
             title={dataOutput.name}
-            edit={
+            editPath={
                 canEdit
-                    ? {
-                          path: getDynamicRoutePath(
-                              ApplicationPaths.DataOutputEdit,
-                              DynamicPathParams.DataOutputId,
-                              dataOutputId,
-                          ).replace(`:${DynamicPathParams.DataProductId}`, dataOutput.owner.id),
-                          tooltip: t('Edit Technical Asset'),
-                      }
+                    ? getDynamicRoutePath(
+                          ApplicationPaths.DataOutputEdit,
+                          DynamicPathParams.DataOutputId,
+                          dataOutputId,
+                      ).replace(`:${DynamicPathParams.DataProductId}`, dataOutput.owner.id)
                     : undefined
             }
             sidebar={

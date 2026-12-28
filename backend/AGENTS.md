@@ -36,6 +36,7 @@ In principle should always be present on non GET endpoints and sensitive GET end
 *   No enums in the database — store strings, use `Enum`s in Pydantic models, and reuse existing enums where possible.
 *   Use SQLAlchemy models and Alembic for migrations (`backend/app/database/alembic/versions/`).
 *   The backend can run as several replicas: enforce uniqueness and invariants with a database constraint or `SELECT ... FOR UPDATE`, never with only a prior `SELECT` or an in-process lock.
+*   Constraints and indexes live only in the migration that adds them. The schema comes from the migrations, so a `CheckConstraint`, `UniqueConstraint` or `Index` in a model's `__table_args__` is never read and drifts from the database.
 *   Update `EventTrackedMixin` models through ORM attributes, not bulk `update()`, so events fire.
 *   After a rebase, core and each plugin migration directory must each still have exactly one head (`migrate_all` fails otherwise); several heads overall are expected. A downgrade must handle rows the upgrade allowed, and a backfill must pass the same validation as new writes.
 
