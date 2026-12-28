@@ -28,6 +28,9 @@ from app.configuration.access_durations.model import (
     AccessDuration as AccessDurationModel,
 )
 from app.configuration.access_durations.service import AccessDurationService
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.configuration.data_product_lifecycles.model import (
     DataProductLifecycle as DataProductLifeCycleModel,
 )
@@ -205,6 +208,9 @@ class OutputPortService:
             rolled_up_tags.update(output_link.technical_asset.tags)
 
         output_port.rolled_up_tags = rolled_up_tags
+        output_port.allowed_consumers = AllowedConsumersService(
+            self.db
+        ).get_output_port_allowed_consumers(output_port.id)
 
         if not output_port.lifecycle:
             default_lifecycle = self.db.scalar(

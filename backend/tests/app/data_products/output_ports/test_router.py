@@ -38,8 +38,10 @@ from tests.factories import (
     OutputPortAccessTypeFactory,
     OutputPortFactory,
     RoleFactory,
+    SizingTechnicalAssetConfigurationFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 from tests.session_util import holds
@@ -505,6 +507,56 @@ class TestOutputPortRouter:
         dataset = self.get_output_port(client, ds.id, ds.data_product.id)
         assert dataset.status_code == 200
 
+    @pytest.mark.parametrize(
+        ("fake_allowed_consumers", "sizing_allowed_consumers", "expected"),
+        [
+            (None, None, "all"),
+            ("data_products_and_explorations", None, "data_products_and_explorations"),
+            ("data_products_and_explorations", "identities", "none"),
+            ("all", "identities", "identities"),
+        ],
+    )
+    def test_get_output_port__allowed_consumers_strictest_technical_asset_type(
+        self, client, fake_allowed_consumers, sizing_allowed_consumers, expected
+    ):
+        output_port = OutputPortFactory()
+        TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        TechnicalAssetOutputPortAssociationFactory(
+            output_port=output_port,
+            technical_asset=TechnicalAssetFactory(
+                owner=output_port.data_product,
+                configuration=SizingTechnicalAssetConfigurationFactory(),
+            ),
+        )
+        if fake_allowed_consumers:
+            TechnicalAssetTypeAllowedConsumersFactory(
+                allowed_consumers=fake_allowed_consumers
+            )
+        if sizing_allowed_consumers:
+            TechnicalAssetTypeAllowedConsumersFactory(
+                technical_asset_type="SizingTechnicalAssetConfiguration",
+                allowed_consumers=sizing_allowed_consumers,
+            )
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["allowed_consumers"] == expected
+
+    def test_get_output_port__allowed_consumers_all_without_technical_assets(
+        self, client
+    ):
+        output_port = OutputPortFactory()
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["allowed_consumers"] == "all"
+
     @staticmethod
     def _invite_only_output_port_consumed_by_default_user(**input_port) -> OutputPort:
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -532,6 +584,35 @@ class TestOutputPortRouter:
         )
 
         assert response.status_code == 200, response.text
+
+    def test_get_output_port__allowed_consumers_on_hidden_data_product_for_consumer(
+        self, client
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        consumer = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=consumer.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port = OutputPortFactory(
+            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        InputPortFactory(
+            consuming_abstract_data_product=consumer, output_port=output_port
+        )
+        TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        TechnicalAssetTypeAllowedConsumersFactory(
+            allowed_consumers="data_products_and_explorations"
+        )
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["allowed_consumers"] == "data_products_and_explorations"
 
     def test_get_output_port__pending_consumer_cannot_read_invite_only(self, client):
         output_port = self._invite_only_output_port_consumed_by_default_user(

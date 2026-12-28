@@ -13,6 +13,9 @@ from sqlalchemy.orm import Session
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
+from app.abstract_data_product.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
+)
 from app.authorization.role_assignments.data_product.schema import (
     UpdateDataProductRoleAssignment,
 )
@@ -26,6 +29,7 @@ from app.configuration.data_product_settings.service import DataProductSettingSe
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
 from app.core.authz.resolvers import DomainResolver, EmptyResolver
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
     DataProductCreate,
@@ -481,6 +485,12 @@ _input_ports_responses: dict[int | str, dict[str, Any]] = {
         },
     },
 }
+_input_port_request_responses: dict[int | str, dict[str, Any]] = {
+    **_input_ports_responses,
+    **process_errors_as_route_responses(
+        [OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR]
+    ),
+}
 _input_ports_dependencies = [
     Depends(
         Authorization.enforce(
@@ -528,7 +538,7 @@ def _notify_input_port_links(
 
 @router.post(
     "/{id}/input_ports",
-    responses=_input_ports_responses,
+    responses=_input_port_request_responses,
     dependencies=_input_ports_dependencies,
 )
 def request_input_ports_for_data_product(
@@ -554,7 +564,7 @@ def request_input_ports_for_data_product(
 
 @router.post(
     "/{id}/input_ports/{output_port_id}/renew",
-    responses=_input_ports_responses,
+    responses=_input_port_request_responses,
     dependencies=_input_ports_dependencies,
 )
 def renew_input_port_for_data_product(

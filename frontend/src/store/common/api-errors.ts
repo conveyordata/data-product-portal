@@ -13,6 +13,13 @@ export function isTechnicalAssetAllowsNoConsumersError(error: unknown): boolean 
     return getApiErrorDetail(error) === TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR_DETAIL;
 }
 
+const CONSUMERS_CUT_OFF_MESSAGE = 'This would cut off current consumers';
+
+export function getConsumersCutOffDetail(error: unknown): string | undefined {
+    const detail = getApiErrorDetail(error);
+    return detail?.startsWith(CONSUMERS_CUT_OFF_MESSAGE) ? detail : undefined;
+}
+
 export function isIncompatibleAccessModesError(error: unknown): boolean {
     return getApiErrorDetail(error) === INCOMPATIBLE_ACCESS_MODES_ERROR_DETAIL;
 }
