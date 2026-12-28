@@ -49,7 +49,7 @@
         "@tiptap/starter-kit": "^3.35.3",
         "@xyflow/react": "^13.1.0",
         "antd": "^6.7.4",
-        "axios": "^1.22.0",
+        "axios": "^1.23.0",
         "clsx": "^2.1.1",
         "cypress": "^16.6.0",
         "date-fns": "^4.4.0",
@@ -67,7 +67,7 @@
         "react-redux": "^9.3.2",
         "react-router": "^8.5.5",
         "react-syntax-highlighter": "^16.1.2",
-        "use-debounce": "^10.1.1",
+        "use-debounce": "^10.1.2",
         "web-worker": "^1.5.0"
     },
     "devDependencies": {
