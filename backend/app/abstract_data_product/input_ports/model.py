@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import (
     UUID,
-    CheckConstraint,
     Column,
     Date,
     Enum,
@@ -41,12 +40,6 @@ class InputPort(
     EventTrackedMixin,
 ):
     __tablename__ = "input_ports"
-    __table_args__ = (
-        CheckConstraint(
-            "num_nonnulls(consuming_abstract_data_product_id, consuming_identity_id) = 1",
-            name="ck_input_ports_one_consumer",
-        ),
-    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     status: Mapped[InputPortStatus] = mapped_column(
