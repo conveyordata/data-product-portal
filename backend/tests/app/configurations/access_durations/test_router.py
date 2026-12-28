@@ -1,8 +1,20 @@
 import pytest
 
 from app.abstract_data_product.type import AbstractDataProductType
+from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
-from tests.factories import AccessDurationFactory, OutputPortFactory
+from app.core.authz import Action
+from app.data_products.output_ports.enums import OutputPortAccessFunction
+from app.data_products.output_ports.model import OutputPort
+from app.database.database import UNFILTERED
+from app.settings import settings
+from tests.factories import (
+    AccessDurationFactory,
+    GlobalRoleAssignmentFactory,
+    OutputPortFactory,
+    RoleFactory,
+    UserFactory,
+)
 
 ENDPOINT = "/api/v2/configuration/access_durations"
 
@@ -281,3 +293,50 @@ class TestAccessDurationsRouter:
         session.refresh(ds)
         assert ds.data_product_access_duration_type == AccessDurationType.PERMANENT
         assert ds.exploration_access_duration_type == AccessDurationType.TIME_BOUND
+
+    @pytest.mark.parametrize(
+        ("path", "abstract_type", "column", "other_column"),
+        [
+            (
+                "data_products",
+                AbstractDataProductType.DATA_PRODUCT,
+                "data_product_access_duration_type",
+                "exploration_access_duration_type",
+            ),
+            (
+                "explorations",
+                AbstractDataProductType.EXPLORATION,
+                "exploration_access_duration_type",
+                "data_product_access_duration_type",
+            ),
+        ],
+        ids=["data_products", "explorations"],
+    )
+    def test_update_cascades_to_output_ports_hidden_from_user(
+        self, client, session, path, abstract_type, column, other_column
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.GLOBAL, permissions=[Action.GLOBAL__UPDATE_CONFIGURATION]
+        )
+        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+        AccessDurationFactory(
+            abstract_data_product_type=abstract_type,
+            access_duration_type=AccessDurationType.PERMANENT,
+            is_default=True,
+        )
+        output_port_id = OutputPortFactory(
+            access_function=OutputPortAccessFunction.PRIVATE,
+            data_product_access_duration_type=AccessDurationType.PERMANENT,
+            exploration_access_duration_type=AccessDurationType.PERMANENT,
+        ).id
+
+        response = client.put(f"{ENDPOINT}/{path}", json=TIME_BOUND_PAYLOAD)
+
+        assert response.status_code == 200
+        session.expire_all()
+        output_port = session.get(
+            OutputPort, output_port_id, execution_options=UNFILTERED
+        )
+        assert getattr(output_port, column) == AccessDurationType.TIME_BOUND
+        assert getattr(output_port, other_column) == AccessDurationType.PERMANENT
