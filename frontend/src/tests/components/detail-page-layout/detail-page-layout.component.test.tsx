@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
 import { renderWithProviders, screen, userEvent } from '@/tests/test-utils';
 
-function renderLayout(props: { edit?: { path: string; tooltip: string }; sidebar?: ReactNode }) {
+function renderLayout(props: { editPath?: string; actions?: ReactNode; sidebar?: ReactNode }) {
     return renderWithProviders(
         <Routes>
             <Route
@@ -29,16 +29,22 @@ describe('DetailPageLayout', () => {
         expect(screen.getByText('Page content')).toBeInTheDocument();
     });
 
-    it('hides the edit button without edit', () => {
+    it('renders the actions in the header', () => {
+        renderLayout({ actions: <button type="button">Add to cart</button> });
+
+        expect(screen.getByText('Add to cart')).toBeInTheDocument();
+    });
+
+    it('hides the edit button without an edit path', () => {
         renderLayout({});
 
         expect(screen.queryByLabelText('edit')).not.toBeInTheDocument();
     });
 
     it('navigates to the edit path', async () => {
-        renderLayout({ edit: { path: '/entity/edit', tooltip: 'Edit entity' } });
+        renderLayout({ editPath: '/entity/edit' });
 
-        await userEvent.click(screen.getByLabelText('edit'));
+        await userEvent.click(screen.getByText('Edit'));
 
         expect(await screen.findByText('Edit page')).toBeInTheDocument();
     });
@@ -46,16 +52,16 @@ describe('DetailPageLayout', () => {
     it('collapses and expands the sidebar', async () => {
         renderLayout({ sidebar: 'Sidebar content' });
 
-        await userEvent.click(screen.getByLabelText('right'));
+        await userEvent.click(screen.getByLabelText('menu-unfold'));
         expect(screen.queryByText('Sidebar content')).not.toBeInTheDocument();
 
-        await userEvent.click(screen.getByLabelText('left'));
+        await userEvent.click(screen.getByLabelText('menu-fold'));
         expect(screen.getByText('Sidebar content')).toBeInTheDocument();
     });
 
     it('has no sidebar toggle without a sidebar', () => {
         renderLayout({});
 
-        expect(screen.queryByLabelText('right')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('menu-unfold')).not.toBeInTheDocument();
     });
 });
