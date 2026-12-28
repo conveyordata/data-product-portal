@@ -23,7 +23,7 @@ A published, consumable dataset owned by one Data Product.
 _Avoid_: Dataset
 
 **Input Port**:
-A Data Product's approved or pending link to consume another Data Product's Output Port.
+The approved or pending link through which a Data Product, Exploration, user or group consumes an Output Port.
 _Avoid_: Dataset link
 
 **Technical Asset**:
