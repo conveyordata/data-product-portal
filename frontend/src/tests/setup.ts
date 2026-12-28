@@ -6,7 +6,6 @@ import { server } from './mocks/server';
 (globalThis as Record<string, unknown>).config = {
     API_BASE_URL: 'http://localhost:8080',
     OIDC_ENABLED: false,
-    THEME_CONFIGURATION: 'bluethemeconfig',
     POSTHOG_ENABLED: false,
 };
 
@@ -16,6 +15,8 @@ Object.defineProperty(window, 'matchMedia', {
         matches: false,
         media: query,
         onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
         dispatchEvent: () => false,
     }),
 });
@@ -33,12 +34,15 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 
+Range.prototype.getClientRects = () => document.createElement('div').getClientRects();
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+
 beforeAll(() => {
     const { getComputedStyle } = window;
     window.getComputedStyle = (elt) => getComputedStyle(elt);
 });
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'warn' }));
 afterEach(() => {
     server.resetHandlers();
     cleanup();

@@ -14,10 +14,10 @@ from app.abstract_data_product.input_ports.model import (
 )
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
-from app.authorization.service import AuthorizationService
+from app.authorization.sync import AuthorizationSync
 from app.configuration.access_durations.enums import AccessDurationType
 from app.core.authz import Action
-from app.data_products.output_ports.enums import OutputPortAccessType
+from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.input_ports.service import InputPortService
 from app.settings import settings
 from tests.factories import (
@@ -31,6 +31,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import as_user
 
 
 def _grant_and_pending_renewal(consumer, port, session):
@@ -91,47 +92,53 @@ class TestInputPortService:
         assert pending_old.id in requests_old_inactive_hidden_ids
         assert approved_old.id not in requests_old_inactive_hidden_ids
 
+    def test_get_user_requests__excludes_hidden_private_output_port(self, session):
+        user = UserFactory()
+        visible = InputPortRequestFactory(
+            requested_by=user, decision=InputPortRequestDecision.PENDING
+        )
+        InputPortRequestFactory(
+            requested_by=user,
+            decision=InputPortRequestDecision.PENDING,
+            input_port__output_port=OutputPortFactory(
+                access_function=OutputPortAccessFunction.PRIVATE
+            ),
+        )
+
+        with as_user(session, user.id):
+            requests = InputPortService(session).get_user_requests(user, False)
+
+        assert [r.id for r in requests] == [visible.id]
+
 
 def _by_id(input_port: "InputPort"):
     return {request.id: request for request in input_port.requests}
 
 
 class TestInputPortDecisions:
-    def test_approve__syncs_consumer_access(self, session, monkeypatch):
-        actor = UserFactory()
+    def test_approve__approves_pending_input_port(self, session):
         consumer = DataProductFactory()
-        port = OutputPortFactory(access_type=OutputPortAccessType.RESTRICTED)
+        port = OutputPortFactory(access_function=OutputPortAccessFunction.RESTRICTED)
         link = InputPortFactory(
             consuming_abstract_data_product=consumer,
             output_port=port,
             status=DecisionStatus.PENDING,
-        )
-        synced_data_product_ids = []
-
-        def sync_hidden_data_product_access(_, data_product_id):
-            synced_data_product_ids.append(data_product_id)
-
-        monkeypatch.setattr(
-            InputPortService,
-            "_sync_hidden_data_product_access",
-            sync_hidden_data_product_access,
         )
 
         InputPortService(session).approve_output_port_as_input_port(
             data_product_id=port.data_product.id,
             output_port_id=port.id,
             consuming_data_product_id=consumer.id,
-            actor=actor,
+            actor=UserFactory(),
         )
 
-        assert synced_data_product_ids == [port.data_product_id]
         assert link.status == InputPortStatus.APPROVED
 
     def test_approve__renewal_window_starts_at_current_date(self, session):
         actor = UserFactory()
         consumer = DataProductFactory()
         port = OutputPortFactory(
-            access_type=OutputPortAccessType.RESTRICTED,
+            access_function=OutputPortAccessFunction.RESTRICTED,
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         input_port, grant, renewal = _grant_and_pending_renewal(consumer, port, session)
@@ -155,7 +162,7 @@ class TestInputPortDecisions:
         actor = UserFactory()
         consumer = DataProductFactory()
         port = OutputPortFactory(
-            access_type=OutputPortAccessType.RESTRICTED,
+            access_function=OutputPortAccessFunction.RESTRICTED,
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         input_port, grant, renewal = _grant_and_pending_renewal(consumer, port, session)
@@ -177,7 +184,7 @@ class TestInputPortDecisions:
         actor = UserFactory()
         consumer = DataProductFactory()
         port = OutputPortFactory(
-            access_type=OutputPortAccessType.RESTRICTED,
+            access_function=OutputPortAccessFunction.RESTRICTED,
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         InputPortFactory(
@@ -204,7 +211,7 @@ class TestInputPortDecisions:
         actor = UserFactory()
         consumer = DataProductFactory()
         port = OutputPortFactory(
-            access_type=OutputPortAccessType.RESTRICTED,
+            access_function=OutputPortAccessFunction.RESTRICTED,
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         link = InputPortFactory(
@@ -230,16 +237,55 @@ class TestInputPortDecisions:
         )
         session.flush()
 
-        requests = _by_id(input_port)
         assert input_port.status == InputPortStatus.REVOKED
+        requests = _by_id(link)
         assert requests[grant.id].revoked_at is not None
         assert requests[grant.id].revoked_by_id == actor.id
         assert requests[grant.id].decision == InputPortRequestDecision.APPROVED
 
+    def test_revoke__revokes_overlapping_renewed_grants(self, session):
+        actor = UserFactory()
+        consumer = DataProductFactory()
+        port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.RESTRICTED,
+            data_product_access_duration_type=AccessDurationType.TIME_BOUND,
+        )
+        link = InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=port,
+            status=DecisionStatus.APPROVED,
+            request__access_duration_type=AccessDurationType.TIME_BOUND,
+            request__requested_duration_days=30,
+            request__valid_from=date.today() - timedelta(days=5),
+            request__valid_until=date.today() + timedelta(days=10),
+        )
+        InputPortRequestFactory(
+            input_port=link,
+            decision=InputPortRequestDecision.APPROVED,
+            access_duration_type=AccessDurationType.TIME_BOUND,
+            requested_duration_days=30,
+            valid_from=date.today() - timedelta(days=1),
+            valid_until=date.today() + timedelta(days=30),
+        )
+        session.refresh(link, ["requests"])
+
+        input_port = InputPortService(session).revoke_output_port_as_input_port(
+            data_product_id=port.data_product.id,
+            output_port_id=port.id,
+            consuming_data_product_id=consumer.id,
+            actor=actor,
+        )
+        session.flush()
+
+        assert input_port.status == InputPortStatus.REVOKED
+        assert len(link.requests) == 2
+        assert all(request.revoked_at is not None for request in link.requests)
+        assert all(request.revoked_by_id == actor.id for request in link.requests)
+
     def test_revoke__raises_when_no_active_grant(self, session):
         actor = UserFactory()
         consumer = DataProductFactory()
-        port = OutputPortFactory(access_type=OutputPortAccessType.RESTRICTED)
+        port = OutputPortFactory(access_function=OutputPortAccessFunction.RESTRICTED)
         InputPortFactory(
             consuming_abstract_data_product=consumer,
             output_port=port,
@@ -260,7 +306,7 @@ class TestInputPortDecisions:
         actor = UserFactory()
         consumer = DataProductFactory()
         port = OutputPortFactory(
-            access_type=OutputPortAccessType.RESTRICTED,
+            access_function=OutputPortAccessFunction.RESTRICTED,
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         input_port = InputPortFactory(
@@ -326,6 +372,34 @@ class TestInputPortDecisions:
         )
 
         # Factories bypass incremental authorization synchronization.
-        AuthorizationService(session).reload_enforcer()
+        AuthorizationSync.rebuild(session)
         pending_actions = InputPortService(session).get_user_pending_actions(approver)
         assert {action.id for action in pending_actions} == {pending_request.id}
+
+    def test_get_user_pending_actions__skips_private_output_port_of_pending_member(
+        self,
+        session,
+    ):
+        user = UserFactory()
+        data_product = DataProductFactory()
+        output_port = OutputPortFactory(
+            data_product=data_product,
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        InputPortRequestFactory(
+            input_port=InputPortFactory(
+                output_port=output_port,
+                status=InputPortStatus.PENDING,
+                request=False,
+            ),
+            decision=InputPortRequestDecision.PENDING,
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=data_product.id,
+            role_id=RoleFactory(scope=Scope.DATA_PRODUCT).id,
+            decision=DecisionStatus.PENDING,
+        )
+
+        with as_user(session, user.id):
+            assert InputPortService(session).get_user_pending_actions(user) == []

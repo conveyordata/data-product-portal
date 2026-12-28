@@ -1,8 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, ForeignKey, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import UUID, Column, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.database import Base
@@ -18,6 +17,6 @@ class PlatformService(Base):
     name = Column(String)
     result_string_template = Column(String)
     technical_info_template = Column(String)
-    platform_id: Mapped[UUID] = mapped_column(ForeignKey("platforms.id"))
+    platform_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("platforms.id"))
 
     platform: Mapped["Platform"] = relationship(backref="services")

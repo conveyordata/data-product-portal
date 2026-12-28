@@ -2,9 +2,7 @@
 name = "provisioner"
 version = "0.1.0"
 description = ""
-authors = [
-    {name = "Pascal Knapen",email = "pascal.knapen@dataminded.com"}
-]
+authors = [{ email = "support@conveyordata.com" }]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -32,7 +30,7 @@ python = "^3.13"
 data-product-portal-sdk = {path = "../../../sdk", develop = false}
 
 [tool.poetry.group.dev.dependencies]
-mypy = ">=1.0"
+mypy = ">=2.5.0"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

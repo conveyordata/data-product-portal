@@ -1,6 +1,6 @@
 """Tools for retrieving detailed information about data products, output ports, and technical assets."""
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastmcp.dependencies import Depends
@@ -12,7 +12,6 @@ from app.data_products.output_ports.schema_response import GetOutputPortResponse
 from app.data_products.output_ports.service import OutputPortService
 from app.data_products.schema_response import GetDataProductResponse
 from app.data_products.service import DataProductService
-from app.data_products.technical_assets.model import ensure_technical_asset_exists
 from app.data_products.technical_assets.schema_response import (
     GetTechnicalAssetsResponseItem,
 )
@@ -23,7 +22,7 @@ from app.users.model import User as UserModel
 
 def get_data_product_details(
     data_product_id: str,
-    db: Session = Depends(get_user_db_session),
+    db: Annotated[Session, Depends(get_user_db_session)],
 ) -> dict[str, Any]:
     data_product = DataProductService(db).get_data_product(
         id=UUID(data_product_id),
@@ -33,8 +32,8 @@ def get_data_product_details(
 
 def get_output_port_details(
     output_port_id: str,
-    db: Session = Depends(get_user_db_session),
-    user: UserModel = Depends(get_mcp_authenticated_user),
+    db: Annotated[Session, Depends(get_user_db_session)],
+    user: Annotated[UserModel, Depends(get_mcp_authenticated_user)],
 ) -> dict[str, Any]:
     dataset = OutputPortService(db).get_output_port(id=UUID(output_port_id), user=user)
     return GetOutputPortResponse.model_validate(dataset).model_dump()
@@ -42,18 +41,16 @@ def get_output_port_details(
 
 def get_technical_asset_details(
     technical_asset_id: str,
-    db: Session = Depends(get_user_db_session),
+    db: Annotated[Session, Depends(get_user_db_session)],
 ) -> dict[str, Any]:
-    do = ensure_technical_asset_exists(UUID(technical_asset_id), db=db)
-    technical_asset = TechnicalAssetService(db).get_technical_asset(
-        do.owner_id,
-        id=UUID(technical_asset_id),
+    technical_asset = TechnicalAssetService(db).get_technical_asset_by_id(
+        UUID(technical_asset_id)
     )
     return GetTechnicalAssetsResponseItem.model_validate(technical_asset).model_dump()
 
 
 def get_domain_details(
-    domain_id: str, db: Session = Depends(get_user_db_session)
+    domain_id: str, db: Annotated[Session, Depends(get_user_db_session)]
 ) -> dict[str, Any]:
     domain = DomainService(db).get_domain(
         id=UUID(domain_id),
@@ -66,7 +63,7 @@ def register_detail_tools(mcp) -> None:
         description="""
     Get full details of a single data product by its UUID, including its description,
     domain, owners, output ports, and technical assets.
-    Use after search_data_products or search_output_ports to drill into a related data product.
+    Use after search_data_products to drill into a data product.
 
     Args:
         data_product_id: UUID obtained from search_data_products or universal_search.
@@ -77,7 +74,7 @@ def register_detail_tools(mcp) -> None:
         description="""
     Get full details of a single output port by its UUID, including schema, access type,
     the data product it belongs to, and owner contact information.
-    Use after search_output_ports to get complete information about a specific dataset.
+    Use after search_data_products to get complete information about one of its output ports.
 
     CRITICAL FOR DATA QUERIES: This returns data_product_links[], which contains the consuming
     data products that have access to this output port. These are typically YOUR access path to
@@ -87,7 +84,7 @@ def register_detail_tools(mcp) -> None:
     Also returns technical_asset_links[] with technical_asset configuration including the database name.
 
     Args:
-        output_port_id: UUID obtained from search_output_ports or universal_search.
+        output_port_id: UUID obtained from search_data_products or universal_search.
 
     Returns:
         - data_product_links: List of consuming data products (YOUR access path!)

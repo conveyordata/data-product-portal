@@ -1,8 +1,7 @@
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Sequence
 
-from sqlalchemy import CheckConstraint, String, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import UUID, CheckConstraint, String, UniqueConstraint
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
@@ -14,6 +13,7 @@ if TYPE_CHECKING:
     from app.authorization.role_assignments.data_product.model import (
         DataProductRoleAssignment,
     )
+    from app.authorization.role_assignments.domain.model import DomainRoleAssignment
     from app.authorization.role_assignments.global_.model import (
         GlobalRoleAssignment,
     )
@@ -53,6 +53,13 @@ class Identity(Base, BaseORM):
         "data_product",
     )
 
+    domain_roles: Mapped[list["DomainRoleAssignment"]] = relationship(
+        foreign_keys="DomainRoleAssignment.identity_id",
+        back_populates="identity",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+
     global_role: Mapped["GlobalRoleAssignment"] = relationship(
         foreign_keys="GlobalRoleAssignment.identity_id",
         back_populates="identity",
@@ -60,10 +67,13 @@ class Identity(Base, BaseORM):
         lazy="select",
     )
 
-    __mapper_args__ = {"polymorphic_on": type}
+    __mapper_args__ = {
+        "polymorphic_on": type,
+        "polymorphic_abstract": True,
+    }
 
 
 def ensure_identity_exists(
-    identity_id: UUID, db: Session, options: list = []
+    identity_id: uuid.UUID, db: Session, options: Sequence[Any] = ()
 ) -> Identity:
     return ensure_exists(identity_id, db, Identity, options=options)

@@ -19,6 +19,7 @@ smtp:
   no_login: false
 from_mail_address: ""
 email_button_color: ""
+email_outro: "Made with ❤️ by Dataminded."
 webhook_v2_url: ""
 cloudwatch_enabled: false
 api_key:
@@ -35,6 +36,8 @@ conveyor:
   api_key: conveyor_key
   secret: conveyor_secret
 database:
+  auth_mode: password
+  sslmode: ""
   password: pw
   dbname: data-product-portal
   port: "!!string 5432"
@@ -43,20 +46,20 @@ database:
 infrastructure_lambda_arn: ""
 aws_session_duration: "!!string 900"
 
-# Pick from datamindedthemeconfig, bluethemeconfig, greenthemeconfig
-theme_configuration: "datamindedthemeconfig"
-
 posthog:
   key: phc_NDxOG0gXQtkPItPFJXLOAQhLmbZw7v0SbIQesSWO4gc
   host: https://eu.i.posthog.com
   enabled: false
+
+governance:
+  enabled: true
 
 replicaCount: 1
 
 image:
   repository: dataminded.docker.scarf.sh/conveyordata/data-product-portal
   pullPolicy: Always
-  tag: 0.7.4
+  tag: 0.9.0
 
 imagePullSecrets: []
 nameOverride: ""

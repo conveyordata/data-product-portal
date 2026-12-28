@@ -1,6 +1,7 @@
 import { usePostHog } from '@posthog/react';
-import { sha256 } from 'js-sha256';
+import { Button, Result } from 'antd';
 import { useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { useSelector } from 'react-redux';
 import { Outlet, useLocation, useNavigate } from 'react-router';
@@ -14,6 +15,7 @@ const isOidcEnabled = AppConfig.isOidcEnabled();
 const oidcCognitoParams = AppConfig.getOidcCognitoLogoutParams();
 
 export const AuthLayout = () => {
+    const { t } = useTranslation();
     const posthog = usePostHog();
     const navigate = useNavigate();
     const location = useLocation();
@@ -22,7 +24,7 @@ export const AuthLayout = () => {
     const [getCurrentUser] = useLazyGetCurrentUserQuery();
     const { isAuthenticated, isLoading, signinRedirect, events, activeNavigator, signoutRedirect, signinSilent } =
         useAuth();
-    const { isLoading: isSettingUserCredentialsInStore, user } = useSelector(selectAuthState);
+    const { isLoading: isSettingUserCredentialsInStore, user, isDeactivated } = useSelector(selectAuthState);
 
     const redirectToSignIn = useCallback(async () => {
         const originalPath = location.pathname + location.search + location.hash;
@@ -66,8 +68,7 @@ export const AuthLayout = () => {
     }, [handleAuthorizeUser, user]);
 
     useEffect(() => {
-        // This gets called when the user is authenticated
-        events.addUserLoaded(async () => {
+        const removeUserLoaded = events.addUserLoaded(async () => {
             try {
                 await handleAuthorizeUser();
             } catch (_e) {
@@ -79,7 +80,7 @@ export const AuthLayout = () => {
             }
         });
 
-        events.addAccessTokenExpiring(async () => {
+        const removeAccessTokenExpiring = events.addAccessTokenExpiring(async () => {
             await signinSilent({
                 extraQueryParams: {
                     ...oidcCognitoParams,
@@ -87,24 +88,58 @@ export const AuthLayout = () => {
             });
         });
 
-        events.addAccessTokenExpired(async () => {
+        const removeAccessTokenExpired = events.addAccessTokenExpired(async () => {
             await signoutRedirect({
                 extraQueryParams: {
                     ...oidcCognitoParams,
                 },
             });
         });
-    }, [events, handleAuthorizeUser, signinSilent, signoutRedirect]);
 
+        const removeUserUnloaded = events.addUserUnloaded(() => {
+            posthog.reset();
+        });
+
+        return () => {
+            removeUserLoaded();
+            removeAccessTokenExpiring();
+            removeAccessTokenExpired();
+            removeUserUnloaded();
+        };
+    }, [events, handleAuthorizeUser, signinSilent, signoutRedirect, posthog]);
+
+    const userId = user?.id;
     useEffect(() => {
-        if (user?.email) {
-            const hashed_id = sha256(user.email);
-            posthog.identify(hashed_id);
+        if (isSettingUserCredentialsInStore) {
+            return;
+        }
+        if (userId) {
+            posthog.identify(userId);
         } else {
             // user not logged in properly
             posthog.reset();
         }
-    }, [user, posthog]);
+    }, [isSettingUserCredentialsInStore, userId, posthog]);
+
+    if (isDeactivated) {
+        return (
+            <Result
+                status="403"
+                title={t('Your account is deactivated')}
+                subTitle={t('Contact a Portal admin to get access again.')}
+                extra={
+                    isOidcEnabled && (
+                        <Button
+                            type="primary"
+                            onClick={() => signoutRedirect({ extraQueryParams: { ...oidcCognitoParams } })}
+                        >
+                            {t('Sign out')}
+                        </Button>
+                    )
+                }
+            />
+        );
+    }
 
     if (activeNavigator) {
         switch (activeNavigator) {

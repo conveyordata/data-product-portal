@@ -1,8 +1,8 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from functools import cache
 from typing import Any, Optional
 
-import pytz
 from posthog import Posthog
 from sqlalchemy import func, select
 
@@ -14,6 +14,7 @@ from app.database.database import SessionLocal
 from app.settings import settings
 
 
+@cache
 def get_posthog_client() -> Optional[Posthog]:
     if settings.POSTHOG_ENABLED:
         return Posthog(
@@ -39,6 +40,7 @@ class PosthogAnalyticsClient:
         distinct_id: Any,
         event: str,
         properties: Optional[dict[str, Any]] = None,
+        timestamp: Optional[datetime] = None,
     ) -> None:
         if not self._client:
             return
@@ -47,13 +49,14 @@ class PosthogAnalyticsClient:
                 distinct_id=str(distinct_id),
                 event=event,
                 properties=properties,
+                timestamp=timestamp,
             )
         except Exception:
             logger.warning(f"Failed to send posthog event '{event}'", exc_info=True)
 
 
 def _seconds_until_next_midnight_utc() -> float:
-    now = datetime.now(tz=pytz.utc)
+    now = datetime.now(tz=timezone.utc)
     next_midnight = (now + timedelta(days=1)).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
@@ -74,7 +77,6 @@ def consumption_metrics() -> dict[str, Any]:
             )
             .where(InputPortModel.status == DecisionStatus.APPROVED)
             .group_by(AbstractDataProduct.abstract_data_product_type),
-            execution_options={"skip_data_product_visibility_filter": True},
         ).all()
 
     counts_by_type = {adp_type.value: count for adp_type, count in rows}
@@ -98,7 +100,6 @@ def provisioning_metrics() -> dict[str, Any]:
                     func.cardinality(AbstractDataProduct.finalizers) > 0
                 ),
             ).group_by(AbstractDataProduct.abstract_data_product_type),
-            execution_options={"skip_data_product_visibility_filter": True},
         ).all()
 
     counts_by_type = {
@@ -140,13 +141,12 @@ async def report_daily_metrics() -> None:
     """
     Daily background task that reports metrics to the Data Product Portal team.
     """
-    posthog = get_posthog_client()
-    if not posthog:
+    if not (posthog := get_posthog_client()):
         return
     while True:
         await asyncio.sleep(_seconds_until_next_midnight_utc())
         try:
-            _do_report_daily_metrics(posthog)
+            await asyncio.to_thread(_do_report_daily_metrics, posthog)
         except Exception as e:
             logger.warning(f"Failed to report daily metrics: {e}")
         await asyncio.sleep(1)

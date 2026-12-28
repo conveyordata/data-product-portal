@@ -6,10 +6,17 @@ from app.abstract_data_product.schema_response import AbstractDataProductInputPo
 from app.configuration.data_product_settings.schema import DataProductSettingValue
 from app.configuration.data_product_types.schema import DataProductType
 from app.configuration.domains.schema import Domain
+from app.configuration.environments.schema_response import EnvironmentGetItem
 from app.configuration.tags.schema import Tag
 from app.data_products.model import DataProductVisibility
 from app.data_products.status import AbstractDataProductStatus
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
+
+
+class DataProductEnvironment(ORMModel):
+    environment_id: UUID
+    environment: EnvironmentGetItem
+    creation_date: ApiDateTime
 
 
 class BaseDataProductGet(ORMModel):
@@ -25,6 +32,7 @@ class BaseDataProductGet(ORMModel):
     domain: Domain
     type: DataProductType
     visibility: DataProductVisibility
+    environments: list[DataProductEnvironment]
 
 
 class GetDataProductResponse(BaseDataProductGet):

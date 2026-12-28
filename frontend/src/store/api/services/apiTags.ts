@@ -1,13 +1,18 @@
+import { HttpStatusCode } from 'axios';
 import { api } from '@/store/api/services/generated/completeServiceApi.ts';
 import { STATIC_TAG_ID, TagTypes } from '@/store/api/services/tag-types.ts';
 import { configurationAccessDurationsTags } from '@/store/api/services/tags/configurationAccessDurationsTags.ts';
 import { configurationAccessModesTags } from '@/store/api/services/tags/configurationAccessModesTags.ts';
+import { configurationAllowedConsumersTags } from '@/store/api/services/tags/configurationAllowedConsumersTags.ts';
 import { dataProductsOutputPortsInputPortsTags } from '@/store/api/services/tags/dataProductsOutputPortsInputPortsTags.ts';
 import { dataProductOutputPortTags } from '@/store/api/services/tags/dataProductsOutputPortsTags.ts';
+import { dataProductsSearchTags } from '@/store/api/services/tags/dataProductsSearchTags.ts';
 import { dataProductTechnicalAssetsTags } from '@/store/api/services/tags/dataProductsTechicalAssetsTags.ts';
 import { dataProductTags } from '@/store/api/services/tags/dataProductTags.ts';
 import { explorationTags } from '@/store/api/services/tags/explorationTags.ts';
-import { outputPortSearchTags } from '@/store/api/services/tags/outputPortsSearchApi.ts';
+import { graphTags } from '@/store/api/services/tags/graphTags.ts';
+import { identitiesTags } from '@/store/api/services/tags/identitiesTags.ts';
+import { requestListTags } from '@/store/api/services/tags/requestTags.ts';
 import { usersNotificationsTags } from '@/store/api/services/tags/usersNotificationsTags.ts';
 import { usersTags } from '@/store/api/services/tags/usersTags.ts';
 
@@ -15,11 +20,23 @@ api.enhanceEndpoints({
     addTagTypes: Object.values(TagTypes),
 
     endpoints: {
+        getGovernance: {
+            extraOptions: { suppressErrorToast: true },
+            providesTags: (_, __, id) => [{ type: TagTypes.DataProductOutputPorts, id }],
+        },
+        checkAccess: {
+            providesTags: [TagTypes.Access],
+        },
+        getAdminElevation: {
+            providesTags: [TagTypes.AdminElevation],
+        },
         becomeAdmin: {
             invalidatesTags: (_, __) => [
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.CurrentUser },
+                TagTypes.Access,
+                TagTypes.AdminElevation,
             ],
         },
         revokeAdmin: {
@@ -27,6 +44,8 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.CurrentUser },
+                TagTypes.Access,
+                TagTypes.AdminElevation,
             ],
         },
 
@@ -34,13 +53,21 @@ api.enhanceEndpoints({
             providesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
         },
         createRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
+            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }, TagTypes.Access],
         },
         removeRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
+            invalidatesTags: [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
         },
         updateRole: {
-            invalidatesTags: [{ type: TagTypes.Role, id: STATIC_TAG_ID.LIST }],
+            invalidatesTags: [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
+                TagTypes.Access,
+            ],
         },
 
         listGlobalRoleAssignments: {
@@ -58,7 +85,8 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
-                { type: TagTypes.User, id: result?.user?.id },
+                { type: TagTypes.User, id: result?.identity?.type === 'user' ? result.identity.id : undefined },
+                TagTypes.Access,
             ],
         },
         modifyGlobalRoleAssignment: {
@@ -66,7 +94,8 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
-                { type: TagTypes.User, id: result?.user?.id },
+                { type: TagTypes.User, id: result?.identity?.type === 'user' ? result.identity.id : undefined },
+                TagTypes.Access,
             ],
         },
         decideGlobalRoleAssignment: {
@@ -74,7 +103,8 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
-                { type: TagTypes.User, id: result?.user?.id },
+                { type: TagTypes.User, id: result?.identity?.type === 'user' ? result.identity.id : undefined },
+                TagTypes.Access,
             ],
         },
         deleteGlobalRoleAssignment: {
@@ -82,7 +112,17 @@ api.enhanceEndpoints({
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.GlobalRoleAssignments, id: result?.id },
+                TagTypes.Access,
             ],
+        },
+        createDomainRoleAssignment: {
+            invalidatesTags: [TagTypes.Access],
+        },
+        modifyDomainRoleAssignment: {
+            invalidatesTags: [TagTypes.Access],
+        },
+        deleteDomainRoleAssignment: {
+            invalidatesTags: [TagTypes.Access],
         },
         listDataProductRoleAssignments: {
             providesTags: (response) => {
@@ -101,6 +141,7 @@ api.enhanceEndpoints({
                 { type: TagTypes.DataProductRoleAssignments, id: result?.id },
                 { type: TagTypes.DataProduct, id: result?.data_product?.id },
                 { type: TagTypes.History, id: result?.data_product?.id },
+                ...requestListTags,
             ],
         },
         modifyDataProductRoleAssignment: {
@@ -119,7 +160,17 @@ api.enhanceEndpoints({
                 { type: TagTypes.DataProductRoleAssignments, id: result?.id },
                 { type: TagTypes.DataProduct, id: result?.data_product?.id },
                 { type: TagTypes.History, id: result?.data_product?.id },
-                { type: TagTypes.PendingAction, id: STATIC_TAG_ID.LIST },
+                ...requestListTags,
+            ],
+        },
+        requestDataProductRoleAssignment: {
+            invalidatesTags: (result, _, { data_product_id }) => [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.DataProductRoleAssignments, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.DataProductRoleAssignments, id: result?.id },
+                { type: TagTypes.DataProduct, id: data_product_id },
+                { type: TagTypes.History, id: data_product_id },
+                ...requestListTags,
             ],
         },
         deleteDataProductRoleAssignment: {
@@ -141,6 +192,15 @@ api.enhanceEndpoints({
                 { type: TagTypes.History, id: result?.output_port?.id },
             ],
         },
+        requestOutputPortRoleAssignment: {
+            invalidatesTags: (result, _, { output_port_id }) => [
+                { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.OutputPortRoleAssignments, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.OutputPortRoleAssignments, id: result?.id },
+                { type: TagTypes.OutputPort, id: output_port_id },
+                { type: TagTypes.History, id: output_port_id },
+            ],
+        },
         modifyOutputPortRoleAssignment: {
             invalidatesTags: (result) => [
                 { type: TagTypes.Role, id: STATIC_TAG_ID.LIST },
@@ -159,7 +219,6 @@ api.enhanceEndpoints({
                 { type: TagTypes.UserOutputPorts, id: STATIC_TAG_ID.LIST },
                 { type: TagTypes.OutputPort, id: result?.output_port?.id },
                 { type: TagTypes.History, id: result?.output_port?.id },
-                { type: TagTypes.PendingAction, id: STATIC_TAG_ID.LIST },
             ],
         },
         deleteOutputPortRoleAssignment: {
@@ -181,6 +240,28 @@ api.enhanceEndpoints({
                     })) || [];
                 return [...items, { type: TagTypes.OutputPortRoleAssignments, id: STATIC_TAG_ID.LIST }];
             },
+        },
+
+        getOutputPortAccessTypes: {
+            providesTags: [{ type: TagTypes.OutputPortAccessType, id: STATIC_TAG_ID.LIST }],
+        },
+        createOutputPortAccessType: {
+            invalidatesTags: [{ type: TagTypes.OutputPortAccessType, id: STATIC_TAG_ID.LIST }],
+        },
+        removeOutputPortAccessType: {
+            invalidatesTags: [{ type: TagTypes.OutputPortAccessType, id: STATIC_TAG_ID.LIST }],
+        },
+        updateOutputPortAccessType: {
+            invalidatesTags: [
+                { type: TagTypes.OutputPortAccessType, id: STATIC_TAG_ID.LIST },
+                { type: TagTypes.OutputPort },
+                { type: TagTypes.TechnicalAsset },
+                { type: TagTypes.DataProductTechnicalAssets },
+                { type: TagTypes.DataProductOutputPorts },
+                { type: TagTypes.DataProductInputPorts },
+                { type: TagTypes.ExplorationInputPorts },
+                { type: TagTypes.UserOutputPorts },
+            ],
         },
 
         getDataProductsSettings: {
@@ -222,7 +303,10 @@ api.enhanceEndpoints({
         },
 
         getDomains: {
-            providesTags: [{ type: TagTypes.Domain, id: STATIC_TAG_ID.LIST }],
+            providesTags: (_, __, action) => [
+                { type: TagTypes.Domain, id: STATIC_TAG_ID.LIST },
+                ...(action === undefined ? [] : [TagTypes.Access]),
+            ],
         },
         getDomain: {
             providesTags: (result) => [{ type: TagTypes.Domain, id: result?.id }],
@@ -239,6 +323,7 @@ api.enhanceEndpoints({
             ],
         },
         removeDomain: {
+            transformResponse: (_, meta) => meta?.status === HttpStatusCode.Accepted,
             invalidatesTags: [{ type: TagTypes.Domain, id: STATIC_TAG_ID.LIST }],
         },
         migrateDomain: {
@@ -286,11 +371,13 @@ api.enhanceEndpoints({
         ...dataProductTags,
         ...usersNotificationsTags,
         ...usersTags,
+        ...identitiesTags,
         ...dataProductsOutputPortsInputPortsTags,
         ...explorationTags,
         ...configurationAccessDurationsTags,
         ...configurationAccessModesTags,
-        ...configurationAccessModesTags,
-        ...outputPortSearchTags,
+        ...configurationAllowedConsumersTags,
+        ...dataProductsSearchTags,
+        ...graphTags,
     },
 });

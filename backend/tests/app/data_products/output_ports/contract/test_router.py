@@ -318,7 +318,7 @@ class TestContractRouter:
             files={"file": ("contract.yaml", "schema: [", "application/yaml")},
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == "Invalid YAML payload"
 
     def test_post_contract_yaml_upload_non_mapping_root(self, client, session):
@@ -336,7 +336,7 @@ class TestContractRouter:
             },
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert response.json()["detail"] == "YAML payload must be a mapping/object"
 
     def test_post_contract_yaml_upload_invalid_contract(self, client, session):

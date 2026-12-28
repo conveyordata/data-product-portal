@@ -1,13 +1,15 @@
+name: data-product-portal
+
 services:
   mailhog:
     image: mailhog/mailhog
+    platform: linux/amd64
     ports:
       - "8025:8025"
       - "1025:1025"
 
   postgresql:
     image: pgvector/pgvector:0.8.0-pg17
-    container_name: data-product-portal-postgresql
     ports:
       - ${POSTGRES_PORT:-5432}:5432
     env_file:
@@ -27,6 +29,7 @@ services:
       - COLLECTOR_OTLP_ENABLED=true
 
   portal:
+    platform: linux/amd64
     build:
       context: .
       dockerfile: Dockerfile

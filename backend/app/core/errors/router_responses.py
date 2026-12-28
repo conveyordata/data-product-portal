@@ -1,5 +1,6 @@
 import re
 from collections import defaultdict
+from typing import Any
 
 from fastapi import HTTPException
 
@@ -9,12 +10,14 @@ def _to_example_key(detail: str) -> str:
     return key or "error"
 
 
-def process_errors_as_route_responses(errors: list[HTTPException]) -> dict[int, dict]:
+def process_errors_as_route_responses(
+    errors: list[HTTPException],
+) -> dict[int | str, dict[str, Any]]:
     errors_by_status = defaultdict(list)
     for error in errors:
         errors_by_status[error.status_code].append(error)
 
-    responses: dict[int, dict] = {}
+    responses: dict[int | str, dict[str, Any]] = {}
     for status_code, status_errors in errors_by_status.items():
         details = [str(error.detail) for error in status_errors]
         if len(details) == 1:

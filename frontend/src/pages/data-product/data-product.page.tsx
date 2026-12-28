@@ -1,15 +1,18 @@
-import Icon, { EditOutlined, LeftOutlined, ProductOutlined, RightOutlined } from '@ant-design/icons';
-import { Flex, Space, Splitter, Typography } from 'antd';
-import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { ProductOutlined } from '@ant-design/icons';
+import { Flex } from 'antd';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-
-import { CircleIconButton } from '@/components/buttons/circle-icon-button/circle-icon-button.tsx';
-import { UserAccessOverview } from '@/components/data-access/user-access-overview/user-access-overview.component.tsx';
+import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
+import { DataProductCartButton } from '@/components/cart/data-product-cart-button.component.tsx';
+import { IdentityAccessOverview } from '@/components/data-access/identity-access-overview/identity-access-overview.component.tsx';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
+import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
+import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
+import { AppConfig } from '@/config/app-config.ts';
 import { DataProductActions } from '@/pages/data-product/components/data-product-actions/data-product-actions.component.tsx';
 import { DataProductDescription } from '@/pages/data-product/components/data-product-description/data-product-description.tsx';
 import { DataProductTabs } from '@/pages/data-product/components/data-product-tabs/data-product-tabs.tsx';
@@ -20,16 +23,13 @@ import {
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { ApplicationPaths, DynamicPathParams } from '@/types/navigation.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
-import { useGetDataProductOwners } from '@/utils/data-product-user-role.helper.ts';
+import { useGetDataProductOwners } from '@/utils/data-product-role.helper.ts';
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
-import styles from './data-product.module.scss';
 
 export function DataProduct() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { dataProductId = '' } = useParams();
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
     const { data: dataProduct, isFetching: isFetchingDataProduct } = useGetDataProductQuery(dataProductId, {
         skip: !dataProductId,
@@ -62,20 +62,7 @@ export function DataProduct() {
 
     const canEdit = edit_access?.allowed || false;
 
-    const dataProductTypeIcon = useMemo(() => {
-        return getDataProductTypeIcon(dataProduct?.type?.icon_key);
-    }, [dataProduct?.type?.icon_key]);
-
     const dataProductOwners = useGetDataProductOwners(dataProduct?.id);
-
-    const navigateToEditPage = () => {
-        const destination = getDynamicRoutePath(
-            ApplicationPaths.DataProductEdit,
-            DynamicPathParams.DataProductId,
-            dataProductId,
-        );
-        return navigate(destination);
-    };
 
     //Only show the spinner when we have no data product to show, if we have one, we want to continue
     //Otherwise updating the settings for examples updates the whole page to a spinner, which is very weird
@@ -86,56 +73,54 @@ export function DataProduct() {
         return null;
     }
 
+    const description = (
+        <DataProductDescription
+            type={dataProduct.type.name}
+            description={dataProduct.description}
+            domain={dataProduct.domain.name}
+            namespace={dataProduct.namespace}
+            environments={dataProduct.environments}
+            tags={[...dataProduct.tags, ...rolledUpTags.map((tag) => ({ rolled_up: true, ...tag }))]}
+        />
+    );
+
     return (
-        <Splitter className={styles.invisibleSplitter}>
-            <Splitter.Panel size={sidebarCollapsed ? '100%' : '80%'} resizable={false}>
-                <Flex vertical gap="middle">
-                    <Flex justify="space-between">
-                        <Flex gap="middle" align="center" justify="center">
-                            <Icon
-                                component={dataProductTypeIcon}
-                                className={clsx([styles.defaultIcon, styles.iconBorder])}
-                            />
-                            <Typography.Title
-                                level={3}
-                                ellipsis={{ tooltip: dataProduct?.name, rows: 2 }}
-                                style={{ margin: 0 }}
-                            >
-                                {dataProduct?.name}
-                            </Typography.Title>
-                            <DataProductVisibilityIcon visibility={dataProduct?.visibility} />
-                        </Flex>
-                        <Space>
-                            {canEdit && (
-                                <CircleIconButton
-                                    icon={<EditOutlined />}
-                                    tooltip={t('Edit Data Product')}
-                                    onClick={navigateToEditPage}
-                                />
-                            )}
-                            <CircleIconButton
-                                icon={sidebarCollapsed ? <LeftOutlined /> : <RightOutlined />}
-                                tooltip={sidebarCollapsed ? t('Show sidebar') : t('Hide sidebar')}
-                                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                            />
-                        </Space>
-                    </Flex>
-                    <DataProductDescription
-                        type={dataProduct.type.name}
-                        description={dataProduct.description}
-                        domain={dataProduct.domain.name}
-                        namespace={dataProduct.namespace}
-                        tags={[...dataProduct.tags, ...rolledUpTags.map((tag) => ({ rolled_up: true, ...tag }))]}
-                    />
-                    <DataProductTabs dataProductId={dataProduct.id} />
-                </Flex>
-            </Splitter.Panel>
-            <Splitter.Panel size={sidebarCollapsed ? '0%' : '20%'} resizable={false}>
-                <Flex vertical className={styles.sidebarPanel}>
+        <DetailPageLayout
+            icon={<CustomSvgIconLoader iconComponent={dataProductOutlineIcon} />}
+            title={dataProduct.name}
+            titleExtra={<DataProductVisibilityIcon visibility={dataProduct.visibility} />}
+            editPath={
+                canEdit
+                    ? getDynamicRoutePath(
+                          ApplicationPaths.DataProductEdit,
+                          DynamicPathParams.DataProductId,
+                          dataProductId,
+                      )
+                    : undefined
+            }
+            actions={
+                <DataProductCartButton
+                    key={dataProduct.id}
+                    dataProductId={dataProduct.id}
+                    dataProductName={dataProduct.name}
+                />
+            }
+            sidebar={
+                <>
                     <DataProductActions dataProductId={dataProductId} />
-                    <UserAccessOverview users={dataProductOwners} title={t('Data Product Owners')} />
+                    <IdentityAccessOverview identities={dataProductOwners} title={t('Data Product Owners')} />
+                </>
+            }
+        >
+            {AppConfig.isGovernanceEnabled() ? (
+                <Flex justify="space-between" align="start" gap="large" wrap="wrap">
+                    <div style={{ flex: '1 1 400px', minWidth: 0 }}>{description}</div>
+                    <GovernanceScore dataProductId={dataProduct.id} size="large" />
                 </Flex>
-            </Splitter.Panel>
-        </Splitter>
+            ) : (
+                description
+            )}
+            <DataProductTabs dataProductId={dataProduct.id} />
+        </DetailPageLayout>
     );
 }

@@ -1,660 +1,249 @@
-from typing import cast
+import asyncio
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
-from sqlalchemy import text  # noqa: TID251
+import pytest
 
+from app.authorization.roles.schema import Scope
 from app.core.authz.actions import AuthorizationAction
-from app.core.authz.authorization import (
-    Authorization,
-    InputPortLink,
-    _has_access_through_consumer_role,
+from app.core.authz.authorization import Authorization
+from app.core.authz.resolvers import EmptyResolver
+from app.data_products.output_ports.enums import OutputPortAccessFunction
+from tests.factories import (
+    AdminElevationFactory,
+    DataProductFactory,
+    DataProductRoleAssignmentFactory,
+    DomainFactory,
+    DomainRoleAssignmentFactory,
+    GlobalRoleAssignmentFactory,
+    GroupFactory,
+    GroupMembershipFactory,
+    InputPortFactory,
+    OutputPortFactory,
+    RoleFactory,
+    UserFactory,
 )
-from app.database.database import engine
-
-ANY: str = "does_not_matter"
-ANY_ACT: AuthorizationAction = cast("AuthorizationAction", 0)
 
 
-class TestHasAccessThroughConsumerRole:
-    def test_returns_false_for_other_actions(self, authorizer: Authorization):
-        authorizer.assign_resource_role(
-            user_id="user", role_id="owner", resource_id="consumer"
-        )
-        authorizer.add_input_port_link(
-            consumer_id="consumer",
-            producer_data_product_id="producer",
-            producer_output_port_id="output_port",
+class TestHasAccess:
+    @staticmethod
+    def _has_access(session, member, port, act: AuthorizationAction) -> bool:
+        return Authorization(session).has_access(
+            sub=str(member.id),
+            dom=str(port.data_product.domain_id),
+            obj=str(port.id),
+            parent=str(port.data_product_id),
+            act=act,
         )
 
-        assert not _has_access_through_consumer_role(
-            authorizer._enforcer,
-            sub="user",
-            role="owner",
-            resource="producer",
-            parent="*",
-            action=str(AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES),
-        )
-
-    def test_returns_true_when_role_exists_on_a_linked_consumer(
-        self, authorizer: Authorization
+    def test_has_access__consumer_member_through_a_group_reads_invite_only_output_port(
+        self, session
     ):
-        authorizer.add_input_port_link(
-            consumer_id="consumer_without_role",
-            producer_data_product_id="producer",
-            producer_output_port_id="output_port_a",
+        member = UserFactory()
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=member)
+        consumer = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=group.id,
+            data_product_id=consumer.id,
+            role_id=RoleFactory.data_product_owner().id,
         )
-        authorizer.add_input_port_link(
-            consumer_id="consumer_with_role",
-            producer_data_product_id="producer",
-            producer_output_port_id="output_port_b",
-        )
-        authorizer.assign_resource_role(
-            user_id="user",
-            role_id="owner",
-            resource_id="consumer_with_role",
+        port = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
+        InputPortFactory(consuming_abstract_data_product=consumer, output_port=port)
+
+        assert self._has_access(
+            session, member, port, AuthorizationAction.HIDDEN__OUTPUT_PORT__READ
         )
 
-        assert _has_access_through_consumer_role(
-            authorizer._enforcer,
-            sub="user",
-            role="owner",
-            resource="producer",
-            parent="*",
-            action=str(AuthorizationAction.HIDDEN__DATA_PRODUCT__READ),
+    def test_has_access__consuming_grants_no_other_action(self, session):
+        member = UserFactory()
+        consumer = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=member.id,
+            data_product_id=consumer.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        port = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
+        InputPortFactory(consuming_abstract_data_product=consumer, output_port=port)
+
+        assert not self._has_access(
+            session, member, port, AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES
         )
 
-    def test_returns_true_for_an_output_port_of_a_linked_producer(
-        self, authorizer: Authorization
+    def test_has_access__allows_elevated_admin(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+        port = OutputPortFactory()
+
+        assert self._has_access(
+            session, user, port, AuthorizationAction.OUTPUT_PORT__DELETE
+        )
+
+    def test_has_access__admin_alone_does_not_grant_become_admin(self, session):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+
+        assert not Authorization(session).has_access(
+            sub=str(user.id),
+            dom="*",
+            obj="*",
+            act=AuthorizationAction.GLOBAL__BECOME_ADMIN,
+        )
+
+    @pytest.mark.parametrize(
+        "elevation",
+        [
+            {"expiry": datetime.now(UTC) - timedelta(seconds=1)},
+            {"revoked_at": datetime.now(UTC)},
+        ],
+        ids=["expired", "revoked"],
+    )
+    def test_has_access__denies_ended_elevation(self, session, elevation):
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id, **elevation)
+        port = OutputPortFactory()
+
+        assert not self._has_access(
+            session, user, port, AuthorizationAction.OUTPUT_PORT__DELETE
+        )
+
+    def test_has_access__global_action_grants_domain_action_in_every_domain(
+        self, session, everyone_role_permissions
     ):
-        authorizer.add_input_port_link(
-            consumer_id="consumer",
-            producer_data_product_id="producer",
-            producer_output_port_id="consumed_output_port",
+        user = UserFactory()
+        GlobalRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=RoleFactory(
+                scope=Scope.GLOBAL,
+                permissions=[AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT],
+            ).id,
         )
-        authorizer.assign_resource_role(
-            user_id="user", role_id="owner", resource_id="consumer"
-        )
-
-        assert _has_access_through_consumer_role(
-            authorizer._enforcer,
-            sub="user",
-            role="owner",
-            resource="consumed_output_port",
-            parent="producer",
-            action=str(AuthorizationAction.HIDDEN__OUTPUT_PORT__READ),
-        )
-
-        assert not _has_access_through_consumer_role(
-            authorizer._enforcer,
-            sub="user",
-            role="owner",
-            resource="other_output_port",
-            parent="producer",
-            action=str(AuthorizationAction.HIDDEN__OUTPUT_PORT__READ),
-        )
-
-    def test_returns_false_when_role_exists_only_on_an_unlinked_consumer(
-        self, authorizer: Authorization
-    ):
-        authorizer.add_input_port_link(
-            consumer_id="linked_consumer",
-            producer_data_product_id="producer",
-            producer_output_port_id="output_port",
-        )
-        authorizer.assign_resource_role(
-            user_id="user",
-            role_id="owner",
-            resource_id="unlinked_consumer",
-        )
-
-        assert not _has_access_through_consumer_role(
-            authorizer._enforcer,
-            sub="user",
-            role="owner",
-            resource="producer",
-            parent="*",
-            action=str(AuthorizationAction.HIDDEN__DATA_PRODUCT__READ),
-        )
-
-
-class TestAuthorization:
-    def test_get_consumer_links_returns_named_links(self, authorizer: Authorization):
-        authorizer.add_input_port_link(
-            consumer_id="consumer",
-            producer_data_product_id="producer",
-            producer_output_port_id="output_port",
-        )
-
-        assert authorizer.get_input_port_link(producer_data_product_id="producer") == {
-            InputPortLink(
-                consumer_id="consumer",
-                producer_data_product_id="producer",
-                producer_output_port_id="output_port",
-            )
-        }
-
-    def test_everyone_role(self, authorizer: Authorization):
-        allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
-
-        authorizer.sync_everyone_role_permissions(actions=[allowed])
-
-        assert authorizer.has_access(sub=ANY, dom=ANY, obj=ANY, act=allowed) is True
-        assert authorizer.has_access(sub=ANY, dom=ANY, obj=ANY, act=denied) is False
-
-        # Clear role definition again
-        authorizer.sync_everyone_role_permissions(actions=[])
-        assert authorizer.has_access(sub=ANY, dom=ANY, obj=ANY, act=allowed) is False
-
-    def test_resource_role(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        obj = "test_resource"
-        allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
-
-        authorizer.sync_role_permissions(role_id=role, actions=[allowed])
-        authorizer.assign_resource_role(user_id=user, role_id=role, resource_id=obj)
-
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=allowed) is True
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=denied) is False
-        assert (
-            authorizer.has_access(sub=user, dom=ANY, obj="other_resource", act=denied)
-            is False
-        )
-
-        # Clear role assignment again
-        authorizer.revoke_resource_role(user_id=user, role_id=role, resource_id=obj)
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=allowed) is False
-
-    def test_access_through_consumer_role(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        consumer = "consumer"
-        producer = "producer"
-        allowed = AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
-        output_port_allowed = AuthorizationAction.HIDDEN__OUTPUT_PORT__READ
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-
-        authorizer.sync_role_permissions(
-            role_id=role, actions=[allowed, output_port_allowed, denied]
-        )
-        authorizer.assign_resource_role(
-            user_id=user, role_id=role, resource_id=consumer
-        )
-        authorizer.add_input_port_link(
-            consumer_id=consumer,
-            producer_data_product_id=producer,
-            producer_output_port_id="output_port",
-        )
-
-        assert authorizer.has_access(sub=user, dom=ANY, obj=producer, act=allowed)
-        assert not authorizer.has_access(sub=user, dom=ANY, obj=producer, act=denied)
-        assert authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj="output_port",
-            parent=producer,
-            act=output_port_allowed,
-        )
-
-        authorizer.remove_input_port_link(
-            consumer_id=consumer,
-            producer_data_product_id=producer,
-            producer_output_port_id="output_port",
-        )
-        assert not authorizer.has_access(sub=user, dom=ANY, obj=producer, act=allowed)
-
-    def test_wildcard_resource_role(self, authorizer: Authorization):
-        role = "public_reader"
-        obj = "test_resource"
-        allowed = AuthorizationAction.HIDDEN__DATA_PRODUCT__READ
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
-
-        authorizer.sync_role_permissions(role_id=role, actions=[allowed])
-        authorizer.assign_resource_role(user_id="*", role_id=role, resource_id=obj)
-
-        assert (
-            authorizer.has_access(sub="user_1", dom=ANY, obj=obj, act=allowed) is True
-        )
-        assert (
-            authorizer.has_access(sub="user_2", dom=ANY, obj=obj, act=allowed) is True
-        )
-        assert (
-            authorizer.has_access(sub="user_1", dom=ANY, obj=obj, act=denied) is False
-        )
-        assert (
-            authorizer.has_access(
-                sub="user_1", dom=ANY, obj="other_resource", act=allowed
-            )
-            is False
-        )
-
-        authorizer.revoke_resource_role(user_id="*", role_id=role, resource_id=obj)
-        assert (
-            authorizer.has_access(sub="user_1", dom=ANY, obj=obj, act=allowed) is False
-        )
-
-    def test_domain_role(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        dom = "test_domain"
-        allowed = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-        denied = AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS
-
-        authorizer.sync_role_permissions(role_id=role, actions=[allowed])
-        authorizer.assign_domain_role(user_id=user, role_id=role, domain_id=dom)
-
-        assert authorizer.has_access(sub=user, dom=dom, obj=ANY, act=allowed) is True
-        assert authorizer.has_access(sub=user, dom=dom, obj=ANY, act=denied) is False
-        assert (
-            authorizer.has_access(sub=user, dom="other_dom", obj=ANY, act=allowed)
-            is False
-        )
-
-        # Clear role assignment again
-        authorizer.revoke_domain_role(user_id=user, role_id=role, domain_id=dom)
-        assert authorizer.has_access(sub=user, dom=dom, obj=ANY, act=allowed) is False
-
-    def test_data_product_role_applies_to_output_port(self, authorizer: Authorization):
-        role = "data_product_role"
-        user = "test_user"
-        data_product = "data_product"
-        output_port = "output_port"
-        action = AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES
-
-        authorizer.sync_role_permissions(role_id=role, actions=[action])
-        authorizer.assign_resource_role(
-            user_id=user, role_id=role, resource_id=data_product
-        )
-
-        assert authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=output_port,
-            parent=data_product,
-            act=action,
-        )
-        assert not authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=output_port,
-            parent="other_data_product",
-            act=action,
-        )
-
-    def test_global_role(self, authorizer: Authorization, everyone_role_permissions):
-        user = "test_user"
-        role = "test_role"
-        act = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
 
         with everyone_role_permissions(permissions=[]):
-            authorizer.sync_role_permissions(role_id=role, actions=[act])
-            assert authorizer.has_access(sub=user, dom=ANY, obj=ANY, act=act) is False
+            assert _may_create_in(session, user, str(DomainFactory().id))
+            assert _may_create_in(session, user, "*")
 
-            authorizer.assign_global_role(user_id=user, role_id=role)
-            assert authorizer.has_access(sub=user, dom=ANY, obj=ANY, act=act) is True
-
-            authorizer.revoke_global_role(user_id=user, role_id=role)
-            assert authorizer.has_access(sub=user, dom=ANY, obj=ANY, act=act) is False
-
-    def test_admin_role(self, authorizer: Authorization):
-        user = "test_user"
-
-        assert authorizer.has_access(sub=user, dom=ANY, obj=ANY, act=ANY_ACT) is False
-
-        authorizer.assign_admin_role(user_id=user)
-        assert authorizer.has_access(sub=user, dom=ANY, obj=ANY, act=ANY_ACT) is True
-
-        authorizer.revoke_admin_role(user_id=user)
-        assert authorizer.has_access(sub=user, dom=ANY, obj=ANY, act=ANY_ACT) is False
-
-    def test_role_removal(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        obj = "test_resource"
-        act = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-
-        authorizer.sync_role_permissions(role_id=role, actions=[act])
-        authorizer.assign_resource_role(user_id=user, role_id=role, resource_id=obj)
-
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=act) is True
-
-        # Clear role assignment again
-        authorizer.remove_role_permissions(role_id=role)
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=act) is False
-
-    def test_multiple_permissions(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        obj = "test_resource"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-        all_acts = list(AuthorizationAction)
-
-        authorizer.sync_role_permissions(role_id=role, actions=all_acts)
-        authorizer.assign_resource_role(user_id=user, role_id=role, resource_id=obj)
-
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=act) is True
-
-        authorizer.remove_role_permissions(role_id=role)
-        assert authorizer.has_access(sub=user, dom=ANY, obj=obj, act=act) is False
-
-    def test_clear_assignments_for_resource_role(self, authorizer: Authorization):
-        role1 = "test_role"
-        role2 = "other_role"
-        user = "test_user"
-        obj = "test_resource"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        authorizer.sync_role_permissions(role_id=role1, actions=[act])
-        authorizer.sync_role_permissions(role_id=role2, actions=[act])
-        authorizer.assign_resource_role(user_id=user, role_id=role1, resource_id=obj)
-        authorizer.assign_resource_role(user_id=user, role_id=role2, resource_id=obj)
-        assert authorizer.has_resource_role(
-            user_id=user, role_id=role1, resource_id=obj
-        )
-        assert authorizer.has_resource_role(
-            user_id=user, role_id=role2, resource_id=obj
-        )
-
-        authorizer.clear_assignments_for_resource_role(role_id=role1)
-        assert not authorizer.has_resource_role(
-            user_id=user, role_id=role1, resource_id=obj
-        )
-        assert authorizer.has_resource_role(
-            user_id=user, role_id=role2, resource_id=obj
-        )
-
-    def test_clear_assignments_for_domain_role(self, authorizer: Authorization):
-        role1 = "test_role"
-        role2 = "other_role"
-        user = "test_user"
-        dom = "test_domain"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        authorizer.sync_role_permissions(role_id=role1, actions=[act])
-        authorizer.sync_role_permissions(role_id=role2, actions=[act])
-        authorizer.assign_domain_role(user_id=user, role_id=role1, domain_id=dom)
-        authorizer.assign_domain_role(user_id=user, role_id=role2, domain_id=dom)
-        assert authorizer.has_domain_role(user_id=user, role_id=role1, domain_id=dom)
-        assert authorizer.has_domain_role(user_id=user, role_id=role2, domain_id=dom)
-
-        authorizer.clear_assignments_for_domain_role(role_id=role1)
-        assert not authorizer.has_domain_role(
-            user_id=user, role_id=role1, domain_id=dom
-        )
-        assert authorizer.has_domain_role(user_id=user, role_id=role2, domain_id=dom)
-
-    def test_clear_assignments_for_global_role(self, authorizer: Authorization):
-        role1 = "test_role"
-        role2 = "other_role"
-        user = "test_user"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        authorizer.sync_role_permissions(role_id=role1, actions=[act])
-        authorizer.sync_role_permissions(role_id=role2, actions=[act])
-        authorizer.assign_global_role(user_id=user, role_id=role1)
-        authorizer.assign_global_role(user_id=user, role_id=role2)
-        assert authorizer.has_global_role(user_id=user, role_id=role1)
-        assert authorizer.has_global_role(user_id=user, role_id=role2)
-
-        authorizer.clear_assignments_for_global_role(role_id=role1)
-        assert not authorizer.has_global_role(user_id=user, role_id=role1)
-        assert authorizer.has_global_role(user_id=user, role_id=role2)
-
-    def test_clear_assignments_for_user(self, authorizer: Authorization):
-        role = "test_role"
-        user1 = "test_user"
-        user2 = "other_user"
-        obj = "test_resource"
-        dom = "test_domain"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        authorizer.sync_role_permissions(role_id=role, actions=[act])
-        authorizer.assign_resource_role(user_id=user1, role_id=role, resource_id=obj)
-        assert authorizer.has_resource_role(
-            user_id=user1, role_id=role, resource_id=obj
-        )
-        authorizer.assign_domain_role(user_id=user1, role_id=role, domain_id=dom)
-        assert authorizer.has_domain_role(user_id=user1, role_id=role, domain_id=dom)
-
-        authorizer.assign_resource_role(user_id=user2, role_id=role, resource_id=obj)
-        assert authorizer.has_resource_role(
-            user_id=user2, role_id=role, resource_id=obj
-        )
-
-        authorizer.clear_assignments_for_user(user_id=user1)
-        assert not authorizer.has_resource_role(
-            user_id=user1, role_id=role, resource_id=obj
-        )
-        assert not authorizer.has_domain_role(
-            user_id=user1, role_id=role, domain_id=dom
-        )
-        assert authorizer.has_resource_role(
-            user_id=user2, role_id=role, resource_id=obj
-        )
-
-    def test_clear_assignments_for_resource(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        obj1 = "test_resource"
-        obj2 = "other_resource"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        authorizer.sync_role_permissions(role_id=role, actions=[act])
-        authorizer.assign_resource_role(user_id=user, role_id=role, resource_id=obj1)
-        authorizer.assign_resource_role(user_id=user, role_id=role, resource_id=obj2)
-        assert authorizer.has_resource_role(
-            user_id=user, role_id=role, resource_id=obj1
-        )
-        assert authorizer.has_resource_role(
-            user_id=user, role_id=role, resource_id=obj2
-        )
-
-        authorizer.clear_assignments_for_resource(resource_id=obj1)
-        assert not authorizer.has_resource_role(
-            user_id=user, role_id=role, resource_id=obj1
-        )
-        assert authorizer.has_resource_role(
-            user_id=user, role_id=role, resource_id=obj2
-        )
-
-    def test_clear_assignments_for_domain(self, authorizer: Authorization):
-        role = "test_role"
-        user = "test_user"
-        dom1 = "test_domain"
-        dom2 = "other_domain"
-        act = AuthorizationAction.DATA_PRODUCT__DELETE
-
-        authorizer.sync_role_permissions(role_id=role, actions=[act])
-        authorizer.assign_domain_role(user_id=user, role_id=role, domain_id=dom1)
-        authorizer.assign_domain_role(user_id=user, role_id=role, domain_id=dom2)
-        assert authorizer.has_domain_role(user_id=user, role_id=role, domain_id=dom1)
-        assert authorizer.has_domain_role(user_id=user, role_id=role, domain_id=dom2)
-
-        assert authorizer.has_domain_role(user_id=user, role_id=role, domain_id=dom2)
-
-    def test_resource_role_inherited_from_group(self, authorizer: Authorization):
-        user = "test_user"
-        group = "test_group"
-        role = "test_role"
-        dp1 = "test_data_product"
-        dp2 = "other_data_product"
-        action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-
-        authorizer.sync_role_permissions(role_id=role, actions=[action])
-        authorizer.assign_resource_role(
-            user_id=group,
-            role_id=role,
-            resource_id=dp1,
-        )
-        authorizer.assign_resource_group_membership(
-            member_identity_id=user, group_id=group
-        )
-
-        assert authorizer.has_resource_role(
-            user_id=user,
-            role_id=group,
-            resource_id="*",
-        )
-        assert not authorizer.has_resource_role(
-            user_id=user,
-            role_id=group,
-            resource_id=dp1,
-        )
-
-        assert authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=dp1,
-            act=action,
-        )
-        assert not authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=dp2,
-            act=action,
-        )
-
-        authorizer.revoke_resource_group_membership(
-            member_identity_id=user, group_id=group
-        )
-        assert not authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=dp1,
-            act=action,
-        )
-
-    def test_global_role_inherited_from_group(
-        self,
-        authorizer: Authorization,
-        everyone_role_permissions,
+    def test_has_access__domain_action_only_in_its_domain(
+        self, session, everyone_role_permissions
     ):
-        user = "test_user"
-        group = "test_group"
-        role = "test_role"
-        action = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
+        user, domain = UserFactory(), DomainFactory()
+        DomainRoleAssignmentFactory(
+            identity_id=user.id,
+            domain_id=domain.id,
+            permissions=[AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT],
+        )
 
         with everyone_role_permissions(permissions=[]):
-            authorizer.sync_role_permissions(role_id=role, actions=[action])
-            authorizer.assign_global_role(user_id=group, role_id=role)
-            authorizer.assign_global_group_membership(
-                member_identity_id=user,
-                group_id=group,
-            )
+            assert _may_create_in(session, user, str(domain.id))
+            assert not _may_create_in(session, user, str(DomainFactory().id))
+            assert not _may_create_in(session, user, "*")
 
-            assert authorizer.has_access(
-                sub=user,
-                dom=ANY,
-                obj=ANY,
-                act=action,
-            )
-
-            authorizer.revoke_global_group_membership(
-                member_identity_id=user,
-                group_id=group,
-            )
-
-            assert not authorizer.has_access(
-                sub=user,
-                dom=ANY,
-                obj=ANY,
-                act=action,
-            )
-
-    def test_group_role_added_after_membership_is_inherited(
-        self,
-        authorizer: Authorization,
+    def test_has_access__data_product_role_grants_no_domain_action(
+        self, session, everyone_role_permissions
     ):
-        user = "test_user"
-        group = "test_group"
-        role = "test_role"
-        data_product = "test_data_product"
-        action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
-
-        authorizer.sync_role_permissions(role_id=role, actions=[action])
-
-        # Membership exists before the group receives the role.
-        authorizer.assign_resource_group_membership(
-            member_identity_id=user,
-            group_id=group,
-        )
-        assert not authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=data_product,
-            act=action,
+        user, data_product = UserFactory(), DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=data_product.id,
+            role_id=RoleFactory(
+                scope=Scope.DATA_PRODUCT,
+                permissions=[AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT],
+            ).id,
         )
 
-        authorizer.assign_resource_role(
-            user_id=group,
-            role_id=role,
-            resource_id=data_product,
-        )
-        assert authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=data_product,
-            act=action,
-        )
-
-        authorizer.revoke_resource_role(
-            user_id=group,
-            role_id=role,
-            resource_id=data_product,
-        )
-        assert not authorizer.has_access(
-            sub=user,
-            dom=ANY,
-            obj=data_product,
-            act=action,
-        )
+        with everyone_role_permissions(permissions=[]):
+            assert not _may_create_in(session, user, str(data_product.domain_id))
 
 
-class TestCrossWorkerStaleness:
-    def test_auto_reload_resolves_stale_policy(self, authorizer: Authorization):
-        """Regression test: a role assigned by another worker (direct DB write) is
-        invisible until the enforcer reloads and the TTL cache expires."""
-        role = "staleness_role"
-        user = "staleness_user"
-        resource = "staleness_resource"
-        action = AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES
+class TestCombinations:
+    GRANTED = AuthorizationAction.GLOBAL__REQUEST_DATAPRODUCT_ACCESS
+    REFUSED = AuthorizationAction.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS
 
-        authorizer.sync_role_permissions(role_id=role, actions=[action])
-        assert (
-            authorizer.has_access(sub=user, dom="*", obj=resource, act=action) is False
-        )
+    @pytest.mark.parametrize(
+        ("actions", "all_of", "any_of"),
+        [
+            ((GRANTED, GRANTED), True, True),
+            ((GRANTED, REFUSED), False, True),
+            ((REFUSED, GRANTED), False, True),
+            ((REFUSED, REFUSED), False, False),
+        ],
+    )
+    def test_allows__combines_its_rules(
+        self, session, everyone_role_permissions, actions, all_of, any_of
+    ):
+        user = UserFactory()
+        rules = [Authorization.enforce(action, EmptyResolver) for action in actions]
 
-        # Another worker writes the assignment directly to DB, bypassing the enforcer
-        with engine.connect() as conn:
-            conn.execute(
-                text(
-                    "INSERT INTO casbin_rule (ptype, v0, v1, v2) VALUES ('g', :u, :r, :obj)"
-                ),
-                {"u": user, "r": role, "obj": resource},
-            )
-            conn.commit()  # noqa: allow-commit
+        with everyone_role_permissions(permissions=[self.GRANTED]):
+            assert _allows(session, user, Authorization.all_of(*rules)) is all_of
+            assert _allows(session, user, Authorization.any_of(*rules)) is any_of
 
-        # In-memory is stale: still denied despite the DB change
-        assert (
-            authorizer.has_access(sub=user, dom="*", obj=resource, act=action) is False
+    @pytest.mark.parametrize("combine", [Authorization.all_of, Authorization.any_of])
+    def test_all_of_and_any_of__need_two_rules(self, combine):
+        with pytest.raises(ValueError, match="needs at least two rules"):
+            combine(Authorization.enforce(self.GRANTED, EmptyResolver))
+
+    def test_checks__lists_nested_checks_in_order(self):
+        a, b, c = (
+            Authorization.enforce(action, EmptyResolver)
+            for action in (self.GRANTED, self.REFUSED, self.GRANTED)
         )
 
-        # Simulate start_auto_load_policy firing and the TTL cache expiring
-        authorizer._enforcer.load_policy()
-        authorizer._cache.clear()
+        rule = Authorization.all_of(a, Authorization.any_of(b, c))
 
-        # Access is now correctly granted
-        assert (
-            authorizer.has_access(sub=user, dom="*", obj=resource, act=action) is True
-        )
+        assert rule.checks() == (a, b, c)
 
-        # Cleanup
-        with engine.connect() as conn:
-            conn.execute(
-                text(
-                    "DELETE FROM casbin_rule WHERE ptype='g' AND v0=:u AND v1=:r AND v2=:obj"
-                ),
-                {"u": user, "r": role, "obj": resource},
-            )
-        authorizer.remove_role_permissions(role_id=role)
+
+def _may_create_in(session, user, domain: str) -> bool:
+    return Authorization(session).has_access(
+        sub=str(user.id),
+        dom=domain,
+        obj=domain,
+        act=AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT,
+    )
+
+
+def _allows(session, user, rule) -> bool:
+    return asyncio.run(rule.allows(None, str(user.id), session))
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body", "loc"),
+    [
+        ("delete", "/api/v2/data_products/not-a-uuid", None, ["path", "id"]),
+        ("delete", "/api/v2/data_products/*", None, ["path", "id"]),
+        (
+            "get",
+            "/api/v2/data_products/0f8fad5b-d9cb-469f-a165-70867728950e/output_ports/not-a-uuid",
+            None,
+            ["path", "id"],
+        ),
+        (
+            "delete",
+            "/api/v2/authz/role_assignments/data_product/not-a-uuid",
+            None,
+            ["path", "id"],
+        ),
+        (
+            "post",
+            "/api/v2/authz/role_assignments/domain",
+            {
+                "domain_id": "not-a-uuid",
+                "identity_id": str(uuid4()),
+                "role_id": str(uuid4()),
+            },
+            ["body", "domain_id"],
+        ),
+        (
+            "post",
+            "/api/v2/authz/role_assignments/domain",
+            {"domain_id": 1, "identity_id": str(uuid4()), "role_id": str(uuid4())},
+            ["body", "domain_id"],
+        ),
+    ],
+)
+def test_enforce__rejects_a_malformed_object_id(client, method, path, body, loc):
+    response = client.request(method, path, json=body)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == loc

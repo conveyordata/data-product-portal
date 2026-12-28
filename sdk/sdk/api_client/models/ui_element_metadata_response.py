@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.allowed_consumers import AllowedConsumers
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.environment_ui_metadata import EnvironmentUIMetadata
     from ..models.platform_tile import PlatformTile
     from ..models.ui_element_metadata import UIElementMetadata
 
@@ -26,14 +28,17 @@ class UIElementMetadataResponse:
         platform (str):
         display_name (str):
         icon_name (str):
+        allowed_consumers (AllowedConsumers):
         detailed_name (str):
         not_configured (bool | Unset):  Default: False.
+        environment_ui_metadata (list[EnvironmentUIMetadata] | Unset):
         result_label (str | Unset):  Default: 'Resulting path'.
         result_tooltip (str | Unset):  Default: 'The path you can access through this technical asset'.
         icon_data_uri (None | str | Unset):
         parent_platform (None | str | Unset):
         platform_tile (None | PlatformTile | Unset):
         show_in_form (bool | Unset):  Default: True.
+        namespace_max_length (int | Unset):  Default: 64.
     """
 
     ui_metadata: list[UIElementMetadata]
@@ -42,18 +47,21 @@ class UIElementMetadataResponse:
     platform: str
     display_name: str
     icon_name: str
+    allowed_consumers: AllowedConsumers
     detailed_name: str
     not_configured: bool | Unset = False
+    environment_ui_metadata: list[EnvironmentUIMetadata] | Unset = UNSET
     result_label: str | Unset = "Resulting path"
     result_tooltip: str | Unset = "The path you can access through this technical asset"
     icon_data_uri: None | str | Unset = UNSET
     parent_platform: None | str | Unset = UNSET
     platform_tile: None | PlatformTile | Unset = UNSET
     show_in_form: bool | Unset = True
+    namespace_max_length: int | Unset = 64
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.platform_tile import PlatformTile
+        from ..models.platform_tile import PlatformTile  # noqa: PLC0415
 
         ui_metadata = []
         for ui_metadata_item_data in self.ui_metadata:
@@ -70,9 +78,20 @@ class UIElementMetadataResponse:
 
         icon_name = self.icon_name
 
+        allowed_consumers = self.allowed_consumers.value
+
         detailed_name = self.detailed_name
 
         not_configured = self.not_configured
+
+        environment_ui_metadata: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.environment_ui_metadata, Unset):
+            environment_ui_metadata = []
+            for environment_ui_metadata_item_data in self.environment_ui_metadata:
+                environment_ui_metadata_item = (
+                    environment_ui_metadata_item_data.to_dict()
+                )
+                environment_ui_metadata.append(environment_ui_metadata_item)
 
         result_label = self.result_label
 
@@ -100,6 +119,8 @@ class UIElementMetadataResponse:
 
         show_in_form = self.show_in_form
 
+        namespace_max_length = self.namespace_max_length
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -110,11 +131,14 @@ class UIElementMetadataResponse:
                 "platform": platform,
                 "display_name": display_name,
                 "icon_name": icon_name,
+                "allowed_consumers": allowed_consumers,
                 "detailed_name": detailed_name,
             }
         )
         if not_configured is not UNSET:
             field_dict["not_configured"] = not_configured
+        if environment_ui_metadata is not UNSET:
+            field_dict["environment_ui_metadata"] = environment_ui_metadata
         if result_label is not UNSET:
             field_dict["result_label"] = result_label
         if result_tooltip is not UNSET:
@@ -127,13 +151,18 @@ class UIElementMetadataResponse:
             field_dict["platform_tile"] = platform_tile
         if show_in_form is not UNSET:
             field_dict["show_in_form"] = show_in_form
+        if namespace_max_length is not UNSET:
+            field_dict["namespace_max_length"] = namespace_max_length
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.platform_tile import PlatformTile
-        from ..models.ui_element_metadata import UIElementMetadata
+        from ..models.environment_ui_metadata import (
+            EnvironmentUIMetadata,  # noqa: PLC0415
+        )
+        from ..models.platform_tile import PlatformTile  # noqa: PLC0415
+        from ..models.ui_element_metadata import UIElementMetadata  # noqa: PLC0415
 
         d = dict(src_dict)
         ui_metadata = []
@@ -153,9 +182,22 @@ class UIElementMetadataResponse:
 
         icon_name = d.pop("icon_name")
 
+        allowed_consumers = AllowedConsumers(d.pop("allowed_consumers"))
+
         detailed_name = d.pop("detailed_name")
 
         not_configured = d.pop("not_configured", UNSET)
+
+        _environment_ui_metadata = d.pop("environment_ui_metadata", UNSET)
+        environment_ui_metadata: list[EnvironmentUIMetadata] | Unset = UNSET
+        if _environment_ui_metadata is not UNSET:
+            environment_ui_metadata = []
+            for environment_ui_metadata_item_data in _environment_ui_metadata:
+                environment_ui_metadata_item = EnvironmentUIMetadata.from_dict(
+                    environment_ui_metadata_item_data
+                )
+
+                environment_ui_metadata.append(environment_ui_metadata_item)
 
         result_label = d.pop("result_label", UNSET)
 
@@ -198,6 +240,8 @@ class UIElementMetadataResponse:
 
         show_in_form = d.pop("show_in_form", UNSET)
 
+        namespace_max_length = d.pop("namespace_max_length", UNSET)
+
         ui_element_metadata_response = cls(
             ui_metadata=ui_metadata,
             plugin=plugin,
@@ -205,14 +249,17 @@ class UIElementMetadataResponse:
             platform=platform,
             display_name=display_name,
             icon_name=icon_name,
+            allowed_consumers=allowed_consumers,
             detailed_name=detailed_name,
             not_configured=not_configured,
+            environment_ui_metadata=environment_ui_metadata,
             result_label=result_label,
             result_tooltip=result_tooltip,
             icon_data_uri=icon_data_uri,
             parent_platform=parent_platform,
             platform_tile=platform_tile,
             show_in_form=show_in_form,
+            namespace_max_length=namespace_max_length,
         )
 
         ui_element_metadata_response.additional_properties = d

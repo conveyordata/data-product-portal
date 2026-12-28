@@ -10,7 +10,7 @@ When asked to review documentation, follow these steps in order.
 
 Identify the files to review — the user may specify a path, a PR diff, or a directory. If unclear, ask once.
 
-Focus on `../../../docs` unless told otherwise. Skip versioned docs (e.g., `../../../docs/versioned_docs`).
+Focus on `../../../docs/user-facing` unless told otherwise. Skip versioned docs (e.g., `../../../docs/user-facing/versioned_docs`).
 
 ### 2. Evaluate each document
 

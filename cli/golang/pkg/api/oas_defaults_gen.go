@@ -7,6 +7,22 @@ import (
 )
 
 // setDefaults set default value of fields.
+func (s *AccessModeCreate) setDefaults() {
+	{
+		var defaultVal0 []string
+		s.DefaultForTechnicalAssetTypes = defaultVal0
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *AccessModeUpdate) setDefaults() {
+	{
+		var defaultVal0 []string
+		s.DefaultForTechnicalAssetTypes = defaultVal0
+	}
+}
+
+// setDefaults set default value of fields.
 func (s *BitolContractRequest) setDefaults() {
 	{
 		var defaultVal0 []SchemaObjectRequest
@@ -83,22 +99,6 @@ func (s *DeviceFlow) setDefaults() {
 }
 
 // setDefaults set default value of fields.
-func (s *DomainCreate) setDefaults() {
-	{
-		var defaultVal0 []uuid.UUID
-		s.EnvironmentIds = defaultVal0
-	}
-}
-
-// setDefaults set default value of fields.
-func (s *DomainUpdate) setDefaults() {
-	{
-		var defaultVal0 []uuid.UUID
-		s.EnvironmentIds = defaultVal0
-	}
-}
-
-// setDefaults set default value of fields.
 func (s *Environment) setDefaults() {
 	{
 		val := bool(false)
@@ -123,18 +123,26 @@ func (s *EnvironmentGetItem) setDefaults() {
 }
 
 // setDefaults set default value of fields.
-func (s *GetDataProductResponse) setDefaults() {
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) setDefaults() {
 	{
-		val := DataProductVisibility("discoverable")
-		s.Visibility = val
+		val := TechnicalMapping("default")
+		s.TechnicalMapping.SetTo(val)
 	}
 }
 
 // setDefaults set default value of fields.
-func (s *GetDataProductsResponseItem) setDefaults() {
+func (s *OutputPortAccessTypeCreate) setDefaults() {
 	{
-		val := DataProductVisibility("discoverable")
-		s.Visibility = val
+		val := string("")
+		s.Description.SetTo(val)
+	}
+}
+
+// setDefaults set default value of fields.
+func (s *OutputPortAccessTypeUpdate) setDefaults() {
+	{
+		val := string("")
+		s.Description.SetTo(val)
 	}
 }
 
@@ -233,6 +241,10 @@ func (s *UIElementMetadataResponse) setDefaults() {
 		s.NotConfigured.SetTo(val)
 	}
 	{
+		var defaultVal0 []EnvironmentUIMetadata
+		s.EnvironmentUIMetadata = defaultVal0
+	}
+	{
 		val := string("Resulting path")
 		s.ResultLabel.SetTo(val)
 	}
@@ -243,6 +255,10 @@ func (s *UIElementMetadataResponse) setDefaults() {
 	{
 		val := bool(true)
 		s.ShowInForm.SetTo(val)
+	}
+	{
+		val := int(64)
+		s.NamespaceMaxLength.SetTo(val)
 	}
 }
 

@@ -1,7 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, ForeignKey, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import UUID, Column, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.configuration.environments.model import Environment
@@ -15,9 +14,9 @@ class EnvironmentPlatformServiceConfiguration(Base, BaseORM):
     __tablename__ = "env_platform_service_configs"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    environment_id: Mapped[UUID] = mapped_column(ForeignKey("environments.id"))
-    platform_id: Mapped[UUID] = mapped_column(ForeignKey("platforms.id"))
-    service_id: Mapped[UUID] = mapped_column(ForeignKey("platform_services.id"))
+    environment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("environments.id"))
+    platform_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("platforms.id"))
+    service_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("platform_services.id"))
     config = Column(String)
 
     platform: Mapped[Platform] = relationship()

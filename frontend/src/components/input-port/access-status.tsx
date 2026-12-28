@@ -1,4 +1,4 @@
-import { ClockCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { CloseCircleOutlined, ExclamationCircleOutlined, HourglassOutlined } from '@ant-design/icons';
 import { Flex, Typography, theme } from 'antd';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,23 @@ export function isExpiringSoon(status: string, validUntil: string | null, thresh
     return daysUntilExpiry >= 0 && daysUntilExpiry <= thresholdDays;
 }
 
+export function canRenewAccess(
+    status: string,
+    validUntil: string | null,
+    renewalStatus: string | null | undefined,
+    thresholdDays: number,
+): boolean {
+    return (
+        renewalStatus !== RenewalStatus.Pending &&
+        (status === InputPortStatus.Expired ||
+            status === InputPortStatus.Denied ||
+            status === InputPortStatus.Revoked ||
+            status === InputPortStatus.Cancelled ||
+            renewalStatus === RenewalStatus.Denied ||
+            isExpiringSoon(status, validUntil, thresholdDays))
+    );
+}
+
 type RenewalTagProps = {
     renewalStatus?: string | null;
 };
@@ -25,7 +42,7 @@ export function RenewalTag({ renewalStatus }: RenewalTagProps) {
     if (renewalStatus === RenewalStatus.Pending) {
         return (
             <Flex align="center" gap="small">
-                <ClockCircleOutlined />
+                <HourglassOutlined />
                 <Typography.Text type="secondary">{t('Renewal pending')}</Typography.Text>
             </Flex>
         );

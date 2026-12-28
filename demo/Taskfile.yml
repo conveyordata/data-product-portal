@@ -1,0 +1,10 @@
+version: '3'
+
+tasks:
+  poetry:update:
+    desc: Update dependencies
+    cmds:
+      - cd basic/products && poetry update
+      - cd basic/provisioner && poetry update
+      - cd agents/agent && poetry update
+      - cd agents/provisioner && poetry update

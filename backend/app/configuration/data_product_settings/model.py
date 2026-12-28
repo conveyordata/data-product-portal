@@ -1,8 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, Enum, ForeignKey, Integer, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import UUID, Column, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.configuration.data_product_settings.enums import (
@@ -26,13 +25,13 @@ class DataProductSettingValue(Base, BaseORM, EventTrackedMixin):
     value = Column(String)
 
     # Foreign keys
-    data_product_setting_id: Mapped[UUID] = mapped_column(
+    data_product_setting_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_product_settings.id")
     )
-    data_product_id: Mapped[UUID] = mapped_column(
+    data_product_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("data_products.id"), nullable=True
     )
-    output_port_id: Mapped[UUID] = mapped_column(
+    output_port_id: Mapped[uuid.UUID] = mapped_column(
         "dataset_id", ForeignKey("datasets.id"), nullable=True
     )
 
@@ -72,11 +71,15 @@ class DataProductSetting(Base, BaseORM):
     namespace = Column(String)
     name = Column(String)
     tooltip = Column(String)
-    type = Column(Enum(DataProductSettingType))
+    type: Mapped[DataProductSettingType | None] = mapped_column(
+        Enum(DataProductSettingType)
+    )
     category = Column(String)
     default = Column(String)
     order = Column(Integer)
-    scope = Column(Enum(DataProductSettingScope))
+    scope: Mapped[DataProductSettingScope | None] = mapped_column(
+        Enum(DataProductSettingScope)
+    )
 
     # Relationships
     data_product_setting_value: Mapped[list["DataProductSettingValue"]] = relationship(

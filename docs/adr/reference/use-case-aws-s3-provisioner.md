@@ -51,7 +51,7 @@ This document explores what a provisioner needs to do in response to Portal even
 
 ### Infrastructure Model
 
-- **Buckets**: Each domain has one S3 bucket. Naming by convention from the domain slug, e.g. `{domain-slug}`.
+- **Buckets**: Each domain has one S3 bucket. Named after the domain namespace, e.g. `{domain-namespace}`, which never changes.
 - **IAM roles**: Each data product has one AWS IAM role named `dpp-{namespace}`. Namespace is the stable, immutable identifier for a data product.
 - **S3 prefix**: Each data product's primary home is `s3://{domain-bucket}/{namespace}/`.
 - **Technical assets**: Each S3 location (subfolder or existing external location) is registered as a technical asset in the Portal.
@@ -62,10 +62,10 @@ This document explores what a provisioner needs to do in response to Portal even
 
 ### Data Product Settings
 
-| Setting | Effect |
-|---|---|
-| `read-only-role` | Creates a second IAM role `dpp-{namespace}-ro` with read-only access to all of the data product's technical assets |
-| `scheduled` | Grants the data product's main IAM role permission to interact with the MWAA instance (e.g. `airflow:CreateCliToken`) |
+| Setting          | Effect                                                                                                                |
+|------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `read-only-role` | Creates a second IAM role `dpp-{namespace}-ro` with read-only access to all of the data product's technical assets    |
+| `scheduled`      | Grants the data product's main IAM role permission to interact with the MWAA instance (e.g. `airflow:CreateCliToken`) |
 
 ### Team Roles and Integration Access
 
@@ -73,10 +73,10 @@ Both `owner` and `developer` roles have integration access — users in either r
 
 ### Technical Asset Types
 
-| Mapping | Initial Status | Description |
-|---|---|---|
-| `default` | ACTIVE | The provisioner creates a new subfolder under the domain bucket. Available immediately. |
-| `custom` | PENDING | The user registers an existing S3 location. Starts PENDING; must be explicitly activated before it can be linked to output ports or grant any access. |
+| Mapping   | Initial Status | Description                                                                                                                                           |
+|-----------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `default` | ACTIVE         | The provisioner creates a new subfolder under the domain bucket. Available immediately.                                                               |
+| `custom`  | PENDING        | The user registers an existing S3 location. Starts PENDING; must be explicitly activated before it can be linked to output ports or grant any access. |
 
 ### Technical Asset Link Approval
 
@@ -90,7 +90,7 @@ A technical asset can be linked to an output port. Linking takes effect immediat
 
 The provisioner needs the data product's namespace, domain, type, and the list of initial team members (with their roles).
 
-1. Resolve the domain bucket name from the domain (by convention: `{domain-slug}`).
+1. Resolve the domain bucket name from the domain (by convention: `{domain-namespace}`).
 2. Create the IAM role `dpp-{namespace}`:
    - Trust policy: include all initial team members as principals immediately. Creation always includes at least one owner; do not wait for `team_member_added` events to populate the trust policy.
    - Permission policy: read/write access to `s3://{domain-bucket}/{namespace}/*`.
@@ -486,17 +486,17 @@ The provisioner needs the S3 configuration of the technical asset and the list o
 
 This table captures information the provisioner needs that is not trivially available at event dispatch time. It is intended as input for event design.
 
-| Event | Information needed | Why |
-|---|---|---|
-| `data_product.created` | Initial team members with their roles | Trust policy must be populated at creation, not via subsequent events |
-| `data_product.deleted` | Per-TA: list of consumers with approved access | Object is already gone; provisioner must revoke consumer access |
-| `data_product.input_port_linked` | Link status (APPROVED / PENDING) | Provisioner must distinguish unrestricted (act now) from restricted (wait) |
-| `data_product.input_port_unlinked` | Link status at removal time | Provisioner must know whether access was ever granted |
-| `output_port.deleted` | Linked TAs + approved consumers per TA | Objects are gone; provisioner must revoke consumer access |
-| `technical_asset.deleted` | Per-linked-OP: list of consumers with approved access | Object is gone; provisioner must revoke consumer access |
-| `technical_asset.status_updated` | Old status | Provisioner must know whether this is an activation or an archival |
-| `technical_asset.linked` | List of consumers with approved input port access to the output port | Provisioner must grant access to all existing consumers |
-| `technical_asset.unlinked` | List of consumers with approved input port access to the output port | Provisioner must revoke access from all current consumers |
-| `exploration.created` | Owner identity | IAM role trust policy must include the owner |
-| `exploration.input_port_linked` | Link status (APPROVED / PENDING) | Same as data product: must distinguish unrestricted from restricted |
-| `exploration.input_port_unlinked` | Link status at removal time | Must know whether access was ever granted |
+| Event                              | Information needed                                                   | Why                                                                        |
+|------------------------------------|----------------------------------------------------------------------|----------------------------------------------------------------------------|
+| `data_product.created`             | Initial team members with their roles                                | Trust policy must be populated at creation, not via subsequent events      |
+| `data_product.deleted`             | Per-TA: list of consumers with approved access                       | Object is already gone; provisioner must revoke consumer access            |
+| `data_product.input_port_linked`   | Link status (APPROVED / PENDING)                                     | Provisioner must distinguish unrestricted (act now) from restricted (wait) |
+| `data_product.input_port_unlinked` | Link status at removal time                                          | Provisioner must know whether access was ever granted                      |
+| `output_port.deleted`              | Linked TAs + approved consumers per TA                               | Objects are gone; provisioner must revoke consumer access                  |
+| `technical_asset.deleted`          | Per-linked-OP: list of consumers with approved access                | Object is gone; provisioner must revoke consumer access                    |
+| `technical_asset.status_updated`   | Old status                                                           | Provisioner must know whether this is an activation or an archival         |
+| `technical_asset.linked`           | List of consumers with approved input port access to the output port | Provisioner must grant access to all existing consumers                    |
+| `technical_asset.unlinked`         | List of consumers with approved input port access to the output port | Provisioner must revoke access from all current consumers                  |
+| `exploration.created`              | Owner identity                                                       | IAM role trust policy must include the owner                               |
+| `exploration.input_port_linked`    | Link status (APPROVED / PENDING)                                     | Same as data product: must distinguish unrestricted from restricted        |
+| `exploration.input_port_unlinked`  | Link status at removal time                                          | Must know whether access was ever granted                                  |

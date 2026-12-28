@@ -6,15 +6,19 @@ from pydantic import AliasPath, ConfigDict, Field
 
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_modes.schema_response import AccessMode
+from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.configuration.data_product_settings.schema import (
     OutputPortSettingValue,
 )
 from app.configuration.domains.schema import Domain
+from app.configuration.output_port_access_types.schema import (
+    OutputPortAccessType,
+)
 from app.configuration.tags.schema import Tag
 from app.data_products.output_port_technical_assets_link.schema import (
     TechnicalAssetOutputPortAssociation,
 )
-from app.data_products.output_ports.enums import OutputPortAccessType
+from app.data_products.output_ports.data_quality.enums import DataQualityStatus
 from app.data_products.output_ports.schema import OutputPort
 from app.data_products.output_ports.status import OutputPortStatus
 from app.data_products.technical_assets.schema import (
@@ -39,9 +43,7 @@ class GetOutputPortAccessDurationsResponse(ORMModel):
 
 
 class BaseOutputPortGet(ORMModel):
-    model_config = ConfigDict(
-        from_attributes=True, validate_by_name=True, validate_by_alias=True
-    )
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
 
     id: UUID
     namespace: str
@@ -65,10 +67,22 @@ class GetOutputPortResponse(BaseOutputPortGet):
     rolled_up_tags: set[Tag]
     data_product_settings: list[OutputPortSettingValue]
     technical_asset_links: list[TechnicalAssetLink]
+    allowed_consumers: AllowedConsumers
 
 
 class GetDataProductOutputPortsResponse(ORMModel):
     output_ports: Sequence[OutputPort]
+
+
+class GetOutputPortsResponseItem(BaseOutputPortGet):
+    abstract_data_product_count: int
+    technical_assets_count: int
+    data_product_name: str
+    data_quality_status: Optional[DataQualityStatus] = None
+
+
+class GetOutputPortsResponse(ORMModel):
+    output_ports: Sequence[GetOutputPortsResponseItem]
 
 
 class CreateOutputPortResponse(ORMModel):

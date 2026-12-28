@@ -1,9 +1,10 @@
 from copy import deepcopy
+from uuid import uuid4
 
 import pytest
 
 from app.configuration.data_product_settings.enums import DataProductSettingScope
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
 from tests.factories import DataProductSettingFactory
 
 ENDPOINT = "/api/v2/configuration/data_product_settings"
@@ -169,6 +170,37 @@ class TestDataProductSettingsRouter:
         )
         assert response.status_code == 400
 
+    @pytest.mark.usefixtures("admin")
+    def test_update_data_product_setting__scope_change_to_duplicate_namespace(
+        self, default_setting_payload, client
+    ):
+        namespace = default_setting_payload["namespace"]
+        DataProductSettingFactory(
+            namespace=namespace, scope=DataProductSettingScope.DATAPRODUCT
+        )
+        data_product_setting = DataProductSettingFactory(
+            namespace=namespace, scope=DataProductSettingScope.DATASET
+        )
+
+        response = self.update_data_product_setting(
+            client, default_setting_payload, data_product_setting.id
+        )
+        assert response.status_code == 400
+
+    @pytest.mark.usefixtures("admin")
+    def test_update_data_product_setting__unknown_setting_is_not_found(
+        self, default_setting_payload, client
+    ):
+        response = self.update_data_product_setting(
+            client, default_setting_payload, uuid4()
+        )
+        assert response.status_code == 404
+
+    @pytest.mark.usefixtures("admin")
+    def test_delete_data_product_setting__unknown_setting_is_not_found(self, client):
+        response = self.remove_data_product_setting(client, uuid4())
+        assert response.status_code == 404
+
     @staticmethod
     def create_data_product_setting(client, data_product_setting_payload):
         return client.post(ENDPOINT, json=data_product_setting_payload)
@@ -194,16 +226,6 @@ class TestDataProductSettingsRouter:
         return client.put(f"{ENDPOINT}/migrate/{from_id}/{to_id}")
 
     @staticmethod
-    def get_namespace_suggestion(client, name):
-        return client.get(f"{ENDPOINT}/namespace_suggestion?name={name}")
-
-    @staticmethod
-    def validate_namespace_old(client, namespace, scope: DataProductSettingScope):
-        return client.get(
-            f"{ENDPOINT}/validate_namespace?namespace={namespace}&scope={scope.value}"
-        )
-
-    @staticmethod
     def validate_namespace(client, namespace):
         return client.get(
             "/api/v2/resource_names/validate",
@@ -222,7 +244,3 @@ class TestDataProductSettingsRouter:
                 "model": "output_port_setting",
             },
         )
-
-    @staticmethod
-    def get_namespace_length_limits(client):
-        return client.get(f"{ENDPOINT}/namespace_length_limits")

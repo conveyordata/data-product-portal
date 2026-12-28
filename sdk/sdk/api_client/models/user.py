@@ -23,8 +23,7 @@ class User:
         first_name (str):
         last_name (str):
         has_seen_tour (bool):
-        can_become_admin (bool):
-        admin_expiry (datetime.datetime | None | Unset):
+        deactivated_at (datetime.datetime | None | Unset):
     """
 
     id: UUID
@@ -33,8 +32,7 @@ class User:
     first_name: str
     last_name: str
     has_seen_tour: bool
-    can_become_admin: bool
-    admin_expiry: datetime.datetime | None | Unset = UNSET
+    deactivated_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -50,15 +48,13 @@ class User:
 
         has_seen_tour = self.has_seen_tour
 
-        can_become_admin = self.can_become_admin
-
-        admin_expiry: None | str | Unset
-        if isinstance(self.admin_expiry, Unset):
-            admin_expiry = UNSET
-        elif isinstance(self.admin_expiry, datetime.datetime):
-            admin_expiry = self.admin_expiry.isoformat()
+        deactivated_at: None | str | Unset
+        if isinstance(self.deactivated_at, Unset):
+            deactivated_at = UNSET
+        elif isinstance(self.deactivated_at, datetime.datetime):
+            deactivated_at = self.deactivated_at.isoformat()
         else:
-            admin_expiry = self.admin_expiry
+            deactivated_at = self.deactivated_at
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -70,11 +66,10 @@ class User:
                 "first_name": first_name,
                 "last_name": last_name,
                 "has_seen_tour": has_seen_tour,
-                "can_become_admin": can_become_admin,
             }
         )
-        if admin_expiry is not UNSET:
-            field_dict["admin_expiry"] = admin_expiry
+        if deactivated_at is not UNSET:
+            field_dict["deactivated_at"] = deactivated_at
 
         return field_dict
 
@@ -93,9 +88,7 @@ class User:
 
         has_seen_tour = d.pop("has_seen_tour")
 
-        can_become_admin = d.pop("can_become_admin")
-
-        def _parse_admin_expiry(data: object) -> datetime.datetime | None | Unset:
+        def _parse_deactivated_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -103,14 +96,14 @@ class User:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                admin_expiry_type_0 = datetime.datetime.fromisoformat(data)
+                deactivated_at_type_0 = datetime.datetime.fromisoformat(data)
 
-                return admin_expiry_type_0
+                return deactivated_at_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
             return cast(datetime.datetime | None | Unset, data)
 
-        admin_expiry = _parse_admin_expiry(d.pop("admin_expiry", UNSET))
+        deactivated_at = _parse_deactivated_at(d.pop("deactivated_at", UNSET))
 
         user = cls(
             id=id,
@@ -119,8 +112,7 @@ class User:
             first_name=first_name,
             last_name=last_name,
             has_seen_tour=has_seen_tour,
-            can_become_admin=can_become_admin,
-            admin_expiry=admin_expiry,
+            deactivated_at=deactivated_at,
         )
 
         user.additional_properties = d

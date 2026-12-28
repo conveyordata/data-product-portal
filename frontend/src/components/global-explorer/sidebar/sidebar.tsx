@@ -32,7 +32,7 @@ export function Sidebar({ nodes, sidebarFilters, onFilterChange, nodeId, nodeCli
                 ...node,
                 data: {
                     ...node.data,
-                    isMainNode: node.id === nodeId, // Mark as the main node (invert SVG colors)
+                    isMainNode: node.id === nodeId,
                 },
                 selected: node.id === nodeId, // Mark as selected (show tooltip with link)
             })),

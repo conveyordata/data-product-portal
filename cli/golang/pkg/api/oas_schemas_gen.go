@@ -480,6 +480,9 @@ type AccessModeCreate struct {
 	Name                string   `json:"name"`
 	Description         string   `json:"description"`
 	TechnicalAssetTypes []string `json:"technical_asset_types"`
+	// Technical asset types for which this access mode becomes the default. A type keeps its default until
+	// another access mode is made its default.
+	DefaultForTechnicalAssetTypes []string `json:"default_for_technical_asset_types"`
 }
 
 // GetName returns the value of Name.
@@ -497,6 +500,11 @@ func (s *AccessModeCreate) GetTechnicalAssetTypes() []string {
 	return s.TechnicalAssetTypes
 }
 
+// GetDefaultForTechnicalAssetTypes returns the value of DefaultForTechnicalAssetTypes.
+func (s *AccessModeCreate) GetDefaultForTechnicalAssetTypes() []string {
+	return s.DefaultForTechnicalAssetTypes
+}
+
 // SetName sets the value of Name.
 func (s *AccessModeCreate) SetName(val string) {
 	s.Name = val
@@ -512,10 +520,18 @@ func (s *AccessModeCreate) SetTechnicalAssetTypes(val []string) {
 	s.TechnicalAssetTypes = val
 }
 
+// SetDefaultForTechnicalAssetTypes sets the value of DefaultForTechnicalAssetTypes.
+func (s *AccessModeCreate) SetDefaultForTechnicalAssetTypes(val []string) {
+	s.DefaultForTechnicalAssetTypes = val
+}
+
 // Ref: #/components/schemas/AccessModeUpdate
 type AccessModeUpdate struct {
 	Description         string   `json:"description"`
 	TechnicalAssetTypes []string `json:"technical_asset_types"`
+	// Technical asset types for which this access mode becomes the default. A type keeps its default until
+	// another access mode is made its default.
+	DefaultForTechnicalAssetTypes []string `json:"default_for_technical_asset_types"`
 }
 
 // GetDescription returns the value of Description.
@@ -528,6 +544,11 @@ func (s *AccessModeUpdate) GetTechnicalAssetTypes() []string {
 	return s.TechnicalAssetTypes
 }
 
+// GetDefaultForTechnicalAssetTypes returns the value of DefaultForTechnicalAssetTypes.
+func (s *AccessModeUpdate) GetDefaultForTechnicalAssetTypes() []string {
+	return s.DefaultForTechnicalAssetTypes
+}
+
 // SetDescription sets the value of Description.
 func (s *AccessModeUpdate) SetDescription(val string) {
 	s.Description = val
@@ -538,12 +559,19 @@ func (s *AccessModeUpdate) SetTechnicalAssetTypes(val []string) {
 	s.TechnicalAssetTypes = val
 }
 
+// SetDefaultForTechnicalAssetTypes sets the value of DefaultForTechnicalAssetTypes.
+func (s *AccessModeUpdate) SetDefaultForTechnicalAssetTypes(val []string) {
+	s.DefaultForTechnicalAssetTypes = val
+}
+
 // Ref: #/components/schemas/AccessModeWithType
 type AccessModeWithType struct {
-	ID                  uuid.UUID `json:"id"`
-	Name                string    `json:"name"`
-	Description         string    `json:"description"`
-	TechnicalAssetTypes []string  `json:"technical_asset_types"`
+	ID                            uuid.UUID `json:"id"`
+	Name                          string    `json:"name"`
+	Description                   string    `json:"description"`
+	TechnicalAssetTypes           []string  `json:"technical_asset_types"`
+	DefaultForTechnicalAssetTypes []string  `json:"default_for_technical_asset_types"`
+	InUseTechnicalAssetTypes      []string  `json:"in_use_technical_asset_types"`
 }
 
 // GetID returns the value of ID.
@@ -566,6 +594,16 @@ func (s *AccessModeWithType) GetTechnicalAssetTypes() []string {
 	return s.TechnicalAssetTypes
 }
 
+// GetDefaultForTechnicalAssetTypes returns the value of DefaultForTechnicalAssetTypes.
+func (s *AccessModeWithType) GetDefaultForTechnicalAssetTypes() []string {
+	return s.DefaultForTechnicalAssetTypes
+}
+
+// GetInUseTechnicalAssetTypes returns the value of InUseTechnicalAssetTypes.
+func (s *AccessModeWithType) GetInUseTechnicalAssetTypes() []string {
+	return s.InUseTechnicalAssetTypes
+}
+
 // SetID sets the value of ID.
 func (s *AccessModeWithType) SetID(val uuid.UUID) {
 	s.ID = val
@@ -584,6 +622,16 @@ func (s *AccessModeWithType) SetDescription(val string) {
 // SetTechnicalAssetTypes sets the value of TechnicalAssetTypes.
 func (s *AccessModeWithType) SetTechnicalAssetTypes(val []string) {
 	s.TechnicalAssetTypes = val
+}
+
+// SetDefaultForTechnicalAssetTypes sets the value of DefaultForTechnicalAssetTypes.
+func (s *AccessModeWithType) SetDefaultForTechnicalAssetTypes(val []string) {
+	s.DefaultForTechnicalAssetTypes = val
+}
+
+// SetInUseTechnicalAssetTypes sets the value of InUseTechnicalAssetTypes.
+func (s *AccessModeWithType) SetInUseTechnicalAssetTypes(val []string) {
+	s.InUseTechnicalAssetTypes = val
 }
 
 // Ref: #/components/schemas/AccessResponse
@@ -607,28 +655,265 @@ type AddDataProductFinalizerOKApplicationJSON jx.Raw
 
 func (*AddDataProductFinalizerOKApplicationJSON) addDataProductFinalizerRes() {}
 
+type AddDomainFinalizerOKApplicationJSON jx.Raw
+
+func (*AddDomainFinalizerOKApplicationJSON) addDomainFinalizerRes() {}
+
 type AddExplorationFinalizerOKApplicationJSON jx.Raw
 
 func (*AddExplorationFinalizerOKApplicationJSON) addExplorationFinalizerRes() {}
+
+type AddGroupMembersBadRequestApplicationJSON jx.Raw
+
+func (*AddGroupMembersBadRequestApplicationJSON) addGroupMembersRes() {}
+
+// AddGroupMembersNoContent is response for AddGroupMembers operation.
+type AddGroupMembersNoContent struct{}
+
+func (*AddGroupMembersNoContent) addGroupMembersRes() {}
+
+type AddGroupMembersNotFoundApplicationJSON jx.Raw
+
+func (*AddGroupMembersNotFoundApplicationJSON) addGroupMembersRes() {}
 
 type AddOutputPortDataQualityRunNotFoundApplicationJSON jx.Raw
 
 func (*AddOutputPortDataQualityRunNotFoundApplicationJSON) addOutputPortDataQualityRunRes() {}
 
-// Ref: #/components/schemas/ApproveLinkBetweenTechnicalAssetAndOutputPortRequest
-type ApproveLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
+// Ref: #/components/schemas/AdminElevationResponse
+type AdminElevationResponse struct {
+	Elevation ElevationStatus `json:"elevation"`
+	Expiry    OptNilDateTime  `json:"expiry"`
 }
 
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
+// GetElevation returns the value of Elevation.
+func (s *AdminElevationResponse) GetElevation() ElevationStatus {
+	return s.Elevation
 }
 
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *ApproveLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
+// GetExpiry returns the value of Expiry.
+func (s *AdminElevationResponse) GetExpiry() OptNilDateTime {
+	return s.Expiry
 }
+
+// SetElevation sets the value of Elevation.
+func (s *AdminElevationResponse) SetElevation(val ElevationStatus) {
+	s.Elevation = val
+}
+
+// SetExpiry sets the value of Expiry.
+func (s *AdminElevationResponse) SetExpiry(val OptNilDateTime) {
+	s.Expiry = val
+}
+
+func (*AdminElevationResponse) getAdminElevationRes() {}
+
+// Ref: #/components/schemas/AllowedConsumers
+type AllowedConsumers string
+
+const (
+	AllowedConsumersNone                        AllowedConsumers = "none"
+	AllowedConsumersDataProductsAndExplorations AllowedConsumers = "data_products_and_explorations"
+	AllowedConsumersIdentities                  AllowedConsumers = "identities"
+	AllowedConsumersAll                         AllowedConsumers = "all"
+)
+
+// AllValues returns all AllowedConsumers values.
+func (AllowedConsumers) AllValues() []AllowedConsumers {
+	return []AllowedConsumers{
+		AllowedConsumersNone,
+		AllowedConsumersDataProductsAndExplorations,
+		AllowedConsumersIdentities,
+		AllowedConsumersAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AllowedConsumers) MarshalText() ([]byte, error) {
+	switch s {
+	case AllowedConsumersNone:
+		return []byte(s), nil
+	case AllowedConsumersDataProductsAndExplorations:
+		return []byte(s), nil
+	case AllowedConsumersIdentities:
+		return []byte(s), nil
+	case AllowedConsumersAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AllowedConsumers) UnmarshalText(data []byte) error {
+	switch AllowedConsumers(data) {
+	case AllowedConsumersNone:
+		*s = AllowedConsumersNone
+		return nil
+	case AllowedConsumersDataProductsAndExplorations:
+		*s = AllowedConsumersDataProductsAndExplorations
+		return nil
+	case AllowedConsumersIdentities:
+		*s = AllowedConsumersIdentities
+		return nil
+	case AllowedConsumersAll:
+		*s = AllowedConsumersAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AllowedConsumersUpdate
+type AllowedConsumersUpdate struct {
+	AllowedConsumers AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *AllowedConsumersUpdate) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
+// Ref: #/components/schemas/Announcement
+type Announcement struct {
+	ID           uuid.UUID        `json:"id"`
+	OutputPortID uuid.UUID        `json:"output_port_id"`
+	Type         AnnouncementType `json:"type"`
+	Title        string           `json:"title"`
+	Message      string           `json:"message"`
+	Author       NilUser          `json:"author"`
+	CreatedAt    time.Time        `json:"created_at"`
+}
+
+// GetID returns the value of ID.
+func (s *Announcement) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetOutputPortID returns the value of OutputPortID.
+func (s *Announcement) GetOutputPortID() uuid.UUID {
+	return s.OutputPortID
+}
+
+// GetType returns the value of Type.
+func (s *Announcement) GetType() AnnouncementType {
+	return s.Type
+}
+
+// GetTitle returns the value of Title.
+func (s *Announcement) GetTitle() string {
+	return s.Title
+}
+
+// GetMessage returns the value of Message.
+func (s *Announcement) GetMessage() string {
+	return s.Message
+}
+
+// GetAuthor returns the value of Author.
+func (s *Announcement) GetAuthor() NilUser {
+	return s.Author
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *Announcement) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// SetID sets the value of ID.
+func (s *Announcement) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetOutputPortID sets the value of OutputPortID.
+func (s *Announcement) SetOutputPortID(val uuid.UUID) {
+	s.OutputPortID = val
+}
+
+// SetType sets the value of Type.
+func (s *Announcement) SetType(val AnnouncementType) {
+	s.Type = val
+}
+
+// SetTitle sets the value of Title.
+func (s *Announcement) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetMessage sets the value of Message.
+func (s *Announcement) SetMessage(val string) {
+	s.Message = val
+}
+
+// SetAuthor sets the value of Author.
+func (s *Announcement) SetAuthor(val NilUser) {
+	s.Author = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *Announcement) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// Ref: #/components/schemas/AnnouncementType
+type AnnouncementType string
+
+const (
+	AnnouncementTypeActionNeeded AnnouncementType = "action_needed"
+	AnnouncementTypeWarning      AnnouncementType = "warning"
+	AnnouncementTypeInfo         AnnouncementType = "info"
+)
+
+// AllValues returns all AnnouncementType values.
+func (AnnouncementType) AllValues() []AnnouncementType {
+	return []AnnouncementType{
+		AnnouncementTypeActionNeeded,
+		AnnouncementTypeWarning,
+		AnnouncementTypeInfo,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AnnouncementType) MarshalText() ([]byte, error) {
+	switch s {
+	case AnnouncementTypeActionNeeded:
+		return []byte(s), nil
+	case AnnouncementTypeWarning:
+		return []byte(s), nil
+	case AnnouncementTypeInfo:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AnnouncementType) UnmarshalText(data []byte) error {
+	switch AnnouncementType(data) {
+	case AnnouncementTypeActionNeeded:
+		*s = AnnouncementTypeActionNeeded
+		return nil
+	case AnnouncementTypeWarning:
+		*s = AnnouncementTypeWarning
+		return nil
+	case AnnouncementTypeInfo:
+		*s = AnnouncementTypeInfo
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type AppSharedSchemaNonEmptyStr1 string
+
+type AppSharedSchemaNonEmptyStr2 string
+
+type AppSharedSchemaNonEmptyStr3 string
 
 type ApproveOutputPortAsInputPortOKApplicationJSON jx.Raw
 
@@ -658,21 +943,6 @@ func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid
 // SetDecisionNote sets the value of DecisionNote.
 func (s *ApproveOutputPortAsInputPortRequest) SetDecisionNote(val OptNilString) {
 	s.DecisionNote = val
-}
-
-type ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkBadRequestApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkConflictApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
-}
-
-type ApproveOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*ApproveOutputPortTechnicalAssetLinkOKApplicationJSON) approveOutputPortTechnicalAssetLinkRes() {
 }
 
 // Ref: #/components/schemas/AssignmentFilter
@@ -726,14 +996,24 @@ type AuthorizationAction int
 
 const (
 	AuthorizationAction101 AuthorizationAction = 101
-	AuthorizationAction102 AuthorizationAction = 102
 	AuthorizationAction103 AuthorizationAction = 103
 	AuthorizationAction104 AuthorizationAction = 104
 	AuthorizationAction105 AuthorizationAction = 105
 	AuthorizationAction106 AuthorizationAction = 106
 	AuthorizationAction107 AuthorizationAction = 107
-	AuthorizationAction108 AuthorizationAction = 108
 	AuthorizationAction109 AuthorizationAction = 109
+	AuthorizationAction110 AuthorizationAction = 110
+	AuthorizationAction111 AuthorizationAction = 111
+	AuthorizationAction112 AuthorizationAction = 112
+	AuthorizationAction113 AuthorizationAction = 113
+	AuthorizationAction114 AuthorizationAction = 114
+	AuthorizationAction115 AuthorizationAction = 115
+	AuthorizationAction116 AuthorizationAction = 116
+	AuthorizationAction201 AuthorizationAction = 201
+	AuthorizationAction202 AuthorizationAction = 202
+	AuthorizationAction203 AuthorizationAction = 203
+	AuthorizationAction102 AuthorizationAction = 102
+	AuthorizationAction108 AuthorizationAction = 108
 	AuthorizationAction301 AuthorizationAction = 301
 	AuthorizationAction302 AuthorizationAction = 302
 	AuthorizationAction303 AuthorizationAction = 303
@@ -749,6 +1029,7 @@ const (
 	AuthorizationAction313 AuthorizationAction = 313
 	AuthorizationAction314 AuthorizationAction = 314
 	AuthorizationAction315 AuthorizationAction = 315
+	AuthorizationAction316 AuthorizationAction = 316
 	AuthorizationAction401 AuthorizationAction = 401
 	AuthorizationAction402 AuthorizationAction = 402
 	AuthorizationAction403 AuthorizationAction = 403
@@ -757,8 +1038,6 @@ const (
 	AuthorizationAction406 AuthorizationAction = 406
 	AuthorizationAction407 AuthorizationAction = 407
 	AuthorizationAction408 AuthorizationAction = 408
-	AuthorizationAction409 AuthorizationAction = 409
-	AuthorizationAction410 AuthorizationAction = 410
 	AuthorizationAction411 AuthorizationAction = 411
 	AuthorizationAction412 AuthorizationAction = 412
 	AuthorizationAction413 AuthorizationAction = 413
@@ -773,14 +1052,24 @@ const (
 func (AuthorizationAction) AllValues() []AuthorizationAction {
 	return []AuthorizationAction{
 		AuthorizationAction101,
-		AuthorizationAction102,
 		AuthorizationAction103,
 		AuthorizationAction104,
 		AuthorizationAction105,
 		AuthorizationAction106,
 		AuthorizationAction107,
-		AuthorizationAction108,
 		AuthorizationAction109,
+		AuthorizationAction110,
+		AuthorizationAction111,
+		AuthorizationAction112,
+		AuthorizationAction113,
+		AuthorizationAction114,
+		AuthorizationAction115,
+		AuthorizationAction116,
+		AuthorizationAction201,
+		AuthorizationAction202,
+		AuthorizationAction203,
+		AuthorizationAction102,
+		AuthorizationAction108,
 		AuthorizationAction301,
 		AuthorizationAction302,
 		AuthorizationAction303,
@@ -796,6 +1085,7 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction313,
 		AuthorizationAction314,
 		AuthorizationAction315,
+		AuthorizationAction316,
 		AuthorizationAction401,
 		AuthorizationAction402,
 		AuthorizationAction403,
@@ -804,8 +1094,6 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 		AuthorizationAction406,
 		AuthorizationAction407,
 		AuthorizationAction408,
-		AuthorizationAction409,
-		AuthorizationAction410,
 		AuthorizationAction411,
 		AuthorizationAction412,
 		AuthorizationAction413,
@@ -819,16 +1107,16 @@ func (AuthorizationAction) AllValues() []AuthorizationAction {
 
 // Ref: #/components/schemas/BecomeAdmin
 type BecomeAdmin struct {
-	Expiry string `json:"expiry"`
+	Expiry time.Time `json:"expiry"`
 }
 
 // GetExpiry returns the value of Expiry.
-func (s *BecomeAdmin) GetExpiry() string {
+func (s *BecomeAdmin) GetExpiry() time.Time {
 	return s.Expiry
 }
 
 // SetExpiry sets the value of Expiry.
-func (s *BecomeAdmin) SetExpiry(val string) {
+func (s *BecomeAdmin) SetExpiry(val time.Time) {
 	s.Expiry = val
 }
 
@@ -851,32 +1139,6 @@ func (s *BitolContractRequest) GetSchema() []SchemaObjectRequest {
 // SetSchema sets the value of Schema.
 func (s *BitolContractRequest) SetSchema(val []SchemaObjectRequest) {
 	s.Schema = val
-}
-
-// Ref: #/components/schemas/CanBecomeAdminUpdate
-type CanBecomeAdminUpdate struct {
-	UserID         string `json:"user_id"`
-	CanBecomeAdmin bool   `json:"can_become_admin"`
-}
-
-// GetUserID returns the value of UserID.
-func (s *CanBecomeAdminUpdate) GetUserID() string {
-	return s.UserID
-}
-
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// SetUserID sets the value of UserID.
-func (s *CanBecomeAdminUpdate) SetUserID(val string) {
-	s.UserID = val
-}
-
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *CanBecomeAdminUpdate) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
 }
 
 type CancelInputPortForDataProductBadRequestApplicationJSON jx.Raw
@@ -921,6 +1183,151 @@ func (s *CancelInputPortForExplorationResponse) SetInputPortID(val uuid.UUID) {
 
 func (*CancelInputPortForExplorationResponse) cancelInputPortForExplorationRes() {}
 
+// Ref: #/components/schemas/CheckKey
+type CheckKey string
+
+const (
+	CheckKeyDescription         CheckKey = "description"
+	CheckKeyDataProductAbout    CheckKey = "data_product_about"
+	CheckKeyPublishedOutputPort CheckKey = "published_output_port"
+	CheckKeyReportedQuality     CheckKey = "reported_quality"
+)
+
+// AllValues returns all CheckKey values.
+func (CheckKey) AllValues() []CheckKey {
+	return []CheckKey{
+		CheckKeyDescription,
+		CheckKeyDataProductAbout,
+		CheckKeyPublishedOutputPort,
+		CheckKeyReportedQuality,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CheckKey) MarshalText() ([]byte, error) {
+	switch s {
+	case CheckKeyDescription:
+		return []byte(s), nil
+	case CheckKeyDataProductAbout:
+		return []byte(s), nil
+	case CheckKeyPublishedOutputPort:
+		return []byte(s), nil
+	case CheckKeyReportedQuality:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CheckKey) UnmarshalText(data []byte) error {
+	switch CheckKey(data) {
+	case CheckKeyDescription:
+		*s = CheckKeyDescription
+		return nil
+	case CheckKeyDataProductAbout:
+		*s = CheckKeyDataProductAbout
+		return nil
+	case CheckKeyPublishedOutputPort:
+		*s = CheckKeyPublishedOutputPort
+		return nil
+	case CheckKeyReportedQuality:
+		*s = CheckKeyReportedQuality
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/CheckReason
+type CheckReason string
+
+const (
+	CheckReasonInapplicable CheckReason = "inapplicable"
+)
+
+// AllValues returns all CheckReason values.
+func (CheckReason) AllValues() []CheckReason {
+	return []CheckReason{
+		CheckReasonInapplicable,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s CheckReason) MarshalText() ([]byte, error) {
+	switch s {
+	case CheckReasonInapplicable:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *CheckReason) UnmarshalText(data []byte) error {
+	switch CheckReason(data) {
+	case CheckReasonInapplicable:
+		*s = CheckReasonInapplicable
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/CreateAnnouncement
+type CreateAnnouncement struct {
+	Type    AnnouncementType            `json:"type"`
+	Title   AppSharedSchemaNonEmptyStr1 `json:"title"`
+	Message AppSharedSchemaNonEmptyStr2 `json:"message"`
+}
+
+// GetType returns the value of Type.
+func (s *CreateAnnouncement) GetType() AnnouncementType {
+	return s.Type
+}
+
+// GetTitle returns the value of Title.
+func (s *CreateAnnouncement) GetTitle() AppSharedSchemaNonEmptyStr1 {
+	return s.Title
+}
+
+// GetMessage returns the value of Message.
+func (s *CreateAnnouncement) GetMessage() AppSharedSchemaNonEmptyStr2 {
+	return s.Message
+}
+
+// SetType sets the value of Type.
+func (s *CreateAnnouncement) SetType(val AnnouncementType) {
+	s.Type = val
+}
+
+// SetTitle sets the value of Title.
+func (s *CreateAnnouncement) SetTitle(val AppSharedSchemaNonEmptyStr1) {
+	s.Title = val
+}
+
+// SetMessage sets the value of Message.
+func (s *CreateAnnouncement) SetMessage(val AppSharedSchemaNonEmptyStr2) {
+	s.Message = val
+}
+
+// Ref: #/components/schemas/CreateAnnouncementResponse
+type CreateAnnouncementResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *CreateAnnouncementResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *CreateAnnouncementResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*CreateAnnouncementResponse) createOutputPortAnnouncementRes() {}
+
 type CreateDataProductNotFoundApplicationJSON jx.Raw
 
 func (*CreateDataProductNotFoundApplicationJSON) createDataProductRes() {}
@@ -944,14 +1351,14 @@ func (*CreateDataProductResponse) createDataProductRes() {}
 
 // Ref: #/components/schemas/CreateDataProductRoleAssignment
 type CreateDataProductRoleAssignment struct {
-	UserID        uuid.UUID `json:"user_id"`
+	IdentityID    uuid.UUID `json:"identity_id"`
 	RoleID        uuid.UUID `json:"role_id"`
 	DataProductID uuid.UUID `json:"data_product_id"`
 }
 
-// GetUserID returns the value of UserID.
-func (s *CreateDataProductRoleAssignment) GetUserID() uuid.UUID {
-	return s.UserID
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateDataProductRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
 }
 
 // GetRoleID returns the value of RoleID.
@@ -964,9 +1371,9 @@ func (s *CreateDataProductRoleAssignment) GetDataProductID() uuid.UUID {
 	return s.DataProductID
 }
 
-// SetUserID sets the value of UserID.
-func (s *CreateDataProductRoleAssignment) SetUserID(val uuid.UUID) {
-	s.UserID = val
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateDataProductRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
 }
 
 // SetRoleID sets the value of RoleID.
@@ -1033,6 +1440,47 @@ func (s *CreateDomainResponse) SetID(val uuid.UUID) {
 }
 
 func (*CreateDomainResponse) createDomainRes() {}
+
+// Ref: #/components/schemas/CreateDomainRoleAssignment
+type CreateDomainRoleAssignment struct {
+	DomainID   uuid.UUID `json:"domain_id"`
+	IdentityID uuid.UUID `json:"identity_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *CreateDomainRoleAssignment) GetDomainID() uuid.UUID {
+	return s.DomainID
+}
+
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateDomainRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *CreateDomainRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *CreateDomainRoleAssignment) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
+}
+
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateDomainRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *CreateDomainRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+type CreateExplorationConflictApplicationJSON jx.Raw
+
+func (*CreateExplorationConflictApplicationJSON) createExplorationRes() {}
 
 // Ref: #/components/schemas/CreateExplorationRequestWithInputPorts
 type CreateExplorationRequestWithInputPorts struct {
@@ -1176,21 +1624,76 @@ func (s *CreateExplorationResponse) SetFinalizers(val []string) {
 
 func (*CreateExplorationResponse) createExplorationRes() {}
 
+// Ref: #/components/schemas/CreateGlobalRoleAssignment
+type CreateGlobalRoleAssignment struct {
+	IdentityID uuid.UUID `json:"identity_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+}
+
+// GetIdentityID returns the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *CreateGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetIdentityID sets the value of IdentityID.
+func (s *CreateGlobalRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *CreateGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+type CreateGroupBadRequestApplicationJSON jx.Raw
+
+func (*CreateGroupBadRequestApplicationJSON) createGroupRes() {}
+
+type CreateGroupNotFoundApplicationJSON jx.Raw
+
+func (*CreateGroupNotFoundApplicationJSON) createGroupRes() {}
+
+type CreateMachineUserBadRequestApplicationJSON jx.Raw
+
+func (*CreateMachineUserBadRequestApplicationJSON) createMachineUserRes() {}
+
+// Ref: #/components/schemas/CreateOutputPortAccessTypeResponse
+type CreateOutputPortAccessTypeResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *CreateOutputPortAccessTypeResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *CreateOutputPortAccessTypeResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*CreateOutputPortAccessTypeResponse) createOutputPortAccessTypeRes() {}
+
 type CreateOutputPortNotFoundApplicationJSON jx.Raw
 
 func (*CreateOutputPortNotFoundApplicationJSON) createOutputPortRes() {}
 
 // Ref: #/components/schemas/CreateOutputPortRequest
 type CreateOutputPortRequest struct {
-	Name                          string               `json:"name"`
-	Namespace                     string               `json:"namespace"`
-	Description                   string               `json:"description"`
-	AccessType                    OutputPortAccessType `json:"access_type"`
-	DataProductAccessDurationType AccessDurationType   `json:"data_product_access_duration_type"`
-	ExplorationAccessDurationType AccessDurationType   `json:"exploration_access_duration_type"`
-	About                         OptNilString         `json:"about"`
-	TagIds                        []uuid.UUID          `json:"tag_ids"`
-	Owners                        []uuid.UUID          `json:"owners"`
+	Name                          string             `json:"name"`
+	Namespace                     string             `json:"namespace"`
+	Description                   string             `json:"description"`
+	AccessTypeID                  uuid.UUID          `json:"access_type_id"`
+	DataProductAccessDurationType AccessDurationType `json:"data_product_access_duration_type"`
+	ExplorationAccessDurationType AccessDurationType `json:"exploration_access_duration_type"`
+	About                         OptNilString       `json:"about"`
+	TagIds                        []uuid.UUID        `json:"tag_ids"`
+	Owners                        []uuid.UUID        `json:"owners"`
 }
 
 // GetName returns the value of Name.
@@ -1208,9 +1711,9 @@ func (s *CreateOutputPortRequest) GetDescription() string {
 	return s.Description
 }
 
-// GetAccessType returns the value of AccessType.
-func (s *CreateOutputPortRequest) GetAccessType() OutputPortAccessType {
-	return s.AccessType
+// GetAccessTypeID returns the value of AccessTypeID.
+func (s *CreateOutputPortRequest) GetAccessTypeID() uuid.UUID {
+	return s.AccessTypeID
 }
 
 // GetDataProductAccessDurationType returns the value of DataProductAccessDurationType.
@@ -1253,9 +1756,9 @@ func (s *CreateOutputPortRequest) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetAccessType sets the value of AccessType.
-func (s *CreateOutputPortRequest) SetAccessType(val OutputPortAccessType) {
-	s.AccessType = val
+// SetAccessTypeID sets the value of AccessTypeID.
+func (s *CreateOutputPortRequest) SetAccessTypeID(val uuid.UUID) {
+	s.AccessTypeID = val
 }
 
 // SetDataProductAccessDurationType sets the value of DataProductAccessDurationType.
@@ -1415,10 +1918,11 @@ type CreateTechnicalAssetRequest struct {
 	// DEPRECATED: Use 'technical_mapping' instead. This field will be removed in a future version.
 	//
 	// Deprecated: schema marks this property as deprecated.
-	SourceAligned    OptNilBool             `json:"sourceAligned"`
-	TechnicalMapping OptNilTechnicalMapping `json:"technical_mapping"`
-	AccessModeIds    []uuid.UUID            `json:"access_mode_ids"`
-	TagIds           []uuid.UUID            `json:"tag_ids"`
+	SourceAligned     OptNilBool                                      `json:"sourceAligned"`
+	TechnicalMapping  OptNilTechnicalMapping                          `json:"technical_mapping"`
+	AccessModeIds     []uuid.UUID                                     `json:"access_mode_ids"`
+	TagIds            []uuid.UUID                                     `json:"tag_ids"`
+	EnvironmentValues OptCreateTechnicalAssetRequestEnvironmentValues `json:"environment_values"`
 }
 
 // GetName returns the value of Name.
@@ -1471,6 +1975,11 @@ func (s *CreateTechnicalAssetRequest) GetTagIds() []uuid.UUID {
 	return s.TagIds
 }
 
+// GetEnvironmentValues returns the value of EnvironmentValues.
+func (s *CreateTechnicalAssetRequest) GetEnvironmentValues() OptCreateTechnicalAssetRequestEnvironmentValues {
+	return s.EnvironmentValues
+}
+
 // SetName sets the value of Name.
 func (s *CreateTechnicalAssetRequest) SetName(val string) {
 	s.Name = val
@@ -1521,6 +2030,11 @@ func (s *CreateTechnicalAssetRequest) SetTagIds(val []uuid.UUID) {
 	s.TagIds = val
 }
 
+// SetEnvironmentValues sets the value of EnvironmentValues.
+func (s *CreateTechnicalAssetRequest) SetEnvironmentValues(val OptCreateTechnicalAssetRequestEnvironmentValues) {
+	s.EnvironmentValues = val
+}
+
 // Configuration of the technical asset. The available fields depend on `name`; retrieve them from
 // /v2/plugins/{name}/form.
 type CreateTechnicalAssetRequestConfiguration struct {
@@ -1551,6 +2065,28 @@ func (s *CreateTechnicalAssetRequestConfiguration) SetAdditionalProps(val Create
 type CreateTechnicalAssetRequestConfigurationAdditional map[string]jx.Raw
 
 func (s *CreateTechnicalAssetRequestConfigurationAdditional) init() CreateTechnicalAssetRequestConfigurationAdditional {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+type CreateTechnicalAssetRequestEnvironmentValues map[string]CreateTechnicalAssetRequestEnvironmentValuesItem
+
+func (s *CreateTechnicalAssetRequestEnvironmentValues) init() CreateTechnicalAssetRequestEnvironmentValues {
+	m := *s
+	if m == nil {
+		m = map[string]CreateTechnicalAssetRequestEnvironmentValuesItem{}
+		*s = m
+	}
+	return m
+}
+
+type CreateTechnicalAssetRequestEnvironmentValuesItem map[string]jx.Raw
+
+func (s *CreateTechnicalAssetRequestEnvironmentValuesItem) init() CreateTechnicalAssetRequestEnvironmentValuesItem {
 	m := *s
 	if m == nil {
 		m = map[string]jx.Raw{}
@@ -1663,16 +2199,17 @@ func (s *DataProductAboutUpdate) SetAbout(val string) {
 
 // Ref: #/components/schemas/DataProductCreate
 type DataProductCreate struct {
-	Name        string                                       `json:"name"`
-	Namespace   string                                       `json:"namespace"`
-	Description string                                       `json:"description"`
-	TypeID      uuid.UUID                                    `json:"type_id"`
-	About       OptNilString                                 `json:"about"`
-	DomainID    uuid.UUID                                    `json:"domain_id"`
-	TagIds      []uuid.UUID                                  `json:"tag_ids"`
-	Visibility  OptDataProductVisibility                     `json:"visibility"`
-	Owners      []uuid.UUID                                  `json:"owners"`
-	InputPorts  OptNilRequestInputPortsForDataProductRequest `json:"input_ports"`
+	Name           string                                       `json:"name"`
+	Namespace      string                                       `json:"namespace"`
+	Description    string                                       `json:"description"`
+	TypeID         uuid.UUID                                    `json:"type_id"`
+	About          OptNilString                                 `json:"about"`
+	TagIds         []uuid.UUID                                  `json:"tag_ids"`
+	EnvironmentIds OptNilUUIDArray                              `json:"environment_ids"`
+	DomainID       uuid.UUID                                    `json:"domain_id"`
+	Visibility     OptDataProductVisibility                     `json:"visibility"`
+	Owners         []uuid.UUID                                  `json:"owners"`
+	InputPorts     OptNilRequestInputPortsForDataProductRequest `json:"input_ports"`
 }
 
 // GetName returns the value of Name.
@@ -1700,14 +2237,19 @@ func (s *DataProductCreate) GetAbout() OptNilString {
 	return s.About
 }
 
-// GetDomainID returns the value of DomainID.
-func (s *DataProductCreate) GetDomainID() uuid.UUID {
-	return s.DomainID
-}
-
 // GetTagIds returns the value of TagIds.
 func (s *DataProductCreate) GetTagIds() []uuid.UUID {
 	return s.TagIds
+}
+
+// GetEnvironmentIds returns the value of EnvironmentIds.
+func (s *DataProductCreate) GetEnvironmentIds() OptNilUUIDArray {
+	return s.EnvironmentIds
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DataProductCreate) GetDomainID() uuid.UUID {
+	return s.DomainID
 }
 
 // GetVisibility returns the value of Visibility.
@@ -1750,14 +2292,19 @@ func (s *DataProductCreate) SetAbout(val OptNilString) {
 	s.About = val
 }
 
-// SetDomainID sets the value of DomainID.
-func (s *DataProductCreate) SetDomainID(val uuid.UUID) {
-	s.DomainID = val
-}
-
 // SetTagIds sets the value of TagIds.
 func (s *DataProductCreate) SetTagIds(val []uuid.UUID) {
 	s.TagIds = val
+}
+
+// SetEnvironmentIds sets the value of EnvironmentIds.
+func (s *DataProductCreate) SetEnvironmentIds(val OptNilUUIDArray) {
+	s.EnvironmentIds = val
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DataProductCreate) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
 }
 
 // SetVisibility sets the value of Visibility.
@@ -1773,6 +2320,58 @@ func (s *DataProductCreate) SetOwners(val []uuid.UUID) {
 // SetInputPorts sets the value of InputPorts.
 func (s *DataProductCreate) SetInputPorts(val OptNilRequestInputPortsForDataProductRequest) {
 	s.InputPorts = val
+}
+
+// Ref: #/components/schemas/DataProductDomainUpdate
+type DataProductDomainUpdate struct {
+	DomainID uuid.UUID `json:"domain_id"`
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DataProductDomainUpdate) GetDomainID() uuid.UUID {
+	return s.DomainID
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DataProductDomainUpdate) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
+}
+
+// Ref: #/components/schemas/DataProductEnvironment
+type DataProductEnvironment struct {
+	EnvironmentID uuid.UUID          `json:"environment_id"`
+	Environment   EnvironmentGetItem `json:"environment"`
+	CreationDate  time.Time          `json:"creation_date"`
+}
+
+// GetEnvironmentID returns the value of EnvironmentID.
+func (s *DataProductEnvironment) GetEnvironmentID() uuid.UUID {
+	return s.EnvironmentID
+}
+
+// GetEnvironment returns the value of Environment.
+func (s *DataProductEnvironment) GetEnvironment() EnvironmentGetItem {
+	return s.Environment
+}
+
+// GetCreationDate returns the value of CreationDate.
+func (s *DataProductEnvironment) GetCreationDate() time.Time {
+	return s.CreationDate
+}
+
+// SetEnvironmentID sets the value of EnvironmentID.
+func (s *DataProductEnvironment) SetEnvironmentID(val uuid.UUID) {
+	s.EnvironmentID = val
+}
+
+// SetEnvironment sets the value of Environment.
+func (s *DataProductEnvironment) SetEnvironment(val EnvironmentGetItem) {
+	s.Environment = val
+}
+
+// SetCreationDate sets the value of CreationDate.
+func (s *DataProductEnvironment) SetCreationDate(val time.Time) {
+	s.CreationDate = val
 }
 
 // Ref: #/components/schemas/DataProductIconKey
@@ -1856,7 +2455,7 @@ func (s *DataProductIconKey) UnmarshalText(data []byte) error {
 type DataProductRoleAssignmentResponse struct {
 	ID          uuid.UUID      `json:"id"`
 	DataProduct DataProduct    `json:"data_product"`
-	User        User           `json:"user"`
+	Identity    IdentityGet    `json:"identity"`
 	Role        NilRole        `json:"role"`
 	Decision    DecisionStatus `json:"decision"`
 	RequestedOn NilDateTime    `json:"requested_on"`
@@ -1875,9 +2474,9 @@ func (s *DataProductRoleAssignmentResponse) GetDataProduct() DataProduct {
 	return s.DataProduct
 }
 
-// GetUser returns the value of User.
-func (s *DataProductRoleAssignmentResponse) GetUser() User {
-	return s.User
+// GetIdentity returns the value of Identity.
+func (s *DataProductRoleAssignmentResponse) GetIdentity() IdentityGet {
+	return s.Identity
 }
 
 // GetRole returns the value of Role.
@@ -1920,9 +2519,9 @@ func (s *DataProductRoleAssignmentResponse) SetDataProduct(val DataProduct) {
 	s.DataProduct = val
 }
 
-// SetUser sets the value of User.
-func (s *DataProductRoleAssignmentResponse) SetUser(val User) {
-	s.User = val
+// SetIdentity sets the value of Identity.
+func (s *DataProductRoleAssignmentResponse) SetIdentity(val IdentityGet) {
+	s.Identity = val
 }
 
 // SetRole sets the value of Role.
@@ -2793,13 +3392,18 @@ func (s *DataProductTypesGetItem) SetDataProductCount(val int) {
 
 // Ref: #/components/schemas/DataProductUpdate
 type DataProductUpdate struct {
-	Name        string       `json:"name"`
-	Namespace   string       `json:"namespace"`
-	Description string       `json:"description"`
-	TypeID      uuid.UUID    `json:"type_id"`
-	About       OptNilString `json:"about"`
-	DomainID    uuid.UUID    `json:"domain_id"`
-	TagIds      []uuid.UUID  `json:"tag_ids"`
+	Name           string          `json:"name"`
+	Namespace      string          `json:"namespace"`
+	Description    string          `json:"description"`
+	TypeID         uuid.UUID       `json:"type_id"`
+	About          OptNilString    `json:"about"`
+	TagIds         []uuid.UUID     `json:"tag_ids"`
+	EnvironmentIds OptNilUUIDArray `json:"environment_ids"`
+	// DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the
+	// current Domain.
+	//
+	// Deprecated: schema marks this property as deprecated.
+	DomainID OptNilUUID `json:"domain_id"`
 }
 
 // GetName returns the value of Name.
@@ -2827,14 +3431,19 @@ func (s *DataProductUpdate) GetAbout() OptNilString {
 	return s.About
 }
 
-// GetDomainID returns the value of DomainID.
-func (s *DataProductUpdate) GetDomainID() uuid.UUID {
-	return s.DomainID
-}
-
 // GetTagIds returns the value of TagIds.
 func (s *DataProductUpdate) GetTagIds() []uuid.UUID {
 	return s.TagIds
+}
+
+// GetEnvironmentIds returns the value of EnvironmentIds.
+func (s *DataProductUpdate) GetEnvironmentIds() OptNilUUIDArray {
+	return s.EnvironmentIds
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DataProductUpdate) GetDomainID() OptNilUUID {
+	return s.DomainID
 }
 
 // SetName sets the value of Name.
@@ -2862,14 +3471,19 @@ func (s *DataProductUpdate) SetAbout(val OptNilString) {
 	s.About = val
 }
 
-// SetDomainID sets the value of DomainID.
-func (s *DataProductUpdate) SetDomainID(val uuid.UUID) {
-	s.DomainID = val
-}
-
 // SetTagIds sets the value of TagIds.
 func (s *DataProductUpdate) SetTagIds(val []uuid.UUID) {
 	s.TagIds = val
+}
+
+// SetEnvironmentIds sets the value of EnvironmentIds.
+func (s *DataProductUpdate) SetEnvironmentIds(val OptNilUUIDArray) {
+	s.EnvironmentIds = val
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DataProductUpdate) SetDomainID(val OptNilUUID) {
+	s.DomainID = val
 }
 
 // Ref: #/components/schemas/DataProductUsageUpdate
@@ -3148,6 +3762,34 @@ func (s *DeleteDataProductRoleAssignmentResponse) SetDataProductID(val uuid.UUID
 
 func (*DeleteDataProductRoleAssignmentResponse) deleteDataProductRoleAssignmentRes() {}
 
+// Ref: #/components/schemas/DeleteDomainRoleAssignmentResponse
+type DeleteDomainRoleAssignmentResponse struct {
+	ID       uuid.UUID `json:"id"`
+	DomainID uuid.UUID `json:"domain_id"`
+}
+
+// GetID returns the value of ID.
+func (s *DeleteDomainRoleAssignmentResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetDomainID returns the value of DomainID.
+func (s *DeleteDomainRoleAssignmentResponse) GetDomainID() uuid.UUID {
+	return s.DomainID
+}
+
+// SetID sets the value of ID.
+func (s *DeleteDomainRoleAssignmentResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetDomainID sets the value of DomainID.
+func (s *DeleteDomainRoleAssignmentResponse) SetDomainID(val uuid.UUID) {
+	s.DomainID = val
+}
+
+func (*DeleteDomainRoleAssignmentResponse) deleteDomainRoleAssignmentRes() {}
+
 // Ref: #/components/schemas/DeleteGlobalRoleAssignmentResponse
 type DeleteGlobalRoleAssignmentResponse struct {
 	ID uuid.UUID `json:"id"`
@@ -3164,6 +3806,34 @@ func (s *DeleteGlobalRoleAssignmentResponse) SetID(val uuid.UUID) {
 }
 
 func (*DeleteGlobalRoleAssignmentResponse) deleteGlobalRoleAssignmentRes() {}
+
+// DeleteGroupNoContent is response for DeleteGroup operation.
+type DeleteGroupNoContent struct{}
+
+func (*DeleteGroupNoContent) deleteGroupRes() {}
+
+type DeleteGroupNotFoundApplicationJSON jx.Raw
+
+func (*DeleteGroupNotFoundApplicationJSON) deleteGroupRes() {}
+
+// DeleteGroupsBatchNoContent is response for DeleteGroupsBatch operation.
+type DeleteGroupsBatchNoContent struct{}
+
+func (*DeleteGroupsBatchNoContent) deleteGroupsBatchRes() {}
+
+// DeleteMachineUserNoContent is response for DeleteMachineUser operation.
+type DeleteMachineUserNoContent struct{}
+
+func (*DeleteMachineUserNoContent) deleteMachineUserRes() {}
+
+type DeleteMachineUserNotFoundApplicationJSON jx.Raw
+
+func (*DeleteMachineUserNotFoundApplicationJSON) deleteMachineUserRes() {}
+
+// DeleteMachineUsersBatchNoContent is response for DeleteMachineUsersBatch operation.
+type DeleteMachineUsersBatchNoContent struct{}
+
+func (*DeleteMachineUsersBatchNoContent) deleteMachineUsersBatchRes() {}
 
 type DeleteOutputPortQueryStatOKApplicationJSON jx.Raw
 
@@ -3197,21 +3867,6 @@ func (s *DeleteOutputPortRoleAssignmentResponse) SetOutputPortID(val uuid.UUID) 
 
 func (*DeleteOutputPortRoleAssignmentResponse) deleteOutputPortRoleAssignmentRes() {}
 
-// Ref: #/components/schemas/DenyLinkBetweenTechnicalAssetAndOutputPortRequest
-type DenyLinkBetweenTechnicalAssetAndOutputPortRequest struct {
-	TechnicalAssetID uuid.UUID `json:"technical_asset_id"`
-}
-
-// GetTechnicalAssetID returns the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) GetTechnicalAssetID() uuid.UUID {
-	return s.TechnicalAssetID
-}
-
-// SetTechnicalAssetID sets the value of TechnicalAssetID.
-func (s *DenyLinkBetweenTechnicalAssetAndOutputPortRequest) SetTechnicalAssetID(val uuid.UUID) {
-	s.TechnicalAssetID = val
-}
-
 type DenyOutputPortAsInputPortOKApplicationJSON jx.Raw
 
 func (*DenyOutputPortAsInputPortOKApplicationJSON) denyOutputPortAsInputPortRes() {}
@@ -3241,10 +3896,6 @@ func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UU
 func (s *DenyOutputPortAsInputPortRequest) SetDecisionNote(val string) {
 	s.DecisionNote = val
 }
-
-type DenyOutputPortTechnicalAssetLinkOKApplicationJSON jx.Raw
-
-func (*DenyOutputPortTechnicalAssetLinkOKApplicationJSON) denyOutputPortTechnicalAssetLinkRes() {}
 
 // Ref: #/components/schemas/DeviceFlow
 type DeviceFlow struct {
@@ -3433,6 +4084,7 @@ func (s *DeviceFlowStatus) UnmarshalText(data []byte) error {
 type Domain struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
+	Namespace   string    `json:"namespace"`
 	Description string    `json:"description"`
 }
 
@@ -3444,6 +4096,11 @@ func (s *Domain) GetID() uuid.UUID {
 // GetName returns the value of Name.
 func (s *Domain) GetName() string {
 	return s.Name
+}
+
+// GetNamespace returns the value of Namespace.
+func (s *Domain) GetNamespace() string {
+	return s.Namespace
 }
 
 // GetDescription returns the value of Description.
@@ -3461,6 +4118,11 @@ func (s *Domain) SetName(val string) {
 	s.Name = val
 }
 
+// SetNamespace sets the value of Namespace.
+func (s *Domain) SetNamespace(val string) {
+	s.Namespace = val
+}
+
 // SetDescription sets the value of Description.
 func (s *Domain) SetDescription(val string) {
 	s.Description = val
@@ -3468,9 +4130,9 @@ func (s *Domain) SetDescription(val string) {
 
 // Ref: #/components/schemas/DomainCreate
 type DomainCreate struct {
-	Name           string      `json:"name"`
-	Description    string      `json:"description"`
-	EnvironmentIds []uuid.UUID `json:"environment_ids"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Namespace   string `json:"namespace"`
 }
 
 // GetName returns the value of Name.
@@ -3483,9 +4145,9 @@ func (s *DomainCreate) GetDescription() string {
 	return s.Description
 }
 
-// GetEnvironmentIds returns the value of EnvironmentIds.
-func (s *DomainCreate) GetEnvironmentIds() []uuid.UUID {
-	return s.EnvironmentIds
+// GetNamespace returns the value of Namespace.
+func (s *DomainCreate) GetNamespace() string {
+	return s.Namespace
 }
 
 // SetName sets the value of Name.
@@ -3498,16 +4160,108 @@ func (s *DomainCreate) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetEnvironmentIds sets the value of EnvironmentIds.
-func (s *DomainCreate) SetEnvironmentIds(val []uuid.UUID) {
-	s.EnvironmentIds = val
+// SetNamespace sets the value of Namespace.
+func (s *DomainCreate) SetNamespace(val string) {
+	s.Namespace = val
+}
+
+// Ref: #/components/schemas/DomainRoleAssignmentResponse
+type DomainRoleAssignmentResponse struct {
+	ID       uuid.UUID   `json:"id"`
+	Domain   Domain      `json:"domain"`
+	Identity IdentityGet `json:"identity"`
+	Role     Role        `json:"role"`
+}
+
+// GetID returns the value of ID.
+func (s *DomainRoleAssignmentResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetDomain returns the value of Domain.
+func (s *DomainRoleAssignmentResponse) GetDomain() Domain {
+	return s.Domain
+}
+
+// GetIdentity returns the value of Identity.
+func (s *DomainRoleAssignmentResponse) GetIdentity() IdentityGet {
+	return s.Identity
+}
+
+// GetRole returns the value of Role.
+func (s *DomainRoleAssignmentResponse) GetRole() Role {
+	return s.Role
+}
+
+// SetID sets the value of ID.
+func (s *DomainRoleAssignmentResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetDomain sets the value of Domain.
+func (s *DomainRoleAssignmentResponse) SetDomain(val Domain) {
+	s.Domain = val
+}
+
+// SetIdentity sets the value of Identity.
+func (s *DomainRoleAssignmentResponse) SetIdentity(val IdentityGet) {
+	s.Identity = val
+}
+
+// SetRole sets the value of Role.
+func (s *DomainRoleAssignmentResponse) SetRole(val Role) {
+	s.Role = val
+}
+
+func (*DomainRoleAssignmentResponse) createDomainRoleAssignmentRes() {}
+func (*DomainRoleAssignmentResponse) modifyDomainRoleAssignmentRes() {}
+
+// Ref: #/components/schemas/DomainStatus
+type DomainStatus string
+
+const (
+	DomainStatusActive   DomainStatus = "active"
+	DomainStatusDeleting DomainStatus = "deleting"
+)
+
+// AllValues returns all DomainStatus values.
+func (DomainStatus) AllValues() []DomainStatus {
+	return []DomainStatus{
+		DomainStatusActive,
+		DomainStatusDeleting,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s DomainStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case DomainStatusActive:
+		return []byte(s), nil
+	case DomainStatusDeleting:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *DomainStatus) UnmarshalText(data []byte) error {
+	switch DomainStatus(data) {
+	case DomainStatusActive:
+		*s = DomainStatusActive
+		return nil
+	case DomainStatusDeleting:
+		*s = DomainStatusDeleting
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/DomainUpdate
 type DomainUpdate struct {
-	Name           string      `json:"name"`
-	Description    string      `json:"description"`
-	EnvironmentIds []uuid.UUID `json:"environment_ids"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 
 // GetName returns the value of Name.
@@ -3520,11 +4274,6 @@ func (s *DomainUpdate) GetDescription() string {
 	return s.Description
 }
 
-// GetEnvironmentIds returns the value of EnvironmentIds.
-func (s *DomainUpdate) GetEnvironmentIds() []uuid.UUID {
-	return s.EnvironmentIds
-}
-
 // SetName sets the value of Name.
 func (s *DomainUpdate) SetName(val string) {
 	s.Name = val
@@ -3535,9 +4284,53 @@ func (s *DomainUpdate) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetEnvironmentIds sets the value of EnvironmentIds.
-func (s *DomainUpdate) SetEnvironmentIds(val []uuid.UUID) {
-	s.EnvironmentIds = val
+// Ref: #/components/schemas/ElevationStatus
+type ElevationStatus string
+
+const (
+	ElevationStatusNone      ElevationStatus = "none"
+	ElevationStatusTemporary ElevationStatus = "temporary"
+	ElevationStatusPermanent ElevationStatus = "permanent"
+)
+
+// AllValues returns all ElevationStatus values.
+func (ElevationStatus) AllValues() []ElevationStatus {
+	return []ElevationStatus{
+		ElevationStatusNone,
+		ElevationStatusTemporary,
+		ElevationStatusPermanent,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ElevationStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case ElevationStatusNone:
+		return []byte(s), nil
+	case ElevationStatusTemporary:
+		return []byte(s), nil
+	case ElevationStatusPermanent:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ElevationStatus) UnmarshalText(data []byte) error {
+	switch ElevationStatus(data) {
+	case ElevationStatusNone:
+		*s = ElevationStatusNone
+		return nil
+	case ElevationStatusTemporary:
+		*s = ElevationStatusTemporary
+		return nil
+	case ElevationStatusPermanent:
+		*s = ElevationStatusPermanent
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/Environment
@@ -3548,6 +4341,7 @@ type Environment struct {
 	Context   string    `json:"context"`
 	IsDefault OptBool   `json:"is_default"`
 	IsGlobal  OptBool   `json:"is_global"`
+	Position  OptNilInt `json:"position"`
 }
 
 // GetID returns the value of ID.
@@ -3580,6 +4374,11 @@ func (s *Environment) GetIsGlobal() OptBool {
 	return s.IsGlobal
 }
 
+// GetPosition returns the value of Position.
+func (s *Environment) GetPosition() OptNilInt {
+	return s.Position
+}
+
 // SetID sets the value of ID.
 func (s *Environment) SetID(val uuid.UUID) {
 	s.ID = val
@@ -3610,8 +4409,50 @@ func (s *Environment) SetIsGlobal(val OptBool) {
 	s.IsGlobal = val
 }
 
-func (*Environment) getEnvironmentRes()            {}
-func (*Environment) updateEnvironmentIsGlobalRes() {}
+// SetPosition sets the value of Position.
+func (s *Environment) SetPosition(val OptNilInt) {
+	s.Position = val
+}
+
+func (*Environment) getEnvironmentRes()    {}
+func (*Environment) updateEnvironmentRes() {}
+
+// Ref: #/components/schemas/EnvironmentFieldError
+type EnvironmentFieldError struct {
+	EnvironmentID uuid.UUID    `json:"environment_id"`
+	Field         OptNilString `json:"field"`
+	Message       string       `json:"message"`
+}
+
+// GetEnvironmentID returns the value of EnvironmentID.
+func (s *EnvironmentFieldError) GetEnvironmentID() uuid.UUID {
+	return s.EnvironmentID
+}
+
+// GetField returns the value of Field.
+func (s *EnvironmentFieldError) GetField() OptNilString {
+	return s.Field
+}
+
+// GetMessage returns the value of Message.
+func (s *EnvironmentFieldError) GetMessage() string {
+	return s.Message
+}
+
+// SetEnvironmentID sets the value of EnvironmentID.
+func (s *EnvironmentFieldError) SetEnvironmentID(val uuid.UUID) {
+	s.EnvironmentID = val
+}
+
+// SetField sets the value of Field.
+func (s *EnvironmentFieldError) SetField(val OptNilString) {
+	s.Field = val
+}
+
+// SetMessage sets the value of Message.
+func (s *EnvironmentFieldError) SetMessage(val string) {
+	s.Message = val
+}
 
 // Ref: #/components/schemas/EnvironmentGetItem
 type EnvironmentGetItem struct {
@@ -3621,6 +4462,7 @@ type EnvironmentGetItem struct {
 	Context   string    `json:"context"`
 	IsDefault OptBool   `json:"is_default"`
 	IsGlobal  OptBool   `json:"is_global"`
+	Position  OptNilInt `json:"position"`
 }
 
 // GetID returns the value of ID.
@@ -3653,6 +4495,11 @@ func (s *EnvironmentGetItem) GetIsGlobal() OptBool {
 	return s.IsGlobal
 }
 
+// GetPosition returns the value of Position.
+func (s *EnvironmentGetItem) GetPosition() OptNilInt {
+	return s.Position
+}
+
 // SetID sets the value of ID.
 func (s *EnvironmentGetItem) SetID(val uuid.UUID) {
 	s.ID = val
@@ -3683,19 +4530,61 @@ func (s *EnvironmentGetItem) SetIsGlobal(val OptBool) {
 	s.IsGlobal = val
 }
 
-// Ref: #/components/schemas/EnvironmentUpdateGlobal
-type EnvironmentUpdateGlobal struct {
-	IsGlobal bool `json:"is_global"`
+// SetPosition sets the value of Position.
+func (s *EnvironmentGetItem) SetPosition(val OptNilInt) {
+	s.Position = val
+}
+
+// Ref: #/components/schemas/EnvironmentUIMetadata
+type EnvironmentUIMetadata struct {
+	EnvironmentID uuid.UUID           `json:"environment_id"`
+	UIMetadata    []UIElementMetadata `json:"ui_metadata"`
+}
+
+// GetEnvironmentID returns the value of EnvironmentID.
+func (s *EnvironmentUIMetadata) GetEnvironmentID() uuid.UUID {
+	return s.EnvironmentID
+}
+
+// GetUIMetadata returns the value of UIMetadata.
+func (s *EnvironmentUIMetadata) GetUIMetadata() []UIElementMetadata {
+	return s.UIMetadata
+}
+
+// SetEnvironmentID sets the value of EnvironmentID.
+func (s *EnvironmentUIMetadata) SetEnvironmentID(val uuid.UUID) {
+	s.EnvironmentID = val
+}
+
+// SetUIMetadata sets the value of UIMetadata.
+func (s *EnvironmentUIMetadata) SetUIMetadata(val []UIElementMetadata) {
+	s.UIMetadata = val
+}
+
+// Ref: #/components/schemas/EnvironmentUpdate
+type EnvironmentUpdate struct {
+	IsGlobal OptNilBool `json:"is_global"`
+	Position OptNilInt  `json:"position"`
 }
 
 // GetIsGlobal returns the value of IsGlobal.
-func (s *EnvironmentUpdateGlobal) GetIsGlobal() bool {
+func (s *EnvironmentUpdate) GetIsGlobal() OptNilBool {
 	return s.IsGlobal
 }
 
+// GetPosition returns the value of Position.
+func (s *EnvironmentUpdate) GetPosition() OptNilInt {
+	return s.Position
+}
+
 // SetIsGlobal sets the value of IsGlobal.
-func (s *EnvironmentUpdateGlobal) SetIsGlobal(val bool) {
+func (s *EnvironmentUpdate) SetIsGlobal(val OptNilBool) {
 	s.IsGlobal = val
+}
+
+// SetPosition sets the value of Position.
+func (s *EnvironmentUpdate) SetPosition(val OptNilInt) {
+	s.Position = val
 }
 
 // Ref: #/components/schemas/EnvironmentsGet
@@ -3723,6 +4612,9 @@ const (
 	EventEntityTypeOutputPort     EventEntityType = "output_port"
 	EventEntityTypeTechnicalAsset EventEntityType = "technical_asset"
 	EventEntityTypeUser           EventEntityType = "user"
+	EventEntityTypeIdentity       EventEntityType = "identity"
+	EventEntityTypeExploration    EventEntityType = "exploration"
+	EventEntityTypeAnnouncement   EventEntityType = "announcement"
 )
 
 // AllValues returns all EventEntityType values.
@@ -3732,6 +4624,9 @@ func (EventEntityType) AllValues() []EventEntityType {
 		EventEntityTypeOutputPort,
 		EventEntityTypeTechnicalAsset,
 		EventEntityTypeUser,
+		EventEntityTypeIdentity,
+		EventEntityTypeExploration,
+		EventEntityTypeAnnouncement,
 	}
 }
 
@@ -3745,6 +4640,12 @@ func (s EventEntityType) MarshalText() ([]byte, error) {
 	case EventEntityTypeTechnicalAsset:
 		return []byte(s), nil
 	case EventEntityTypeUser:
+		return []byte(s), nil
+	case EventEntityTypeIdentity:
+		return []byte(s), nil
+	case EventEntityTypeExploration:
+		return []byte(s), nil
+	case EventEntityTypeAnnouncement:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -3765,6 +4666,15 @@ func (s *EventEntityType) UnmarshalText(data []byte) error {
 		return nil
 	case EventEntityTypeUser:
 		*s = EventEntityTypeUser
+		return nil
+	case EventEntityTypeIdentity:
+		*s = EventEntityTypeIdentity
+		return nil
+	case EventEntityTypeExploration:
+		*s = EventEntityTypeExploration
+		return nil
+	case EventEntityTypeAnnouncement:
+		*s = EventEntityTypeAnnouncement
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -3987,6 +4897,27 @@ func (s *GetAllPlatformsResponse) SetPlatforms(val []Platform) {
 
 func (*GetAllPlatformsResponse) getAllPlatformsRes() {}
 
+// Ref: #/components/schemas/GetAnnouncementsResponse
+type GetAnnouncementsResponse struct {
+	Announcements []Announcement `json:"announcements"`
+}
+
+// GetAnnouncements returns the value of Announcements.
+func (s *GetAnnouncementsResponse) GetAnnouncements() []Announcement {
+	return s.Announcements
+}
+
+// SetAnnouncements sets the value of Announcements.
+func (s *GetAnnouncementsResponse) SetAnnouncements(val []Announcement) {
+	s.Announcements = val
+}
+
+func (*GetAnnouncementsResponse) getOutputPortAnnouncementsRes() {}
+
+type GetCurrentUserForbiddenApplicationJSON jx.Raw
+
+func (*GetCurrentUserForbiddenApplicationJSON) getCurrentUserRes() {}
+
 // Ref: #/components/schemas/GetDataProductInputPortsResponse
 type GetDataProductInputPortsResponse struct {
 	InputPorts []AbstractDataProductInputPort `json:"input_ports"`
@@ -4023,18 +4954,19 @@ func (*GetDataProductOutputPortsResponse) getDataProductOutputPortsRes() {}
 
 // Ref: #/components/schemas/GetDataProductResponse
 type GetDataProductResponse struct {
-	ID          uuid.UUID                 `json:"id"`
-	Name        string                    `json:"name"`
-	Description string                    `json:"description"`
-	Namespace   string                    `json:"namespace"`
-	Status      AbstractDataProductStatus `json:"status"`
-	Finalizers  []string                  `json:"finalizers"`
-	Tags        []Tag                     `json:"tags"`
-	Usage       NilString                 `json:"usage"`
-	Domain      Domain                    `json:"domain"`
-	Type        DataProductType           `json:"type"`
-	Visibility  DataProductVisibility     `json:"visibility"`
-	About       NilString                 `json:"about"`
+	ID           uuid.UUID                 `json:"id"`
+	Name         string                    `json:"name"`
+	Description  string                    `json:"description"`
+	Namespace    string                    `json:"namespace"`
+	Status       AbstractDataProductStatus `json:"status"`
+	Finalizers   []string                  `json:"finalizers"`
+	Tags         []Tag                     `json:"tags"`
+	Usage        NilString                 `json:"usage"`
+	Domain       Domain                    `json:"domain"`
+	Type         DataProductType           `json:"type"`
+	Visibility   DataProductVisibility     `json:"visibility"`
+	Environments []DataProductEnvironment  `json:"environments"`
+	About        NilString                 `json:"about"`
 }
 
 // GetID returns the value of ID.
@@ -4090,6 +5022,11 @@ func (s *GetDataProductResponse) GetType() DataProductType {
 // GetVisibility returns the value of Visibility.
 func (s *GetDataProductResponse) GetVisibility() DataProductVisibility {
 	return s.Visibility
+}
+
+// GetEnvironments returns the value of Environments.
+func (s *GetDataProductResponse) GetEnvironments() []DataProductEnvironment {
+	return s.Environments
 }
 
 // GetAbout returns the value of About.
@@ -4150,6 +5087,11 @@ func (s *GetDataProductResponse) SetType(val DataProductType) {
 // SetVisibility sets the value of Visibility.
 func (s *GetDataProductResponse) SetVisibility(val DataProductVisibility) {
 	s.Visibility = val
+}
+
+// SetEnvironments sets the value of Environments.
+func (s *GetDataProductResponse) SetEnvironments(val []DataProductEnvironment) {
+	s.Environments = val
 }
 
 // SetAbout sets the value of About.
@@ -4223,6 +5165,7 @@ type GetDataProductsResponseItem struct {
 	Domain              Domain                    `json:"domain"`
 	Type                DataProductType           `json:"type"`
 	Visibility          DataProductVisibility     `json:"visibility"`
+	Environments        []DataProductEnvironment  `json:"environments"`
 	UserCount           int                       `json:"user_count"`
 	InputPortCount      int                       `json:"input_port_count"`
 	TechnicalAssetCount int                       `json:"technical_asset_count"`
@@ -4281,6 +5224,11 @@ func (s *GetDataProductsResponseItem) GetType() DataProductType {
 // GetVisibility returns the value of Visibility.
 func (s *GetDataProductsResponseItem) GetVisibility() DataProductVisibility {
 	return s.Visibility
+}
+
+// GetEnvironments returns the value of Environments.
+func (s *GetDataProductsResponseItem) GetEnvironments() []DataProductEnvironment {
+	return s.Environments
 }
 
 // GetUserCount returns the value of UserCount.
@@ -4353,6 +5301,11 @@ func (s *GetDataProductsResponseItem) SetVisibility(val DataProductVisibility) {
 	s.Visibility = val
 }
 
+// SetEnvironments sets the value of Environments.
+func (s *GetDataProductsResponseItem) SetEnvironments(val []DataProductEnvironment) {
+	s.Environments = val
+}
+
 // SetUserCount sets the value of UserCount.
 func (s *GetDataProductsResponseItem) SetUserCount(val int) {
 	s.UserCount = val
@@ -4370,10 +5323,12 @@ func (s *GetDataProductsResponseItem) SetTechnicalAssetCount(val int) {
 
 // Ref: #/components/schemas/GetDomainResponse
 type GetDomainResponse struct {
-	ID           uuid.UUID            `json:"id"`
-	Name         string               `json:"name"`
-	Description  string               `json:"description"`
-	Environments []EnvironmentGetItem `json:"environments"`
+	ID          uuid.UUID    `json:"id"`
+	Name        string       `json:"name"`
+	Namespace   string       `json:"namespace"`
+	Description string       `json:"description"`
+	Status      DomainStatus `json:"status"`
+	Finalizers  []string     `json:"finalizers"`
 }
 
 // GetID returns the value of ID.
@@ -4386,14 +5341,24 @@ func (s *GetDomainResponse) GetName() string {
 	return s.Name
 }
 
+// GetNamespace returns the value of Namespace.
+func (s *GetDomainResponse) GetNamespace() string {
+	return s.Namespace
+}
+
 // GetDescription returns the value of Description.
 func (s *GetDomainResponse) GetDescription() string {
 	return s.Description
 }
 
-// GetEnvironments returns the value of Environments.
-func (s *GetDomainResponse) GetEnvironments() []EnvironmentGetItem {
-	return s.Environments
+// GetStatus returns the value of Status.
+func (s *GetDomainResponse) GetStatus() DomainStatus {
+	return s.Status
+}
+
+// GetFinalizers returns the value of Finalizers.
+func (s *GetDomainResponse) GetFinalizers() []string {
+	return s.Finalizers
 }
 
 // SetID sets the value of ID.
@@ -4406,25 +5371,37 @@ func (s *GetDomainResponse) SetName(val string) {
 	s.Name = val
 }
 
+// SetNamespace sets the value of Namespace.
+func (s *GetDomainResponse) SetNamespace(val string) {
+	s.Namespace = val
+}
+
 // SetDescription sets the value of Description.
 func (s *GetDomainResponse) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetEnvironments sets the value of Environments.
-func (s *GetDomainResponse) SetEnvironments(val []EnvironmentGetItem) {
-	s.Environments = val
+// SetStatus sets the value of Status.
+func (s *GetDomainResponse) SetStatus(val DomainStatus) {
+	s.Status = val
+}
+
+// SetFinalizers sets the value of Finalizers.
+func (s *GetDomainResponse) SetFinalizers(val []string) {
+	s.Finalizers = val
 }
 
 func (*GetDomainResponse) getDomainRes() {}
 
 // Ref: #/components/schemas/GetDomainsItem
 type GetDomainsItem struct {
-	ID                       uuid.UUID            `json:"id"`
-	Name                     string               `json:"name"`
-	Description              string               `json:"description"`
-	Environments             []EnvironmentGetItem `json:"environments"`
-	AbstractDataProductCount int                  `json:"abstract_data_product_count"`
+	ID                       uuid.UUID    `json:"id"`
+	Name                     string       `json:"name"`
+	Namespace                string       `json:"namespace"`
+	Description              string       `json:"description"`
+	Status                   DomainStatus `json:"status"`
+	Finalizers               []string     `json:"finalizers"`
+	AbstractDataProductCount int          `json:"abstract_data_product_count"`
 }
 
 // GetID returns the value of ID.
@@ -4437,14 +5414,24 @@ func (s *GetDomainsItem) GetName() string {
 	return s.Name
 }
 
+// GetNamespace returns the value of Namespace.
+func (s *GetDomainsItem) GetNamespace() string {
+	return s.Namespace
+}
+
 // GetDescription returns the value of Description.
 func (s *GetDomainsItem) GetDescription() string {
 	return s.Description
 }
 
-// GetEnvironments returns the value of Environments.
-func (s *GetDomainsItem) GetEnvironments() []EnvironmentGetItem {
-	return s.Environments
+// GetStatus returns the value of Status.
+func (s *GetDomainsItem) GetStatus() DomainStatus {
+	return s.Status
+}
+
+// GetFinalizers returns the value of Finalizers.
+func (s *GetDomainsItem) GetFinalizers() []string {
+	return s.Finalizers
 }
 
 // GetAbstractDataProductCount returns the value of AbstractDataProductCount.
@@ -4462,14 +5449,24 @@ func (s *GetDomainsItem) SetName(val string) {
 	s.Name = val
 }
 
+// SetNamespace sets the value of Namespace.
+func (s *GetDomainsItem) SetNamespace(val string) {
+	s.Namespace = val
+}
+
 // SetDescription sets the value of Description.
 func (s *GetDomainsItem) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetEnvironments sets the value of Environments.
-func (s *GetDomainsItem) SetEnvironments(val []EnvironmentGetItem) {
-	s.Environments = val
+// SetStatus sets the value of Status.
+func (s *GetDomainsItem) SetStatus(val DomainStatus) {
+	s.Status = val
+}
+
+// SetFinalizers sets the value of Finalizers.
+func (s *GetDomainsItem) SetFinalizers(val []string) {
+	s.Finalizers = val
 }
 
 // SetAbstractDataProductCount sets the value of AbstractDataProductCount.
@@ -4525,11 +5522,15 @@ type GetEventHistoryResponseItem struct {
 	CreatedOn                time.Time             `json:"created_on"`
 	DeletedSubjectIdentifier OptNilString          `json:"deleted_subject_identifier"`
 	DeletedTargetIdentifier  OptNilString          `json:"deleted_target_identifier"`
-	Actor                    User                  `json:"actor"`
+	DeletedActorIdentifier   OptNilString          `json:"deleted_actor_identifier"`
+	Actor                    OptNilUser            `json:"actor"`
 	DataProduct              OptNilDataProduct     `json:"data_product"`
 	User                     OptNilUser            `json:"user"`
 	OutputPort               OptNilOutputPort      `json:"output_port"`
 	TechnicalAsset           OptNilTechnicalAsset  `json:"technical_asset"`
+	Exploration              OptNilExploration     `json:"exploration"`
+	Identity                 OptNilIdentityGet     `json:"identity"`
+	Announcement             OptNilAnnouncement    `json:"announcement"`
 }
 
 // GetID returns the value of ID.
@@ -4582,8 +5583,13 @@ func (s *GetEventHistoryResponseItem) GetDeletedTargetIdentifier() OptNilString 
 	return s.DeletedTargetIdentifier
 }
 
+// GetDeletedActorIdentifier returns the value of DeletedActorIdentifier.
+func (s *GetEventHistoryResponseItem) GetDeletedActorIdentifier() OptNilString {
+	return s.DeletedActorIdentifier
+}
+
 // GetActor returns the value of Actor.
-func (s *GetEventHistoryResponseItem) GetActor() User {
+func (s *GetEventHistoryResponseItem) GetActor() OptNilUser {
 	return s.Actor
 }
 
@@ -4605,6 +5611,21 @@ func (s *GetEventHistoryResponseItem) GetOutputPort() OptNilOutputPort {
 // GetTechnicalAsset returns the value of TechnicalAsset.
 func (s *GetEventHistoryResponseItem) GetTechnicalAsset() OptNilTechnicalAsset {
 	return s.TechnicalAsset
+}
+
+// GetExploration returns the value of Exploration.
+func (s *GetEventHistoryResponseItem) GetExploration() OptNilExploration {
+	return s.Exploration
+}
+
+// GetIdentity returns the value of Identity.
+func (s *GetEventHistoryResponseItem) GetIdentity() OptNilIdentityGet {
+	return s.Identity
+}
+
+// GetAnnouncement returns the value of Announcement.
+func (s *GetEventHistoryResponseItem) GetAnnouncement() OptNilAnnouncement {
+	return s.Announcement
 }
 
 // SetID sets the value of ID.
@@ -4657,8 +5678,13 @@ func (s *GetEventHistoryResponseItem) SetDeletedTargetIdentifier(val OptNilStrin
 	s.DeletedTargetIdentifier = val
 }
 
+// SetDeletedActorIdentifier sets the value of DeletedActorIdentifier.
+func (s *GetEventHistoryResponseItem) SetDeletedActorIdentifier(val OptNilString) {
+	s.DeletedActorIdentifier = val
+}
+
 // SetActor sets the value of Actor.
-func (s *GetEventHistoryResponseItem) SetActor(val User) {
+func (s *GetEventHistoryResponseItem) SetActor(val OptNilUser) {
 	s.Actor = val
 }
 
@@ -4680,6 +5706,21 @@ func (s *GetEventHistoryResponseItem) SetOutputPort(val OptNilOutputPort) {
 // SetTechnicalAsset sets the value of TechnicalAsset.
 func (s *GetEventHistoryResponseItem) SetTechnicalAsset(val OptNilTechnicalAsset) {
 	s.TechnicalAsset = val
+}
+
+// SetExploration sets the value of Exploration.
+func (s *GetEventHistoryResponseItem) SetExploration(val OptNilExploration) {
+	s.Exploration = val
+}
+
+// SetIdentity sets the value of Identity.
+func (s *GetEventHistoryResponseItem) SetIdentity(val OptNilIdentityGet) {
+	s.Identity = val
+}
+
+// SetAnnouncement sets the value of Announcement.
+func (s *GetEventHistoryResponseItem) SetAnnouncement(val OptNilAnnouncement) {
+	s.Announcement = val
 }
 
 // Ref: #/components/schemas/GetExplorationInputPortsResponse
@@ -4810,6 +5851,14 @@ func (s *GetExplorationsResponse) SetExplorations(val []Exploration) {
 
 func (*GetExplorationsResponse) getExplorationsRes() {}
 
+type GetGroupMembersNotFoundApplicationJSON jx.Raw
+
+func (*GetGroupMembersNotFoundApplicationJSON) getGroupMembersRes() {}
+
+type GetGroupNotFoundApplicationJSON jx.Raw
+
+func (*GetGroupNotFoundApplicationJSON) getGroupRes() {}
+
 // Ref: #/components/schemas/GetInputPortsForOutputPortResponse
 type GetInputPortsForOutputPortResponse struct {
 	InputPorts []OutputPortInputPort `json:"input_ports"`
@@ -4826,6 +5875,10 @@ func (s *GetInputPortsForOutputPortResponse) SetInputPorts(val []OutputPortInput
 }
 
 func (*GetInputPortsForOutputPortResponse) getInputPortsForOutputPortRes() {}
+
+type GetMachineUserNotFoundApplicationJSON jx.Raw
+
+func (*GetMachineUserNotFoundApplicationJSON) getMachineUserRes() {}
 
 // Ref: #/components/schemas/GetOutputPortAccessDurationsResponse
 type GetOutputPortAccessDurationsResponse struct {
@@ -4885,6 +5938,7 @@ type GetOutputPortResponse struct {
 	RolledUpTags                  []Tag                    `json:"rolled_up_tags"`
 	DataProductSettings           []OutputPortSettingValue `json:"data_product_settings"`
 	TechnicalAssetLinks           []TechnicalAssetLink     `json:"technical_asset_links"`
+	AllowedConsumers              AllowedConsumers         `json:"allowed_consumers"`
 }
 
 // GetID returns the value of ID.
@@ -4972,6 +6026,11 @@ func (s *GetOutputPortResponse) GetTechnicalAssetLinks() []TechnicalAssetLink {
 	return s.TechnicalAssetLinks
 }
 
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *GetOutputPortResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
 // SetID sets the value of ID.
 func (s *GetOutputPortResponse) SetID(val uuid.UUID) {
 	s.ID = val
@@ -5057,11 +6116,224 @@ func (s *GetOutputPortResponse) SetTechnicalAssetLinks(val []TechnicalAssetLink)
 	s.TechnicalAssetLinks = val
 }
 
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *GetOutputPortResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
 func (*GetOutputPortResponse) getOutputPortRes() {}
 
 type GetOutputPortSchemaNotFoundApplicationJSON jx.Raw
 
 func (*GetOutputPortSchemaNotFoundApplicationJSON) getOutputPortSchemaRes() {}
+
+// Ref: #/components/schemas/GetOutputPortsResponse
+type GetOutputPortsResponse struct {
+	OutputPorts []GetOutputPortsResponseItem `json:"output_ports"`
+}
+
+// GetOutputPorts returns the value of OutputPorts.
+func (s *GetOutputPortsResponse) GetOutputPorts() []GetOutputPortsResponseItem {
+	return s.OutputPorts
+}
+
+// SetOutputPorts sets the value of OutputPorts.
+func (s *GetOutputPortsResponse) SetOutputPorts(val []GetOutputPortsResponseItem) {
+	s.OutputPorts = val
+}
+
+func (*GetOutputPortsResponse) getOutputPortsRes() {}
+
+// Ref: #/components/schemas/GetOutputPortsResponseItem
+type GetOutputPortsResponseItem struct {
+	ID                            uuid.UUID               `json:"id"`
+	Namespace                     string                  `json:"namespace"`
+	Name                          string                  `json:"name"`
+	Description                   string                  `json:"description"`
+	Status                        OutputPortStatus        `json:"status"`
+	Usage                         NilString               `json:"usage"`
+	AccessType                    OutputPortAccessType    `json:"access_type"`
+	DataProductAccessDurationType AccessDurationType      `json:"data_product_access_duration_type"`
+	ExplorationAccessDurationType AccessDurationType      `json:"exploration_access_duration_type"`
+	DataProductID                 uuid.UUID               `json:"data_product_id"`
+	Tags                          []Tag                   `json:"tags"`
+	Domain                        Domain                  `json:"domain"`
+	AccessModes                   []AccessMode            `json:"access_modes"`
+	AbstractDataProductCount      int                     `json:"abstract_data_product_count"`
+	TechnicalAssetsCount          int                     `json:"technical_assets_count"`
+	DataProductName               string                  `json:"data_product_name"`
+	DataQualityStatus             OptNilDataQualityStatus `json:"data_quality_status"`
+}
+
+// GetID returns the value of ID.
+func (s *GetOutputPortsResponseItem) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetNamespace returns the value of Namespace.
+func (s *GetOutputPortsResponseItem) GetNamespace() string {
+	return s.Namespace
+}
+
+// GetName returns the value of Name.
+func (s *GetOutputPortsResponseItem) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *GetOutputPortsResponseItem) GetDescription() string {
+	return s.Description
+}
+
+// GetStatus returns the value of Status.
+func (s *GetOutputPortsResponseItem) GetStatus() OutputPortStatus {
+	return s.Status
+}
+
+// GetUsage returns the value of Usage.
+func (s *GetOutputPortsResponseItem) GetUsage() NilString {
+	return s.Usage
+}
+
+// GetAccessType returns the value of AccessType.
+func (s *GetOutputPortsResponseItem) GetAccessType() OutputPortAccessType {
+	return s.AccessType
+}
+
+// GetDataProductAccessDurationType returns the value of DataProductAccessDurationType.
+func (s *GetOutputPortsResponseItem) GetDataProductAccessDurationType() AccessDurationType {
+	return s.DataProductAccessDurationType
+}
+
+// GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
+func (s *GetOutputPortsResponseItem) GetExplorationAccessDurationType() AccessDurationType {
+	return s.ExplorationAccessDurationType
+}
+
+// GetDataProductID returns the value of DataProductID.
+func (s *GetOutputPortsResponseItem) GetDataProductID() uuid.UUID {
+	return s.DataProductID
+}
+
+// GetTags returns the value of Tags.
+func (s *GetOutputPortsResponseItem) GetTags() []Tag {
+	return s.Tags
+}
+
+// GetDomain returns the value of Domain.
+func (s *GetOutputPortsResponseItem) GetDomain() Domain {
+	return s.Domain
+}
+
+// GetAccessModes returns the value of AccessModes.
+func (s *GetOutputPortsResponseItem) GetAccessModes() []AccessMode {
+	return s.AccessModes
+}
+
+// GetAbstractDataProductCount returns the value of AbstractDataProductCount.
+func (s *GetOutputPortsResponseItem) GetAbstractDataProductCount() int {
+	return s.AbstractDataProductCount
+}
+
+// GetTechnicalAssetsCount returns the value of TechnicalAssetsCount.
+func (s *GetOutputPortsResponseItem) GetTechnicalAssetsCount() int {
+	return s.TechnicalAssetsCount
+}
+
+// GetDataProductName returns the value of DataProductName.
+func (s *GetOutputPortsResponseItem) GetDataProductName() string {
+	return s.DataProductName
+}
+
+// GetDataQualityStatus returns the value of DataQualityStatus.
+func (s *GetOutputPortsResponseItem) GetDataQualityStatus() OptNilDataQualityStatus {
+	return s.DataQualityStatus
+}
+
+// SetID sets the value of ID.
+func (s *GetOutputPortsResponseItem) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetNamespace sets the value of Namespace.
+func (s *GetOutputPortsResponseItem) SetNamespace(val string) {
+	s.Namespace = val
+}
+
+// SetName sets the value of Name.
+func (s *GetOutputPortsResponseItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *GetOutputPortsResponseItem) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetStatus sets the value of Status.
+func (s *GetOutputPortsResponseItem) SetStatus(val OutputPortStatus) {
+	s.Status = val
+}
+
+// SetUsage sets the value of Usage.
+func (s *GetOutputPortsResponseItem) SetUsage(val NilString) {
+	s.Usage = val
+}
+
+// SetAccessType sets the value of AccessType.
+func (s *GetOutputPortsResponseItem) SetAccessType(val OutputPortAccessType) {
+	s.AccessType = val
+}
+
+// SetDataProductAccessDurationType sets the value of DataProductAccessDurationType.
+func (s *GetOutputPortsResponseItem) SetDataProductAccessDurationType(val AccessDurationType) {
+	s.DataProductAccessDurationType = val
+}
+
+// SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
+func (s *GetOutputPortsResponseItem) SetExplorationAccessDurationType(val AccessDurationType) {
+	s.ExplorationAccessDurationType = val
+}
+
+// SetDataProductID sets the value of DataProductID.
+func (s *GetOutputPortsResponseItem) SetDataProductID(val uuid.UUID) {
+	s.DataProductID = val
+}
+
+// SetTags sets the value of Tags.
+func (s *GetOutputPortsResponseItem) SetTags(val []Tag) {
+	s.Tags = val
+}
+
+// SetDomain sets the value of Domain.
+func (s *GetOutputPortsResponseItem) SetDomain(val Domain) {
+	s.Domain = val
+}
+
+// SetAccessModes sets the value of AccessModes.
+func (s *GetOutputPortsResponseItem) SetAccessModes(val []AccessMode) {
+	s.AccessModes = val
+}
+
+// SetAbstractDataProductCount sets the value of AbstractDataProductCount.
+func (s *GetOutputPortsResponseItem) SetAbstractDataProductCount(val int) {
+	s.AbstractDataProductCount = val
+}
+
+// SetTechnicalAssetsCount sets the value of TechnicalAssetsCount.
+func (s *GetOutputPortsResponseItem) SetTechnicalAssetsCount(val int) {
+	s.TechnicalAssetsCount = val
+}
+
+// SetDataProductName sets the value of DataProductName.
+func (s *GetOutputPortsResponseItem) SetDataProductName(val string) {
+	s.DataProductName = val
+}
+
+// SetDataQualityStatus sets the value of DataQualityStatus.
+func (s *GetOutputPortsResponseItem) SetDataQualityStatus(val OptNilDataQualityStatus) {
+	s.DataQualityStatus = val
+}
 
 type GetPlatformServiceConfigNotFoundApplicationJSON jx.Raw
 
@@ -5101,6 +6373,284 @@ func (s *GetRolesResponse) SetRoles(val []Role) {
 
 func (*GetRolesResponse) getRolesRes() {}
 
+// Ref: #/components/schemas/GetTechnicalAssetResponse
+type GetTechnicalAssetResponse struct {
+	ID               uuid.UUID            `json:"id"`
+	Name             string               `json:"name"`
+	Description      string               `json:"description"`
+	Namespace        string               `json:"namespace"`
+	OwnerID          uuid.UUID            `json:"owner_id"`
+	PlatformID       OptNilUUID           `json:"platform_id"`
+	ServiceID        OptNilUUID           `json:"service_id"`
+	Status           TechnicalAssetStatus `json:"status"`
+	TechnicalMapping TechnicalMapping     `json:"technical_mapping"`
+	AccessModes      []AccessMode         `json:"access_modes"`
+	// Configuration of the technical asset. The available fields depend on `name`; retrieve them from
+	// /v2/plugins/{name}/form.
+	Configuration     GetTechnicalAssetResponseConfiguration     `json:"configuration"`
+	Owner             DataProduct                                `json:"owner"`
+	Environments      []DataProductEnvironment                   `json:"environments"`
+	OutputPortLinks   []OutputPortLink                           `json:"output_port_links"`
+	Tags              []Tag                                      `json:"tags"`
+	EnvironmentValues GetTechnicalAssetResponseEnvironmentValues `json:"environment_values"`
+	// DEPRECATED: Use 'technical_mapping' instead. This field will be removed in a future version.
+	SourceAligned bool            `json:"sourceAligned"`
+	ResultString  string          `json:"result_string"`
+	TechnicalInfo []TechnicalInfo `json:"technical_info"`
+}
+
+// GetID returns the value of ID.
+func (s *GetTechnicalAssetResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *GetTechnicalAssetResponse) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *GetTechnicalAssetResponse) GetDescription() string {
+	return s.Description
+}
+
+// GetNamespace returns the value of Namespace.
+func (s *GetTechnicalAssetResponse) GetNamespace() string {
+	return s.Namespace
+}
+
+// GetOwnerID returns the value of OwnerID.
+func (s *GetTechnicalAssetResponse) GetOwnerID() uuid.UUID {
+	return s.OwnerID
+}
+
+// GetPlatformID returns the value of PlatformID.
+func (s *GetTechnicalAssetResponse) GetPlatformID() OptNilUUID {
+	return s.PlatformID
+}
+
+// GetServiceID returns the value of ServiceID.
+func (s *GetTechnicalAssetResponse) GetServiceID() OptNilUUID {
+	return s.ServiceID
+}
+
+// GetStatus returns the value of Status.
+func (s *GetTechnicalAssetResponse) GetStatus() TechnicalAssetStatus {
+	return s.Status
+}
+
+// GetTechnicalMapping returns the value of TechnicalMapping.
+func (s *GetTechnicalAssetResponse) GetTechnicalMapping() TechnicalMapping {
+	return s.TechnicalMapping
+}
+
+// GetAccessModes returns the value of AccessModes.
+func (s *GetTechnicalAssetResponse) GetAccessModes() []AccessMode {
+	return s.AccessModes
+}
+
+// GetConfiguration returns the value of Configuration.
+func (s *GetTechnicalAssetResponse) GetConfiguration() GetTechnicalAssetResponseConfiguration {
+	return s.Configuration
+}
+
+// GetOwner returns the value of Owner.
+func (s *GetTechnicalAssetResponse) GetOwner() DataProduct {
+	return s.Owner
+}
+
+// GetEnvironments returns the value of Environments.
+func (s *GetTechnicalAssetResponse) GetEnvironments() []DataProductEnvironment {
+	return s.Environments
+}
+
+// GetOutputPortLinks returns the value of OutputPortLinks.
+func (s *GetTechnicalAssetResponse) GetOutputPortLinks() []OutputPortLink {
+	return s.OutputPortLinks
+}
+
+// GetTags returns the value of Tags.
+func (s *GetTechnicalAssetResponse) GetTags() []Tag {
+	return s.Tags
+}
+
+// GetEnvironmentValues returns the value of EnvironmentValues.
+func (s *GetTechnicalAssetResponse) GetEnvironmentValues() GetTechnicalAssetResponseEnvironmentValues {
+	return s.EnvironmentValues
+}
+
+// GetSourceAligned returns the value of SourceAligned.
+func (s *GetTechnicalAssetResponse) GetSourceAligned() bool {
+	return s.SourceAligned
+}
+
+// GetResultString returns the value of ResultString.
+func (s *GetTechnicalAssetResponse) GetResultString() string {
+	return s.ResultString
+}
+
+// GetTechnicalInfo returns the value of TechnicalInfo.
+func (s *GetTechnicalAssetResponse) GetTechnicalInfo() []TechnicalInfo {
+	return s.TechnicalInfo
+}
+
+// SetID sets the value of ID.
+func (s *GetTechnicalAssetResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *GetTechnicalAssetResponse) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *GetTechnicalAssetResponse) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetNamespace sets the value of Namespace.
+func (s *GetTechnicalAssetResponse) SetNamespace(val string) {
+	s.Namespace = val
+}
+
+// SetOwnerID sets the value of OwnerID.
+func (s *GetTechnicalAssetResponse) SetOwnerID(val uuid.UUID) {
+	s.OwnerID = val
+}
+
+// SetPlatformID sets the value of PlatformID.
+func (s *GetTechnicalAssetResponse) SetPlatformID(val OptNilUUID) {
+	s.PlatformID = val
+}
+
+// SetServiceID sets the value of ServiceID.
+func (s *GetTechnicalAssetResponse) SetServiceID(val OptNilUUID) {
+	s.ServiceID = val
+}
+
+// SetStatus sets the value of Status.
+func (s *GetTechnicalAssetResponse) SetStatus(val TechnicalAssetStatus) {
+	s.Status = val
+}
+
+// SetTechnicalMapping sets the value of TechnicalMapping.
+func (s *GetTechnicalAssetResponse) SetTechnicalMapping(val TechnicalMapping) {
+	s.TechnicalMapping = val
+}
+
+// SetAccessModes sets the value of AccessModes.
+func (s *GetTechnicalAssetResponse) SetAccessModes(val []AccessMode) {
+	s.AccessModes = val
+}
+
+// SetConfiguration sets the value of Configuration.
+func (s *GetTechnicalAssetResponse) SetConfiguration(val GetTechnicalAssetResponseConfiguration) {
+	s.Configuration = val
+}
+
+// SetOwner sets the value of Owner.
+func (s *GetTechnicalAssetResponse) SetOwner(val DataProduct) {
+	s.Owner = val
+}
+
+// SetEnvironments sets the value of Environments.
+func (s *GetTechnicalAssetResponse) SetEnvironments(val []DataProductEnvironment) {
+	s.Environments = val
+}
+
+// SetOutputPortLinks sets the value of OutputPortLinks.
+func (s *GetTechnicalAssetResponse) SetOutputPortLinks(val []OutputPortLink) {
+	s.OutputPortLinks = val
+}
+
+// SetTags sets the value of Tags.
+func (s *GetTechnicalAssetResponse) SetTags(val []Tag) {
+	s.Tags = val
+}
+
+// SetEnvironmentValues sets the value of EnvironmentValues.
+func (s *GetTechnicalAssetResponse) SetEnvironmentValues(val GetTechnicalAssetResponseEnvironmentValues) {
+	s.EnvironmentValues = val
+}
+
+// SetSourceAligned sets the value of SourceAligned.
+func (s *GetTechnicalAssetResponse) SetSourceAligned(val bool) {
+	s.SourceAligned = val
+}
+
+// SetResultString sets the value of ResultString.
+func (s *GetTechnicalAssetResponse) SetResultString(val string) {
+	s.ResultString = val
+}
+
+// SetTechnicalInfo sets the value of TechnicalInfo.
+func (s *GetTechnicalAssetResponse) SetTechnicalInfo(val []TechnicalInfo) {
+	s.TechnicalInfo = val
+}
+
+func (*GetTechnicalAssetResponse) getTechnicalAssetRes() {}
+
+// Configuration of the technical asset. The available fields depend on `name`; retrieve them from
+// /v2/plugins/{name}/form.
+type GetTechnicalAssetResponseConfiguration struct {
+	Name            string `json:"name"`
+	AdditionalProps GetTechnicalAssetResponseConfigurationAdditional
+}
+
+// GetName returns the value of Name.
+func (s *GetTechnicalAssetResponseConfiguration) GetName() string {
+	return s.Name
+}
+
+// GetAdditionalProps returns the value of AdditionalProps.
+func (s *GetTechnicalAssetResponseConfiguration) GetAdditionalProps() GetTechnicalAssetResponseConfigurationAdditional {
+	return s.AdditionalProps
+}
+
+// SetName sets the value of Name.
+func (s *GetTechnicalAssetResponseConfiguration) SetName(val string) {
+	s.Name = val
+}
+
+// SetAdditionalProps sets the value of AdditionalProps.
+func (s *GetTechnicalAssetResponseConfiguration) SetAdditionalProps(val GetTechnicalAssetResponseConfigurationAdditional) {
+	s.AdditionalProps = val
+}
+
+type GetTechnicalAssetResponseConfigurationAdditional map[string]jx.Raw
+
+func (s *GetTechnicalAssetResponseConfigurationAdditional) init() GetTechnicalAssetResponseConfigurationAdditional {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+type GetTechnicalAssetResponseEnvironmentValues map[string]GetTechnicalAssetResponseEnvironmentValuesItem
+
+func (s *GetTechnicalAssetResponseEnvironmentValues) init() GetTechnicalAssetResponseEnvironmentValues {
+	m := *s
+	if m == nil {
+		m = map[string]GetTechnicalAssetResponseEnvironmentValuesItem{}
+		*s = m
+	}
+	return m
+}
+
+type GetTechnicalAssetResponseEnvironmentValuesItem map[string]jx.Raw
+
+func (s *GetTechnicalAssetResponseEnvironmentValuesItem) init() GetTechnicalAssetResponseEnvironmentValuesItem {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
 // Ref: #/components/schemas/GetTechnicalAssetsResponse
 type GetTechnicalAssetsResponse struct {
 	TechnicalAssets []GetTechnicalAssetsResponseItem `json:"technical_assets"`
@@ -5134,6 +6684,7 @@ type GetTechnicalAssetsResponseItem struct {
 	// /v2/plugins/{name}/form.
 	Configuration   GetTechnicalAssetsResponseItemConfiguration `json:"configuration"`
 	Owner           DataProduct                                 `json:"owner"`
+	Environments    []DataProductEnvironment                    `json:"environments"`
 	OutputPortLinks []OutputPortLink                            `json:"output_port_links"`
 	Tags            []Tag                                       `json:"tags"`
 	// DEPRECATED: Use 'technical_mapping' instead. This field will be removed in a future version.
@@ -5200,6 +6751,11 @@ func (s *GetTechnicalAssetsResponseItem) GetConfiguration() GetTechnicalAssetsRe
 // GetOwner returns the value of Owner.
 func (s *GetTechnicalAssetsResponseItem) GetOwner() DataProduct {
 	return s.Owner
+}
+
+// GetEnvironments returns the value of Environments.
+func (s *GetTechnicalAssetsResponseItem) GetEnvironments() []DataProductEnvironment {
+	return s.Environments
 }
 
 // GetOutputPortLinks returns the value of OutputPortLinks.
@@ -5287,6 +6843,11 @@ func (s *GetTechnicalAssetsResponseItem) SetOwner(val DataProduct) {
 	s.Owner = val
 }
 
+// SetEnvironments sets the value of Environments.
+func (s *GetTechnicalAssetsResponseItem) SetEnvironments(val []DataProductEnvironment) {
+	s.Environments = val
+}
+
 // SetOutputPortLinks sets the value of OutputPortLinks.
 func (s *GetTechnicalAssetsResponseItem) SetOutputPortLinks(val []OutputPortLink) {
 	s.OutputPortLinks = val
@@ -5311,8 +6872,6 @@ func (s *GetTechnicalAssetsResponseItem) SetResultString(val string) {
 func (s *GetTechnicalAssetsResponseItem) SetTechnicalInfo(val []TechnicalInfo) {
 	s.TechnicalInfo = val
 }
-
-func (*GetTechnicalAssetsResponseItem) getTechnicalAssetRes() {}
 
 // Configuration of the technical asset. The available fields depend on `name`; retrieve them from
 // /v2/plugins/{name}/form.
@@ -5351,6 +6910,10 @@ func (s *GetTechnicalAssetsResponseItemConfigurationAdditional) init() GetTechni
 	}
 	return m
 }
+
+type GetUserGroupsNotFoundApplicationJSON jx.Raw
+
+func (*GetUserGroupsNotFoundApplicationJSON) getUserGroupsRes() {}
 
 // Ref: #/components/schemas/GetUserNotificationsResponse
 type GetUserNotificationsResponse struct {
@@ -5448,7 +7011,7 @@ func (*GetUsersResponse) getUsersRes() {}
 // Ref: #/components/schemas/GlobalRoleAssignmentResponse
 type GlobalRoleAssignmentResponse struct {
 	ID          uuid.UUID      `json:"id"`
-	User        User           `json:"user"`
+	Identity    IdentityGet    `json:"identity"`
 	Role        Role           `json:"role"`
 	Decision    DecisionStatus `json:"decision"`
 	RequestedOn NilDateTime    `json:"requested_on"`
@@ -5462,9 +7025,9 @@ func (s *GlobalRoleAssignmentResponse) GetID() uuid.UUID {
 	return s.ID
 }
 
-// GetUser returns the value of User.
-func (s *GlobalRoleAssignmentResponse) GetUser() User {
-	return s.User
+// GetIdentity returns the value of Identity.
+func (s *GlobalRoleAssignmentResponse) GetIdentity() IdentityGet {
+	return s.Identity
 }
 
 // GetRole returns the value of Role.
@@ -5502,9 +7065,9 @@ func (s *GlobalRoleAssignmentResponse) SetID(val uuid.UUID) {
 	s.ID = val
 }
 
-// SetUser sets the value of User.
-func (s *GlobalRoleAssignmentResponse) SetUser(val User) {
-	s.User = val
+// SetIdentity sets the value of Identity.
+func (s *GlobalRoleAssignmentResponse) SetIdentity(val IdentityGet) {
+	s.Identity = val
 }
 
 // SetRole sets the value of Role.
@@ -5537,7 +7100,637 @@ func (s *GlobalRoleAssignmentResponse) SetDecidedBy(val NilUser) {
 	s.DecidedBy = val
 }
 
+func (*GlobalRoleAssignmentResponse) createGlobalRoleAssignmentRes() {}
 func (*GlobalRoleAssignmentResponse) decideGlobalRoleAssignmentRes() {}
+func (*GlobalRoleAssignmentResponse) modifyGlobalRoleAssignmentRes() {}
+
+// Ref: #/components/schemas/GovernanceAssessmentResponse
+type GovernanceAssessmentResponse struct {
+	EvaluatedAt        time.Time                 `json:"evaluated_at"`
+	Score              NilFloat64                `json:"score"`
+	AssessmentRevision int                       `json:"assessment_revision"`
+	Checks             []GovernanceCheckResponse `json:"checks"`
+}
+
+// GetEvaluatedAt returns the value of EvaluatedAt.
+func (s *GovernanceAssessmentResponse) GetEvaluatedAt() time.Time {
+	return s.EvaluatedAt
+}
+
+// GetScore returns the value of Score.
+func (s *GovernanceAssessmentResponse) GetScore() NilFloat64 {
+	return s.Score
+}
+
+// GetAssessmentRevision returns the value of AssessmentRevision.
+func (s *GovernanceAssessmentResponse) GetAssessmentRevision() int {
+	return s.AssessmentRevision
+}
+
+// GetChecks returns the value of Checks.
+func (s *GovernanceAssessmentResponse) GetChecks() []GovernanceCheckResponse {
+	return s.Checks
+}
+
+// SetEvaluatedAt sets the value of EvaluatedAt.
+func (s *GovernanceAssessmentResponse) SetEvaluatedAt(val time.Time) {
+	s.EvaluatedAt = val
+}
+
+// SetScore sets the value of Score.
+func (s *GovernanceAssessmentResponse) SetScore(val NilFloat64) {
+	s.Score = val
+}
+
+// SetAssessmentRevision sets the value of AssessmentRevision.
+func (s *GovernanceAssessmentResponse) SetAssessmentRevision(val int) {
+	s.AssessmentRevision = val
+}
+
+// SetChecks sets the value of Checks.
+func (s *GovernanceAssessmentResponse) SetChecks(val []GovernanceCheckResponse) {
+	s.Checks = val
+}
+
+// Ref: #/components/schemas/GovernanceCheckResponse
+type GovernanceCheckResponse struct {
+	Key                 CheckKey                                `json:"key"`
+	Redacted            bool                                    `json:"redacted"`
+	EarnedFraction      OptNilFloat64                           `json:"earned_fraction"`
+	Reason              OptNilCheckReason                       `json:"reason"`
+	ObservedAt          OptNilDateTime                          `json:"observed_at"`
+	ObservedCount       OptNilInt                               `json:"observed_count"`
+	EligibleCount       OptNilInt                               `json:"eligible_count"`
+	OutputPortIds       OptNilUUIDArray                         `json:"output_port_ids"`
+	QualityObservations OptNilGovernanceQualityObservationArray `json:"quality_observations"`
+}
+
+// GetKey returns the value of Key.
+func (s *GovernanceCheckResponse) GetKey() CheckKey {
+	return s.Key
+}
+
+// GetRedacted returns the value of Redacted.
+func (s *GovernanceCheckResponse) GetRedacted() bool {
+	return s.Redacted
+}
+
+// GetEarnedFraction returns the value of EarnedFraction.
+func (s *GovernanceCheckResponse) GetEarnedFraction() OptNilFloat64 {
+	return s.EarnedFraction
+}
+
+// GetReason returns the value of Reason.
+func (s *GovernanceCheckResponse) GetReason() OptNilCheckReason {
+	return s.Reason
+}
+
+// GetObservedAt returns the value of ObservedAt.
+func (s *GovernanceCheckResponse) GetObservedAt() OptNilDateTime {
+	return s.ObservedAt
+}
+
+// GetObservedCount returns the value of ObservedCount.
+func (s *GovernanceCheckResponse) GetObservedCount() OptNilInt {
+	return s.ObservedCount
+}
+
+// GetEligibleCount returns the value of EligibleCount.
+func (s *GovernanceCheckResponse) GetEligibleCount() OptNilInt {
+	return s.EligibleCount
+}
+
+// GetOutputPortIds returns the value of OutputPortIds.
+func (s *GovernanceCheckResponse) GetOutputPortIds() OptNilUUIDArray {
+	return s.OutputPortIds
+}
+
+// GetQualityObservations returns the value of QualityObservations.
+func (s *GovernanceCheckResponse) GetQualityObservations() OptNilGovernanceQualityObservationArray {
+	return s.QualityObservations
+}
+
+// SetKey sets the value of Key.
+func (s *GovernanceCheckResponse) SetKey(val CheckKey) {
+	s.Key = val
+}
+
+// SetRedacted sets the value of Redacted.
+func (s *GovernanceCheckResponse) SetRedacted(val bool) {
+	s.Redacted = val
+}
+
+// SetEarnedFraction sets the value of EarnedFraction.
+func (s *GovernanceCheckResponse) SetEarnedFraction(val OptNilFloat64) {
+	s.EarnedFraction = val
+}
+
+// SetReason sets the value of Reason.
+func (s *GovernanceCheckResponse) SetReason(val OptNilCheckReason) {
+	s.Reason = val
+}
+
+// SetObservedAt sets the value of ObservedAt.
+func (s *GovernanceCheckResponse) SetObservedAt(val OptNilDateTime) {
+	s.ObservedAt = val
+}
+
+// SetObservedCount sets the value of ObservedCount.
+func (s *GovernanceCheckResponse) SetObservedCount(val OptNilInt) {
+	s.ObservedCount = val
+}
+
+// SetEligibleCount sets the value of EligibleCount.
+func (s *GovernanceCheckResponse) SetEligibleCount(val OptNilInt) {
+	s.EligibleCount = val
+}
+
+// SetOutputPortIds sets the value of OutputPortIds.
+func (s *GovernanceCheckResponse) SetOutputPortIds(val OptNilUUIDArray) {
+	s.OutputPortIds = val
+}
+
+// SetQualityObservations sets the value of QualityObservations.
+func (s *GovernanceCheckResponse) SetQualityObservations(val OptNilGovernanceQualityObservationArray) {
+	s.QualityObservations = val
+}
+
+// Ref: #/components/schemas/GovernanceCurrentResponse
+type GovernanceCurrentResponse struct {
+	Assessment    NilGovernanceAssessmentResponse `json:"assessment"`
+	Stale         bool                            `json:"stale"`
+	LastFailureAt NilDateTime                     `json:"last_failure_at"`
+	Interrupted   bool                            `json:"interrupted"`
+}
+
+// GetAssessment returns the value of Assessment.
+func (s *GovernanceCurrentResponse) GetAssessment() NilGovernanceAssessmentResponse {
+	return s.Assessment
+}
+
+// GetStale returns the value of Stale.
+func (s *GovernanceCurrentResponse) GetStale() bool {
+	return s.Stale
+}
+
+// GetLastFailureAt returns the value of LastFailureAt.
+func (s *GovernanceCurrentResponse) GetLastFailureAt() NilDateTime {
+	return s.LastFailureAt
+}
+
+// GetInterrupted returns the value of Interrupted.
+func (s *GovernanceCurrentResponse) GetInterrupted() bool {
+	return s.Interrupted
+}
+
+// SetAssessment sets the value of Assessment.
+func (s *GovernanceCurrentResponse) SetAssessment(val NilGovernanceAssessmentResponse) {
+	s.Assessment = val
+}
+
+// SetStale sets the value of Stale.
+func (s *GovernanceCurrentResponse) SetStale(val bool) {
+	s.Stale = val
+}
+
+// SetLastFailureAt sets the value of LastFailureAt.
+func (s *GovernanceCurrentResponse) SetLastFailureAt(val NilDateTime) {
+	s.LastFailureAt = val
+}
+
+// SetInterrupted sets the value of Interrupted.
+func (s *GovernanceCurrentResponse) SetInterrupted(val bool) {
+	s.Interrupted = val
+}
+
+func (*GovernanceCurrentResponse) getGovernanceRes() {}
+
+// Ref: #/components/schemas/GovernanceHistoryResponse
+type GovernanceHistoryResponse struct {
+	Assessments []GovernanceAssessmentResponse `json:"assessments"`
+}
+
+// GetAssessments returns the value of Assessments.
+func (s *GovernanceHistoryResponse) GetAssessments() []GovernanceAssessmentResponse {
+	return s.Assessments
+}
+
+// SetAssessments sets the value of Assessments.
+func (s *GovernanceHistoryResponse) SetAssessments(val []GovernanceAssessmentResponse) {
+	s.Assessments = val
+}
+
+func (*GovernanceHistoryResponse) getGovernanceHistoryRes() {}
+
+// Ref: #/components/schemas/GovernanceQualityObservation
+type GovernanceQualityObservation struct {
+	OutputPortID  uuid.UUID            `json:"output_port_id"`
+	SummaryID     NilUUID              `json:"summary_id"`
+	ReportedAt    NilDateTime          `json:"reported_at"`
+	OverallStatus NilDataQualityStatus `json:"overall_status"`
+}
+
+// GetOutputPortID returns the value of OutputPortID.
+func (s *GovernanceQualityObservation) GetOutputPortID() uuid.UUID {
+	return s.OutputPortID
+}
+
+// GetSummaryID returns the value of SummaryID.
+func (s *GovernanceQualityObservation) GetSummaryID() NilUUID {
+	return s.SummaryID
+}
+
+// GetReportedAt returns the value of ReportedAt.
+func (s *GovernanceQualityObservation) GetReportedAt() NilDateTime {
+	return s.ReportedAt
+}
+
+// GetOverallStatus returns the value of OverallStatus.
+func (s *GovernanceQualityObservation) GetOverallStatus() NilDataQualityStatus {
+	return s.OverallStatus
+}
+
+// SetOutputPortID sets the value of OutputPortID.
+func (s *GovernanceQualityObservation) SetOutputPortID(val uuid.UUID) {
+	s.OutputPortID = val
+}
+
+// SetSummaryID sets the value of SummaryID.
+func (s *GovernanceQualityObservation) SetSummaryID(val NilUUID) {
+	s.SummaryID = val
+}
+
+// SetReportedAt sets the value of ReportedAt.
+func (s *GovernanceQualityObservation) SetReportedAt(val NilDateTime) {
+	s.ReportedAt = val
+}
+
+// SetOverallStatus sets the value of OverallStatus.
+func (s *GovernanceQualityObservation) SetOverallStatus(val NilDataQualityStatus) {
+	s.OverallStatus = val
+}
+
+type GrantOutputPortAccessConflictApplicationJSON jx.Raw
+
+func (*GrantOutputPortAccessConflictApplicationJSON) grantOutputPortAccessRes() {}
+
+type GrantOutputPortAccessOKApplicationJSON jx.Raw
+
+func (*GrantOutputPortAccessOKApplicationJSON) grantOutputPortAccessRes() {}
+
+// Ref: #/components/schemas/GrantOutputPortAccessRequest
+type GrantOutputPortAccessRequest struct {
+	ConsumingAbstractDataProductID uuid.UUID  `json:"consuming_abstract_data_product_id"`
+	Justification                  string     `json:"justification"`
+	AccessModeID                   OptNilUUID `json:"access_mode_id"`
+}
+
+// GetConsumingAbstractDataProductID returns the value of ConsumingAbstractDataProductID.
+func (s *GrantOutputPortAccessRequest) GetConsumingAbstractDataProductID() uuid.UUID {
+	return s.ConsumingAbstractDataProductID
+}
+
+// GetJustification returns the value of Justification.
+func (s *GrantOutputPortAccessRequest) GetJustification() string {
+	return s.Justification
+}
+
+// GetAccessModeID returns the value of AccessModeID.
+func (s *GrantOutputPortAccessRequest) GetAccessModeID() OptNilUUID {
+	return s.AccessModeID
+}
+
+// SetConsumingAbstractDataProductID sets the value of ConsumingAbstractDataProductID.
+func (s *GrantOutputPortAccessRequest) SetConsumingAbstractDataProductID(val uuid.UUID) {
+	s.ConsumingAbstractDataProductID = val
+}
+
+// SetJustification sets the value of Justification.
+func (s *GrantOutputPortAccessRequest) SetJustification(val string) {
+	s.Justification = val
+}
+
+// SetAccessModeID sets the value of AccessModeID.
+func (s *GrantOutputPortAccessRequest) SetAccessModeID(val OptNilUUID) {
+	s.AccessModeID = val
+}
+
+// Ref: #/components/schemas/GroupCreate
+type GroupCreate struct {
+	ExternalID  AppSharedSchemaNonEmptyStr3 `json:"external_id"`
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *GroupCreate) GetExternalID() AppSharedSchemaNonEmptyStr3 {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *GroupCreate) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *GroupCreate) SetExternalID(val AppSharedSchemaNonEmptyStr3) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *GroupCreate) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/GroupCreateResponse
+type GroupCreateResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *GroupCreateResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *GroupCreateResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*GroupCreateResponse) createGroupRes() {}
+
+// Ref: #/components/schemas/GroupGet
+type GroupGet struct {
+	ID          uuid.UUID `json:"id"`
+	ExternalID  string    `json:"external_id"`
+	DisplayName string    `json:"display_name"`
+}
+
+// GetID returns the value of ID.
+func (s *GroupGet) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *GroupGet) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *GroupGet) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// SetID sets the value of ID.
+func (s *GroupGet) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *GroupGet) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *GroupGet) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+func (*GroupGet) getGroupRes() {}
+
+// Ref: #/components/schemas/GroupIdentity
+type GroupIdentity struct {
+	ID          uuid.UUID `json:"id"`
+	ExternalID  string    `json:"external_id"`
+	DisplayName string    `json:"display_name"`
+	Type        string    `json:"type"`
+}
+
+// GetID returns the value of ID.
+func (s *GroupIdentity) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *GroupIdentity) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *GroupIdentity) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetType returns the value of Type.
+func (s *GroupIdentity) GetType() string {
+	return s.Type
+}
+
+// SetID sets the value of ID.
+func (s *GroupIdentity) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *GroupIdentity) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *GroupIdentity) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetType sets the value of Type.
+func (s *GroupIdentity) SetType(val string) {
+	s.Type = val
+}
+
+// Ref: #/components/schemas/GroupMemberIdentityGet
+type GroupMemberIdentityGet struct {
+	ID         uuid.UUID    `json:"id"`
+	Type       IdentityType `json:"type"`
+	ExternalID string       `json:"external_id"`
+}
+
+// GetID returns the value of ID.
+func (s *GroupMemberIdentityGet) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetType returns the value of Type.
+func (s *GroupMemberIdentityGet) GetType() IdentityType {
+	return s.Type
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *GroupMemberIdentityGet) GetExternalID() string {
+	return s.ExternalID
+}
+
+// SetID sets the value of ID.
+func (s *GroupMemberIdentityGet) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetType sets the value of Type.
+func (s *GroupMemberIdentityGet) SetType(val IdentityType) {
+	s.Type = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *GroupMemberIdentityGet) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// Ref: #/components/schemas/GroupMembersAdd
+type GroupMembersAdd struct {
+	MemberIdentityIds []uuid.UUID `json:"member_identity_ids"`
+}
+
+// GetMemberIdentityIds returns the value of MemberIdentityIds.
+func (s *GroupMembersAdd) GetMemberIdentityIds() []uuid.UUID {
+	return s.MemberIdentityIds
+}
+
+// SetMemberIdentityIds sets the value of MemberIdentityIds.
+func (s *GroupMembersAdd) SetMemberIdentityIds(val []uuid.UUID) {
+	s.MemberIdentityIds = val
+}
+
+// Ref: #/components/schemas/GroupMembersRemove
+type GroupMembersRemove struct {
+	MemberIdentityIds []uuid.UUID `json:"member_identity_ids"`
+}
+
+// GetMemberIdentityIds returns the value of MemberIdentityIds.
+func (s *GroupMembersRemove) GetMemberIdentityIds() []uuid.UUID {
+	return s.MemberIdentityIds
+}
+
+// SetMemberIdentityIds sets the value of MemberIdentityIds.
+func (s *GroupMembersRemove) SetMemberIdentityIds(val []uuid.UUID) {
+	s.MemberIdentityIds = val
+}
+
+// Ref: #/components/schemas/GroupMembersReplace
+type GroupMembersReplace struct {
+	MemberIdentityIds []uuid.UUID `json:"member_identity_ids"`
+}
+
+// GetMemberIdentityIds returns the value of MemberIdentityIds.
+func (s *GroupMembersReplace) GetMemberIdentityIds() []uuid.UUID {
+	return s.MemberIdentityIds
+}
+
+// SetMemberIdentityIds sets the value of MemberIdentityIds.
+func (s *GroupMembersReplace) SetMemberIdentityIds(val []uuid.UUID) {
+	s.MemberIdentityIds = val
+}
+
+// Ref: #/components/schemas/GroupMembershipGet
+type GroupMembershipGet struct {
+	GroupID          uuid.UUID              `json:"group_id"`
+	MemberIdentityID uuid.UUID              `json:"member_identity_id"`
+	Member           GroupMemberIdentityGet `json:"member"`
+}
+
+// GetGroupID returns the value of GroupID.
+func (s *GroupMembershipGet) GetGroupID() uuid.UUID {
+	return s.GroupID
+}
+
+// GetMemberIdentityID returns the value of MemberIdentityID.
+func (s *GroupMembershipGet) GetMemberIdentityID() uuid.UUID {
+	return s.MemberIdentityID
+}
+
+// GetMember returns the value of Member.
+func (s *GroupMembershipGet) GetMember() GroupMemberIdentityGet {
+	return s.Member
+}
+
+// SetGroupID sets the value of GroupID.
+func (s *GroupMembershipGet) SetGroupID(val uuid.UUID) {
+	s.GroupID = val
+}
+
+// SetMemberIdentityID sets the value of MemberIdentityID.
+func (s *GroupMembershipGet) SetMemberIdentityID(val uuid.UUID) {
+	s.MemberIdentityID = val
+}
+
+// SetMember sets the value of Member.
+func (s *GroupMembershipGet) SetMember(val GroupMemberIdentityGet) {
+	s.Member = val
+}
+
+// Ref: #/components/schemas/GroupMembershipsGetResponse
+type GroupMembershipsGetResponse struct {
+	Members []GroupMembershipGet `json:"members"`
+}
+
+// GetMembers returns the value of Members.
+func (s *GroupMembershipsGetResponse) GetMembers() []GroupMembershipGet {
+	return s.Members
+}
+
+// SetMembers sets the value of Members.
+func (s *GroupMembershipsGetResponse) SetMembers(val []GroupMembershipGet) {
+	s.Members = val
+}
+
+func (*GroupMembershipsGetResponse) getGroupMembersRes() {}
+
+// Ref: #/components/schemas/GroupUpdate
+type GroupUpdate struct {
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *GroupUpdate) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *GroupUpdate) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/GroupUpdateResponse
+type GroupUpdateResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *GroupUpdateResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *GroupUpdateResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*GroupUpdateResponse) updateGroupRes() {}
+
+// Ref: #/components/schemas/GroupsGetResponse
+type GroupsGetResponse struct {
+	Groups []GroupGet `json:"groups"`
+}
+
+// GetGroups returns the value of Groups.
+func (s *GroupsGetResponse) GetGroups() []GroupGet {
+	return s.Groups
+}
+
+// SetGroups sets the value of Groups.
+func (s *GroupsGetResponse) SetGroups(val []GroupGet) {
+	s.Groups = val
+}
+
+func (*GroupsGetResponse) getCurrentUserGroupsRes() {}
+func (*GroupsGetResponse) getGroupsRes()            {}
+func (*GroupsGetResponse) getUserGroupsRes()        {}
 
 type HTTPBasic struct {
 	Username string
@@ -5590,155 +7783,554 @@ func (s *HTTPValidationError) SetDetail(val []ValidationError) {
 	s.Detail = val
 }
 
-func (*HTTPValidationError) addDataProductFinalizerRes()                  {}
-func (*HTTPValidationError) addExplorationFinalizerRes()                  {}
-func (*HTTPValidationError) addOutputPortDataQualityRunRes()              {}
-func (*HTTPValidationError) approveOutputPortAsInputPortRes()             {}
-func (*HTTPValidationError) approveOutputPortTechnicalAssetLinkRes()      {}
-func (*HTTPValidationError) becomeAdminRes()                              {}
-func (*HTTPValidationError) cancelInputPortForDataProductRes()            {}
-func (*HTTPValidationError) cancelInputPortForExplorationRes()            {}
-func (*HTTPValidationError) checkAccessRes()                              {}
-func (*HTTPValidationError) createAccessModeRes()                         {}
-func (*HTTPValidationError) createDataProductRes()                        {}
-func (*HTTPValidationError) createDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) createDataProductSettingRes()                 {}
-func (*HTTPValidationError) createDataProductTypeRes()                    {}
-func (*HTTPValidationError) createDomainRes()                             {}
-func (*HTTPValidationError) createExplorationRes()                        {}
-func (*HTTPValidationError) createOutputPortRes()                         {}
-func (*HTTPValidationError) createOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) createRoleRes()                               {}
-func (*HTTPValidationError) createTagRes()                                {}
-func (*HTTPValidationError) createTechnicalAssetRes()                     {}
-func (*HTTPValidationError) createUserRes()                               {}
-func (*HTTPValidationError) decideDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) decideGlobalRoleAssignmentRes()               {}
-func (*HTTPValidationError) decideOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) deleteAccessModeRes()                         {}
-func (*HTTPValidationError) deleteDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) deleteGlobalRoleAssignmentRes()               {}
-func (*HTTPValidationError) deleteOutputPortQueryStatRes()                {}
-func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) denyOutputPortAsInputPortRes()                {}
-func (*HTTPValidationError) denyOutputPortTechnicalAssetLinkRes()         {}
-func (*HTTPValidationError) getAWSCredentialsRes()                        {}
-func (*HTTPValidationError) getAccessModesRes()                           {}
-func (*HTTPValidationError) getAllAccessDurationsRes()                    {}
-func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()      {}
-func (*HTTPValidationError) getAllPlatformsRes()                          {}
-func (*HTTPValidationError) getCurrentUserRes()                           {}
-func (*HTTPValidationError) getDataProductEventHistoryRes()               {}
-func (*HTTPValidationError) getDataProductInputPortsRes()                 {}
-func (*HTTPValidationError) getDataProductOutputPortsRes()                {}
-func (*HTTPValidationError) getDataProductRes()                           {}
-func (*HTTPValidationError) getDataProductRolledUpTagsRes()               {}
-func (*HTTPValidationError) getDataProductSettingsRes()                   {}
-func (*HTTPValidationError) getDataProductTechnicalAssetsRes()            {}
-func (*HTTPValidationError) getDataProductTypeRes()                       {}
-func (*HTTPValidationError) getDataProductsRes()                          {}
-func (*HTTPValidationError) getDataProductsSettingsRes()                  {}
-func (*HTTPValidationError) getDataProductsTypesRes()                     {}
-func (*HTTPValidationError) getDefaultAccessDurationRes()                 {}
-func (*HTTPValidationError) getDeviceTokenRes()                           {}
-func (*HTTPValidationError) getDomainRes()                                {}
-func (*HTTPValidationError) getDomainsRes()                               {}
-func (*HTTPValidationError) getEnvironmentRes()                           {}
-func (*HTTPValidationError) getEnvironmentsRes()                          {}
-func (*HTTPValidationError) getExplorationInputPortsRes()                 {}
-func (*HTTPValidationError) getExplorationRes()                           {}
-func (*HTTPValidationError) getExplorationsRes()                          {}
-func (*HTTPValidationError) getInputPortsForOutputPortRes()               {}
-func (*HTTPValidationError) getJwtTokenRes()                              {}
-func (*HTTPValidationError) getLatestDataQualitySummaryForOutputPortRes() {}
-func (*HTTPValidationError) getOutputPortAccessDurationsRes()             {}
-func (*HTTPValidationError) getOutputPortCuratedQueriesRes()              {}
-func (*HTTPValidationError) getOutputPortQueryStatsRes()                  {}
-func (*HTTPValidationError) getOutputPortRes()                            {}
-func (*HTTPValidationError) getOutputPortSchemaRes()                      {}
-func (*HTTPValidationError) getOutputPortsEventHistoryRes()               {}
-func (*HTTPValidationError) getPlatformServiceConfigRes()                 {}
-func (*HTTPValidationError) getPlatformServicesRes()                      {}
-func (*HTTPValidationError) getPlatformTilesRes()                         {}
-func (*HTTPValidationError) getPluginFormRes()                            {}
-func (*HTTPValidationError) getPluginURLRes()                             {}
-func (*HTTPValidationError) getPluginsRes()                               {}
-func (*HTTPValidationError) getRolesRes()                                 {}
-func (*HTTPValidationError) getSinglePlatformServiceConfigurationRes()    {}
-func (*HTTPValidationError) getTagsRes()                                  {}
-func (*HTTPValidationError) getTechnicalAssetEventHistoryRes()            {}
-func (*HTTPValidationError) getTechnicalAssetRes()                        {}
-func (*HTTPValidationError) getThemeSettingsRes()                         {}
-func (*HTTPValidationError) getUserNotificationsRes()                     {}
-func (*HTTPValidationError) getUsersRes()                                 {}
-func (*HTTPValidationError) ingestOutputPortContractRes()                 {}
-func (*HTTPValidationError) ingestOutputPortContractYamlRes()             {}
-func (*HTTPValidationError) isAdminRes()                                  {}
-func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()           {}
-func (*HTTPValidationError) listDataProductRoleAssignmentsRes()           {}
-func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                {}
-func (*HTTPValidationError) listOutputPortRoleAssignmentsRes()            {}
-func (*HTTPValidationError) markTourAsSeenRes()                           {}
-func (*HTTPValidationError) migrateDataProductTypeRes()                   {}
-func (*HTTPValidationError) migrateDomainRes()                            {}
-func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()          {}
-func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()           {}
-func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()    {}
-func (*HTTPValidationError) removeAllUserNotificationsRes()               {}
-func (*HTTPValidationError) removeDataProductFinalizerRes()               {}
-func (*HTTPValidationError) removeDataProductRes()                        {}
-func (*HTTPValidationError) removeDataProductSettingRes()                 {}
-func (*HTTPValidationError) removeDataProductTypeRes()                    {}
-func (*HTTPValidationError) removeDomainRes()                             {}
-func (*HTTPValidationError) removeExplorationFinalizerRes()               {}
-func (*HTTPValidationError) removeExplorationRes()                        {}
-func (*HTTPValidationError) removeInputPortForDataProductRes()            {}
-func (*HTTPValidationError) removeInputPortForExplorationRes()            {}
-func (*HTTPValidationError) removeOutputPortAsInputPortRes()              {}
-func (*HTTPValidationError) removeOutputPortRes()                         {}
-func (*HTTPValidationError) removeRoleRes()                               {}
-func (*HTTPValidationError) removeTagRes()                                {}
-func (*HTTPValidationError) removeTechnicalAssetRes()                     {}
-func (*HTTPValidationError) removeUserNotificationRes()                   {}
-func (*HTTPValidationError) removeUserRes()                               {}
-func (*HTTPValidationError) renderTechnicalAssetAccessPathRes()           {}
-func (*HTTPValidationError) renewInputPortForDataProductRes()             {}
-func (*HTTPValidationError) renewInputPortForExplorationRes()             {}
-func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()          {}
-func (*HTTPValidationError) requestDataProductRoleAssignmentRes()         {}
-func (*HTTPValidationError) requestInputPortsForDataProductRes()          {}
-func (*HTTPValidationError) requestInputPortsForExplorationRes()          {}
-func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()          {}
-func (*HTTPValidationError) revokeAdminRes()                              {}
-func (*HTTPValidationError) revokeInputPortForDataProductRes()            {}
-func (*HTTPValidationError) revokeInputPortForExplorationRes()            {}
-func (*HTTPValidationError) revokeOutputPortAsInputPortRes()              {}
-func (*HTTPValidationError) sanitizeResourceNameRes()                     {}
-func (*HTTPValidationError) searchOutputPortsRes()                        {}
-func (*HTTPValidationError) setCanBecomeAdminRes()                        {}
-func (*HTTPValidationError) setValueForDataProductRes()                   {}
-func (*HTTPValidationError) setValueForOutputPortRes()                    {}
-func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()       {}
-func (*HTTPValidationError) updateAccessDurationRes()                     {}
-func (*HTTPValidationError) updateAccessModeRes()                         {}
-func (*HTTPValidationError) updateDataProductAboutRes()                   {}
-func (*HTTPValidationError) updateDataProductRes()                        {}
-func (*HTTPValidationError) updateDataProductSettingRes()                 {}
-func (*HTTPValidationError) updateDataProductStatusRes()                  {}
-func (*HTTPValidationError) updateDataProductTypeRes()                    {}
-func (*HTTPValidationError) updateDataProductUsageRes()                   {}
-func (*HTTPValidationError) updateDomainRes()                             {}
-func (*HTTPValidationError) updateEnvironmentIsGlobalRes()                {}
-func (*HTTPValidationError) updateOutputPortAboutRes()                    {}
-func (*HTTPValidationError) updateOutputPortQueryStatsRes()               {}
-func (*HTTPValidationError) updateOutputPortRes()                         {}
-func (*HTTPValidationError) updateOutputPortStatusRes()                   {}
-func (*HTTPValidationError) updateRoleRes()                               {}
-func (*HTTPValidationError) updateTagRes()                                {}
-func (*HTTPValidationError) updateTechnicalAssetRes()                     {}
-func (*HTTPValidationError) updateTechnicalAssetStatusRes()               {}
-func (*HTTPValidationError) updateThemeSettingsRes()                      {}
-func (*HTTPValidationError) validateResourceNameRes()                     {}
+func (*HTTPValidationError) addDataProductFinalizerRes()                           {}
+func (*HTTPValidationError) addDomainFinalizerRes()                                {}
+func (*HTTPValidationError) addExplorationFinalizerRes()                           {}
+func (*HTTPValidationError) addGroupMembersRes()                                   {}
+func (*HTTPValidationError) addOutputPortDataQualityRunRes()                       {}
+func (*HTTPValidationError) approveOutputPortAsInputPortRes()                      {}
+func (*HTTPValidationError) becomeAdminRes()                                       {}
+func (*HTTPValidationError) cancelInputPortForDataProductRes()                     {}
+func (*HTTPValidationError) cancelInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) checkAccessRes()                                       {}
+func (*HTTPValidationError) createAccessModeRes()                                  {}
+func (*HTTPValidationError) createDataProductRes()                                 {}
+func (*HTTPValidationError) createDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) createDataProductSettingRes()                          {}
+func (*HTTPValidationError) createDataProductTypeRes()                             {}
+func (*HTTPValidationError) createDomainRes()                                      {}
+func (*HTTPValidationError) createDomainRoleAssignmentRes()                        {}
+func (*HTTPValidationError) createExplorationRes()                                 {}
+func (*HTTPValidationError) createGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) createGroupRes()                                       {}
+func (*HTTPValidationError) createGroupsBatchRes()                                 {}
+func (*HTTPValidationError) createMachineUserRes()                                 {}
+func (*HTTPValidationError) createMachineUsersBatchRes()                           {}
+func (*HTTPValidationError) createOutputPortAccessTypeRes()                        {}
+func (*HTTPValidationError) createOutputPortAnnouncementRes()                      {}
+func (*HTTPValidationError) createOutputPortRes()                                  {}
+func (*HTTPValidationError) createOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) createRoleRes()                                        {}
+func (*HTTPValidationError) createTagRes()                                         {}
+func (*HTTPValidationError) createTechnicalAssetRes()                              {}
+func (*HTTPValidationError) createUserRes()                                        {}
+func (*HTTPValidationError) createUsersBatchRes()                                  {}
+func (*HTTPValidationError) decideDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) decideGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) decideOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) deleteAccessModeRes()                                  {}
+func (*HTTPValidationError) deleteDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) deleteDomainRoleAssignmentRes()                        {}
+func (*HTTPValidationError) deleteGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) deleteGroupRes()                                       {}
+func (*HTTPValidationError) deleteGroupsBatchRes()                                 {}
+func (*HTTPValidationError) deleteMachineUserRes()                                 {}
+func (*HTTPValidationError) deleteMachineUsersBatchRes()                           {}
+func (*HTTPValidationError) deleteOutputPortQueryStatRes()                         {}
+func (*HTTPValidationError) deleteOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) denyOutputPortAsInputPortRes()                         {}
+func (*HTTPValidationError) getAWSCredentialsRes()                                 {}
+func (*HTTPValidationError) getAccessModesRes()                                    {}
+func (*HTTPValidationError) getAdminElevationRes()                                 {}
+func (*HTTPValidationError) getAllAccessDurationsRes()                             {}
+func (*HTTPValidationError) getAllPlatformServiceConfigurationsRes()               {}
+func (*HTTPValidationError) getAllPlatformsRes()                                   {}
+func (*HTTPValidationError) getCurrentUserGroupsRes()                              {}
+func (*HTTPValidationError) getCurrentUserRes()                                    {}
+func (*HTTPValidationError) getDataProductEventHistoryRes()                        {}
+func (*HTTPValidationError) getDataProductInputPortsRes()                          {}
+func (*HTTPValidationError) getDataProductOutputPortsRes()                         {}
+func (*HTTPValidationError) getDataProductRes()                                    {}
+func (*HTTPValidationError) getDataProductRolledUpTagsRes()                        {}
+func (*HTTPValidationError) getDataProductSettingsRes()                            {}
+func (*HTTPValidationError) getDataProductTechnicalAssetsRes()                     {}
+func (*HTTPValidationError) getDataProductTypeRes()                                {}
+func (*HTTPValidationError) getDataProductsRes()                                   {}
+func (*HTTPValidationError) getDataProductsSettingsRes()                           {}
+func (*HTTPValidationError) getDataProductsTypesRes()                              {}
+func (*HTTPValidationError) getDefaultAccessDurationRes()                          {}
+func (*HTTPValidationError) getDeviceTokenRes()                                    {}
+func (*HTTPValidationError) getDomainRes()                                         {}
+func (*HTTPValidationError) getDomainsRes()                                        {}
+func (*HTTPValidationError) getEnvironmentRes()                                    {}
+func (*HTTPValidationError) getEnvironmentsRes()                                   {}
+func (*HTTPValidationError) getExplorationInputPortsRes()                          {}
+func (*HTTPValidationError) getExplorationRes()                                    {}
+func (*HTTPValidationError) getExplorationsRes()                                   {}
+func (*HTTPValidationError) getGovernanceHistoryRes()                              {}
+func (*HTTPValidationError) getGovernanceRes()                                     {}
+func (*HTTPValidationError) getGroupMembersRes()                                   {}
+func (*HTTPValidationError) getGroupRes()                                          {}
+func (*HTTPValidationError) getGroupsRes()                                         {}
+func (*HTTPValidationError) getInputPortsForOutputPortRes()                        {}
+func (*HTTPValidationError) getJwtTokenRes()                                       {}
+func (*HTTPValidationError) getLatestDataQualitySummaryForOutputPortRes()          {}
+func (*HTTPValidationError) getMachineUserRes()                                    {}
+func (*HTTPValidationError) getMachineUsersRes()                                   {}
+func (*HTTPValidationError) getOutputPortAccessDurationsRes()                      {}
+func (*HTTPValidationError) getOutputPortAccessTypesRes()                          {}
+func (*HTTPValidationError) getOutputPortAnnouncementsRes()                        {}
+func (*HTTPValidationError) getOutputPortCuratedQueriesRes()                       {}
+func (*HTTPValidationError) getOutputPortQueryStatsRes()                           {}
+func (*HTTPValidationError) getOutputPortRes()                                     {}
+func (*HTTPValidationError) getOutputPortSchemaRes()                               {}
+func (*HTTPValidationError) getOutputPortsEventHistoryRes()                        {}
+func (*HTTPValidationError) getOutputPortsRes()                                    {}
+func (*HTTPValidationError) getPlatformServiceConfigRes()                          {}
+func (*HTTPValidationError) getPlatformServicesRes()                               {}
+func (*HTTPValidationError) getPlatformTilesRes()                                  {}
+func (*HTTPValidationError) getPluginFormRes()                                     {}
+func (*HTTPValidationError) getPluginURLRes()                                      {}
+func (*HTTPValidationError) getPluginsRes()                                        {}
+func (*HTTPValidationError) getRolesRes()                                          {}
+func (*HTTPValidationError) getSinglePlatformServiceConfigurationRes()             {}
+func (*HTTPValidationError) getTagsRes()                                           {}
+func (*HTTPValidationError) getTechnicalAssetEventHistoryRes()                     {}
+func (*HTTPValidationError) getTechnicalAssetRes()                                 {}
+func (*HTTPValidationError) getThemeSettingsRes()                                  {}
+func (*HTTPValidationError) getUserGroupsRes()                                     {}
+func (*HTTPValidationError) getUserNotificationsRes()                              {}
+func (*HTTPValidationError) getUsersRes()                                          {}
+func (*HTTPValidationError) grantOutputPortAccessRes()                             {}
+func (*HTTPValidationError) ingestOutputPortContractRes()                          {}
+func (*HTTPValidationError) ingestOutputPortContractYamlRes()                      {}
+func (*HTTPValidationError) linkOutputPortToTechnicalAssetRes()                    {}
+func (*HTTPValidationError) listDataProductRoleAssignmentsRes()                    {}
+func (*HTTPValidationError) listDomainRoleAssignmentsRes()                         {}
+func (*HTTPValidationError) listGlobalRoleAssignmentsRes()                         {}
+func (*HTTPValidationError) listOutputPortRoleAssignmentsRes()                     {}
+func (*HTTPValidationError) markTourAsSeenRes()                                    {}
+func (*HTTPValidationError) migrateDataProductTypeRes()                            {}
+func (*HTTPValidationError) migrateDomainRes()                                     {}
+func (*HTTPValidationError) modifyDataProductRoleAssignmentRes()                   {}
+func (*HTTPValidationError) modifyDomainRoleAssignmentRes()                        {}
+func (*HTTPValidationError) modifyGlobalRoleAssignmentRes()                        {}
+func (*HTTPValidationError) modifyOutputPortRoleAssignmentRes()                    {}
+func (*HTTPValidationError) overwriteOutputPortDataQualitySummaryRes()             {}
+func (*HTTPValidationError) reactivateUserRes()                                    {}
+func (*HTTPValidationError) removeAllUserNotificationsRes()                        {}
+func (*HTTPValidationError) removeDataProductFinalizerRes()                        {}
+func (*HTTPValidationError) removeDataProductRes()                                 {}
+func (*HTTPValidationError) removeDataProductSettingRes()                          {}
+func (*HTTPValidationError) removeDataProductTypeRes()                             {}
+func (*HTTPValidationError) removeDomainFinalizerRes()                             {}
+func (*HTTPValidationError) removeDomainRes()                                      {}
+func (*HTTPValidationError) removeExplorationFinalizerRes()                        {}
+func (*HTTPValidationError) removeExplorationRes()                                 {}
+func (*HTTPValidationError) removeGroupMembersRes()                                {}
+func (*HTTPValidationError) removeInputPortForDataProductRes()                     {}
+func (*HTTPValidationError) removeInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) removeOutputPortAccessTypeRes()                        {}
+func (*HTTPValidationError) removeOutputPortAnnouncementRes()                      {}
+func (*HTTPValidationError) removeOutputPortAsInputPortRes()                       {}
+func (*HTTPValidationError) removeOutputPortRes()                                  {}
+func (*HTTPValidationError) removeRoleRes()                                        {}
+func (*HTTPValidationError) removeTagRes()                                         {}
+func (*HTTPValidationError) removeTechnicalAssetRes()                              {}
+func (*HTTPValidationError) removeUserNotificationRes()                            {}
+func (*HTTPValidationError) removeUserRes()                                        {}
+func (*HTTPValidationError) removeUsersBatchRes()                                  {}
+func (*HTTPValidationError) renderTechnicalAssetAccessPathRes()                    {}
+func (*HTTPValidationError) renewInputPortForDataProductRes()                      {}
+func (*HTTPValidationError) renewInputPortForExplorationRes()                      {}
+func (*HTTPValidationError) renewOutputPortAsInputPortRes()                        {}
+func (*HTTPValidationError) replaceGroupMembersRes()                               {}
+func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()                   {}
+func (*HTTPValidationError) requestDataProductRoleAssignmentRes()                  {}
+func (*HTTPValidationError) requestInputPortsForDataProductRes()                   {}
+func (*HTTPValidationError) requestInputPortsForExplorationRes()                   {}
+func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()                   {}
+func (*HTTPValidationError) revokeAdminRes()                                       {}
+func (*HTTPValidationError) revokeInputPortForDataProductRes()                     {}
+func (*HTTPValidationError) revokeInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) revokeOutputPortAsInputPortRes()                       {}
+func (*HTTPValidationError) sanitizeResourceNameRes()                              {}
+func (*HTTPValidationError) searchDataProductsRes()                                {}
+func (*HTTPValidationError) setValueForDataProductRes()                            {}
+func (*HTTPValidationError) setValueForOutputPortRes()                             {}
+func (*HTTPValidationError) unlinkOutputPortFromTechnicalAssetRes()                {}
+func (*HTTPValidationError) updateAccessDurationRes()                              {}
+func (*HTTPValidationError) updateAccessModeRes()                                  {}
+func (*HTTPValidationError) updateAllowedConsumersRes()                            {}
+func (*HTTPValidationError) updateDataProductAboutRes()                            {}
+func (*HTTPValidationError) updateDataProductDomainRes()                           {}
+func (*HTTPValidationError) updateDataProductRes()                                 {}
+func (*HTTPValidationError) updateDataProductSettingRes()                          {}
+func (*HTTPValidationError) updateDataProductStatusRes()                           {}
+func (*HTTPValidationError) updateDataProductTypeRes()                             {}
+func (*HTTPValidationError) updateDataProductUsageRes()                            {}
+func (*HTTPValidationError) updateDomainRes()                                      {}
+func (*HTTPValidationError) updateEnvironmentRes()                                 {}
+func (*HTTPValidationError) updateGroupRes()                                       {}
+func (*HTTPValidationError) updateMachineUserRes()                                 {}
+func (*HTTPValidationError) updateOutputPortAboutRes()                             {}
+func (*HTTPValidationError) updateOutputPortAccessTypeRes()                        {}
+func (*HTTPValidationError) updateOutputPortQueryStatsRes()                        {}
+func (*HTTPValidationError) updateOutputPortRes()                                  {}
+func (*HTTPValidationError) updateOutputPortStatusRes()                            {}
+func (*HTTPValidationError) updateRoleRes()                                        {}
+func (*HTTPValidationError) updateTagRes()                                         {}
+func (*HTTPValidationError) updateTechnicalAssetEnvironmentConfigurationRes()      {}
+func (*HTTPValidationError) updateTechnicalAssetRes()                              {}
+func (*HTTPValidationError) updateTechnicalAssetStatusRes()                        {}
+func (*HTTPValidationError) updateThemeSettingsRes()                               {}
+func (*HTTPValidationError) validateNewTechnicalAssetEnvironmentConfigurationRes() {}
+func (*HTTPValidationError) validateResourceNameRes()                              {}
+func (*HTTPValidationError) validateTechnicalAssetEnvironmentConfigurationRes()    {}
+
+// Ref: #/components/schemas/IdentityBatchCreateError
+type IdentityBatchCreateError struct {
+	Item   jx.Raw   `json:"item"`
+	Errors []string `json:"errors"`
+}
+
+// GetItem returns the value of Item.
+func (s *IdentityBatchCreateError) GetItem() jx.Raw {
+	return s.Item
+}
+
+// GetErrors returns the value of Errors.
+func (s *IdentityBatchCreateError) GetErrors() []string {
+	return s.Errors
+}
+
+// SetItem sets the value of Item.
+func (s *IdentityBatchCreateError) SetItem(val jx.Raw) {
+	s.Item = val
+}
+
+// SetErrors sets the value of Errors.
+func (s *IdentityBatchCreateError) SetErrors(val []string) {
+	s.Errors = val
+}
+
+// Ref: #/components/schemas/IdentityBatchCreateRequest_GroupCreate_
+type IdentityBatchCreateRequestGroupCreate struct {
+	Items []IdentityBatchCreateRequestGroupCreateItemsItem `json:"items"`
+}
+
+// GetItems returns the value of Items.
+func (s *IdentityBatchCreateRequestGroupCreate) GetItems() []IdentityBatchCreateRequestGroupCreateItemsItem {
+	return s.Items
+}
+
+// SetItems sets the value of Items.
+func (s *IdentityBatchCreateRequestGroupCreate) SetItems(val []IdentityBatchCreateRequestGroupCreateItemsItem) {
+	s.Items = val
+}
+
+type IdentityBatchCreateRequestGroupCreateItemsItem struct {
+	ExternalID  AppSharedSchemaNonEmptyStr3 `json:"external_id"`
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *IdentityBatchCreateRequestGroupCreateItemsItem) GetExternalID() AppSharedSchemaNonEmptyStr3 {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *IdentityBatchCreateRequestGroupCreateItemsItem) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *IdentityBatchCreateRequestGroupCreateItemsItem) SetExternalID(val AppSharedSchemaNonEmptyStr3) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *IdentityBatchCreateRequestGroupCreateItemsItem) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/IdentityBatchCreateRequest_MachineUserCreate_
+type IdentityBatchCreateRequestMachineUserCreate struct {
+	Items []IdentityBatchCreateRequestMachineUserCreateItemsItem `json:"items"`
+}
+
+// GetItems returns the value of Items.
+func (s *IdentityBatchCreateRequestMachineUserCreate) GetItems() []IdentityBatchCreateRequestMachineUserCreateItemsItem {
+	return s.Items
+}
+
+// SetItems sets the value of Items.
+func (s *IdentityBatchCreateRequestMachineUserCreate) SetItems(val []IdentityBatchCreateRequestMachineUserCreateItemsItem) {
+	s.Items = val
+}
+
+type IdentityBatchCreateRequestMachineUserCreateItemsItem struct {
+	ExternalID  AppSharedSchemaNonEmptyStr3 `json:"external_id"`
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *IdentityBatchCreateRequestMachineUserCreateItemsItem) GetExternalID() AppSharedSchemaNonEmptyStr3 {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *IdentityBatchCreateRequestMachineUserCreateItemsItem) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *IdentityBatchCreateRequestMachineUserCreateItemsItem) SetExternalID(val AppSharedSchemaNonEmptyStr3) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *IdentityBatchCreateRequestMachineUserCreateItemsItem) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/IdentityBatchCreateRequest_UserCreate_
+type IdentityBatchCreateRequestUserCreate struct {
+	Items []IdentityBatchCreateRequestUserCreateItemsItem `json:"items"`
+}
+
+// GetItems returns the value of Items.
+func (s *IdentityBatchCreateRequestUserCreate) GetItems() []IdentityBatchCreateRequestUserCreateItemsItem {
+	return s.Items
+}
+
+// SetItems sets the value of Items.
+func (s *IdentityBatchCreateRequestUserCreate) SetItems(val []IdentityBatchCreateRequestUserCreateItemsItem) {
+	s.Items = val
+}
+
+type IdentityBatchCreateRequestUserCreateItemsItem struct {
+	Email      string `json:"email"`
+	ExternalID string `json:"external_id"`
+	FirstName  string `json:"first_name"`
+	LastName   string `json:"last_name"`
+}
+
+// GetEmail returns the value of Email.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) GetEmail() string {
+	return s.Email
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetFirstName returns the value of FirstName.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) GetFirstName() string {
+	return s.FirstName
+}
+
+// GetLastName returns the value of LastName.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) GetLastName() string {
+	return s.LastName
+}
+
+// SetEmail sets the value of Email.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) SetEmail(val string) {
+	s.Email = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetFirstName sets the value of FirstName.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) SetFirstName(val string) {
+	s.FirstName = val
+}
+
+// SetLastName sets the value of LastName.
+func (s *IdentityBatchCreateRequestUserCreateItemsItem) SetLastName(val string) {
+	s.LastName = val
+}
+
+// Ref: #/components/schemas/IdentityBatchCreateResponse
+type IdentityBatchCreateResponse struct {
+	Ids    []uuid.UUID                `json:"ids"`
+	Errors []IdentityBatchCreateError `json:"errors"`
+}
+
+// GetIds returns the value of Ids.
+func (s *IdentityBatchCreateResponse) GetIds() []uuid.UUID {
+	return s.Ids
+}
+
+// GetErrors returns the value of Errors.
+func (s *IdentityBatchCreateResponse) GetErrors() []IdentityBatchCreateError {
+	return s.Errors
+}
+
+// SetIds sets the value of Ids.
+func (s *IdentityBatchCreateResponse) SetIds(val []uuid.UUID) {
+	s.Ids = val
+}
+
+// SetErrors sets the value of Errors.
+func (s *IdentityBatchCreateResponse) SetErrors(val []IdentityBatchCreateError) {
+	s.Errors = val
+}
+
+func (*IdentityBatchCreateResponse) createGroupsBatchRes()       {}
+func (*IdentityBatchCreateResponse) createMachineUsersBatchRes() {}
+func (*IdentityBatchCreateResponse) createUsersBatchRes()        {}
+
+// Ref: #/components/schemas/IdentityBatchDeleteRequest
+type IdentityBatchDeleteRequest struct {
+	Ids []uuid.UUID `json:"ids"`
+}
+
+// GetIds returns the value of Ids.
+func (s *IdentityBatchDeleteRequest) GetIds() []uuid.UUID {
+	return s.Ids
+}
+
+// SetIds sets the value of Ids.
+func (s *IdentityBatchDeleteRequest) SetIds(val []uuid.UUID) {
+	s.Ids = val
+}
+
+// Ref: #/components/schemas/IdentityGet
+// IdentityGet represents sum type.
+type IdentityGet struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                IdentityGetType
+	UserIdentity        UserIdentity
+	GroupIdentity       GroupIdentity
+	MachineUserIdentity MachineUserIdentity
+}
+
+// IdentityGetType is oneOf type of IdentityGet.
+type IdentityGetType string
+
+// Possible values for IdentityGetType.
+const (
+	UserIdentityIdentityGet        IdentityGetType = "user"
+	GroupIdentityIdentityGet       IdentityGetType = "group"
+	MachineUserIdentityIdentityGet IdentityGetType = "machine_user"
+)
+
+// IsUserIdentity reports whether IdentityGet is UserIdentity.
+func (s IdentityGet) IsUserIdentity() bool { return s.Type == UserIdentityIdentityGet }
+
+// IsGroupIdentity reports whether IdentityGet is GroupIdentity.
+func (s IdentityGet) IsGroupIdentity() bool { return s.Type == GroupIdentityIdentityGet }
+
+// IsMachineUserIdentity reports whether IdentityGet is MachineUserIdentity.
+func (s IdentityGet) IsMachineUserIdentity() bool { return s.Type == MachineUserIdentityIdentityGet }
+
+// SetUserIdentity sets IdentityGet to UserIdentity.
+func (s *IdentityGet) SetUserIdentity(v UserIdentity) {
+	s.Type = UserIdentityIdentityGet
+	s.UserIdentity = v
+}
+
+// GetUserIdentity returns UserIdentity and true boolean if IdentityGet is UserIdentity.
+func (s IdentityGet) GetUserIdentity() (v UserIdentity, ok bool) {
+	if !s.IsUserIdentity() {
+		return v, false
+	}
+	return s.UserIdentity, true
+}
+
+// NewUserIdentityIdentityGet returns new IdentityGet from UserIdentity.
+func NewUserIdentityIdentityGet(v UserIdentity) IdentityGet {
+	var s IdentityGet
+	s.SetUserIdentity(v)
+	return s
+}
+
+// SetGroupIdentity sets IdentityGet to GroupIdentity.
+func (s *IdentityGet) SetGroupIdentity(v GroupIdentity) {
+	s.Type = GroupIdentityIdentityGet
+	s.GroupIdentity = v
+}
+
+// GetGroupIdentity returns GroupIdentity and true boolean if IdentityGet is GroupIdentity.
+func (s IdentityGet) GetGroupIdentity() (v GroupIdentity, ok bool) {
+	if !s.IsGroupIdentity() {
+		return v, false
+	}
+	return s.GroupIdentity, true
+}
+
+// NewGroupIdentityIdentityGet returns new IdentityGet from GroupIdentity.
+func NewGroupIdentityIdentityGet(v GroupIdentity) IdentityGet {
+	var s IdentityGet
+	s.SetGroupIdentity(v)
+	return s
+}
+
+// SetMachineUserIdentity sets IdentityGet to MachineUserIdentity.
+func (s *IdentityGet) SetMachineUserIdentity(v MachineUserIdentity) {
+	s.Type = MachineUserIdentityIdentityGet
+	s.MachineUserIdentity = v
+}
+
+// GetMachineUserIdentity returns MachineUserIdentity and true boolean if IdentityGet is MachineUserIdentity.
+func (s IdentityGet) GetMachineUserIdentity() (v MachineUserIdentity, ok bool) {
+	if !s.IsMachineUserIdentity() {
+		return v, false
+	}
+	return s.MachineUserIdentity, true
+}
+
+// NewMachineUserIdentityIdentityGet returns new IdentityGet from MachineUserIdentity.
+func NewMachineUserIdentityIdentityGet(v MachineUserIdentity) IdentityGet {
+	var s IdentityGet
+	s.SetMachineUserIdentity(v)
+	return s
+}
+
+// Ref: #/components/schemas/IdentityType
+type IdentityType string
+
+const (
+	IdentityTypeUser        IdentityType = "user"
+	IdentityTypeGroup       IdentityType = "group"
+	IdentityTypeMachineUser IdentityType = "machine_user"
+)
+
+// AllValues returns all IdentityType values.
+func (IdentityType) AllValues() []IdentityType {
+	return []IdentityType{
+		IdentityTypeUser,
+		IdentityTypeGroup,
+		IdentityTypeMachineUser,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s IdentityType) MarshalText() ([]byte, error) {
+	switch s {
+	case IdentityTypeUser:
+		return []byte(s), nil
+	case IdentityTypeGroup:
+		return []byte(s), nil
+	case IdentityTypeMachineUser:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *IdentityType) UnmarshalText(data []byte) error {
+	switch IdentityType(data) {
+	case IdentityTypeUser:
+		*s = IdentityTypeUser
+		return nil
+	case IdentityTypeGroup:
+		*s = IdentityTypeGroup
+		return nil
+	case IdentityTypeMachineUser:
+		*s = IdentityTypeMachineUser
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type IngestOutputPortContractNotFoundApplicationJSON jx.Raw
 
@@ -6057,33 +8649,104 @@ func (s *InputPortStatus) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/components/schemas/IsAdminResponse
-type IsAdminResponse struct {
-	IsAdmin bool         `json:"is_admin"`
-	Time    OptNilString `json:"time"`
+// Ref: #/components/schemas/InvalidEnvironmentConfigurationResponse
+type InvalidEnvironmentConfigurationResponse struct {
+	Detail InvalidEnvironmentConfigurationResponseDetail `json:"detail"`
 }
 
-// GetIsAdmin returns the value of IsAdmin.
-func (s *IsAdminResponse) GetIsAdmin() bool {
-	return s.IsAdmin
+// GetDetail returns the value of Detail.
+func (s *InvalidEnvironmentConfigurationResponse) GetDetail() InvalidEnvironmentConfigurationResponseDetail {
+	return s.Detail
 }
 
-// GetTime returns the value of Time.
-func (s *IsAdminResponse) GetTime() OptNilString {
-	return s.Time
+// SetDetail sets the value of Detail.
+func (s *InvalidEnvironmentConfigurationResponse) SetDetail(val InvalidEnvironmentConfigurationResponseDetail) {
+	s.Detail = val
 }
 
-// SetIsAdmin sets the value of IsAdmin.
-func (s *IsAdminResponse) SetIsAdmin(val bool) {
-	s.IsAdmin = val
+func (*InvalidEnvironmentConfigurationResponse) createTechnicalAssetRes()                         {}
+func (*InvalidEnvironmentConfigurationResponse) updateDataProductRes()                            {}
+func (*InvalidEnvironmentConfigurationResponse) updateTechnicalAssetEnvironmentConfigurationRes() {}
+func (*InvalidEnvironmentConfigurationResponse) validateNewTechnicalAssetEnvironmentConfigurationRes() {
+}
+func (*InvalidEnvironmentConfigurationResponse) validateTechnicalAssetEnvironmentConfigurationRes() {}
+
+// InvalidEnvironmentConfigurationResponseDetail represents sum type.
+type InvalidEnvironmentConfigurationResponseDetail struct {
+	// Type selects the active sum variant, switch on this field.
+	Type                       InvalidEnvironmentConfigurationResponseDetailType
+	String                     string
+	EnvironmentFieldErrorArray []EnvironmentFieldError
 }
 
-// SetTime sets the value of Time.
-func (s *IsAdminResponse) SetTime(val OptNilString) {
-	s.Time = val
+// InvalidEnvironmentConfigurationResponseDetailType is oneOf type of InvalidEnvironmentConfigurationResponseDetail.
+type InvalidEnvironmentConfigurationResponseDetailType string
+
+// Possible values for InvalidEnvironmentConfigurationResponseDetailType.
+const (
+	StringInvalidEnvironmentConfigurationResponseDetail                     InvalidEnvironmentConfigurationResponseDetailType = "string"
+	EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail InvalidEnvironmentConfigurationResponseDetailType = "[]EnvironmentFieldError"
+)
+
+// IsString reports whether InvalidEnvironmentConfigurationResponseDetail is string.
+func (s InvalidEnvironmentConfigurationResponseDetail) IsString() bool {
+	return s.Type == StringInvalidEnvironmentConfigurationResponseDetail
 }
 
-func (*IsAdminResponse) isAdminRes() {}
+// IsEnvironmentFieldErrorArray reports whether InvalidEnvironmentConfigurationResponseDetail is []EnvironmentFieldError.
+func (s InvalidEnvironmentConfigurationResponseDetail) IsEnvironmentFieldErrorArray() bool {
+	return s.Type == EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail
+}
+
+// SetString sets InvalidEnvironmentConfigurationResponseDetail to string.
+func (s *InvalidEnvironmentConfigurationResponseDetail) SetString(v string) {
+	s.Type = StringInvalidEnvironmentConfigurationResponseDetail
+	s.String = v
+}
+
+// GetString returns string and true boolean if InvalidEnvironmentConfigurationResponseDetail is string.
+func (s InvalidEnvironmentConfigurationResponseDetail) GetString() (v string, ok bool) {
+	if !s.IsString() {
+		return v, false
+	}
+	return s.String, true
+}
+
+// NewStringInvalidEnvironmentConfigurationResponseDetail returns new InvalidEnvironmentConfigurationResponseDetail from string.
+func NewStringInvalidEnvironmentConfigurationResponseDetail(v string) InvalidEnvironmentConfigurationResponseDetail {
+	var s InvalidEnvironmentConfigurationResponseDetail
+	s.SetString(v)
+	return s
+}
+
+// SetEnvironmentFieldErrorArray sets InvalidEnvironmentConfigurationResponseDetail to []EnvironmentFieldError.
+func (s *InvalidEnvironmentConfigurationResponseDetail) SetEnvironmentFieldErrorArray(v []EnvironmentFieldError) {
+	s.Type = EnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail
+	s.EnvironmentFieldErrorArray = v
+}
+
+// GetEnvironmentFieldErrorArray returns []EnvironmentFieldError and true boolean if InvalidEnvironmentConfigurationResponseDetail is []EnvironmentFieldError.
+func (s InvalidEnvironmentConfigurationResponseDetail) GetEnvironmentFieldErrorArray() (v []EnvironmentFieldError, ok bool) {
+	if !s.IsEnvironmentFieldErrorArray() {
+		return v, false
+	}
+	return s.EnvironmentFieldErrorArray, true
+}
+
+// NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail returns new InvalidEnvironmentConfigurationResponseDetail from []EnvironmentFieldError.
+func NewEnvironmentFieldErrorArrayInvalidEnvironmentConfigurationResponseDetail(v []EnvironmentFieldError) InvalidEnvironmentConfigurationResponseDetail {
+	var s InvalidEnvironmentConfigurationResponseDetail
+	s.SetEnvironmentFieldErrorArray(v)
+	return s
+}
+
+type LinkOutputPortToTechnicalAssetBadRequestApplicationJSON jx.Raw
+
+func (*LinkOutputPortToTechnicalAssetBadRequestApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
+
+type LinkOutputPortToTechnicalAssetConflictApplicationJSON jx.Raw
+
+func (*LinkOutputPortToTechnicalAssetConflictApplicationJSON) linkOutputPortToTechnicalAssetRes() {}
 
 type LinkOutputPortToTechnicalAssetNotFoundApplicationJSON jx.Raw
 
@@ -6138,6 +8801,23 @@ func (s *ListDataProductRoleAssignmentsResponse) SetRoleAssignments(val []DataPr
 
 func (*ListDataProductRoleAssignmentsResponse) listDataProductRoleAssignmentsRes() {}
 
+// Ref: #/components/schemas/ListDomainRoleAssignmentsResponse
+type ListDomainRoleAssignmentsResponse struct {
+	RoleAssignments []DomainRoleAssignmentResponse `json:"role_assignments"`
+}
+
+// GetRoleAssignments returns the value of RoleAssignments.
+func (s *ListDomainRoleAssignmentsResponse) GetRoleAssignments() []DomainRoleAssignmentResponse {
+	return s.RoleAssignments
+}
+
+// SetRoleAssignments sets the value of RoleAssignments.
+func (s *ListDomainRoleAssignmentsResponse) SetRoleAssignments(val []DomainRoleAssignmentResponse) {
+	s.RoleAssignments = val
+}
+
+func (*ListDomainRoleAssignmentsResponse) listDomainRoleAssignmentsRes() {}
+
 // Ref: #/components/schemas/ListGlobalRoleAssignmentsResponse
 type ListGlobalRoleAssignmentsResponse struct {
 	RoleAssignments []GlobalRoleAssignmentResponse `json:"role_assignments"`
@@ -6172,6 +8852,185 @@ func (s *ListOutputPortRoleAssignmentsResponse) SetRoleAssignments(val []OutputP
 
 func (*ListOutputPortRoleAssignmentsResponse) listOutputPortRoleAssignmentsRes() {}
 
+// Ref: #/components/schemas/MachineUserCreate
+type MachineUserCreate struct {
+	ExternalID  AppSharedSchemaNonEmptyStr3 `json:"external_id"`
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *MachineUserCreate) GetExternalID() AppSharedSchemaNonEmptyStr3 {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *MachineUserCreate) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *MachineUserCreate) SetExternalID(val AppSharedSchemaNonEmptyStr3) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *MachineUserCreate) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/MachineUserCreateResponse
+type MachineUserCreateResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *MachineUserCreateResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *MachineUserCreateResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*MachineUserCreateResponse) createMachineUserRes() {}
+
+// Ref: #/components/schemas/MachineUserGet
+type MachineUserGet struct {
+	ID          uuid.UUID `json:"id"`
+	ExternalID  string    `json:"external_id"`
+	DisplayName string    `json:"display_name"`
+}
+
+// GetID returns the value of ID.
+func (s *MachineUserGet) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *MachineUserGet) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *MachineUserGet) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// SetID sets the value of ID.
+func (s *MachineUserGet) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *MachineUserGet) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *MachineUserGet) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+func (*MachineUserGet) getMachineUserRes() {}
+
+// Ref: #/components/schemas/MachineUserIdentity
+type MachineUserIdentity struct {
+	ID          uuid.UUID `json:"id"`
+	ExternalID  string    `json:"external_id"`
+	DisplayName string    `json:"display_name"`
+	Type        string    `json:"type"`
+}
+
+// GetID returns the value of ID.
+func (s *MachineUserIdentity) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *MachineUserIdentity) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *MachineUserIdentity) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetType returns the value of Type.
+func (s *MachineUserIdentity) GetType() string {
+	return s.Type
+}
+
+// SetID sets the value of ID.
+func (s *MachineUserIdentity) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *MachineUserIdentity) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *MachineUserIdentity) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetType sets the value of Type.
+func (s *MachineUserIdentity) SetType(val string) {
+	s.Type = val
+}
+
+// Ref: #/components/schemas/MachineUserUpdate
+type MachineUserUpdate struct {
+	DisplayName AppSharedSchemaNonEmptyStr3 `json:"display_name"`
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *MachineUserUpdate) GetDisplayName() AppSharedSchemaNonEmptyStr3 {
+	return s.DisplayName
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *MachineUserUpdate) SetDisplayName(val AppSharedSchemaNonEmptyStr3) {
+	s.DisplayName = val
+}
+
+// Ref: #/components/schemas/MachineUserUpdateResponse
+type MachineUserUpdateResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *MachineUserUpdateResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *MachineUserUpdateResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*MachineUserUpdateResponse) updateMachineUserRes() {}
+
+// Ref: #/components/schemas/MachineUsersGetResponse
+type MachineUsersGetResponse struct {
+	MachineUsers []MachineUserGet `json:"machine_users"`
+}
+
+// GetMachineUsers returns the value of MachineUsers.
+func (s *MachineUsersGetResponse) GetMachineUsers() []MachineUserGet {
+	return s.MachineUsers
+}
+
+// SetMachineUsers sets the value of MachineUsers.
+func (s *MachineUsersGetResponse) SetMachineUsers(val []MachineUserGet) {
+	s.MachineUsers = val
+}
+
+func (*MachineUsersGetResponse) getMachineUsersRes() {}
+
 type MarkTourAsSeenOKApplicationJSON jx.Raw
 
 func (*MarkTourAsSeenOKApplicationJSON) markTourAsSeenRes() {}
@@ -6199,6 +9058,36 @@ func (s *ModifyDataProductRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
 }
 
+// Ref: #/components/schemas/ModifyDomainRoleAssignment
+type ModifyDomainRoleAssignment struct {
+	RoleID uuid.UUID `json:"role_id"`
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *ModifyDomainRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *ModifyDomainRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
+// Ref: #/components/schemas/ModifyGlobalRoleAssignment
+type ModifyGlobalRoleAssignment struct {
+	RoleID uuid.UUID `json:"role_id"`
+}
+
+// GetRoleID returns the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) GetRoleID() uuid.UUID {
+	return s.RoleID
+}
+
+// SetRoleID sets the value of RoleID.
+func (s *ModifyGlobalRoleAssignment) SetRoleID(val uuid.UUID) {
+	s.RoleID = val
+}
+
 // Ref: #/components/schemas/ModifyOutputPortRoleAssignment
 type ModifyOutputPortRoleAssignment struct {
 	RoleID uuid.UUID `json:"role_id"`
@@ -6212,6 +9101,161 @@ func (s *ModifyOutputPortRoleAssignment) GetRoleID() uuid.UUID {
 // SetRoleID sets the value of RoleID.
 func (s *ModifyOutputPortRoleAssignment) SetRoleID(val uuid.UUID) {
 	s.RoleID = val
+}
+
+// Ref: #/components/schemas/NewTechnicalAssetEnvironmentConfigurationValidation
+type NewTechnicalAssetEnvironmentConfigurationValidation struct {
+	Namespace string `json:"namespace"`
+	// Configuration of the technical asset. The available fields depend on `name`; retrieve them from
+	// /v2/plugins/{name}/form.
+	Configuration     NewTechnicalAssetEnvironmentConfigurationValidationConfiguration        `json:"configuration"`
+	TechnicalMapping  OptTechnicalMapping                                                     `json:"technical_mapping"`
+	EnvironmentValues OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues `json:"environment_values"`
+}
+
+// GetNamespace returns the value of Namespace.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) GetNamespace() string {
+	return s.Namespace
+}
+
+// GetConfiguration returns the value of Configuration.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) GetConfiguration() NewTechnicalAssetEnvironmentConfigurationValidationConfiguration {
+	return s.Configuration
+}
+
+// GetTechnicalMapping returns the value of TechnicalMapping.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) GetTechnicalMapping() OptTechnicalMapping {
+	return s.TechnicalMapping
+}
+
+// GetEnvironmentValues returns the value of EnvironmentValues.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) GetEnvironmentValues() OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues {
+	return s.EnvironmentValues
+}
+
+// SetNamespace sets the value of Namespace.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) SetNamespace(val string) {
+	s.Namespace = val
+}
+
+// SetConfiguration sets the value of Configuration.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) SetConfiguration(val NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) {
+	s.Configuration = val
+}
+
+// SetTechnicalMapping sets the value of TechnicalMapping.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) SetTechnicalMapping(val OptTechnicalMapping) {
+	s.TechnicalMapping = val
+}
+
+// SetEnvironmentValues sets the value of EnvironmentValues.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidation) SetEnvironmentValues(val OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) {
+	s.EnvironmentValues = val
+}
+
+// Configuration of the technical asset. The available fields depend on `name`; retrieve them from
+// /v2/plugins/{name}/form.
+type NewTechnicalAssetEnvironmentConfigurationValidationConfiguration struct {
+	Name            string `json:"name"`
+	AdditionalProps NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional
+}
+
+// GetName returns the value of Name.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) GetName() string {
+	return s.Name
+}
+
+// GetAdditionalProps returns the value of AdditionalProps.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) GetAdditionalProps() NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional {
+	return s.AdditionalProps
+}
+
+// SetName sets the value of Name.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) SetName(val string) {
+	s.Name = val
+}
+
+// SetAdditionalProps sets the value of AdditionalProps.
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfiguration) SetAdditionalProps(val NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) {
+	s.AdditionalProps = val
+}
+
+type NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional map[string]jx.Raw
+
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional) init() NewTechnicalAssetEnvironmentConfigurationValidationConfigurationAdditional {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+type NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues map[string]NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem
+
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) init() NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues {
+	m := *s
+	if m == nil {
+		m = map[string]NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem{}
+		*s = m
+	}
+	return m
+}
+
+type NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem map[string]jx.Raw
+
+func (s *NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem) init() NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValuesItem {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+// NewNilDataQualityStatus returns new NilDataQualityStatus with value set to v.
+func NewNilDataQualityStatus(v DataQualityStatus) NilDataQualityStatus {
+	return NilDataQualityStatus{
+		Value: v,
+	}
+}
+
+// NilDataQualityStatus is nullable DataQualityStatus.
+type NilDataQualityStatus struct {
+	Value DataQualityStatus
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilDataQualityStatus) SetTo(v DataQualityStatus) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilDataQualityStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilDataQualityStatus) SetToNull() {
+	o.Null = true
+	var v DataQualityStatus
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilDataQualityStatus) Get() (v DataQualityStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilDataQualityStatus) Or(d DataQualityStatus) DataQualityStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
 }
 
 // NewNilDate returns new NilDate with value set to v.
@@ -6304,6 +9348,51 @@ func (o NilDateTime) Or(d time.Time) time.Time {
 	return d
 }
 
+// NewNilFloat64 returns new NilFloat64 with value set to v.
+func NewNilFloat64(v float64) NilFloat64 {
+	return NilFloat64{
+		Value: v,
+	}
+}
+
+// NilFloat64 is nullable float64.
+type NilFloat64 struct {
+	Value float64
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilFloat64) SetTo(v float64) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilFloat64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilFloat64) SetToNull() {
+	o.Null = true
+	var v float64
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilFloat64) Get() (v float64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewNilGlobalRoleAssignmentResponse returns new NilGlobalRoleAssignmentResponse with value set to v.
 func NewNilGlobalRoleAssignmentResponse(v GlobalRoleAssignmentResponse) NilGlobalRoleAssignmentResponse {
 	return NilGlobalRoleAssignmentResponse{
@@ -6343,6 +9432,51 @@ func (o NilGlobalRoleAssignmentResponse) Get() (v GlobalRoleAssignmentResponse, 
 
 // Or returns value if set, or given parameter if does not.
 func (o NilGlobalRoleAssignmentResponse) Or(d GlobalRoleAssignmentResponse) GlobalRoleAssignmentResponse {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilGovernanceAssessmentResponse returns new NilGovernanceAssessmentResponse with value set to v.
+func NewNilGovernanceAssessmentResponse(v GovernanceAssessmentResponse) NilGovernanceAssessmentResponse {
+	return NilGovernanceAssessmentResponse{
+		Value: v,
+	}
+}
+
+// NilGovernanceAssessmentResponse is nullable GovernanceAssessmentResponse.
+type NilGovernanceAssessmentResponse struct {
+	Value GovernanceAssessmentResponse
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilGovernanceAssessmentResponse) SetTo(v GovernanceAssessmentResponse) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilGovernanceAssessmentResponse) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilGovernanceAssessmentResponse) SetToNull() {
+	o.Null = true
+	var v GovernanceAssessmentResponse
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilGovernanceAssessmentResponse) Get() (v GovernanceAssessmentResponse, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilGovernanceAssessmentResponse) Or(d GovernanceAssessmentResponse) GovernanceAssessmentResponse {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6478,6 +9612,51 @@ func (o NilString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o NilString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewNilUUID returns new NilUUID with value set to v.
+func NewNilUUID(v uuid.UUID) NilUUID {
+	return NilUUID{
+		Value: v,
+	}
+}
+
+// NilUUID is nullable uuid.UUID.
+type NilUUID struct {
+	Value uuid.UUID
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilUUID) SetTo(v uuid.UUID) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilUUID) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilUUID) SetToNull() {
+	o.Null = true
+	var v uuid.UUID
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilUUID) Get() (v uuid.UUID, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilUUID) Or(d uuid.UUID) uuid.UUID {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6637,6 +9816,52 @@ func (o OptAssignmentFilter) Or(d AssignmentFilter) AssignmentFilter {
 	return d
 }
 
+// NewOptAuthorizationAction returns new OptAuthorizationAction with value set to v.
+func NewOptAuthorizationAction(v AuthorizationAction) OptAuthorizationAction {
+	return OptAuthorizationAction{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAuthorizationAction is optional AuthorizationAction.
+type OptAuthorizationAction struct {
+	Value AuthorizationAction
+	Set   bool
+}
+
+// IsSet returns true if OptAuthorizationAction was set.
+func (o OptAuthorizationAction) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAuthorizationAction) Reset() {
+	var v AuthorizationAction
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAuthorizationAction) SetTo(v AuthorizationAction) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAuthorizationAction) Get() (v AuthorizationAction, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAuthorizationAction) Or(d AuthorizationAction) AuthorizationAction {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
 	return OptBool{
@@ -6677,6 +9902,52 @@ func (o OptBool) Get() (v bool, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptBool) Or(d bool) bool {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptCreateTechnicalAssetRequestEnvironmentValues returns new OptCreateTechnicalAssetRequestEnvironmentValues with value set to v.
+func NewOptCreateTechnicalAssetRequestEnvironmentValues(v CreateTechnicalAssetRequestEnvironmentValues) OptCreateTechnicalAssetRequestEnvironmentValues {
+	return OptCreateTechnicalAssetRequestEnvironmentValues{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptCreateTechnicalAssetRequestEnvironmentValues is optional CreateTechnicalAssetRequestEnvironmentValues.
+type OptCreateTechnicalAssetRequestEnvironmentValues struct {
+	Value CreateTechnicalAssetRequestEnvironmentValues
+	Set   bool
+}
+
+// IsSet returns true if OptCreateTechnicalAssetRequestEnvironmentValues was set.
+func (o OptCreateTechnicalAssetRequestEnvironmentValues) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptCreateTechnicalAssetRequestEnvironmentValues) Reset() {
+	var v CreateTechnicalAssetRequestEnvironmentValues
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptCreateTechnicalAssetRequestEnvironmentValues) SetTo(v CreateTechnicalAssetRequestEnvironmentValues) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptCreateTechnicalAssetRequestEnvironmentValues) Get() (v CreateTechnicalAssetRequestEnvironmentValues, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptCreateTechnicalAssetRequestEnvironmentValues) Or(d CreateTechnicalAssetRequestEnvironmentValues) CreateTechnicalAssetRequestEnvironmentValues {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6821,6 +10092,54 @@ func (o OptInt) Or(d int) int {
 	return d
 }
 
+// NewOptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues returns new OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues with value set to v.
+func NewOptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues(v NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues {
+	return OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues is optional NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues.
+type OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues struct {
+	Value NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues
+	Set   bool
+}
+
+// IsSet returns true if OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues was set.
+func (o OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) IsSet() bool {
+	return o.Set
+}
+
+// Reset unsets value.
+func (o *OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Reset() {
+	var v NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) SetTo(v NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Get() (v NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) Or(d NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues) NewTechnicalAssetEnvironmentConfigurationValidationEnvironmentValues {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilAccessMode returns new OptNilAccessMode with value set to v.
 func NewOptNilAccessMode(v AccessMode) OptNilAccessMode {
 	return OptNilAccessMode{
@@ -6883,6 +10202,74 @@ func (o OptNilAccessMode) Get() (v AccessMode, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilAccessMode) Or(d AccessMode) AccessMode {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilAnnouncement returns new OptNilAnnouncement with value set to v.
+func NewOptNilAnnouncement(v Announcement) OptNilAnnouncement {
+	return OptNilAnnouncement{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilAnnouncement is optional nullable Announcement.
+type OptNilAnnouncement struct {
+	Value Announcement
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilAnnouncement was set.
+func (o OptNilAnnouncement) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilAnnouncement) Reset() {
+	var v Announcement
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilAnnouncement) SetTo(v Announcement) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilAnnouncement) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilAnnouncement) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v Announcement
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilAnnouncement) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilAnnouncement) Get() (v Announcement, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilAnnouncement) Or(d Announcement) Announcement {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -7093,6 +10480,74 @@ func (o OptNilBool) Or(d bool) bool {
 	return d
 }
 
+// NewOptNilCheckReason returns new OptNilCheckReason with value set to v.
+func NewOptNilCheckReason(v CheckReason) OptNilCheckReason {
+	return OptNilCheckReason{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilCheckReason is optional nullable CheckReason.
+type OptNilCheckReason struct {
+	Value CheckReason
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilCheckReason was set.
+func (o OptNilCheckReason) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilCheckReason) Reset() {
+	var v CheckReason
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilCheckReason) SetTo(v CheckReason) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilCheckReason) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilCheckReason) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v CheckReason
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilCheckReason) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilCheckReason) Get() (v CheckReason, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilCheckReason) Or(d CheckReason) CheckReason {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilDataProduct returns new OptNilDataProduct with value set to v.
 func NewOptNilDataProduct(v DataProduct) OptNilDataProduct {
 	return OptNilDataProduct{
@@ -7155,6 +10610,74 @@ func (o OptNilDataProduct) Get() (v DataProduct, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilDataProduct) Or(d DataProduct) DataProduct {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilDataQualityStatus returns new OptNilDataQualityStatus with value set to v.
+func NewOptNilDataQualityStatus(v DataQualityStatus) OptNilDataQualityStatus {
+	return OptNilDataQualityStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilDataQualityStatus is optional nullable DataQualityStatus.
+type OptNilDataQualityStatus struct {
+	Value DataQualityStatus
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilDataQualityStatus was set.
+func (o OptNilDataQualityStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilDataQualityStatus) Reset() {
+	var v DataQualityStatus
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilDataQualityStatus) SetTo(v DataQualityStatus) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilDataQualityStatus) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilDataQualityStatus) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v DataQualityStatus
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilDataQualityStatus) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilDataQualityStatus) Get() (v DataQualityStatus, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilDataQualityStatus) Or(d DataQualityStatus) DataQualityStatus {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -7365,6 +10888,74 @@ func (o OptNilEventEntityType) Or(d EventEntityType) EventEntityType {
 	return d
 }
 
+// NewOptNilExploration returns new OptNilExploration with value set to v.
+func NewOptNilExploration(v Exploration) OptNilExploration {
+	return OptNilExploration{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilExploration is optional nullable Exploration.
+type OptNilExploration struct {
+	Value Exploration
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilExploration was set.
+func (o OptNilExploration) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilExploration) Reset() {
+	var v Exploration
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilExploration) SetTo(v Exploration) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilExploration) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilExploration) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v Exploration
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilExploration) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilExploration) Get() (v Exploration, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilExploration) Or(d Exploration) Exploration {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilFieldDependencyArray returns new OptNilFieldDependencyArray with value set to v.
 func NewOptNilFieldDependencyArray(v []FieldDependency) OptNilFieldDependencyArray {
 	return OptNilFieldDependencyArray{
@@ -7427,6 +11018,210 @@ func (o OptNilFieldDependencyArray) Get() (v []FieldDependency, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilFieldDependencyArray) Or(d []FieldDependency) []FieldDependency {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilFloat64 returns new OptNilFloat64 with value set to v.
+func NewOptNilFloat64(v float64) OptNilFloat64 {
+	return OptNilFloat64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilFloat64 is optional nullable float64.
+type OptNilFloat64 struct {
+	Value float64
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilFloat64 was set.
+func (o OptNilFloat64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilFloat64) Reset() {
+	var v float64
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilFloat64) SetTo(v float64) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilFloat64) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilFloat64) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v float64
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilFloat64) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilFloat64) Get() (v float64, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilGovernanceQualityObservationArray returns new OptNilGovernanceQualityObservationArray with value set to v.
+func NewOptNilGovernanceQualityObservationArray(v []GovernanceQualityObservation) OptNilGovernanceQualityObservationArray {
+	return OptNilGovernanceQualityObservationArray{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilGovernanceQualityObservationArray is optional nullable []GovernanceQualityObservation.
+type OptNilGovernanceQualityObservationArray struct {
+	Value []GovernanceQualityObservation
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilGovernanceQualityObservationArray was set.
+func (o OptNilGovernanceQualityObservationArray) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilGovernanceQualityObservationArray) Reset() {
+	var v []GovernanceQualityObservation
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilGovernanceQualityObservationArray) SetTo(v []GovernanceQualityObservation) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilGovernanceQualityObservationArray) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilGovernanceQualityObservationArray) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v []GovernanceQualityObservation
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilGovernanceQualityObservationArray) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilGovernanceQualityObservationArray) Get() (v []GovernanceQualityObservation, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilGovernanceQualityObservationArray) Or(d []GovernanceQualityObservation) []GovernanceQualityObservation {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilIdentityGet returns new OptNilIdentityGet with value set to v.
+func NewOptNilIdentityGet(v IdentityGet) OptNilIdentityGet {
+	return OptNilIdentityGet{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilIdentityGet is optional nullable IdentityGet.
+type OptNilIdentityGet struct {
+	Value IdentityGet
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilIdentityGet was set.
+func (o OptNilIdentityGet) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilIdentityGet) Reset() {
+	var v IdentityGet
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilIdentityGet) SetTo(v IdentityGet) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilIdentityGet) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilIdentityGet) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v IdentityGet
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilIdentityGet) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilIdentityGet) Get() (v IdentityGet, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilIdentityGet) Or(d IdentityGet) IdentityGet {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -8657,6 +12452,74 @@ func (o OptNilUUID) Or(d uuid.UUID) uuid.UUID {
 	return d
 }
 
+// NewOptNilUUIDArray returns new OptNilUUIDArray with value set to v.
+func NewOptNilUUIDArray(v []uuid.UUID) OptNilUUIDArray {
+	return OptNilUUIDArray{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilUUIDArray is optional nullable []uuid.UUID.
+type OptNilUUIDArray struct {
+	Value []uuid.UUID
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilUUIDArray was set.
+func (o OptNilUUIDArray) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilUUIDArray) Reset() {
+	var v []uuid.UUID
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilUUIDArray) SetTo(v []uuid.UUID) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilUUIDArray) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilUUIDArray) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v []uuid.UUID
+	o.Value = v
+}
+
+// IsEmpty returns true if the field was omitted from the payload (not Set and not Null).
+func (o OptNilUUIDArray) IsEmpty() bool {
+	return !o.Set && !o.Null
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilUUIDArray) Get() (v []uuid.UUID, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilUUIDArray) Or(d []uuid.UUID) []uuid.UUID {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilUser returns new OptNilUser with value set to v.
 func NewOptNilUser(v User) OptNilUser {
 	return OptNilUser{
@@ -8811,6 +12674,52 @@ func (o OptString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptTechnicalMapping returns new OptTechnicalMapping with value set to v.
+func NewOptTechnicalMapping(v TechnicalMapping) OptTechnicalMapping {
+	return OptTechnicalMapping{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptTechnicalMapping is optional TechnicalMapping.
+type OptTechnicalMapping struct {
+	Value TechnicalMapping
+	Set   bool
+}
+
+// IsSet returns true if OptTechnicalMapping was set.
+func (o OptTechnicalMapping) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptTechnicalMapping) Reset() {
+	var v TechnicalMapping
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptTechnicalMapping) SetTo(v TechnicalMapping) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptTechnicalMapping) Get() (v TechnicalMapping, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptTechnicalMapping) Or(d TechnicalMapping) TechnicalMapping {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9007,32 +12916,32 @@ func (s *OutputPortAccessDuration) SetDays(val int) {
 	s.Days = val
 }
 
-// Ref: #/components/schemas/OutputPortAccessType
-type OutputPortAccessType string
+// Ref: #/components/schemas/OutputPortAccessFunction
+type OutputPortAccessFunction string
 
 const (
-	OutputPortAccessTypeRestricted   OutputPortAccessType = "restricted"
-	OutputPortAccessTypePrivate      OutputPortAccessType = "private"
-	OutputPortAccessTypeUnrestricted OutputPortAccessType = "unrestricted"
+	OutputPortAccessFunctionRestricted   OutputPortAccessFunction = "restricted"
+	OutputPortAccessFunctionPrivate      OutputPortAccessFunction = "private"
+	OutputPortAccessFunctionUnrestricted OutputPortAccessFunction = "unrestricted"
 )
 
-// AllValues returns all OutputPortAccessType values.
-func (OutputPortAccessType) AllValues() []OutputPortAccessType {
-	return []OutputPortAccessType{
-		OutputPortAccessTypeRestricted,
-		OutputPortAccessTypePrivate,
-		OutputPortAccessTypeUnrestricted,
+// AllValues returns all OutputPortAccessFunction values.
+func (OutputPortAccessFunction) AllValues() []OutputPortAccessFunction {
+	return []OutputPortAccessFunction{
+		OutputPortAccessFunctionRestricted,
+		OutputPortAccessFunctionPrivate,
+		OutputPortAccessFunctionUnrestricted,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
-func (s OutputPortAccessType) MarshalText() ([]byte, error) {
+func (s OutputPortAccessFunction) MarshalText() ([]byte, error) {
 	switch s {
-	case OutputPortAccessTypeRestricted:
+	case OutputPortAccessFunctionRestricted:
 		return []byte(s), nil
-	case OutputPortAccessTypePrivate:
+	case OutputPortAccessFunctionPrivate:
 		return []byte(s), nil
-	case OutputPortAccessTypeUnrestricted:
+	case OutputPortAccessFunctionUnrestricted:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -9040,20 +12949,207 @@ func (s OutputPortAccessType) MarshalText() ([]byte, error) {
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
-func (s *OutputPortAccessType) UnmarshalText(data []byte) error {
-	switch OutputPortAccessType(data) {
-	case OutputPortAccessTypeRestricted:
-		*s = OutputPortAccessTypeRestricted
+func (s *OutputPortAccessFunction) UnmarshalText(data []byte) error {
+	switch OutputPortAccessFunction(data) {
+	case OutputPortAccessFunctionRestricted:
+		*s = OutputPortAccessFunctionRestricted
 		return nil
-	case OutputPortAccessTypePrivate:
-		*s = OutputPortAccessTypePrivate
+	case OutputPortAccessFunctionPrivate:
+		*s = OutputPortAccessFunctionPrivate
 		return nil
-	case OutputPortAccessTypeUnrestricted:
-		*s = OutputPortAccessTypeUnrestricted
+	case OutputPortAccessFunctionUnrestricted:
+		*s = OutputPortAccessFunctionUnrestricted
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// Ref: #/components/schemas/OutputPortAccessType
+type OutputPortAccessType struct {
+	ID             uuid.UUID                `json:"id"`
+	Name           string                   `json:"name"`
+	AccessFunction OutputPortAccessFunction `json:"access_function"`
+}
+
+// GetID returns the value of ID.
+func (s *OutputPortAccessType) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *OutputPortAccessType) GetName() string {
+	return s.Name
+}
+
+// GetAccessFunction returns the value of AccessFunction.
+func (s *OutputPortAccessType) GetAccessFunction() OutputPortAccessFunction {
+	return s.AccessFunction
+}
+
+// SetID sets the value of ID.
+func (s *OutputPortAccessType) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *OutputPortAccessType) SetName(val string) {
+	s.Name = val
+}
+
+// SetAccessFunction sets the value of AccessFunction.
+func (s *OutputPortAccessType) SetAccessFunction(val OutputPortAccessFunction) {
+	s.AccessFunction = val
+}
+
+// Ref: #/components/schemas/OutputPortAccessTypeCreate
+type OutputPortAccessTypeCreate struct {
+	Name           AppSharedSchemaNonEmptyStr3 `json:"name"`
+	Description    OptString                   `json:"description"`
+	AccessFunction OutputPortAccessFunction    `json:"access_function"`
+}
+
+// GetName returns the value of Name.
+func (s *OutputPortAccessTypeCreate) GetName() AppSharedSchemaNonEmptyStr3 {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *OutputPortAccessTypeCreate) GetDescription() OptString {
+	return s.Description
+}
+
+// GetAccessFunction returns the value of AccessFunction.
+func (s *OutputPortAccessTypeCreate) GetAccessFunction() OutputPortAccessFunction {
+	return s.AccessFunction
+}
+
+// SetName sets the value of Name.
+func (s *OutputPortAccessTypeCreate) SetName(val AppSharedSchemaNonEmptyStr3) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *OutputPortAccessTypeCreate) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetAccessFunction sets the value of AccessFunction.
+func (s *OutputPortAccessTypeCreate) SetAccessFunction(val OutputPortAccessFunction) {
+	s.AccessFunction = val
+}
+
+// Ref: #/components/schemas/OutputPortAccessTypeUpdate
+type OutputPortAccessTypeUpdate struct {
+	Name           AppSharedSchemaNonEmptyStr3 `json:"name"`
+	Description    OptString                   `json:"description"`
+	AccessFunction OutputPortAccessFunction    `json:"access_function"`
+}
+
+// GetName returns the value of Name.
+func (s *OutputPortAccessTypeUpdate) GetName() AppSharedSchemaNonEmptyStr3 {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *OutputPortAccessTypeUpdate) GetDescription() OptString {
+	return s.Description
+}
+
+// GetAccessFunction returns the value of AccessFunction.
+func (s *OutputPortAccessTypeUpdate) GetAccessFunction() OutputPortAccessFunction {
+	return s.AccessFunction
+}
+
+// SetName sets the value of Name.
+func (s *OutputPortAccessTypeUpdate) SetName(val AppSharedSchemaNonEmptyStr3) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *OutputPortAccessTypeUpdate) SetDescription(val OptString) {
+	s.Description = val
+}
+
+// SetAccessFunction sets the value of AccessFunction.
+func (s *OutputPortAccessTypeUpdate) SetAccessFunction(val OutputPortAccessFunction) {
+	s.AccessFunction = val
+}
+
+// Ref: #/components/schemas/OutputPortAccessTypesGet
+type OutputPortAccessTypesGet struct {
+	OutputPortAccessTypes []OutputPortAccessTypesGetItem `json:"output_port_access_types"`
+}
+
+// GetOutputPortAccessTypes returns the value of OutputPortAccessTypes.
+func (s *OutputPortAccessTypesGet) GetOutputPortAccessTypes() []OutputPortAccessTypesGetItem {
+	return s.OutputPortAccessTypes
+}
+
+// SetOutputPortAccessTypes sets the value of OutputPortAccessTypes.
+func (s *OutputPortAccessTypesGet) SetOutputPortAccessTypes(val []OutputPortAccessTypesGetItem) {
+	s.OutputPortAccessTypes = val
+}
+
+func (*OutputPortAccessTypesGet) getOutputPortAccessTypesRes() {}
+
+// Ref: #/components/schemas/OutputPortAccessTypesGetItem
+type OutputPortAccessTypesGetItem struct {
+	ID              uuid.UUID                `json:"id"`
+	Name            string                   `json:"name"`
+	AccessFunction  OutputPortAccessFunction `json:"access_function"`
+	Description     string                   `json:"description"`
+	OutputPortCount OptNilInt                `json:"output_port_count"`
+}
+
+// GetID returns the value of ID.
+func (s *OutputPortAccessTypesGetItem) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *OutputPortAccessTypesGetItem) GetName() string {
+	return s.Name
+}
+
+// GetAccessFunction returns the value of AccessFunction.
+func (s *OutputPortAccessTypesGetItem) GetAccessFunction() OutputPortAccessFunction {
+	return s.AccessFunction
+}
+
+// GetDescription returns the value of Description.
+func (s *OutputPortAccessTypesGetItem) GetDescription() string {
+	return s.Description
+}
+
+// GetOutputPortCount returns the value of OutputPortCount.
+func (s *OutputPortAccessTypesGetItem) GetOutputPortCount() OptNilInt {
+	return s.OutputPortCount
+}
+
+// SetID sets the value of ID.
+func (s *OutputPortAccessTypesGetItem) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *OutputPortAccessTypesGetItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetAccessFunction sets the value of AccessFunction.
+func (s *OutputPortAccessTypesGetItem) SetAccessFunction(val OutputPortAccessFunction) {
+	s.AccessFunction = val
+}
+
+// SetDescription sets the value of Description.
+func (s *OutputPortAccessTypesGetItem) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetOutputPortCount sets the value of OutputPortCount.
+func (s *OutputPortAccessTypesGetItem) SetOutputPortCount(val OptNilInt) {
+	s.OutputPortCount = val
 }
 
 // Ref: #/components/schemas/OutputPortCuratedQueries
@@ -9467,11 +13563,10 @@ func (s *OutputPortInputPort) SetConsumingAbstractDataProduct(val AbstractDataPr
 
 // Ref: #/components/schemas/OutputPortLink
 type OutputPortLink struct {
-	ID               uuid.UUID      `json:"id"`
-	OutputPortID     uuid.UUID      `json:"output_port_id"`
-	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
-	OutputPort       OutputPort     `json:"output_port"`
+	ID               uuid.UUID  `json:"id"`
+	OutputPortID     uuid.UUID  `json:"output_port_id"`
+	TechnicalAssetID uuid.UUID  `json:"technical_asset_id"`
+	OutputPort       OutputPort `json:"output_port"`
 }
 
 // GetID returns the value of ID.
@@ -9487,11 +13582,6 @@ func (s *OutputPortLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *OutputPortLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *OutputPortLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetOutputPort returns the value of OutputPort.
@@ -9514,11 +13604,6 @@ func (s *OutputPortLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
 }
 
-// SetStatus sets the value of Status.
-func (s *OutputPortLink) SetStatus(val DecisionStatus) {
-	s.Status = val
-}
-
 // SetOutputPort sets the value of OutputPort.
 func (s *OutputPortLink) SetOutputPort(val OutputPort) {
 	s.OutputPort = val
@@ -9526,12 +13611,14 @@ func (s *OutputPortLink) SetOutputPort(val OutputPort) {
 
 // Ref: #/components/schemas/OutputPortQueryStatsDelete
 type OutputPortQueryStatsDelete struct {
-	Date                  string    `json:"date"`
+	// Day to delete, in ISO 8601 format (YYYY-MM-DD).
+	Date time.Time `json:"date"`
+	// ID of the consuming data product whose count to delete.
 	ConsumerDataProductID uuid.UUID `json:"consumer_data_product_id"`
 }
 
 // GetDate returns the value of Date.
-func (s *OutputPortQueryStatsDelete) GetDate() string {
+func (s *OutputPortQueryStatsDelete) GetDate() time.Time {
 	return s.Date
 }
 
@@ -9541,7 +13628,7 @@ func (s *OutputPortQueryStatsDelete) GetConsumerDataProductID() uuid.UUID {
 }
 
 // SetDate sets the value of Date.
-func (s *OutputPortQueryStatsDelete) SetDate(val string) {
+func (s *OutputPortQueryStatsDelete) SetDate(val time.Time) {
 	s.Date = val
 }
 
@@ -9617,13 +13704,17 @@ func (*OutputPortQueryStatsResponses) getOutputPortQueryStatsRes() {}
 
 // Ref: #/components/schemas/OutputPortQueryStatsUpdate
 type OutputPortQueryStatsUpdate struct {
-	Date                  string    `json:"date"`
+	// Day the queries were executed, in ISO 8601 format (YYYY-MM-DD).
+	Date time.Time `json:"date"`
+	// ID of the data product that queried the output port.
 	ConsumerDataProductID uuid.UUID `json:"consumer_data_product_id"`
-	QueryCount            int       `json:"query_count"`
+	// Number of queries the consuming data product ran against the output port on this day. Overwrites any
+	// count previously sent for the same day and consuming data product.
+	QueryCount int `json:"query_count"`
 }
 
 // GetDate returns the value of Date.
-func (s *OutputPortQueryStatsUpdate) GetDate() string {
+func (s *OutputPortQueryStatsUpdate) GetDate() time.Time {
 	return s.Date
 }
 
@@ -9638,7 +13729,7 @@ func (s *OutputPortQueryStatsUpdate) GetQueryCount() int {
 }
 
 // SetDate sets the value of Date.
-func (s *OutputPortQueryStatsUpdate) SetDate(val string) {
+func (s *OutputPortQueryStatsUpdate) SetDate(val time.Time) {
 	s.Date = val
 }
 
@@ -9915,14 +14006,14 @@ func (s *OutputPortStatusUpdate) SetStatus(val OutputPortStatus) {
 
 // Ref: #/components/schemas/OutputPortUpdate
 type OutputPortUpdate struct {
-	Name                          string               `json:"name"`
-	Namespace                     string               `json:"namespace"`
-	Description                   string               `json:"description"`
-	AccessType                    OutputPortAccessType `json:"access_type"`
-	DataProductAccessDurationType AccessDurationType   `json:"data_product_access_duration_type"`
-	ExplorationAccessDurationType AccessDurationType   `json:"exploration_access_duration_type"`
-	About                         OptNilString         `json:"about"`
-	TagIds                        []uuid.UUID          `json:"tag_ids"`
+	Name                          string             `json:"name"`
+	Namespace                     string             `json:"namespace"`
+	Description                   string             `json:"description"`
+	AccessTypeID                  uuid.UUID          `json:"access_type_id"`
+	DataProductAccessDurationType AccessDurationType `json:"data_product_access_duration_type"`
+	ExplorationAccessDurationType AccessDurationType `json:"exploration_access_duration_type"`
+	About                         OptNilString       `json:"about"`
+	TagIds                        []uuid.UUID        `json:"tag_ids"`
 }
 
 // GetName returns the value of Name.
@@ -9940,9 +14031,9 @@ func (s *OutputPortUpdate) GetDescription() string {
 	return s.Description
 }
 
-// GetAccessType returns the value of AccessType.
-func (s *OutputPortUpdate) GetAccessType() OutputPortAccessType {
-	return s.AccessType
+// GetAccessTypeID returns the value of AccessTypeID.
+func (s *OutputPortUpdate) GetAccessTypeID() uuid.UUID {
+	return s.AccessTypeID
 }
 
 // GetDataProductAccessDurationType returns the value of DataProductAccessDurationType.
@@ -9980,9 +14071,9 @@ func (s *OutputPortUpdate) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetAccessType sets the value of AccessType.
-func (s *OutputPortUpdate) SetAccessType(val OutputPortAccessType) {
-	s.AccessType = val
+// SetAccessTypeID sets the value of AccessTypeID.
+func (s *OutputPortUpdate) SetAccessTypeID(val uuid.UUID) {
+	s.AccessTypeID = val
 }
 
 // SetDataProductAccessDurationType sets the value of DataProductAccessDurationType.
@@ -10282,7 +14373,6 @@ const (
 	Prototype0 Prototype = 0
 	Prototype1 Prototype = 1
 	Prototype2 Prototype = 2
-	Prototype3 Prototype = 3
 )
 
 // AllValues returns all Prototype values.
@@ -10291,7 +14381,6 @@ func (Prototype) AllValues() []Prototype {
 		Prototype0,
 		Prototype1,
 		Prototype2,
-		Prototype3,
 	}
 }
 
@@ -10344,6 +14433,14 @@ func (s *QueryStatsGranularity) UnmarshalText(data []byte) error {
 	}
 }
 
+type ReactivateUserNotFoundApplicationJSON jx.Raw
+
+func (*ReactivateUserNotFoundApplicationJSON) reactivateUserRes() {}
+
+type ReactivateUserOKApplicationJSON jx.Raw
+
+func (*ReactivateUserOKApplicationJSON) reactivateUserRes() {}
+
 type RemoveAllUserNotificationsOKApplicationJSON jx.Raw
 
 func (*RemoveAllUserNotificationsOKApplicationJSON) removeAllUserNotificationsRes() {}
@@ -10373,6 +14470,15 @@ type RemoveDataProductTypeOKApplicationJSON jx.Raw
 
 func (*RemoveDataProductTypeOKApplicationJSON) removeDataProductTypeRes() {}
 
+// RemoveDomainAccepted is response for RemoveDomain operation.
+type RemoveDomainAccepted struct{}
+
+func (*RemoveDomainAccepted) removeDomainRes() {}
+
+type RemoveDomainFinalizerOKApplicationJSON jx.Raw
+
+func (*RemoveDomainFinalizerOKApplicationJSON) removeDomainFinalizerRes() {}
+
 type RemoveDomainOKApplicationJSON jx.Raw
 
 func (*RemoveDomainOKApplicationJSON) removeDomainRes() {}
@@ -10394,6 +14500,15 @@ type RemoveExplorationOKApplicationJSON jx.Raw
 
 func (*RemoveExplorationOKApplicationJSON) removeExplorationRes() {}
 
+// RemoveGroupMembersNoContent is response for RemoveGroupMembers operation.
+type RemoveGroupMembersNoContent struct{}
+
+func (*RemoveGroupMembersNoContent) removeGroupMembersRes() {}
+
+type RemoveGroupMembersNotFoundApplicationJSON jx.Raw
+
+func (*RemoveGroupMembersNotFoundApplicationJSON) removeGroupMembersRes() {}
+
 type RemoveInputPortForDataProductBadRequestApplicationJSON jx.Raw
 
 func (*RemoveInputPortForDataProductBadRequestApplicationJSON) removeInputPortForDataProductRes() {}
@@ -10409,6 +14524,14 @@ func (*RemoveInputPortForDataProductOKApplicationJSON) removeInputPortForDataPro
 type RemoveInputPortForExplorationOKApplicationJSON jx.Raw
 
 func (*RemoveInputPortForExplorationOKApplicationJSON) removeInputPortForExplorationRes() {}
+
+type RemoveOutputPortAccessTypeOKApplicationJSON jx.Raw
+
+func (*RemoveOutputPortAccessTypeOKApplicationJSON) removeOutputPortAccessTypeRes() {}
+
+type RemoveOutputPortAnnouncementOKApplicationJSON jx.Raw
+
+func (*RemoveOutputPortAnnouncementOKApplicationJSON) removeOutputPortAnnouncementRes() {}
 
 type RemoveOutputPortAsInputPortOKApplicationJSON jx.Raw
 
@@ -10436,6 +14559,10 @@ func (*RemoveOutputPortNotFoundApplicationJSON) removeOutputPortRes() {}
 type RemoveOutputPortOKApplicationJSON jx.Raw
 
 func (*RemoveOutputPortOKApplicationJSON) removeOutputPortRes() {}
+
+type RemoveRoleConflictApplicationJSON jx.Raw
+
+func (*RemoveRoleConflictApplicationJSON) removeRoleRes() {}
 
 type RemoveRoleNotFoundApplicationJSON jx.Raw
 
@@ -10469,10 +14596,18 @@ type RemoveUserOKApplicationJSON jx.Raw
 
 func (*RemoveUserOKApplicationJSON) removeUserRes() {}
 
+// RemoveUsersBatchNoContent is response for RemoveUsersBatch operation.
+type RemoveUsersBatchNoContent struct{}
+
+func (*RemoveUsersBatchNoContent) removeUsersBatchRes() {}
+
 // Ref: #/components/schemas/RenderTechnicalAssetAccessPathRequest
 type RenderTechnicalAssetAccessPathRequest struct {
-	PlatformID uuid.UUID `json:"platform_id"`
-	ServiceID  uuid.UUID `json:"service_id"`
+	PlatformID       uuid.UUID        `json:"platform_id"`
+	ServiceID        uuid.UUID        `json:"service_id"`
+	DataProductID    uuid.UUID        `json:"data_product_id"`
+	Namespace        string           `json:"namespace"`
+	TechnicalMapping TechnicalMapping `json:"technical_mapping"`
 	// Configuration of the technical asset. The available fields depend on `name`; retrieve them from
 	// /v2/plugins/{name}/form.
 	Configuration RenderTechnicalAssetAccessPathRequestConfiguration `json:"configuration"`
@@ -10488,6 +14623,21 @@ func (s *RenderTechnicalAssetAccessPathRequest) GetServiceID() uuid.UUID {
 	return s.ServiceID
 }
 
+// GetDataProductID returns the value of DataProductID.
+func (s *RenderTechnicalAssetAccessPathRequest) GetDataProductID() uuid.UUID {
+	return s.DataProductID
+}
+
+// GetNamespace returns the value of Namespace.
+func (s *RenderTechnicalAssetAccessPathRequest) GetNamespace() string {
+	return s.Namespace
+}
+
+// GetTechnicalMapping returns the value of TechnicalMapping.
+func (s *RenderTechnicalAssetAccessPathRequest) GetTechnicalMapping() TechnicalMapping {
+	return s.TechnicalMapping
+}
+
 // GetConfiguration returns the value of Configuration.
 func (s *RenderTechnicalAssetAccessPathRequest) GetConfiguration() RenderTechnicalAssetAccessPathRequestConfiguration {
 	return s.Configuration
@@ -10501,6 +14651,21 @@ func (s *RenderTechnicalAssetAccessPathRequest) SetPlatformID(val uuid.UUID) {
 // SetServiceID sets the value of ServiceID.
 func (s *RenderTechnicalAssetAccessPathRequest) SetServiceID(val uuid.UUID) {
 	s.ServiceID = val
+}
+
+// SetDataProductID sets the value of DataProductID.
+func (s *RenderTechnicalAssetAccessPathRequest) SetDataProductID(val uuid.UUID) {
+	s.DataProductID = val
+}
+
+// SetNamespace sets the value of Namespace.
+func (s *RenderTechnicalAssetAccessPathRequest) SetNamespace(val string) {
+	s.Namespace = val
+}
+
+// SetTechnicalMapping sets the value of TechnicalMapping.
+func (s *RenderTechnicalAssetAccessPathRequest) SetTechnicalMapping(val TechnicalMapping) {
+	s.TechnicalMapping = val
 }
 
 // SetConfiguration sets the value of Configuration.
@@ -10567,6 +14732,10 @@ type RenewInputPortForDataProductBadRequestApplicationJSON jx.Raw
 
 func (*RenewInputPortForDataProductBadRequestApplicationJSON) renewInputPortForDataProductRes() {}
 
+type RenewInputPortForDataProductConflictApplicationJSON jx.Raw
+
+func (*RenewInputPortForDataProductConflictApplicationJSON) renewInputPortForDataProductRes() {}
+
 type RenewInputPortForDataProductNotFoundApplicationJSON jx.Raw
 
 func (*RenewInputPortForDataProductNotFoundApplicationJSON) renewInputPortForDataProductRes() {}
@@ -10588,6 +14757,10 @@ func (s *RenewInputPortForDataProductResponse) SetInputPortLink(val uuid.UUID) {
 
 func (*RenewInputPortForDataProductResponse) renewInputPortForDataProductRes() {}
 
+type RenewInputPortForExplorationConflictApplicationJSON jx.Raw
+
+func (*RenewInputPortForExplorationConflictApplicationJSON) renewInputPortForExplorationRes() {}
+
 // Ref: #/components/schemas/RenewInputPortForExplorationResponse
 type RenewInputPortForExplorationResponse struct {
 	InputPortID uuid.UUID `json:"input_port_id"`
@@ -10604,6 +14777,29 @@ func (s *RenewInputPortForExplorationResponse) SetInputPortID(val uuid.UUID) {
 }
 
 func (*RenewInputPortForExplorationResponse) renewInputPortForExplorationRes() {}
+
+type RenewOutputPortAsInputPortConflictApplicationJSON jx.Raw
+
+func (*RenewOutputPortAsInputPortConflictApplicationJSON) renewOutputPortAsInputPortRes() {}
+
+type RenewOutputPortAsInputPortOKApplicationJSON jx.Raw
+
+func (*RenewOutputPortAsInputPortOKApplicationJSON) renewOutputPortAsInputPortRes() {}
+
+// Ref: #/components/schemas/RenewOutputPortAsInputPortRequest
+type RenewOutputPortAsInputPortRequest struct {
+	ConsumingDataProductID uuid.UUID `json:"consuming_data_product_id"`
+}
+
+// GetConsumingDataProductID returns the value of ConsumingDataProductID.
+func (s *RenewOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+	return s.ConsumingDataProductID
+}
+
+// SetConsumingDataProductID sets the value of ConsumingDataProductID.
+func (s *RenewOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+	s.ConsumingDataProductID = val
+}
 
 // Ref: #/components/schemas/RenewalStatus
 type RenewalStatus string
@@ -10647,20 +14843,33 @@ func (s *RenewalStatus) UnmarshalText(data []byte) error {
 	}
 }
 
+type ReplaceGroupMembersBadRequestApplicationJSON jx.Raw
+
+func (*ReplaceGroupMembersBadRequestApplicationJSON) replaceGroupMembersRes() {}
+
+// ReplaceGroupMembersNoContent is response for ReplaceGroupMembers operation.
+type ReplaceGroupMembersNoContent struct{}
+
+func (*ReplaceGroupMembersNoContent) replaceGroupMembersRes() {}
+
+type ReplaceGroupMembersNotFoundApplicationJSON jx.Raw
+
+func (*ReplaceGroupMembersNotFoundApplicationJSON) replaceGroupMembersRes() {}
+
 type ReplaceOutputPortCuratedQueriesNotFoundApplicationJSON jx.Raw
 
 func (*ReplaceOutputPortCuratedQueriesNotFoundApplicationJSON) replaceOutputPortCuratedQueriesRes() {}
 
 // Ref: #/components/schemas/RequestDataProductRoleAssignment
 type RequestDataProductRoleAssignment struct {
-	UserID        uuid.UUID `json:"user_id"`
+	IdentityID    uuid.UUID `json:"identity_id"`
 	RoleID        uuid.UUID `json:"role_id"`
 	DataProductID uuid.UUID `json:"data_product_id"`
 }
 
-// GetUserID returns the value of UserID.
-func (s *RequestDataProductRoleAssignment) GetUserID() uuid.UUID {
-	return s.UserID
+// GetIdentityID returns the value of IdentityID.
+func (s *RequestDataProductRoleAssignment) GetIdentityID() uuid.UUID {
+	return s.IdentityID
 }
 
 // GetRoleID returns the value of RoleID.
@@ -10673,9 +14882,9 @@ func (s *RequestDataProductRoleAssignment) GetDataProductID() uuid.UUID {
 	return s.DataProductID
 }
 
-// SetUserID sets the value of UserID.
-func (s *RequestDataProductRoleAssignment) SetUserID(val uuid.UUID) {
-	s.UserID = val
+// SetIdentityID sets the value of IdentityID.
+func (s *RequestDataProductRoleAssignment) SetIdentityID(val uuid.UUID) {
+	s.IdentityID = val
 }
 
 // SetRoleID sets the value of RoleID.
@@ -10718,6 +14927,10 @@ type RequestInputPortsForDataProductBadRequestApplicationJSON jx.Raw
 
 func (*RequestInputPortsForDataProductBadRequestApplicationJSON) requestInputPortsForDataProductRes() {
 }
+
+type RequestInputPortsForDataProductConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForDataProductConflictApplicationJSON) requestInputPortsForDataProductRes() {}
 
 type RequestInputPortsForDataProductNotFoundApplicationJSON jx.Raw
 
@@ -10765,6 +14978,10 @@ func (s *RequestInputPortsForDataProductResponse) SetInputPortLinks(val []uuid.U
 }
 
 func (*RequestInputPortsForDataProductResponse) requestInputPortsForDataProductRes() {}
+
+type RequestInputPortsForExplorationConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForExplorationConflictApplicationJSON) requestInputPortsForExplorationRes() {}
 
 // Ref: #/components/schemas/RequestInputPortsForExplorationRequest
 type RequestInputPortsForExplorationRequest struct {
@@ -10871,6 +15088,7 @@ const (
 	ResourceNameModelDataProductSetting ResourceNameModel = "data_product_setting"
 	ResourceNameModelOutputPortSetting  ResourceNameModel = "output_port_setting"
 	ResourceNameModelExploration        ResourceNameModel = "exploration"
+	ResourceNameModelDomain             ResourceNameModel = "domain"
 )
 
 // AllValues returns all ResourceNameModel values.
@@ -10882,6 +15100,7 @@ func (ResourceNameModel) AllValues() []ResourceNameModel {
 		ResourceNameModelDataProductSetting,
 		ResourceNameModelOutputPortSetting,
 		ResourceNameModelExploration,
+		ResourceNameModelDomain,
 	}
 }
 
@@ -10899,6 +15118,8 @@ func (s ResourceNameModel) MarshalText() ([]byte, error) {
 	case ResourceNameModelOutputPortSetting:
 		return []byte(s), nil
 	case ResourceNameModelExploration:
+		return []byte(s), nil
+	case ResourceNameModelDomain:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -10925,6 +15146,9 @@ func (s *ResourceNameModel) UnmarshalText(data []byte) error {
 		return nil
 	case ResourceNameModelExploration:
 		*s = ResourceNameModelExploration
+		return nil
+	case ResourceNameModelDomain:
+		*s = ResourceNameModelDomain
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -11693,208 +15917,169 @@ func (s *Scope) UnmarshalText(data []byte) error {
 	}
 }
 
-// Ref: #/components/schemas/SearchOutputPortsResponse
-type SearchOutputPortsResponse struct {
-	OutputPorts []SearchOutputPortsResponseItem `json:"output_ports"`
-}
-
-// GetOutputPorts returns the value of OutputPorts.
-func (s *SearchOutputPortsResponse) GetOutputPorts() []SearchOutputPortsResponseItem {
-	return s.OutputPorts
-}
-
-// SetOutputPorts sets the value of OutputPorts.
-func (s *SearchOutputPortsResponse) SetOutputPorts(val []SearchOutputPortsResponseItem) {
-	s.OutputPorts = val
-}
-
-func (*SearchOutputPortsResponse) searchOutputPortsRes() {}
-
-// Ref: #/components/schemas/SearchOutputPortsResponseItem
-type SearchOutputPortsResponseItem struct {
-	ID                            uuid.UUID            `json:"id"`
-	Namespace                     string               `json:"namespace"`
-	Name                          string               `json:"name"`
-	Description                   string               `json:"description"`
-	Status                        OutputPortStatus     `json:"status"`
-	Usage                         NilString            `json:"usage"`
-	AccessType                    OutputPortAccessType `json:"access_type"`
-	DataProductAccessDurationType AccessDurationType   `json:"data_product_access_duration_type"`
-	ExplorationAccessDurationType AccessDurationType   `json:"exploration_access_duration_type"`
-	DataProductID                 uuid.UUID            `json:"data_product_id"`
-	Tags                          []Tag                `json:"tags"`
-	Domain                        Domain               `json:"domain"`
-	AccessModes                   []AccessMode         `json:"access_modes"`
-	AbstractDataProductCount      int                  `json:"abstract_data_product_count"`
-	TechnicalAssetsCount          int                  `json:"technical_assets_count"`
-	DataProductName               string               `json:"data_product_name"`
+// Ref: #/components/schemas/SearchDataProductsOutputPort
+type SearchDataProductsOutputPort struct {
+	ID          uuid.UUID    `json:"id"`
+	Name        string       `json:"name"`
+	Description string       `json:"description"`
+	AccessModes []AccessMode `json:"access_modes"`
 }
 
 // GetID returns the value of ID.
-func (s *SearchOutputPortsResponseItem) GetID() uuid.UUID {
+func (s *SearchDataProductsOutputPort) GetID() uuid.UUID {
 	return s.ID
 }
 
-// GetNamespace returns the value of Namespace.
-func (s *SearchOutputPortsResponseItem) GetNamespace() string {
-	return s.Namespace
-}
-
 // GetName returns the value of Name.
-func (s *SearchOutputPortsResponseItem) GetName() string {
+func (s *SearchDataProductsOutputPort) GetName() string {
 	return s.Name
 }
 
 // GetDescription returns the value of Description.
-func (s *SearchOutputPortsResponseItem) GetDescription() string {
+func (s *SearchDataProductsOutputPort) GetDescription() string {
 	return s.Description
 }
 
-// GetStatus returns the value of Status.
-func (s *SearchOutputPortsResponseItem) GetStatus() OutputPortStatus {
-	return s.Status
-}
-
-// GetUsage returns the value of Usage.
-func (s *SearchOutputPortsResponseItem) GetUsage() NilString {
-	return s.Usage
-}
-
-// GetAccessType returns the value of AccessType.
-func (s *SearchOutputPortsResponseItem) GetAccessType() OutputPortAccessType {
-	return s.AccessType
-}
-
-// GetDataProductAccessDurationType returns the value of DataProductAccessDurationType.
-func (s *SearchOutputPortsResponseItem) GetDataProductAccessDurationType() AccessDurationType {
-	return s.DataProductAccessDurationType
-}
-
-// GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
-func (s *SearchOutputPortsResponseItem) GetExplorationAccessDurationType() AccessDurationType {
-	return s.ExplorationAccessDurationType
-}
-
-// GetDataProductID returns the value of DataProductID.
-func (s *SearchOutputPortsResponseItem) GetDataProductID() uuid.UUID {
-	return s.DataProductID
-}
-
-// GetTags returns the value of Tags.
-func (s *SearchOutputPortsResponseItem) GetTags() []Tag {
-	return s.Tags
-}
-
-// GetDomain returns the value of Domain.
-func (s *SearchOutputPortsResponseItem) GetDomain() Domain {
-	return s.Domain
-}
-
 // GetAccessModes returns the value of AccessModes.
-func (s *SearchOutputPortsResponseItem) GetAccessModes() []AccessMode {
+func (s *SearchDataProductsOutputPort) GetAccessModes() []AccessMode {
 	return s.AccessModes
 }
 
-// GetAbstractDataProductCount returns the value of AbstractDataProductCount.
-func (s *SearchOutputPortsResponseItem) GetAbstractDataProductCount() int {
-	return s.AbstractDataProductCount
-}
-
-// GetTechnicalAssetsCount returns the value of TechnicalAssetsCount.
-func (s *SearchOutputPortsResponseItem) GetTechnicalAssetsCount() int {
-	return s.TechnicalAssetsCount
-}
-
-// GetDataProductName returns the value of DataProductName.
-func (s *SearchOutputPortsResponseItem) GetDataProductName() string {
-	return s.DataProductName
-}
-
 // SetID sets the value of ID.
-func (s *SearchOutputPortsResponseItem) SetID(val uuid.UUID) {
+func (s *SearchDataProductsOutputPort) SetID(val uuid.UUID) {
 	s.ID = val
 }
 
-// SetNamespace sets the value of Namespace.
-func (s *SearchOutputPortsResponseItem) SetNamespace(val string) {
-	s.Namespace = val
-}
-
 // SetName sets the value of Name.
-func (s *SearchOutputPortsResponseItem) SetName(val string) {
+func (s *SearchDataProductsOutputPort) SetName(val string) {
 	s.Name = val
 }
 
 // SetDescription sets the value of Description.
-func (s *SearchOutputPortsResponseItem) SetDescription(val string) {
+func (s *SearchDataProductsOutputPort) SetDescription(val string) {
 	s.Description = val
 }
 
-// SetStatus sets the value of Status.
-func (s *SearchOutputPortsResponseItem) SetStatus(val OutputPortStatus) {
-	s.Status = val
+// SetAccessModes sets the value of AccessModes.
+func (s *SearchDataProductsOutputPort) SetAccessModes(val []AccessMode) {
+	s.AccessModes = val
 }
 
-// SetUsage sets the value of Usage.
-func (s *SearchOutputPortsResponseItem) SetUsage(val NilString) {
-	s.Usage = val
+// Ref: #/components/schemas/SearchDataProductsResponse
+type SearchDataProductsResponse struct {
+	DataProducts []SearchDataProductsResponseItem `json:"data_products"`
 }
 
-// SetAccessType sets the value of AccessType.
-func (s *SearchOutputPortsResponseItem) SetAccessType(val OutputPortAccessType) {
-	s.AccessType = val
+// GetDataProducts returns the value of DataProducts.
+func (s *SearchDataProductsResponse) GetDataProducts() []SearchDataProductsResponseItem {
+	return s.DataProducts
 }
 
-// SetDataProductAccessDurationType sets the value of DataProductAccessDurationType.
-func (s *SearchOutputPortsResponseItem) SetDataProductAccessDurationType(val AccessDurationType) {
-	s.DataProductAccessDurationType = val
+// SetDataProducts sets the value of DataProducts.
+func (s *SearchDataProductsResponse) SetDataProducts(val []SearchDataProductsResponseItem) {
+	s.DataProducts = val
 }
 
-// SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
-func (s *SearchOutputPortsResponseItem) SetExplorationAccessDurationType(val AccessDurationType) {
-	s.ExplorationAccessDurationType = val
+func (*SearchDataProductsResponse) searchDataProductsRes() {}
+
+// Ref: #/components/schemas/SearchDataProductsResponseItem
+type SearchDataProductsResponseItem struct {
+	ID            uuid.UUID                      `json:"id"`
+	Name          string                         `json:"name"`
+	Description   string                         `json:"description"`
+	Tags          []Tag                          `json:"tags"`
+	Domain        Domain                         `json:"domain"`
+	Type          DataProductType                `json:"type"`
+	OutputPorts   []SearchDataProductsOutputPort `json:"output_ports"`
+	ConsumerCount int                            `json:"consumer_count"`
 }
 
-// SetDataProductID sets the value of DataProductID.
-func (s *SearchOutputPortsResponseItem) SetDataProductID(val uuid.UUID) {
-	s.DataProductID = val
+// GetID returns the value of ID.
+func (s *SearchDataProductsResponseItem) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *SearchDataProductsResponseItem) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *SearchDataProductsResponseItem) GetDescription() string {
+	return s.Description
+}
+
+// GetTags returns the value of Tags.
+func (s *SearchDataProductsResponseItem) GetTags() []Tag {
+	return s.Tags
+}
+
+// GetDomain returns the value of Domain.
+func (s *SearchDataProductsResponseItem) GetDomain() Domain {
+	return s.Domain
+}
+
+// GetType returns the value of Type.
+func (s *SearchDataProductsResponseItem) GetType() DataProductType {
+	return s.Type
+}
+
+// GetOutputPorts returns the value of OutputPorts.
+func (s *SearchDataProductsResponseItem) GetOutputPorts() []SearchDataProductsOutputPort {
+	return s.OutputPorts
+}
+
+// GetConsumerCount returns the value of ConsumerCount.
+func (s *SearchDataProductsResponseItem) GetConsumerCount() int {
+	return s.ConsumerCount
+}
+
+// SetID sets the value of ID.
+func (s *SearchDataProductsResponseItem) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *SearchDataProductsResponseItem) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *SearchDataProductsResponseItem) SetDescription(val string) {
+	s.Description = val
 }
 
 // SetTags sets the value of Tags.
-func (s *SearchOutputPortsResponseItem) SetTags(val []Tag) {
+func (s *SearchDataProductsResponseItem) SetTags(val []Tag) {
 	s.Tags = val
 }
 
 // SetDomain sets the value of Domain.
-func (s *SearchOutputPortsResponseItem) SetDomain(val Domain) {
+func (s *SearchDataProductsResponseItem) SetDomain(val Domain) {
 	s.Domain = val
 }
 
-// SetAccessModes sets the value of AccessModes.
-func (s *SearchOutputPortsResponseItem) SetAccessModes(val []AccessMode) {
-	s.AccessModes = val
+// SetType sets the value of Type.
+func (s *SearchDataProductsResponseItem) SetType(val DataProductType) {
+	s.Type = val
 }
 
-// SetAbstractDataProductCount sets the value of AbstractDataProductCount.
-func (s *SearchOutputPortsResponseItem) SetAbstractDataProductCount(val int) {
-	s.AbstractDataProductCount = val
+// SetOutputPorts sets the value of OutputPorts.
+func (s *SearchDataProductsResponseItem) SetOutputPorts(val []SearchDataProductsOutputPort) {
+	s.OutputPorts = val
 }
 
-// SetTechnicalAssetsCount sets the value of TechnicalAssetsCount.
-func (s *SearchOutputPortsResponseItem) SetTechnicalAssetsCount(val int) {
-	s.TechnicalAssetsCount = val
-}
-
-// SetDataProductName sets the value of DataProductName.
-func (s *SearchOutputPortsResponseItem) SetDataProductName(val string) {
-	s.DataProductName = val
+// SetConsumerCount sets the value of ConsumerCount.
+func (s *SearchDataProductsResponseItem) SetConsumerCount(val int) {
+	s.ConsumerCount = val
 }
 
 // Option for select UI elements.
 // Ref: #/components/schemas/SelectOption
 type SelectOption struct {
-	Label string            `json:"label"`
-	Value SelectOptionValue `json:"value"`
+	Label    string            `json:"label"`
+	Value    SelectOptionValue `json:"value"`
+	Disabled OptNilBool        `json:"disabled"`
 }
 
 // GetLabel returns the value of Label.
@@ -11907,6 +16092,11 @@ func (s *SelectOption) GetValue() SelectOptionValue {
 	return s.Value
 }
 
+// GetDisabled returns the value of Disabled.
+func (s *SelectOption) GetDisabled() OptNilBool {
+	return s.Disabled
+}
+
 // SetLabel sets the value of Label.
 func (s *SelectOption) SetLabel(val string) {
 	s.Label = val
@@ -11917,12 +16107,18 @@ func (s *SelectOption) SetValue(val SelectOptionValue) {
 	s.Value = val
 }
 
+// SetDisabled sets the value of Disabled.
+func (s *SelectOption) SetDisabled(val OptNilBool) {
+	s.Disabled = val
+}
+
 // SelectOptionValue represents sum type.
 type SelectOptionValue struct {
 	// Type selects the active sum variant, switch on this field.
 	Type   SelectOptionValueType
 	String string
 	Bool   bool
+	Int    int
 }
 
 // SelectOptionValueType is oneOf type of SelectOptionValue.
@@ -11932,6 +16128,7 @@ type SelectOptionValueType string
 const (
 	StringSelectOptionValue SelectOptionValueType = "string"
 	BoolSelectOptionValue   SelectOptionValueType = "bool"
+	IntSelectOptionValue    SelectOptionValueType = "int"
 )
 
 // IsString reports whether SelectOptionValue is string.
@@ -11939,6 +16136,9 @@ func (s SelectOptionValue) IsString() bool { return s.Type == StringSelectOption
 
 // IsBool reports whether SelectOptionValue is bool.
 func (s SelectOptionValue) IsBool() bool { return s.Type == BoolSelectOptionValue }
+
+// IsInt reports whether SelectOptionValue is int.
+func (s SelectOptionValue) IsInt() bool { return s.Type == IntSelectOptionValue }
 
 // SetString sets SelectOptionValue to string.
 func (s *SelectOptionValue) SetString(v string) {
@@ -11982,9 +16182,26 @@ func NewBoolSelectOptionValue(v bool) SelectOptionValue {
 	return s
 }
 
-type SetCanBecomeAdminOKApplicationJSON jx.Raw
+// SetInt sets SelectOptionValue to int.
+func (s *SelectOptionValue) SetInt(v int) {
+	s.Type = IntSelectOptionValue
+	s.Int = v
+}
 
-func (*SetCanBecomeAdminOKApplicationJSON) setCanBecomeAdminRes() {}
+// GetInt returns int and true boolean if SelectOptionValue is int.
+func (s SelectOptionValue) GetInt() (v int, ok bool) {
+	if !s.IsInt() {
+		return v, false
+	}
+	return s.Int, true
+}
+
+// NewIntSelectOptionValue returns new SelectOptionValue from int.
+func NewIntSelectOptionValue(v int) SelectOptionValue {
+	var s SelectOptionValue
+	s.SetInt(v)
+	return s
+}
 
 type SetValueForDataProductOKApplicationJSON jx.Raw
 
@@ -12247,12 +16464,48 @@ func (s *TechnicalAssetConfigurationAdditional) init() TechnicalAssetConfigurati
 	return m
 }
 
+// Ref: #/components/schemas/TechnicalAssetEnvironmentConfigurationUpdate
+type TechnicalAssetEnvironmentConfigurationUpdate struct {
+	EnvironmentValues TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues `json:"environment_values"`
+}
+
+// GetEnvironmentValues returns the value of EnvironmentValues.
+func (s *TechnicalAssetEnvironmentConfigurationUpdate) GetEnvironmentValues() TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues {
+	return s.EnvironmentValues
+}
+
+// SetEnvironmentValues sets the value of EnvironmentValues.
+func (s *TechnicalAssetEnvironmentConfigurationUpdate) SetEnvironmentValues(val TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) {
+	s.EnvironmentValues = val
+}
+
+type TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues map[string]TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem
+
+func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues) init() TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValues {
+	m := *s
+	if m == nil {
+		m = map[string]TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem{}
+		*s = m
+	}
+	return m
+}
+
+type TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem map[string]jx.Raw
+
+func (s *TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem) init() TechnicalAssetEnvironmentConfigurationUpdateEnvironmentValuesItem {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
 // Ref: #/components/schemas/TechnicalAssetLink
 type TechnicalAssetLink struct {
 	ID               uuid.UUID      `json:"id"`
 	OutputPortID     uuid.UUID      `json:"output_port_id"`
 	TechnicalAssetID uuid.UUID      `json:"technical_asset_id"`
-	Status           DecisionStatus `json:"status"`
 	TechnicalAsset   TechnicalAsset `json:"technical_asset"`
 }
 
@@ -12269,11 +16522,6 @@ func (s *TechnicalAssetLink) GetOutputPortID() uuid.UUID {
 // GetTechnicalAssetID returns the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) GetTechnicalAssetID() uuid.UUID {
 	return s.TechnicalAssetID
-}
-
-// GetStatus returns the value of Status.
-func (s *TechnicalAssetLink) GetStatus() DecisionStatus {
-	return s.Status
 }
 
 // GetTechnicalAsset returns the value of TechnicalAsset.
@@ -12294,11 +16542,6 @@ func (s *TechnicalAssetLink) SetOutputPortID(val uuid.UUID) {
 // SetTechnicalAssetID sets the value of TechnicalAssetID.
 func (s *TechnicalAssetLink) SetTechnicalAssetID(val uuid.UUID) {
 	s.TechnicalAssetID = val
-}
-
-// SetStatus sets the value of Status.
-func (s *TechnicalAssetLink) SetStatus(val DecisionStatus) {
-	s.Status = val
 }
 
 // SetTechnicalAsset sets the value of TechnicalAsset.
@@ -12369,6 +16612,34 @@ func (s *TechnicalAssetStatusUpdate) GetStatus() TechnicalAssetStatus {
 func (s *TechnicalAssetStatusUpdate) SetStatus(val TechnicalAssetStatus) {
 	s.Status = val
 }
+
+// Ref: #/components/schemas/TechnicalAssetTypeAllowedConsumers
+type TechnicalAssetTypeAllowedConsumers struct {
+	TechnicalAssetType string           `json:"technical_asset_type"`
+	AllowedConsumers   AllowedConsumers `json:"allowed_consumers"`
+}
+
+// GetTechnicalAssetType returns the value of TechnicalAssetType.
+func (s *TechnicalAssetTypeAllowedConsumers) GetTechnicalAssetType() string {
+	return s.TechnicalAssetType
+}
+
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// SetTechnicalAssetType sets the value of TechnicalAssetType.
+func (s *TechnicalAssetTypeAllowedConsumers) SetTechnicalAssetType(val string) {
+	s.TechnicalAssetType = val
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *TechnicalAssetTypeAllowedConsumers) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
+func (*TechnicalAssetTypeAllowedConsumers) updateAllowedConsumersRes() {}
 
 // Ref: #/components/schemas/TechnicalAssetUpdate
 type TechnicalAssetUpdate struct {
@@ -12682,20 +16953,23 @@ func (s *UIElementMetadata) SetUseNamespaceWhenNotSourceAligned(val OptNilBool) 
 
 // Ref: #/components/schemas/UIElementMetadataResponse
 type UIElementMetadataResponse struct {
-	NotConfigured   OptBool             `json:"not_configured"`
-	UIMetadata      []UIElementMetadata `json:"ui_metadata"`
-	Plugin          string              `json:"plugin"`
-	HasEnvironments bool                `json:"has_environments"`
-	ResultLabel     OptString           `json:"result_label"`
-	ResultTooltip   OptString           `json:"result_tooltip"`
-	Platform        string              `json:"platform"`
-	DisplayName     string              `json:"display_name"`
-	IconName        string              `json:"icon_name"`
-	IconDataURI     OptNilString        `json:"icon_data_uri"`
-	ParentPlatform  OptNilString        `json:"parent_platform"`
-	PlatformTile    OptNilPlatformTile  `json:"platform_tile"`
-	ShowInForm      OptBool             `json:"show_in_form"`
-	DetailedName    string              `json:"detailed_name"`
+	NotConfigured         OptBool                 `json:"not_configured"`
+	UIMetadata            []UIElementMetadata     `json:"ui_metadata"`
+	EnvironmentUIMetadata []EnvironmentUIMetadata `json:"environment_ui_metadata"`
+	Plugin                string                  `json:"plugin"`
+	HasEnvironments       bool                    `json:"has_environments"`
+	ResultLabel           OptString               `json:"result_label"`
+	ResultTooltip         OptString               `json:"result_tooltip"`
+	Platform              string                  `json:"platform"`
+	DisplayName           string                  `json:"display_name"`
+	IconName              string                  `json:"icon_name"`
+	IconDataURI           OptNilString            `json:"icon_data_uri"`
+	ParentPlatform        OptNilString            `json:"parent_platform"`
+	PlatformTile          OptNilPlatformTile      `json:"platform_tile"`
+	ShowInForm            OptBool                 `json:"show_in_form"`
+	AllowedConsumers      AllowedConsumers        `json:"allowed_consumers"`
+	NamespaceMaxLength    OptInt                  `json:"namespace_max_length"`
+	DetailedName          string                  `json:"detailed_name"`
 }
 
 // GetNotConfigured returns the value of NotConfigured.
@@ -12706,6 +16980,11 @@ func (s *UIElementMetadataResponse) GetNotConfigured() OptBool {
 // GetUIMetadata returns the value of UIMetadata.
 func (s *UIElementMetadataResponse) GetUIMetadata() []UIElementMetadata {
 	return s.UIMetadata
+}
+
+// GetEnvironmentUIMetadata returns the value of EnvironmentUIMetadata.
+func (s *UIElementMetadataResponse) GetEnvironmentUIMetadata() []EnvironmentUIMetadata {
+	return s.EnvironmentUIMetadata
 }
 
 // GetPlugin returns the value of Plugin.
@@ -12763,6 +17042,16 @@ func (s *UIElementMetadataResponse) GetShowInForm() OptBool {
 	return s.ShowInForm
 }
 
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
+// GetNamespaceMaxLength returns the value of NamespaceMaxLength.
+func (s *UIElementMetadataResponse) GetNamespaceMaxLength() OptInt {
+	return s.NamespaceMaxLength
+}
+
 // GetDetailedName returns the value of DetailedName.
 func (s *UIElementMetadataResponse) GetDetailedName() string {
 	return s.DetailedName
@@ -12776,6 +17065,11 @@ func (s *UIElementMetadataResponse) SetNotConfigured(val OptBool) {
 // SetUIMetadata sets the value of UIMetadata.
 func (s *UIElementMetadataResponse) SetUIMetadata(val []UIElementMetadata) {
 	s.UIMetadata = val
+}
+
+// SetEnvironmentUIMetadata sets the value of EnvironmentUIMetadata.
+func (s *UIElementMetadataResponse) SetEnvironmentUIMetadata(val []EnvironmentUIMetadata) {
+	s.EnvironmentUIMetadata = val
 }
 
 // SetPlugin sets the value of Plugin.
@@ -12833,6 +17127,16 @@ func (s *UIElementMetadataResponse) SetShowInForm(val OptBool) {
 	s.ShowInForm = val
 }
 
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *UIElementMetadataResponse) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
+}
+
+// SetNamespaceMaxLength sets the value of NamespaceMaxLength.
+func (s *UIElementMetadataResponse) SetNamespaceMaxLength(val OptInt) {
+	s.NamespaceMaxLength = val
+}
+
 // SetDetailedName sets the value of DetailedName.
 func (s *UIElementMetadataResponse) SetDetailedName(val string) {
 	s.DetailedName = val
@@ -12879,13 +17183,19 @@ func (s *UIElementRadio) SetOptions(val OptNilSelectOptionArray) {
 
 // Ref: #/components/schemas/UIElementSelect
 type UIElementSelect struct {
-	MaxCount OptNilInt               `json:"max_count"`
-	Options  OptNilSelectOptionArray `json:"options"`
+	MaxCount     OptNilInt               `json:"max_count"`
+	InitialValue OptNilString            `json:"initial_value"`
+	Options      OptNilSelectOptionArray `json:"options"`
 }
 
 // GetMaxCount returns the value of MaxCount.
 func (s *UIElementSelect) GetMaxCount() OptNilInt {
 	return s.MaxCount
+}
+
+// GetInitialValue returns the value of InitialValue.
+func (s *UIElementSelect) GetInitialValue() OptNilString {
+	return s.InitialValue
 }
 
 // GetOptions returns the value of Options.
@@ -12898,6 +17208,11 @@ func (s *UIElementSelect) SetMaxCount(val OptNilInt) {
 	s.MaxCount = val
 }
 
+// SetInitialValue sets the value of InitialValue.
+func (s *UIElementSelect) SetInitialValue(val OptNilString) {
+	s.InitialValue = val
+}
+
 // SetOptions sets the value of Options.
 func (s *UIElementSelect) SetOptions(val OptNilSelectOptionArray) {
 	s.Options = val
@@ -12906,6 +17221,7 @@ func (s *UIElementSelect) SetOptions(val OptNilSelectOptionArray) {
 // Ref: #/components/schemas/UIElementString
 type UIElementString struct {
 	InitialValue OptNilString `json:"initial_value"`
+	Placeholder  OptNilString `json:"placeholder"`
 }
 
 // GetInitialValue returns the value of InitialValue.
@@ -12913,9 +17229,19 @@ func (s *UIElementString) GetInitialValue() OptNilString {
 	return s.InitialValue
 }
 
+// GetPlaceholder returns the value of Placeholder.
+func (s *UIElementString) GetPlaceholder() OptNilString {
+	return s.Placeholder
+}
+
 // SetInitialValue sets the value of InitialValue.
 func (s *UIElementString) SetInitialValue(val OptNilString) {
 	s.InitialValue = val
+}
+
+// SetPlaceholder sets the value of Placeholder.
+func (s *UIElementString) SetPlaceholder(val OptNilString) {
+	s.Placeholder = val
 }
 
 // Ref: #/components/schemas/UIElementType
@@ -13033,6 +17359,18 @@ func (s *UpdateAccessDurationResponse) SetAccessDurations(val []AccessDuration) 
 
 func (*UpdateAccessDurationResponse) updateAccessDurationRes() {}
 
+type UpdateAccessModeBadRequestApplicationJSON jx.Raw
+
+func (*UpdateAccessModeBadRequestApplicationJSON) updateAccessModeRes() {}
+
+type UpdateAllowedConsumersConflictApplicationJSON jx.Raw
+
+func (*UpdateAllowedConsumersConflictApplicationJSON) updateAllowedConsumersRes() {}
+
+type UpdateAllowedConsumersNotFoundApplicationJSON jx.Raw
+
+func (*UpdateAllowedConsumersNotFoundApplicationJSON) updateAllowedConsumersRes() {}
+
 type UpdateDataProductAboutNotFoundApplicationJSON jx.Raw
 
 func (*UpdateDataProductAboutNotFoundApplicationJSON) updateDataProductAboutRes() {}
@@ -13040,6 +17378,14 @@ func (*UpdateDataProductAboutNotFoundApplicationJSON) updateDataProductAboutRes(
 type UpdateDataProductAboutOKApplicationJSON jx.Raw
 
 func (*UpdateDataProductAboutOKApplicationJSON) updateDataProductAboutRes() {}
+
+type UpdateDataProductDomainNotFoundApplicationJSON jx.Raw
+
+func (*UpdateDataProductDomainNotFoundApplicationJSON) updateDataProductDomainRes() {}
+
+type UpdateDataProductDomainOKApplicationJSON jx.Raw
+
+func (*UpdateDataProductDomainOKApplicationJSON) updateDataProductDomainRes() {}
 
 type UpdateDataProductNotFoundApplicationJSON jx.Raw
 
@@ -13125,6 +17471,14 @@ func (s *UpdateDomainResponse) SetID(val uuid.UUID) {
 
 func (*UpdateDomainResponse) updateDomainRes() {}
 
+type UpdateGroupNotFoundApplicationJSON jx.Raw
+
+func (*UpdateGroupNotFoundApplicationJSON) updateGroupRes() {}
+
+type UpdateMachineUserNotFoundApplicationJSON jx.Raw
+
+func (*UpdateMachineUserNotFoundApplicationJSON) updateMachineUserRes() {}
+
 type UpdateOutputPortAboutNotFoundApplicationJSON jx.Raw
 
 func (*UpdateOutputPortAboutNotFoundApplicationJSON) updateOutputPortAboutRes() {}
@@ -13132,6 +17486,23 @@ func (*UpdateOutputPortAboutNotFoundApplicationJSON) updateOutputPortAboutRes() 
 type UpdateOutputPortAboutOKApplicationJSON jx.Raw
 
 func (*UpdateOutputPortAboutOKApplicationJSON) updateOutputPortAboutRes() {}
+
+// Ref: #/components/schemas/UpdateOutputPortAccessTypeResponse
+type UpdateOutputPortAccessTypeResponse struct {
+	ID uuid.UUID `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *UpdateOutputPortAccessTypeResponse) GetID() uuid.UUID {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *UpdateOutputPortAccessTypeResponse) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+func (*UpdateOutputPortAccessTypeResponse) updateOutputPortAccessTypeRes() {}
 
 type UpdateOutputPortNotFoundApplicationJSON jx.Raw
 
@@ -13143,6 +17514,7 @@ func (*UpdateOutputPortQueryStatsOKApplicationJSON) updateOutputPortQueryStatsRe
 
 // Ref: #/components/schemas/UpdateOutputPortQueryStatus
 type UpdateOutputPortQueryStatus struct {
+	// Daily query counts per consuming data product.
 	OutputPortQueryStatsUpdates []OutputPortQueryStatsUpdate `json:"output_port_query_stats_updates"`
 }
 
@@ -13235,6 +17607,11 @@ func (s *UpdateTagResponse) SetID(val uuid.UUID) {
 
 func (*UpdateTagResponse) updateTagRes() {}
 
+type UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON jx.Raw
+
+func (*UpdateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) updateTechnicalAssetEnvironmentConfigurationRes() {
+}
+
 type UpdateTechnicalAssetNotFoundApplicationJSON jx.Raw
 
 func (*UpdateTechnicalAssetNotFoundApplicationJSON) updateTechnicalAssetRes() {}
@@ -13254,7 +17631,8 @@ func (s *UpdateTechnicalAssetResponse) SetID(val uuid.UUID) {
 	s.ID = val
 }
 
-func (*UpdateTechnicalAssetResponse) updateTechnicalAssetRes() {}
+func (*UpdateTechnicalAssetResponse) updateTechnicalAssetEnvironmentConfigurationRes() {}
+func (*UpdateTechnicalAssetResponse) updateTechnicalAssetRes()                         {}
 
 type UpdateTechnicalAssetStatusNotFoundApplicationJSON jx.Raw
 
@@ -13270,14 +17648,13 @@ func (*UpdateThemeSettingsOKApplicationJSON) updateThemeSettingsRes() {}
 
 // Ref: #/components/schemas/User
 type User struct {
-	ID             uuid.UUID      `json:"id"`
-	Email          string         `json:"email"`
-	ExternalID     string         `json:"external_id"`
-	FirstName      string         `json:"first_name"`
-	LastName       string         `json:"last_name"`
-	HasSeenTour    bool           `json:"has_seen_tour"`
-	CanBecomeAdmin bool           `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime `json:"admin_expiry"`
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
 }
 
 // GetID returns the value of ID.
@@ -13310,14 +17687,9 @@ func (s *User) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *User) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *User) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *User) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // SetID sets the value of ID.
@@ -13350,14 +17722,9 @@ func (s *User) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *User) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *User) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *User) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 func (*User) getCurrentUserRes() {}
@@ -13427,17 +17794,108 @@ func (s *UserCreateResponse) SetID(val uuid.UUID) {
 
 func (*UserCreateResponse) createUserRes() {}
 
+// Ref: #/components/schemas/UserIdentity
+type UserIdentity struct {
+	ID            uuid.UUID      `json:"id"`
+	Email         string         `json:"email"`
+	ExternalID    string         `json:"external_id"`
+	FirstName     string         `json:"first_name"`
+	LastName      string         `json:"last_name"`
+	HasSeenTour   bool           `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime `json:"deactivated_at"`
+	Type          string         `json:"type"`
+}
+
+// GetID returns the value of ID.
+func (s *UserIdentity) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetEmail returns the value of Email.
+func (s *UserIdentity) GetEmail() string {
+	return s.Email
+}
+
+// GetExternalID returns the value of ExternalID.
+func (s *UserIdentity) GetExternalID() string {
+	return s.ExternalID
+}
+
+// GetFirstName returns the value of FirstName.
+func (s *UserIdentity) GetFirstName() string {
+	return s.FirstName
+}
+
+// GetLastName returns the value of LastName.
+func (s *UserIdentity) GetLastName() string {
+	return s.LastName
+}
+
+// GetHasSeenTour returns the value of HasSeenTour.
+func (s *UserIdentity) GetHasSeenTour() bool {
+	return s.HasSeenTour
+}
+
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UserIdentity) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
+}
+
+// GetType returns the value of Type.
+func (s *UserIdentity) GetType() string {
+	return s.Type
+}
+
+// SetID sets the value of ID.
+func (s *UserIdentity) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetEmail sets the value of Email.
+func (s *UserIdentity) SetEmail(val string) {
+	s.Email = val
+}
+
+// SetExternalID sets the value of ExternalID.
+func (s *UserIdentity) SetExternalID(val string) {
+	s.ExternalID = val
+}
+
+// SetFirstName sets the value of FirstName.
+func (s *UserIdentity) SetFirstName(val string) {
+	s.FirstName = val
+}
+
+// SetLastName sets the value of LastName.
+func (s *UserIdentity) SetLastName(val string) {
+	s.LastName = val
+}
+
+// SetHasSeenTour sets the value of HasSeenTour.
+func (s *UserIdentity) SetHasSeenTour(val bool) {
+	s.HasSeenTour = val
+}
+
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UserIdentity) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
+}
+
+// SetType sets the value of Type.
+func (s *UserIdentity) SetType(val string) {
+	s.Type = val
+}
+
 // Ref: #/components/schemas/UsersGet
 type UsersGet struct {
-	ID             uuid.UUID                       `json:"id"`
-	Email          string                          `json:"email"`
-	ExternalID     string                          `json:"external_id"`
-	FirstName      string                          `json:"first_name"`
-	LastName       string                          `json:"last_name"`
-	HasSeenTour    bool                            `json:"has_seen_tour"`
-	CanBecomeAdmin bool                            `json:"can_become_admin"`
-	AdminExpiry    OptNilDateTime                  `json:"admin_expiry"`
-	GlobalRole     NilGlobalRoleAssignmentResponse `json:"global_role"`
+	ID            uuid.UUID                       `json:"id"`
+	Email         string                          `json:"email"`
+	ExternalID    string                          `json:"external_id"`
+	FirstName     string                          `json:"first_name"`
+	LastName      string                          `json:"last_name"`
+	HasSeenTour   bool                            `json:"has_seen_tour"`
+	DeactivatedAt OptNilDateTime                  `json:"deactivated_at"`
+	GlobalRole    NilGlobalRoleAssignmentResponse `json:"global_role"`
 }
 
 // GetID returns the value of ID.
@@ -13470,14 +17928,9 @@ func (s *UsersGet) GetHasSeenTour() bool {
 	return s.HasSeenTour
 }
 
-// GetCanBecomeAdmin returns the value of CanBecomeAdmin.
-func (s *UsersGet) GetCanBecomeAdmin() bool {
-	return s.CanBecomeAdmin
-}
-
-// GetAdminExpiry returns the value of AdminExpiry.
-func (s *UsersGet) GetAdminExpiry() OptNilDateTime {
-	return s.AdminExpiry
+// GetDeactivatedAt returns the value of DeactivatedAt.
+func (s *UsersGet) GetDeactivatedAt() OptNilDateTime {
+	return s.DeactivatedAt
 }
 
 // GetGlobalRole returns the value of GlobalRole.
@@ -13515,19 +17968,34 @@ func (s *UsersGet) SetHasSeenTour(val bool) {
 	s.HasSeenTour = val
 }
 
-// SetCanBecomeAdmin sets the value of CanBecomeAdmin.
-func (s *UsersGet) SetCanBecomeAdmin(val bool) {
-	s.CanBecomeAdmin = val
-}
-
-// SetAdminExpiry sets the value of AdminExpiry.
-func (s *UsersGet) SetAdminExpiry(val OptNilDateTime) {
-	s.AdminExpiry = val
+// SetDeactivatedAt sets the value of DeactivatedAt.
+func (s *UsersGet) SetDeactivatedAt(val OptNilDateTime) {
+	s.DeactivatedAt = val
 }
 
 // SetGlobalRole sets the value of GlobalRole.
 func (s *UsersGet) SetGlobalRole(val NilGlobalRoleAssignmentResponse) {
 	s.GlobalRole = val
+}
+
+type ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON jx.Raw
+
+func (*ValidateNewTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) validateNewTechnicalAssetEnvironmentConfigurationRes() {
+}
+
+type ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON jx.Raw
+
+func (*ValidateNewTechnicalAssetEnvironmentConfigurationOKApplicationJSON) validateNewTechnicalAssetEnvironmentConfigurationRes() {
+}
+
+type ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON jx.Raw
+
+func (*ValidateTechnicalAssetEnvironmentConfigurationNotFoundApplicationJSON) validateTechnicalAssetEnvironmentConfigurationRes() {
+}
+
+type ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON jx.Raw
+
+func (*ValidateTechnicalAssetEnvironmentConfigurationOKApplicationJSON) validateTechnicalAssetEnvironmentConfigurationRes() {
 }
 
 // Ref: #/components/schemas/ValidationError

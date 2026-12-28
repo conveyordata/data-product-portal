@@ -230,16 +230,16 @@ Seventeen events total: 5 entities × 3 events, plus `port_asset.created` and `p
 
 Folding examples:
 
-| Was, in earlier drafts | Now |
-|---|---|
-| `data_product.setting_changed` | `data_product.updated` with `new.settings ≠ old.settings` |
-| `data_product.about_updated` | not on the event surface; provisioners SDK-fetch `about` |
-| `data_product.status_updated` | `data_product.updated` with `new.status ≠ old.status` |
-| `data_product.team_member_added` / `_removed` / `_updated` | `data_product.updated` with a changed `team_members` list |
-| `data_product.input_port_linked` / `_unlinked` | `input_port.created` / `input_port.deleted` |
-| `output_port.link_approved` / `link_denied` | `input_port.updated` (PENDING → APPROVED) / `input_port.deleted` while PENDING |
-| `technical_asset.linked` / `_unlinked` | `port_asset.created` / `port_asset.deleted` |
-| `technical_asset.status_updated` | `technical_asset.updated` with `new.status ≠ old.status` |
+| Was, in earlier drafts                                     | Now                                                                            |
+|------------------------------------------------------------|--------------------------------------------------------------------------------|
+| `data_product.setting_changed`                             | `data_product.updated` with `new.settings ≠ old.settings`                      |
+| `data_product.about_updated`                               | not on the event surface; provisioners SDK-fetch `about`                       |
+| `data_product.status_updated`                              | `data_product.updated` with `new.status ≠ old.status`                          |
+| `data_product.team_member_added` / `_removed` / `_updated` | `data_product.updated` with a changed `team_members` list                      |
+| `data_product.input_port_linked` / `_unlinked`             | `input_port.created` / `input_port.deleted`                                    |
+| `output_port.link_approved` / `link_denied`                | `input_port.updated` (PENDING → APPROVED) / `input_port.deleted` while PENDING |
+| `technical_asset.linked` / `_unlinked`                     | `port_asset.created` / `port_asset.deleted`                                    |
+| `technical_asset.status_updated`                           | `technical_asset.updated` with `new.status ≠ old.status`                       |
 
 ### Cascade Emission Order
 

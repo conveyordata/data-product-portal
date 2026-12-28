@@ -1,5 +1,6 @@
 import type { api } from '@/store/api/services/generated/completeServiceApi.ts';
 import { STATIC_TAG_ID, TagTypes } from '@/store/api/services/tag-types.ts';
+import { requestListTags } from '@/store/api/services/tags/requestTags.ts';
 
 type EndpointDefinitions = Parameters<typeof api.enhanceEndpoints>[0]['endpoints'];
 
@@ -56,32 +57,6 @@ export const dataProductTechnicalAssetsTags = {
             },
         ],
     },
-    approveOutputPortTechnicalAssetLink: {
-        invalidatesTags: (
-            _,
-            __,
-            {
-                dataProductId,
-                outputPortId,
-                approveLinkBetweenTechnicalAssetAndOutputPortRequest: { technical_asset_id },
-            },
-        ) => [
-            ...invalidateTechnicalAssetOutputPort(dataProductId, outputPortId),
-            ...invalidateTechnicalAsset(dataProductId, technical_asset_id),
-            { type: TagTypes.PendingAction, id: STATIC_TAG_ID.LIST },
-        ],
-    },
-    denyOutputPortTechnicalAssetLink: {
-        invalidatesTags: (
-            _,
-            __,
-            { dataProductId, outputPortId, denyLinkBetweenTechnicalAssetAndOutputPortRequest: { technical_asset_id } },
-        ) => [
-            ...invalidateTechnicalAssetOutputPort(dataProductId, outputPortId),
-            ...invalidateTechnicalAsset(dataProductId, technical_asset_id),
-            { type: TagTypes.PendingAction, id: STATIC_TAG_ID.LIST },
-        ],
-    },
     linkOutputPortToTechnicalAsset: {
         extraOptions: {
             suppressErrorToast: true,
@@ -93,7 +68,7 @@ export const dataProductTechnicalAssetsTags = {
         ) => [
             ...invalidateTechnicalAssetOutputPort(dataProductId, outputPortId),
             ...invalidateTechnicalAsset(dataProductId, technical_asset_id),
-            { type: TagTypes.PendingAction, id: STATIC_TAG_ID.LIST },
+            ...requestListTags,
         ],
     },
     unlinkOutputPortFromTechnicalAsset: {
@@ -104,15 +79,19 @@ export const dataProductTechnicalAssetsTags = {
         ) => [
             ...invalidateTechnicalAssetOutputPort(dataProductId, outputPortId),
             ...invalidateTechnicalAsset(dataProductId, technical_asset_id),
-            { type: TagTypes.PendingAction, id: STATIC_TAG_ID.LIST },
+            ...requestListTags,
         ],
     },
     createTechnicalAsset: {
+        extraOptions: {
+            suppressErrorToast: true,
+        },
         invalidatesTags: (_, __, { dataProductId }) => [
             {
                 type: TagTypes.DataProductTechnicalAssets,
                 id: dataProductId,
             },
+            { type: TagTypes.DataProduct, id: dataProductId },
         ],
     },
     getTechnicalAsset: {
@@ -124,10 +103,36 @@ export const dataProductTechnicalAssetsTags = {
         ],
     },
     removeTechnicalAsset: {
-        invalidatesTags: invalidateTagsTechnicalAsset,
+        invalidatesTags: (_, __, { dataProductId, id }) => [
+            { type: TagTypes.TechnicalAsset, id: STATIC_TAG_ID.LIST },
+            { type: TagTypes.DataProductTechnicalAssets, id: dataProductId },
+            { type: TagTypes.History, id },
+            TagTypes.OutputPort,
+        ],
     },
     updateTechnicalAsset: {
         invalidatesTags: invalidateTagsTechnicalAsset,
+    },
+    updateTechnicalAssetEnvironmentConfiguration: {
+        extraOptions: {
+            suppressErrorToast: true,
+        },
+        invalidatesTags: invalidateTagsTechnicalAsset,
+    },
+    validateTechnicalAssetEnvironmentConfiguration: {
+        extraOptions: {
+            suppressErrorToast: true,
+        },
+    },
+    validateNewTechnicalAssetEnvironmentConfiguration: {
+        extraOptions: {
+            suppressErrorToast: true,
+        },
+    },
+    renderTechnicalAssetAccessPath: {
+        extraOptions: {
+            suppressErrorToast: true,
+        },
     },
     getTechnicalAssetEventHistory: {
         providesTags: (_, __, { id }) => [
@@ -140,5 +145,4 @@ export const dataProductTechnicalAssetsTags = {
     updateTechnicalAssetStatus: {
         invalidatesTags: invalidateTagsTechnicalAsset,
     },
-    getTechnicalAssetGraphData: {},
 } satisfies EndpointDefinitions;

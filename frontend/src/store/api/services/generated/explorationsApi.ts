@@ -174,6 +174,7 @@ export type RemoveExplorationFinalizerApiArg = {
 export type Domain = {
   id: string;
   name: string;
+  namespace: string;
   description: string;
 };
 export type Exploration = {
@@ -229,8 +230,7 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
+  deactivated_at?: string | null;
 };
 export type GetExplorationResponse = {
   id: string;
@@ -263,6 +263,11 @@ export type InputPortRequestBase = {
   created_on: string;
   requested_on: string;
   access_mode?: AccessMode | null;
+};
+export type OutputPortAccessType = {
+  id: string;
+  name: string;
+  access_function: OutputPortAccessFunction;
 };
 export type Tag = {
   id: string;
@@ -338,7 +343,7 @@ export enum OutputPortStatus {
   Active = "active",
   Archived = "archived",
 }
-export enum OutputPortAccessType {
+export enum OutputPortAccessFunction {
   Restricted = "restricted",
   Private = "private",
   Unrestricted = "unrestricted",

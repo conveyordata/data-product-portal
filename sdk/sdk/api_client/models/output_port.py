@@ -7,11 +7,11 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.output_port_access_type import OutputPortAccessType
 from ..models.output_port_status import OutputPortStatus
 
 if TYPE_CHECKING:
     from ..models.access_mode import AccessMode
+    from ..models.output_port_access_type import OutputPortAccessType
     from ..models.tag import Tag
 
 
@@ -55,7 +55,7 @@ class OutputPort:
 
         status = self.status.value
 
-        access_type = self.access_type.value
+        access_type = self.access_type.to_dict()
 
         data_product_id = str(self.data_product_id)
 
@@ -89,8 +89,11 @@ class OutputPort:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.access_mode import AccessMode
-        from ..models.tag import Tag
+        from ..models.access_mode import AccessMode  # noqa: PLC0415
+        from ..models.output_port_access_type import (
+            OutputPortAccessType,  # noqa: PLC0415
+        )
+        from ..models.tag import Tag  # noqa: PLC0415
 
         d = dict(src_dict)
         id = UUID(d.pop("id"))
@@ -103,7 +106,7 @@ class OutputPort:
 
         status = OutputPortStatus(d.pop("status"))
 
-        access_type = OutputPortAccessType(d.pop("access_type"))
+        access_type = OutputPortAccessType.from_dict(d.pop("access_type"))
 
         data_product_id = UUID(d.pop("data_product_id"))
 

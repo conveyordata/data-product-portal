@@ -1,6 +1,7 @@
 import factory
 
 from app.explorations.model import Exploration
+from tests.factories.model_factory import ModelFactory
 
 from .data_product import (
     fake,  # shared: namespace is unique across abstract_data_products
@@ -9,7 +10,7 @@ from .domain import DomainFactory
 from .user import UserFactory
 
 
-class ExplorationFactory(factory.alchemy.SQLAlchemyModelFactory):
+class ExplorationFactory(ModelFactory[Exploration]):
     class Meta:
         model = Exploration
 

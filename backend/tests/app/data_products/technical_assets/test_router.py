@@ -1,34 +1,31 @@
 import uuid
 from copy import deepcopy
-from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Scope
 from app.core.authz import Action
-from app.data_products.model import DataProduct
+from app.data_products.model import DataProduct, DataProductEnvironment
+from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER
 from app.settings import settings
-from tests.app.data_products.output_port_technical_assets_link.test_router import (
-    TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT,
-)
 from tests.factories import (
     AccessModeFactory,
     DataProductFactory,
     DataProductRoleAssignmentFactory,
-    DatasetRoleAssignmentFactory,
     DomainFactory,
     EnvironmentFactory,
     EnvPlatformServiceConfigFactory,
-    OutputPortFactory,
     PlatformServiceFactory,
     RoleFactory,
+    SizingTechnicalAssetConfigurationFactory,
     TagFactory,
     TechnicalAssetFactory,
     UserFactory,
 )
+from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
 from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/data_products/{}/technical_assets"
@@ -47,9 +44,8 @@ def technical_asset_payload():
         "namespace": "namespace-updated",
         "technical_mapping": "custom",
         "configuration": {
-            "bucket": "test",
             "path": "test",
-            "name": "S3TechnicalAssetConfiguration",
+            "name": "FakeTechnicalAssetConfiguration",
         },
         "owner_id": str(data_product.id),
         "platform_id": str(service.platform.id),
@@ -143,6 +139,23 @@ class TestTechnicalAssetsRouter:
         assert technical_asset.status_code == 200, technical_asset.text
         assert len(technical_asset.json()["access_modes"]) == 1
         assert technical_asset.json()["access_modes"][0]["name"] == access_mode.name
+
+    def test_create_technical_asset__without_access_modes_for_type_with_access_modes(
+        self, technical_asset_payload, data_product_role_assignment, client
+    ):
+        AccessModeFactory(
+            technical_asset_types=[technical_asset_payload["configuration"]["name"]]
+        )
+
+        created_technical_asset = self.create_technical_asset(
+            client, technical_asset_payload
+        )
+
+        assert created_technical_asset.status_code == 400, created_technical_asset.text
+        assert (
+            "requires at least one access mode"
+            in (created_technical_asset.json()["detail"])
+        )
 
     def test_create_technical_asset__incorrect_access_modes(
         self, technical_asset_payload, data_product_role_assignment, client
@@ -245,12 +258,19 @@ class TestTechnicalAssetsRouter:
         assert response.status_code == 200
         assert response.json()["id"] == str(technical_asset.id)
 
-    def test_get_technical_asset__environment_info_uses_global_list_by_default(
+    def test_get_technical_asset__environment_info_uses_saved_data_product_list(
         self, client: TestClient
     ):
         dev_env = EnvironmentFactory(name="dev", acronym="dev")
         prd_env = EnvironmentFactory(name="prd", acronym="prd")
-        technical_asset = TechnicalAssetFactory()
+        data_product = DataProductFactory(
+            id=uuid.uuid4(),
+            environments=[
+                DataProductEnvironment(environment=dev_env),
+                DataProductEnvironment(environment=prd_env),
+            ],
+        )
+        technical_asset = TechnicalAssetFactory(owner=data_product)
         EnvPlatformServiceConfigFactory(
             platform=technical_asset.platform,
             service=technical_asset.service,
@@ -270,15 +290,21 @@ class TestTechnicalAssetsRouter:
             info["environment_id"] for info in response.json()["technical_info"]
         }
         assert environment_ids == {str(dev_env.id), str(prd_env.id)}
+        assert {
+            item["environment_id"] for item in response.json()["environments"]
+        } == environment_ids
 
-    def test_get_technical_asset__environment_info_excludes_non_global_environments(
+    def test_get_technical_asset__environment_info_excludes_undeclared_environments(
         self, client: TestClient
     ):
         dev_env = EnvironmentFactory(name="dev", acronym="dev", is_global=True)
         sandbox_env = EnvironmentFactory(
             name="sandbox", acronym="sandbox", is_global=False
         )
-        technical_asset = TechnicalAssetFactory()
+        data_product = DataProductFactory(
+            environments=[DataProductEnvironment(environment=dev_env)]
+        )
+        technical_asset = TechnicalAssetFactory(owner=data_product)
         EnvPlatformServiceConfigFactory(
             platform=technical_asset.platform,
             service=technical_asset.service,
@@ -299,13 +325,15 @@ class TestTechnicalAssetsRouter:
         }
         assert environment_ids == {str(dev_env.id)}
 
-    def test_get_technical_asset__environment_info_filtered_by_domain_custom_list(
+    def test_get_technical_asset__environment_info_uses_data_product_scope(
         self, client: TestClient
     ):
         dev_env = EnvironmentFactory(name="dev", acronym="dev")
         prd_env = EnvironmentFactory(name="prd", acronym="prd")
-        domain = DomainFactory(environments=[dev_env])
-        data_product = DataProductFactory(domain=domain)
+        domain = DomainFactory()
+        data_product = DataProductFactory(
+            domain=domain, environments=[DataProductEnvironment(environment=dev_env)]
+        )
         technical_asset = TechnicalAssetFactory(owner=data_product)
         EnvPlatformServiceConfigFactory(
             platform=technical_asset.platform,
@@ -327,15 +355,18 @@ class TestTechnicalAssetsRouter:
         }
         assert environment_ids == {str(dev_env.id)}
 
-    def test_get_technical_asset__domain_custom_list_can_include_non_global_environment(
+    def test_get_technical_asset__data_product_can_include_non_global_environment(
         self, client: TestClient
     ):
         sandbox_env = EnvironmentFactory(
             name="sandbox", acronym="sandbox", is_global=False
         )
         prd_env = EnvironmentFactory(name="prd", acronym="prd", is_global=True)
-        domain = DomainFactory(environments=[sandbox_env])
-        data_product = DataProductFactory(domain=domain)
+        domain = DomainFactory()
+        data_product = DataProductFactory(
+            domain=domain,
+            environments=[DataProductEnvironment(environment=sandbox_env)],
+        )
         technical_asset = TechnicalAssetFactory(owner=data_product)
         EnvPlatformServiceConfigFactory(
             platform=technical_asset.platform,
@@ -509,7 +540,7 @@ class TestTechnicalAssetsRouter:
             if node["type"] == "technicalAssetNode":
                 assert node == {
                     "data": {
-                        "icon_key": "S3TechnicalAssetConfiguration",
+                        "icon_key": "FakeTechnicalAssetConfiguration",
                         "id": str(technical_asset.id),
                         "link_to_id": str(technical_asset.owner.id),
                         "name": technical_asset.name,
@@ -550,17 +581,6 @@ class TestTechnicalAssetsRouter:
         assert response.status_code == 200
         assert response.json()["max_length"] > 1
 
-    def test_get_namespace_validation(self, client: TestClient):
-        namespace = "valid-namespace"
-        data_product = DataProductFactory()
-        response = self.get_namespace_validation(
-            client, namespace, str(data_product.id)
-        )
-        body = response.json()
-
-        assert response.status_code == 200
-        assert body["validity"] == "VALID"
-
     def test_create_technical_asset_duplicate_namespace(
         self,
         technical_asset_payload,
@@ -571,13 +591,33 @@ class TestTechnicalAssetsRouter:
         data_product = session.get(
             DataProduct,
             str(technical_asset_payload["owner_id"]),
-            execution_options={"skip_data_product_visibility_filter": True},
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
         TechnicalAssetFactory(
             namespace=technical_asset_payload["namespace"], owner=data_product
         )
         response = self.create_technical_asset(client, technical_asset_payload)
         assert response.status_code == 400
+
+    def test_create_technical_asset__namespace_taken_by_other_type(
+        self,
+        technical_asset_payload,
+        data_product_role_assignment,
+        client: TestClient,
+        session,
+    ):
+        data_product = session.get(
+            DataProduct,
+            str(technical_asset_payload["owner_id"]),
+            execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
+        )
+        TechnicalAssetFactory(
+            namespace=technical_asset_payload["namespace"],
+            owner=data_product,
+            configuration=SizingTechnicalAssetConfigurationFactory(),
+        )
+        response = self.create_technical_asset(client, technical_asset_payload)
+        assert response.status_code == 200
 
     def test_create_technical_asset_invalid_characters_namespace(
         self, technical_asset_payload, data_product_role_assignment, client: TestClient
@@ -587,6 +627,61 @@ class TestTechnicalAssetsRouter:
 
         response = self.create_technical_asset(client, create_payload)
         assert response.status_code == 400
+
+    @pytest.mark.parametrize("same_product", [True, False])
+    def test_create_technical_asset__allows_namespace_in_another_type_or_product(
+        self,
+        technical_asset_payload,
+        data_product_role_assignment,
+        client,
+        session,
+        same_product,
+    ):
+        owner = (
+            session.get(DataProduct, technical_asset_payload["owner_id"])
+            if same_product
+            else DataProductFactory()
+        )
+        kwargs = (
+            {"configuration": SizingTechnicalAssetConfigurationFactory()}
+            if same_product
+            else {}
+        )
+        TechnicalAssetFactory(
+            owner=owner, namespace=technical_asset_payload["namespace"], **kwargs
+        )
+
+        response = self.create_technical_asset(client, technical_asset_payload)
+
+        assert response.status_code == 200, response.text
+
+    @pytest.mark.parametrize("limit", [24, 96])
+    def test_create_technical_asset__enforces_plugin_namespace_length(
+        self,
+        technical_asset_payload,
+        data_product_role_assignment,
+        client,
+        monkeypatch,
+        limit,
+    ):
+        monkeypatch.setattr(
+            FakeTechnicalAssetConfiguration,
+            "_platform_metadata",
+            FakeTechnicalAssetConfiguration.get_platform_metadata().model_copy(
+                update={"namespace_max_length": limit}
+            ),
+        )
+        technical_asset_payload["namespace"] = "a" * (limit + 1)
+
+        response = self.create_technical_asset(client, technical_asset_payload)
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Invalid namespace: INVALID_LENGTH"
+
+        technical_asset_payload["namespace"] = "a" * limit
+        response = self.create_technical_asset(client, technical_asset_payload)
+
+        assert response.status_code == 200, response.text
 
     def test_create_technical_asset_invalid_length_namespace(
         self, technical_asset_payload, data_product_role_assignment, client: TestClient
@@ -733,81 +828,6 @@ class TestTechnicalAssetsRouter:
             == technical_asset_name
         )
 
-    @patch("app.data_products.technical_assets.email.send_link_output_port_email")
-    def test_dataset_link_auto_approval_no_email_sent(
-        self, mock_send_email, client: TestClient
-    ):
-        """Test that no email is sent when dataset link request is auto-approved"""
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        data_product = DataProductFactory()
-        dataset = OutputPortFactory(data_product=data_product)
-        technical_asset = TechnicalAssetFactory(owner=data_product)
-
-        # Create role that allows linking datasets
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
-        )
-
-        DataProductRoleAssignmentFactory(
-            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
-        )
-        ds_role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=user.id, role_id=ds_role.id, output_port_id=dataset.id
-        )
-        # Mock auto-approval scenario (same data product owner)
-        response = client.post(
-            f"{TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT.format(data_product.id, dataset.id)}/add",
-            json={"technical_asset_id": f"{technical_asset.id}"},
-        )
-
-        assert response.status_code == 200
-        # Verify no email was sent for auto-approved request
-        mock_send_email.assert_not_called()
-
-    @patch("app.data_products.technical_assets.email.send_link_output_port_email")
-    def test_dataset_link_manual_approval_email_sent(
-        self, mock_send_email, client: TestClient
-    ):
-        """Test that email is sent when dataset link request requires manual approval"""
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        other_approver = UserFactory()
-        data_product = DataProductFactory()
-        dataset = OutputPortFactory(data_product=data_product)  # Different owner
-        technical_asset = TechnicalAssetFactory(owner=data_product)
-
-        # Create role that allows linking datasets
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[Action.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK],
-        )
-        DataProductRoleAssignmentFactory(
-            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
-        )
-        approver_role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST],
-        )
-        DatasetRoleAssignmentFactory(
-            user_id=other_approver.id,
-            role_id=approver_role.id,
-            output_port_id=dataset.id,
-        )
-
-        # Mock manual approval scenario (different data product owner)
-        response = client.post(
-            f"{TECHNICAL_ASSETS_OUTPUT_PORTS_ENDPOINT.format(data_product.id, dataset.id)}/add",
-            json={"technical_asset_id": f"{technical_asset.id}"},
-        )
-
-        assert response.status_code == 200
-        # Verify email was sent for manual approval request
-        mock_send_email.assert_called_once()
-
     @staticmethod
     def delete_technical_asset(
         client: TestClient, data_product_id, technical_asset_id
@@ -851,19 +871,6 @@ class TestTechnicalAssetsRouter:
         return client.get(f"/api/v2/resource_names/sanitize?name={name}")
 
     @staticmethod
-    def get_namespace_validation(
-        client: TestClient, namespace, data_product_id
-    ) -> Response:
-        return client.get(
-            "/api/v2/resource_names/validate",
-            params={
-                "resource_name": namespace,
-                "model": "technical_asset",
-                "data_product_id": data_product_id,
-            },
-        )
-
-    @staticmethod
     def get_namespace_length_limits(client: TestClient) -> Response:
         return client.get("/api/v2/resource_names/constraints")
 
@@ -888,9 +895,8 @@ def ta_event_payload():
         "namespace": "test-ta-event-ns",
         "technical_mapping": "default",
         "configuration": {
-            "bucket": "test",
             "path": "test",
-            "name": "S3TechnicalAssetConfiguration",
+            "name": "FakeTechnicalAssetConfiguration",
         },
         "platform_id": str(service.platform.id),
         "service_id": str(service.id),

@@ -8,7 +8,7 @@ import {
     type AbstractDataProductInputPort as InputPort,
     InputPortRequestDecision,
     InputPortStatus,
-    OutputPortAccessType,
+    OutputPortAccessFunction,
     OutputPortStatus,
 } from '@/store/api/services/generated/explorationsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
@@ -19,7 +19,7 @@ export const mockExplorations: Exploration[] = [
         name: 'CEO Question',
         description: 'Want to answer questions from the CEO',
         namespace: 'sales namespace',
-        domain: { id: 'domain-1', name: 'Sales-domain', description: 'Sales domain' },
+        domain: { id: 'domain-1', name: 'Sales-domain', namespace: 'sales-domain', description: 'Sales domain' },
         finalizers: ['finalizer-1', 'finalizer-2'],
         status: AbstractDataProductStatus.Active,
     },
@@ -28,7 +28,7 @@ export const mockExplorations: Exploration[] = [
         name: 'COO Question',
         description: 'Want to answer questions from the COO',
         namespace: 'marketing',
-        domain: { id: 'domain-2', name: 'Marketing', description: 'Marketing domain' },
+        domain: { id: 'domain-2', name: 'Marketing', namespace: 'marketing', description: 'Marketing domain' },
         finalizers: [],
         status: AbstractDataProductStatus.Active,
     },
@@ -62,7 +62,6 @@ const mockInputPorts: InputPort[] = [
                 first_name: 'Alice',
                 last_name: 'Smith',
                 has_seen_tour: true,
-                can_become_admin: false,
             },
         },
         output_port: {
@@ -71,7 +70,11 @@ const mockInputPorts: InputPort[] = [
             namespace: 'op_numero_uno',
             description: 'I am the first output port',
             status: OutputPortStatus.Pending,
-            access_type: OutputPortAccessType.Unrestricted,
+            access_type: {
+                id: 'access-type-1',
+                name: 'Unrestricted',
+                access_function: OutputPortAccessFunction.Unrestricted,
+            },
             data_product_id: 'dp-1',
             tags: [],
             access_modes: [],

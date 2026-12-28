@@ -9,7 +9,7 @@
 
 ### Python
 
-- Install [Python 3.13](https://www.python.org/downloads) on your machine.
+- Install [Python 3.14](https://www.python.org/downloads) on your machine.
 
 ### Poetry
 
@@ -45,7 +45,7 @@ In order to install all project dependencies using poetry,
 open the 'backend' directory as a workspace in your favorite IDE and execute the command below.
 
 ```sh
-poetry install
+poetry install --all-groups
 ```
 
 ### Starting required services
@@ -116,7 +116,7 @@ python -m app.db_tool init --force "sample_data.sql"
 
 Whenever you develop functionality that would include a database structure change,
 you will need to [create an alembic migration script](https://alembic.sqlalchemy.org/en/latest/tutorial.html#create-a-migration-script) for it.
-This comes down to running `alembic revision -m "{your message}"` in the `/backend` directory.
+This comes down to running `python -m app.db_tool revision "{your message}"` in the `/backend` directory.
 
 In order to apply this migration using the database CLI tool you need to execute the command below.
 
@@ -143,7 +143,7 @@ It will install test dependencies, boot up the test database and run the tests.
 Run a baseline headless test against local backend (10 users, spawn 5/s, 1m):
 
 ```sh
-poetry run poe loadtest --headless -H http://localhost:5050 -u 10 -r 5 -t 1m
+task loadtest:backend -- --headless -H http://localhost:5050 -u 10 -r 5 -t 1m
 ```
 
 For more info see `backend/loadtest/locustfile.py`

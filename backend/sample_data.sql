@@ -3,6 +3,11 @@
 {% set tag_public_id = "7eea4c81-7cb7-4545-9df5-b23675dffa5d" %}
 {% set tag_sensitive_id = "1fc0f066-ba56-4b22-8b80-7e5edc2daa9b" %}
 
+-- Output port access types
+{% set unrestricted_access_type_id = "6f44667d-61d6-441b-91dc-ffc33170f2f1" %}
+{% set restricted_access_type_id = "804b38f0-fd3b-41fb-a1b9-4cd11a26fb0b" %}
+{% set private_access_type_id = "18e6c8eb-eaf4-41a9-b3f7-0a0a289688d5" %}
+
 -- Access modes and demo assets
 {% set access_mode_admin = "a8c33fc3-80aa-4675-9a5b-4580b666dfd9" %}
 {% set access_mode_read = "33d5381b-f6e1-4dd6-8dfc-8c7fdff677ae" %}
@@ -36,7 +41,7 @@
 {% set operations_and_logistics_domain_id = "bd09093e-14ff-41c1-b74d-7c2ce9821d1c" %}
 {% set product_development_domain_id = "623e6fbf-3a06-434e-995c-b0336e71806e" %}
 {% set risk_and_compliance_domain_id = "bec196cb-81df-4cfc-959f-b142c312861e" %}
-{% set demo_domain_environments_id = "10c0a1d9-448f-48f7-a8df-d79ab3f9a76b" %}
+{% set environment_demo_domain_id = "10c0a1d9-448f-48f7-a8df-d79ab3f9a76b" %}
 
 -- Data product types and roles
 {% set analytics_type_id = "3c289333-2d55-4aed-8bd5-85015a1567fe" %}
@@ -50,13 +55,8 @@
 -- Platforms and environments
 {% set azure_environment_id_dev = "b3409a4c-21ef-4089-9426-dfcab69f034e" %}
 {% set azure_environment_id_prd = "89089d41-6bc6-434c-8880-cef0b805ae21" %}
-{% set databricks_id = "baa5c47b-805a-4cbb-ad8b-038c66e81b7e" %}
-{% set databricks_service_id = "ce208413-b629-44d2-9f98-e5b47a315a56" %}
-{% set redshift_service_id = "de328223-fd90-4170-a7a1-376e4ebe0594" %}
 {% set returned_environment_id_dev = "08695df2-5e67-402f-bcb1-c1996958f241" %}
 {% set returned_environment_id_prd = "77dc0645-d142-4b4a-bed4-f7002d334716" %}
-{% set snowflake_id = "9be7613c-42fb-4b93-952d-1874ed1ddf77" %}
-{% set snowflake_service_id = "a75189c1-fa42-4980-9497-4bea4c968a5b" %}
 
 -- Data output configurations
 {% set databricks_configuration_id = "cdd627e5-08b2-4dc8-add6-32ff569f543b" %}
@@ -71,7 +71,7 @@
 {% set customer_churn_prediction = "0a883317-d6c0-44e1-93b2-ba531fa9eeab" %}
 {% set customer_feedback_analysis = "66563731-1be2-493c-b692-aef4cc29e493" %}
 {% set customer_lifetime_value = "9a78d3cc-0c0d-4d0b-a314-aeb99c8cecf3" %}
-{% set demo_domain_environments_dp_id = "54ed1144-5a02-46d1-96b4-5432a8e0919e" %}
+{% set demo_product_environments_dp_id = "54ed1144-5a02-46d1-96b4-5432a8e0919e" %}
 {% set customer_segmentation_id = "138d83af-7a12-4037-85e7-fab3383593f2" %}
 {% set customer_segmentation_weekly_output_port_id = "811cd818-3b0d-437a-96bd-f29cbb3449d2" %}
 {% set customer_segmentation_weekly_technical_asset_id = "5125ae37-5c20-4ad3-9774-54d7cd480bd5" %}
@@ -119,6 +119,8 @@ TRUNCATE TABLE public.input_ports CASCADE;
 
 TRUNCATE TABLE public.datasets CASCADE;
 
+TRUNCATE TABLE public.output_port_access_types CASCADE;
+
 TRUNCATE TABLE public.data_products CASCADE;
 
 TRUNCATE TABLE public.abstract_data_products CASCADE;
@@ -144,6 +146,13 @@ INSERT INTO public.tags (id, value, created_on, updated_on, deleted_at) VALUES (
 
 INSERT INTO public.tags (id, value, created_on, updated_on, deleted_at) VALUES ('{{ tag_public_id }}'::uuid, 'Public', '2025-10-28 16:32:27.884892', NULL, NULL);
 
+-- INSERT OUTPUT PORT ACCESS_TYPES
+INSERT INTO public.output_port_access_types (id, name, description, access_function, created_on) VALUES ('{{ unrestricted_access_type_id }}'::uuid, 'Unrestricted', 'Data that anyone in the organisation may use. Access requests are approved automatically.', 'UNRESTRICTED', timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.output_port_access_types (id, name, description, access_function, created_on) VALUES ('{{ restricted_access_type_id }}'::uuid, 'Restricted', 'Data that requires owner approval before a Data Product can use it.', 'RESTRICTED', timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.output_port_access_types (id, name, description, access_function, created_on) VALUES ('{{ private_access_type_id }}'::uuid, 'Private', 'Data that is hidden from the rest of the organisation. Access requires owner approval.', 'PRIVATE', timezone('utc'::text, current_timestamp));
+
 -- INSERT ACCESS MODES
 INSERT INTO public.access_modes (id, name, technical_asset_types, description) VALUES ('{{ access_mode_read }}'::uuid, 'read', ARRAY['RedshiftTechnicalAssetConfiguration'], 'Read access, gives users the ability to view data');
 
@@ -151,9 +160,9 @@ INSERT INTO public.access_modes (id, name, technical_asset_types, description) V
 
 INSERT INTO public.access_modes (id, name, technical_asset_types, description) VALUES ('{{ access_mode_admin }}'::uuid, 'admin', ARRAY['RedshiftTechnicalAssetConfiguration'], 'Admin access, gives users full control over data and settings');
 
--- ...existing platform configuration code...
-INSERT INTO public.platforms (id, name) VALUES ('{{ snowflake_id }}'::uuid, 'Snowflake');
+INSERT INTO public.default_access_modes (technical_asset_type, access_mode_id) VALUES ('RedshiftTechnicalAssetConfiguration', '{{ access_mode_read }}'::uuid);
 
+-- ...existing platform configuration code...
 INSERT INTO public.platforms (id, name) VALUES ('6be7613c-42fb-4b93-952d-1874ed1ddf76', 'Conveyor');
 
 INSERT INTO public.platform_services (id, name, platform_id, result_string_template, technical_info_template) VALUES ('a75189c1-fa42-4980-9497-4bea4c968a5c', 'Conveyor', (
@@ -161,65 +170,41 @@ INSERT INTO public.platform_services (id, name, platform_id, result_string_templ
     WHERE p.name = 'Conveyor'
 ), '{database}.{schema}.{table}', '{database}.{schema}.{table}');
 
-INSERT INTO public.platform_services (id, name, platform_id, result_string_template, technical_info_template) VALUES ('{{ snowflake_service_id }}'::uuid, 'Snowflake', '{{ snowflake_id }}'::uuid, '{database}.{schema}.{table}', '{database}.{schema}.{table}');
-
-INSERT INTO public.platform_services (id, name, platform_id, result_string_template, technical_info_template) VALUES ('{{ redshift_service_id }}'::uuid, 'Redshift', (
-    SELECT p.id FROM public.platforms AS p
-    WHERE p.name = 'AWS'
-), '{database}__{schema}.{table}', '{database}__{schema}.{table}');
-
-INSERT INTO public.platforms (id, name) VALUES ('{{ databricks_id }}'::uuid, 'Databricks');
-
-INSERT INTO public.platform_services (id, name, platform_id, result_string_template, technical_info_template) VALUES ('{{ databricks_service_id }}'::uuid, 'Databricks', '{{ databricks_id }}'::uuid, '{catalog}.{schema}.{table}', '{catalog}.{schema}.{table}');
-
 INSERT INTO public.platform_service_configs (id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('f4d3e8b1-5c6e-4f4a-0893-8f4e2c3d5b6a', (
     SELECT p.id FROM public.platforms AS p
     WHERE p.name = 'Conveyor'
 ), 'a75189c1-fa42-4980-9497-4bea4c968a5c', '["clean","master"]', timezone('utc'::text, current_timestamp
 ), NULL, NULL);
 
-INSERT INTO public.platform_service_configs (id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('6bd82fd6-9a23-4517-a07c-9110d83ab38f', (
-    SELECT p.id FROM public.platforms AS p
-    WHERE p.name = 'AWS'), (
-    SELECT ps.id FROM public.platform_services AS ps
-    WHERE
-        ps.platform_id = (
-            SELECT p.id FROM public.platforms AS p
-            WHERE p.name = 'AWS'
-        ) AND ps.name = 'S3'
-), '["datalake","ingress","egress"]', timezone('utc'::text, current_timestamp
-), NULL, NULL);
+UPDATE public.platform_service_configs SET config = '["datalake","ingress","egress"]'
+WHERE service_id = (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 's3'
+);
 
-INSERT INTO public.platform_service_configs (id, platform_id, service_id, "config", created_on, updated_on, deleted_at) VALUES ('1c9f5a2b-7e3d-4c6b-8f4a-2d5e9c1b3a4d', (
-    SELECT p.id FROM public.platforms AS p
-    WHERE p.name = 'AWS'
-), '{{ redshift_service_id }}', '[]', timezone('utc'::text, current_timestamp), NULL, NULL);
+UPDATE public.platform_service_configs SET config = '["clean","master"]'
+WHERE service_id = (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'glue'
+);
 
-INSERT INTO public.platform_service_configs (id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('fa026b3a-7a17-4c32-b279-995af021f6c2', (
-    SELECT p.id FROM public.platforms AS p
-    WHERE p.name = 'AWS'), (
-    SELECT ps.id FROM public.platform_services AS ps
-    WHERE
-        ps.platform_id = (
-            SELECT p.id FROM public.platforms AS p
-            WHERE p.name = 'AWS'
-        ) AND ps.name = 'Glue'
-), '["clean","master"]', timezone('utc'::text, current_timestamp
-), NULL, NULL);
+UPDATE public.platform_service_configs SET config = '["clean","master"]'
+WHERE service_id = (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+);
 
-INSERT INTO public.platform_service_configs (id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('0b9a0e7f-8fee-4fd3-97e0-830e1612b77a', '{{ databricks_id }}'::uuid, '{{ databricks_service_id }}'::uuid, '["clean","master"]', timezone('utc'::text, current_timestamp), NULL, NULL);
+UPDATE public.platform_service_configs SET config = '["clean","master"]'
+WHERE service_id = (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'snowflake'
+);
 
-INSERT INTO public.platform_service_configs (id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('0b9a0e7f-8fee-4fd3-97e0-940e1612babc', (
-    SELECT p.id FROM public.platforms AS p
-    WHERE p.name = 'Azure'), (
-    SELECT ps.id FROM public.platform_services AS ps
-    WHERE
-        ps.platform_id = (
-            SELECT p.id FROM public.platforms AS p
-            WHERE p.name = 'Azure'
-        ) AND ps.name = 'azureblob'
-), '[]', timezone('utc'::text, current_timestamp
-), NULL, NULL);
+UPDATE public.platform_service_configs SET config = '["clean","master"]'
+WHERE service_id = (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'postgresql'
+);
 
 INSERT INTO public.data_product_types (id, name, description, icon_key, created_on, updated_on, deleted_at) VALUES ('{{ processing_type_id }}'::uuid, 'Processing', 'Data products that transform, clean, or enrich data to make it usable for other systems or analysis.', 'PROCESSING', timezone('utc'::text, current_timestamp), NULL, NULL);
 
@@ -234,22 +219,22 @@ INSERT INTO public.data_product_types (id, name, description, icon_key, created_
 INSERT INTO public.data_product_types (id, name, description, icon_key, created_on, updated_on, deleted_at) VALUES ('{{ analytics_type_id }}'::uuid, 'Analytics', 'Data products that provide analysis, metrics, or aggregated insights to support business decisions.', 'ANALYTICS', timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- ...existing platform service configs...
-INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('18e67286-92aa-449a-ba46-ac26eb0de21d', 'Solution Architect', 'data_product', 0, 'The Solution Architect for a Data Product', ARRAY[303, 309, 310, 311, 312, 313, 314], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('18e67286-92aa-449a-ba46-ac26eb0de21d', 'Solution Architect', 'data_product', 0, 'The Solution Architect for a Data Product', ARRAY[303, 309, 310, 311, 312, 313, 314, 316], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
 
 INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('{{ product_member_id }}'::uuid, 'Member', 'data_product', 0, 'A regular team member of a Data Product', ARRAY[313, 314, 315], timezone('utc'::text, current_timestamp + interval '2 seconds'), NULL, NULL);
 
-INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('2ae1b4e3-5b13-491a-912b-984e2e90b858', 'Solution Architect', 'dataset', 0, 'The Solution Architect for a Dataset', ARRAY[403, 409, 410], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('2ae1b4e3-5b13-491a-912b-984e2e90b858', 'Solution Architect', 'dataset', 0, 'The Solution Architect for a Dataset', ARRAY[403], timezone('utc'::text, current_timestamp + interval '1 seconds'), NULL, NULL);
 
 INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('db8d7a76-c50b-4e95-8549-8da86f48e7c2', 'Member', 'dataset', 0, 'A regular team member of a Dataset', ARRAY[413], timezone('utc'::text, current_timestamp + interval '2 seconds'), NULL, NULL);
 
 -- ENVIRONMENTS
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ returned_environment_id_dev }}'::uuid, 'development', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_DEV }}', 'dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ returned_environment_id_dev }}'::uuid, 'development', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_DEV }}', 'dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL, 1);
 
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ returned_environment_id_prd }}'::uuid, 'production', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_PRD }}', 'prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ returned_environment_id_prd }}'::uuid, 'production', 'arn:aws:iam::{{ AWS_ACCOUNT_ID }}:role/{{ AWS_ROLE_WITH_CONTEXT_TEMPLATE_PRD }}', 'prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL, 2);
 
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ azure_environment_id_dev }}'::uuid, 'azure_development', '', 'azure_dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ azure_environment_id_dev }}'::uuid, 'azure_development', '', 'azure_dev', TRUE, timezone('utc'::text, current_timestamp), NULL, NULL, 3);
 
-INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at) VALUES ('{{ azure_environment_id_prd }}'::uuid, 'azure_production', '', 'azure_prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.environments (id, name, context, acronym, is_default, created_on, updated_on, deleted_at, position) VALUES ('{{ azure_environment_id_prd }}'::uuid, 'azure_production', '', 'azure_prd', FALSE, timezone('utc'::text, current_timestamp), NULL, NULL, 4);
 
 INSERT INTO public.env_platform_configs (id, environment_id, platform_id, config, created_on, updated_on, deleted_at) VALUES ('daa8e3e8-1485-4eb2-8b4b-575e8d10a570', '{{ returned_environment_id_dev }}'::uuid, (
     SELECT p.id FROM public.platforms AS p
@@ -274,6 +259,20 @@ INSERT INTO public.env_platform_configs (id, environment_id, platform_id, config
     WHERE p.name = 'Azure'
 ), '{"tenant_id": "{{ AZURE_TENANT_ID }}", "region": "{{ AZURE_REGION }}", "subscription_id": "{{ AZURE_SUBSCRIPTION_ID }}", "can_read_from": []}', timezone('utc'::text, current_timestamp
 ), NULL, NULL);
+
+INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('4b7e2c91-6d38-4f15-a2c7-8e9d1b3f5a60', '{{ returned_environment_id_dev }}'::uuid, (
+    SELECT p.id FROM public.platforms AS p
+    WHERE p.name = 'AWS'), (
+    SELECT ps.id FROM public.platform_services AS ps
+    WHERE lower(ps.name) = 'parameterstore'
+), '[]', timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('5c8f3da2-7e49-4026-b3d8-9fae2c4b6b71', '{{ returned_environment_id_prd }}'::uuid, (
+    SELECT p.id FROM public.platforms AS p
+    WHERE p.name = 'AWS'), (
+    SELECT ps.id FROM public.platform_services AS ps
+    WHERE lower(ps.name) = 'parameterstore'
+), '[]', timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('93f4b677-5ae8-450d-91a6-e15196b2e774', '{{ returned_environment_id_dev }}'::uuid, (
     SELECT p.id FROM public.platforms AS p
@@ -356,32 +355,36 @@ INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id
 VALUES ('2d63c1f6-a72b-4f9a-8b5e-1e2c3d4f5a6b', '{{ returned_environment_id_dev }}'::uuid, (
     SELECT p.id FROM public.platforms AS p
     WHERE p.name = 'AWS'
-), '{{ redshift_service_id }}', '[{"identifier":"dev","database_name":"database-dev","bucket_identifier":"datalake","s3_path":"redshift/dev"}]', timezone('utc'::text, current_timestamp), NULL, NULL);
+), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'redshift'
+), '[{"identifier":"dev","database_name":"database-dev","bucket_identifier":"datalake","s3_path":"redshift/dev"}]', timezone('utc'::text, current_timestamp
+), NULL, NULL);
 
 INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, "config", created_on, updated_on, deleted_at)
 VALUES ('3e74d2d7-b83c-5f0b-9c6f-2f3d4e5f6b7c', '{{ returned_environment_id_prd }}'::uuid, (
     SELECT p.id FROM public.platforms AS p
     WHERE p.name = 'AWS'
-), '{{ redshift_service_id }}', '[{"identifier":"prd","database_name":"database-prd","bucket_identifier":"datalake","s3_path":"redshift/prd"}]', timezone('utc'::text, current_timestamp), NULL, NULL);
+), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'redshift'
+), '[{"identifier":"prd","database_name":"database-prd","bucket_identifier":"datalake","s3_path":"redshift/prd"}]', timezone('utc'::text, current_timestamp
+), NULL, NULL);
 
 -- DOMAINS
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ customer_domain_id }}'::uuid, 'Customer Insights', 'Contains data products that provide information about customer behavior, demographics and satisfaction.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ customer_domain_id }}'::uuid, 'Customer Insights', 'customer-insights', 'Contains data products that provide information about customer behavior, demographics and satisfaction.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ operations_and_logistics_domain_id }}'::uuid, 'Operations & Logistics', 'Data products that track internal operations, supply chain efficiency and resource utilization.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ operations_and_logistics_domain_id }}'::uuid, 'Operations & Logistics', 'operations-logistics', 'Data products that track internal operations, supply chain efficiency and resource utilization.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ financial_domain_id }}'::uuid, 'Financial Performance', 'Data products focused on revenue, expenses, profitability and other financial metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ financial_domain_id }}'::uuid, 'Financial Performance', 'financial-performance', 'Data products focused on revenue, expenses, profitability and other financial metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ product_development_domain_id }}'::uuid, 'Product Development', 'Data products that capture product usage, feature adoption and performance metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ product_development_domain_id }}'::uuid, 'Product Development', 'product-development', 'Data products that capture product usage, feature adoption and performance metrics.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ risk_and_compliance_domain_id }}'::uuid, 'Risk & Compliance', 'Data products designed to monitor regulatory compliance, security and operational risks', '2025-10-28 16:30:24.123498', NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ risk_and_compliance_domain_id }}'::uuid, 'Risk & Compliance', 'risk-compliance', 'Data products designed to monitor regulatory compliance, security and operational risks', '2025-10-28 16:30:24.123498', NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ commercial_and_customer_relationship_mgt_domain_id }}'::uuid, 'Commercial and Customer Relationship Management', 'Commercial and CRM', '2025-10-28 16:30:41.743083', NULL, NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ commercial_and_customer_relationship_mgt_domain_id }}'::uuid, 'Commercial and Customer Relationship Management', 'commercial-and-customer-relationship-management', 'Commercial and CRM', '2025-10-28 16:30:41.743083', NULL, NULL);
 
-INSERT INTO public.domains (id, name, description, created_on, updated_on, deleted_at) VALUES ('{{ demo_domain_environments_id }}'::uuid, 'Demo Domain Environments', 'Demo domain used to showcase a custom (non-global) environment list, scoped to development only.', timezone('utc'::text, current_timestamp), NULL, NULL);
-
--- DOMAIN ENVIRONMENTS
--- Demo Domain Environments uses a custom list containing only "development", instead of the global list.
-INSERT INTO public.domain_environments (domain_id, environment_id, created_on, updated_on) VALUES ('{{ demo_domain_environments_id }}'::uuid, '{{ returned_environment_id_dev }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
+INSERT INTO public.domains (id, name, namespace, description, created_on, updated_on, deleted_at) VALUES ('{{ environment_demo_domain_id }}'::uuid, 'Environment Demo', 'environment-demo', 'Data Product environment examples.', timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- DATA PRODUCT TYPES
 -- ...existing data product types code...
@@ -400,9 +403,9 @@ INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES (
 
 INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('bob.johnson@pharma.com', '{{ bob_id }}'::uuid, 'Bob', 'Johnson', NULL);
 
-INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', '{{ jane_id }}'::uuid, TRUE, 'Jane', 'Researcher', NULL);
+INSERT INTO public.users (email, id, first_name, last_name, deleted_at) VALUES ('jane.researcher@pharma.com', '{{ jane_id }}'::uuid, 'Jane', 'Researcher', NULL);
 
-INSERT INTO public.users (email, id, can_become_admin, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', '{{ john_id }}'::uuid, TRUE, 'John', 'Scientist', NULL, TRUE);
+INSERT INTO public.users (email, id, first_name, last_name, deleted_at, has_seen_tour) VALUES ('john.scientist@pharma.com', '{{ john_id }}'::uuid, 'John', 'Scientist', NULL, TRUE);
 
 -- GROUP IDENTITIES
 INSERT INTO public.identities (id, type, external_id, created_on, updated_on) VALUES ('{{ data_engineering_group_id }}'::uuid, 'group', 'data-engineering', timezone('utc'::text, current_timestamp), NULL);
@@ -435,6 +438,28 @@ INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, 
 
 INSERT INTO public.group_memberships (group_id, member_identity_id, created_on, updated_on) VALUES ('{{ analytics_group_id }}'::uuid, '{{ reporting_machine_user_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL);
 
+-- PLATFORM ADMINS: members may become admin
+INSERT INTO public.roles (id, name, scope, prototype, description, permissions, created_on, updated_on, deleted_at) VALUES ('00000000-0000-0000-0000-000000000000', 'Admin', 'global', 0, 'Lets its holders become admin for at most one hour', ARRAY[116], timezone('utc'::text, current_timestamp), NULL, NULL) ON CONFLICT DO NOTHING;
+INSERT INTO public.identities (id, type, external_id) VALUES (gen_random_uuid(), 'group', 'portal-platform-admins') ON CONFLICT (type, external_id) DO NOTHING;
+INSERT INTO public.groups (id, display_name) SELECT
+    id,
+    'Platform admins'
+FROM public.identities
+WHERE type = 'group' AND external_id = 'portal-platform-admins' ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.role_assignments_global (id, identity_id, role_id, decision, decided_on) SELECT
+    gen_random_uuid(),
+    id,
+    '00000000-0000-0000-0000-000000000000',
+    'APPROVED',
+    timezone('utc'::text, current_timestamp)
+FROM public.identities
+WHERE type = 'group' AND external_id = 'portal-platform-admins';
+INSERT INTO public.group_memberships (group_id, member_identity_id) SELECT
+    g.id AS group_id,
+    u.id AS member_identity_id
+FROM public.identities AS g, public.users AS u
+WHERE g.type = 'group' AND g.external_id = 'portal-platform-admins' AND u.email IN ('jane.researcher@pharma.com', 'john.scientist@pharma.com') ON CONFLICT DO NOTHING;
+
 -- Customer segmentation id
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_segmentation_id }}'::uuid, 'active', '{}', 'Customer Segmentation', 'customer_segmentation', 'data_products', 'Groups customers based on demographics, behavior, and purchase patterns.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
@@ -442,14 +467,13 @@ INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ custome
 
 INSERT INTO public.tags_data_products (data_product_id, tag_id) VALUES ('{{ customer_segmentation_id }}'::uuid, '{{ tag_sensitive_id }}'::uuid);
 
--- Demo Domain Environments data product
-INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ demo_domain_environments_dp_id }}'::uuid, 'active', '{}', 'Demo Domain Environments', 'demo_domain_environments', 'data_products', 'Demo data product used to showcase a domain with a custom (non-global) environment list.', '{{ demo_domain_environments_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ demo_product_environments_dp_id }}'::uuid, 'active', '{}', 'Demo Data Product Environments', 'demo_data_product_environments', 'data_products', 'Demo Data Product with a development-only environment scope.', '{{ environment_demo_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage)
-VALUES ('{{ demo_domain_environments_dp_id }}'::uuid, '<h3>Value Proposition</h3><p>Demonstrates a domain configured with a custom environment list (development only) instead of the global environment list.</p>', '{{ analytics_type_id }}'::uuid, NULL);
+VALUES ('{{ demo_product_environments_dp_id }}'::uuid, '<h3>Value Proposition</h3><p>Demonstrates a Data Product declaring development only, independently of the global defaults.</p>', '{{ analytics_type_id }}'::uuid, NULL);
 
 INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at)
-VALUES (gen_random_uuid(), '{{ demo_domain_environments_dp_id }}'::uuid, '{{ john_id }}'::uuid, (
+VALUES (gen_random_uuid(), '{{ demo_product_environments_dp_id }}'::uuid, '{{ john_id }}'::uuid, (
     SELECT r.id FROM public.roles AS r
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp
@@ -458,7 +482,7 @@ VALUES (gen_random_uuid(), '{{ demo_domain_environments_dp_id }}'::uuid, '{{ joh
 ), NULL, NULL);
 
 -- Customer segementation id -- Customer segments weekly
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ customer_segmentation_weekly_output_port_id }}'::uuid, 'customer_segments_weekly', '{{ customer_segmentation_id }}'::uuid, 'Customer Segments Weekly', 'Weekly segmentation of customers by demographics and purchase behavior', 'Provides the latest segmentation of customers to guide marketing and targeting. Key objectives: - Identify high-value segments - Support campaign personalization - Update targeting weekly', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_segmentation_weekly_output_port_id }}'::uuid, 'customer_segments_weekly', '{{ customer_segmentation_id }}'::uuid, 'Customer Segments Weekly', 'Weekly segmentation of customers by demographics and purchase behavior', 'Provides the latest segmentation of customers to guide marketing and targeting. Key objectives: - Identify high-value segments - Support campaign personalization - Update targeting weekly', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, 'customer-segments-weekly-table', 'Customer segments weekly s3 table', 'Weekly segmentation of customers by demographics and purchase behavior', 'ACTIVE', (
     SELECT p.id FROM public.platforms AS p
@@ -473,11 +497,33 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
 
 INSERT INTO public.tags_data_outputs (data_output_id, tag_id, created_on, updated_on) VALUES ('{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, '{{ tag_pii_id }}'::uuid, '2025-10-28 17:56:57.829806', NULL);
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, '{{ customer_segmentation_weekly_output_port_id }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
+INSERT INTO public.data_output_configurations (id, configuration_type) VALUES ('7a4c9e21-3b58-4f60-9d17-2e8b5c6a1f43', 'ParameterStoreTechnicalAssetConfiguration');
+
+INSERT INTO public.parameter_store_technical_asset_configurations (id, prefix, parameter_name, created_on, updated_on, deleted_at) VALUES ('7a4c9e21-3b58-4f60-9d17-2e8b5c6a1f43', 'customer_segmentation', 'segmentation-api-key', timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('c5e8a3f9-1d24-4b7e-8a63-9f0b2d4e7c18'::uuid, 'segmentation-api-key', 'Segmentation API key', 'Secret used by the segmentation jobs, not shareable', 'ACTIVE', (
+    SELECT p.id FROM public.platforms AS p
+    WHERE p.name = 'AWS'), (
+    SELECT ps.id FROM public.platform_services AS ps
+    WHERE lower(ps.name) = 'parameterstore'
+), '{{ customer_segmentation_id }}'::uuid, NULL, '7a4c9e21-3b58-4f60-9d17-2e8b5c6a1f43', timezone('utc'::text, current_timestamp), NULL, NULL, 'default');
+
+INSERT INTO public.data_output_configurations (id, configuration_type) VALUES ('6b3cfee2-387b-4350-bbf7-a2b567f92d6c', 'ParameterStoreTechnicalAssetConfiguration');
+
+INSERT INTO public.parameter_store_technical_asset_configurations (id, prefix, parameter_name, created_on, updated_on, deleted_at) VALUES ('6b3cfee2-387b-4350-bbf7-a2b567f92d6c', 'customer_segmentation', 'customer-segments-weekly-table', timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('44bc6126-aab7-494b-b26e-bfd4ae2cc45c'::uuid, 'customer-segments-weekly-table', 'Customer segments weekly table location', 'Parameter holding the location of the weekly customer segments table', 'ACTIVE', (
+    SELECT p.id FROM public.platforms AS p
+    WHERE p.name = 'AWS'), (
+    SELECT ps.id FROM public.platform_services AS ps
+    WHERE lower(ps.name) = 'parameterstore'
+), '{{ customer_segmentation_id }}'::uuid, NULL, '6b3cfee2-387b-4350-bbf7-a2b567f92d6c', timezone('utc'::text, current_timestamp), NULL, NULL, 'default');
+
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '{{ customer_segmentation_weekly_technical_asset_id }}'::uuid, '{{ customer_segmentation_weekly_output_port_id }}'::uuid, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
 INSERT INTO public.tags_datasets (dataset_id, tag_id) VALUES ('{{ customer_segmentation_weekly_output_port_id }}'::uuid, '{{ tag_sensitive_id }}'::uuid);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('eb8bb332-b05e-4529-af43-90f69a6a90bb', 'customer_segments_monthly', '{{ customer_segmentation_id }}'::uuid, 'Customer Segments Monthly', 'Monthly aggregated customer segments', 'Provides monthly view of customer groups for strategic planning. Key objectives: - Track segment evolution - Support executive reporting - Feed into predictive models', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('eb8bb332-b05e-4529-af43-90f69a6a90bb', 'customer_segments_monthly', '{{ customer_segmentation_id }}'::uuid, 'Customer Segments Monthly', 'Monthly aggregated customer segments', 'Provides monthly view of customer groups for strategic planning. Key objectives: - Track segment evolution - Support executive reporting - Feed into predictive models', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Customer churn prediction
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_churn_prediction }}'::uuid, 'active', '{}', 'Customer Churn Prediction', 'customer_churn_prediction', 'data_products', 'Predicts which customers are likely to leave using historical data.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
@@ -486,77 +532,77 @@ INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ custome
 
 INSERT INTO public.tags_data_products (data_product_id, tag_id) VALUES ('{{ customer_churn_prediction }}'::uuid, '{{ tag_public_id }}'::uuid);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('208cc524-5df2-47dd-b8b7-489ad2c5553a', 'weekly_churn_probabilities', '{{ customer_churn_prediction }}'::uuid, 'Weekly Churn Probabilities', 'Predicted churn probability per customer, updated weekly', 'Provides actionable insights for retention campaigns. Key objectives: - Enable timely interventions - Support sales and marketing - Reduce churn', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('208cc524-5df2-47dd-b8b7-489ad2c5553a', 'weekly_churn_probabilities', '{{ customer_churn_prediction }}'::uuid, 'Weekly Churn Probabilities', 'Predicted churn probability per customer, updated weekly', 'Provides actionable insights for retention campaigns. Key objectives: - Enable timely interventions - Support sales and marketing - Reduce churn', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('f3aa47cf-81cc-4bc8-9876-1960b8ddcd6c', 'monthly_churn_targets', '{{ customer_churn_prediction }}'::uuid, 'Monthly Churn Targets', 'Aggregated churn targets for marketing campaigns', 'Provides monthly churn-focused marketing guidance. Key objectives: - Plan anti-churn campaigns - Measure campaign effectiveness - Prioritize high-risk customers', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('f3aa47cf-81cc-4bc8-9876-1960b8ddcd6c', 'monthly_churn_targets', '{{ customer_churn_prediction }}'::uuid, 'Monthly Churn Targets', 'Aggregated churn targets for marketing campaigns', 'Provides monthly churn-focused marketing guidance. Key objectives: - Plan anti-churn campaigns - Measure campaign effectiveness - Prioritize high-risk customers', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Marketing campaign analysis
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ marketing_campaign_analysis }}'::uuid, 'active', '{}', 'Marketing Campaign Analysis', 'marketing_campaign_analysis', 'data_products', 'Evaluates the performance of marketing campaigns across channels.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ marketing_campaign_analysis }}'::uuid, '<h2>Marketing Campaign Analysis</h2><p></p><p>This data product provides insights into marketing campaign effectiveness.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Measure ROI of campaigns</li><li>Identify best-performing channels</li><li>Support marketing optimization</li></ul>', '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('0deeb253-7b8c-4ece-8a9c-29524bbc5c00', 'campaign_performance_summary', '{{ marketing_campaign_analysis }}'::uuid, 'Campaign Performance Summary', 'KPIs for each marketing campaign', 'Provides campaign results to optimize channel strategy and improve customer retention. Key objectives: - Track ROI - Identify best-performing campaigns - Inform budget allocation', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('0deeb253-7b8c-4ece-8a9c-29524bbc5c00', 'campaign_performance_summary', '{{ marketing_campaign_analysis }}'::uuid, 'Campaign Performance Summary', 'KPIs for each marketing campaign', 'Provides campaign results to optimize channel strategy and improve customer retention. Key objectives: - Track ROI - Identify best-performing campaigns - Inform budget allocation', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('7372d7e7-aee3-4644-8ee2-237af4d0899e', 'ad_spend_vs_roi', '{{ marketing_campaign_analysis }}'::uuid, 'Ad Spend Vs Roi', 'Comparison of spend vs campaign results', 'Measures effectiveness of marketing investments. Key objectives: - Optimize marketing spend - Support executive reporting - Improve ROI', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('7372d7e7-aee3-4644-8ee2-237af4d0899e', 'ad_spend_vs_roi', '{{ marketing_campaign_analysis }}'::uuid, 'Ad Spend Vs Roi', 'Comparison of spend vs campaign results', 'Measures effectiveness of marketing investments. Key objectives: - Optimize marketing spend - Support executive reporting - Improve ROI', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('b68f13d1-b9e8-4e27-96fa-9d6f029614c6', 'top_engaged_segments', '{{ marketing_campaign_analysis }}'::uuid, 'Top Engaged Segments', 'Identifies most engaged customer segments per campaign', 'Combines marketing and customer segmentation data to target communications. Key objectives: - Focus campaigns on high-engagement segments - Improve conversions - Optimize messaging', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('b68f13d1-b9e8-4e27-96fa-9d6f029614c6', 'top_engaged_segments', '{{ marketing_campaign_analysis }}'::uuid, 'Top Engaged Segments', 'Identifies most engaged customer segments per campaign', 'Combines marketing and customer segmentation data to target communications. Key objectives: - Focus campaigns on high-engagement segments - Improve conversions - Optimize messaging', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Customer lifetime value
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_lifetime_value }}'::uuid, 'active', '{}', 'Customer Lifetime Value', 'customer_lifetime_value', 'data_products', 'Calculates expected revenue per customer over their relationship.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ customer_lifetime_value }}'::uuid, '<h2>Customer Lifetime Value</h2><p></p><p>This data product estimates customer lifetime value to guide business decisions.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Prioritize high-value customers</li><li>Optimize marketing spend</li><li>Inform loyalty programs</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('22b583ce-d052-49b3-98c9-92483282f303', 'customer_lifetime_value_scores', '{{ customer_lifetime_value }}'::uuid, 'Customer Lifetime Value Scores', 'Predicted lifetime value per customer', 'Provides metrics to prioritize high-value customers. Key objectives: - Guide marketing spend - Support sales strategy - Inform loyalty programs', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('22b583ce-d052-49b3-98c9-92483282f303', 'customer_lifetime_value_scores', '{{ customer_lifetime_value }}'::uuid, 'Customer Lifetime Value Scores', 'Predicted lifetime value per customer', 'Provides metrics to prioritize high-value customers. Key objectives: - Guide marketing spend - Support sales strategy - Inform loyalty programs', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Customer feedback analysis
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ customer_feedback_analysis }}'::uuid, 'active', '{}', 'Customer Feedback Analysis', 'customer_feedback_analysis', 'data_products', 'Analyzes surveys and reviews to understand satisfaction and needs.', '{{ customer_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ customer_feedback_analysis }}'::uuid, '<h2>Customer Feedback Analysis</h2><p></p><p>This data product centralizes customer feedback analysis for actionable insights.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Understand customer satisfaction</li><li>Identify improvement areas</li><li>Support product and service enhancements</li></ul>', '74b13338-aa85-4552-8ccb-7d51550c67de', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('67ae0fa8-5e88-4712-b5a1-5a9fc423131f', 'customer_feedback_summary', '{{ customer_feedback_analysis }}'::uuid, 'Customer Feedback Summary', 'Summary of feedback trends from surveys and reviews', 'Provides insights into customer sentiment and satisfaction. Key objectives: - Identify pain points - Prioritize product improvements - Track satisfaction over time', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('67ae0fa8-5e88-4712-b5a1-5a9fc423131f', 'customer_feedback_summary', '{{ customer_feedback_analysis }}'::uuid, 'Customer Feedback Summary', 'Summary of feedback trends from surveys and reviews', 'Provides insights into customer sentiment and satisfaction. Key objectives: - Identify pain points - Prioritize product improvements - Track satisfaction over time', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('e2a641fc-c9ef-40a2-98be-76a7585db5d6', 'feature_feedback_ranking', '{{ customer_feedback_analysis }}'::uuid, 'Feature Feedback Ranking', 'Ranked insights about product features from user feedback', 'Combines usage metrics with feedback to understand feature impact. Key objectives: - Highlight areas for product improvement - Guide roadmap prioritization - Support UX decisions', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('e2a641fc-c9ef-40a2-98be-76a7585db5d6', 'feature_feedback_ranking', '{{ customer_feedback_analysis }}'::uuid, 'Feature Feedback Ranking', 'Ranked insights about product features from user feedback', 'Combines usage metrics with feedback to understand feature impact. Key objectives: - Highlight areas for product improvement - Guide roadmap prioritization - Support UX decisions', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Inventory management
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ inventory_management }}'::uuid, 'active', '{}', 'Inventory Management', 'inventory_management', 'data_products', 'Tracks stock levels, turnover, and replenishment schedules.', '{{ operations_and_logistics_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ inventory_management }}'::uuid, '<h2>Inventory Management</h2><p></p><p>This data product provides a centralized platform for managing inventory efficiently.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Monitor stock levels in real-time</li><li>Reduce stockouts and overstock</li><li>Improve warehouse operations</li></ul>', '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ inventory_management_output_port }}'::uuid, 'inventory_status', '65254a60-6f97-4b6c-812c-84dcf7c316e3', 'Inventory Status', 'Current stock levels per warehouse', 'Provides visibility into inventory to prevent stockouts or overstock. Key objectives: - Monitor stock levels - Support replenishment planning - Reduce costs', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ inventory_management_output_port }}'::uuid, 'inventory_status', '65254a60-6f97-4b6c-812c-84dcf7c316e3', 'Inventory Status', 'Current stock levels per warehouse', 'Provides visibility into inventory to prevent stockouts or overstock. Key objectives: - Monitor stock levels - Support replenishment planning - Reduce costs', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Supply chain optimization
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ supply_chain_optimization }}'::uuid, 'active', '{}', 'Supply Chain Optimization', 'supply_chain_optimization', 'data_products', 'Analyzes supplier performance, delivery times, and transportation costs.', '{{ operations_and_logistics_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ supply_chain_optimization }}'::uuid, '<h2>Supply Chain Optimization</h2><p></p><p>This data product aims to optimize supply chain efficiency across operations.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Track supplier performance</li><li>Reduce delivery delays</li><li>Minimize transportation costs</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('5891bb7a-ed88-4ba1-8826-7c143243f91f', 'supplier_performance_report', '{{ supply_chain_optimization }}'::uuid, 'Supplier Performance Report', 'Supplier KPIs including delivery times and reliability', 'Provides insights to optimize supply chain efficiency. Key objectives: - Track supplier reliability - Identify delays - Improve procurement', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('5891bb7a-ed88-4ba1-8826-7c143243f91f', 'supplier_performance_report', '{{ supply_chain_optimization }}'::uuid, 'Supplier Performance Report', 'Supplier KPIs including delivery times and reliability', 'Provides insights to optimize supply chain efficiency. Key objectives: - Track supplier reliability - Identify delays - Improve procurement', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Warehouse automation metrics
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ warehouse_automation_metrics }}'::uuid, 'active', '{}', 'Warehouse Automation Metrics', 'warehouse_automation_metrics', 'data_products', 'Monitors efficiency of warehouse processes using sensor and IoT data.', '{{ operations_and_logistics_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ warehouse_automation_metrics }}'::uuid, '<h2>Warehouse Automation Metrics</h2><p></p><p>This data product centralizes warehouse automation metrics for operational improvement.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Track process efficiency</li><li>Identify bottlenecks</li><li>Support automation initiatives</li></ul>', 'f1672c38-ad1a-401a-8dd3-e0b026ab1416', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('05ae0792-f70a-422c-abc1-16fd8c9348bb', 'warehouse_efficiency_metrics', '{{ warehouse_automation_metrics }}'::uuid, 'Warehouse Efficiency Metrics', 'KPIs from automated warehouse operations', 'Provides data to improve operational efficiency. Key objectives: - Identify bottlenecks - Measure automation impact - Support resource allocation', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('05ae0792-f70a-422c-abc1-16fd8c9348bb', 'warehouse_efficiency_metrics', '{{ warehouse_automation_metrics }}'::uuid, 'Warehouse Efficiency Metrics', 'KPIs from automated warehouse operations', 'Provides data to improve operational efficiency. Key objectives: - Identify bottlenecks - Measure automation impact - Support resource allocation', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('4c4ff241-9885-48eb-8b2a-b1a1d66092a3', 'automated_pick_pack_rates', '{{ warehouse_automation_metrics }}'::uuid, 'Automated Pick Pack Rates', 'Metrics for automated picking and packing', 'Provides detailed operational data for efficiency optimization. Key objectives: - Track speed and accuracy - Support automation planning - Reduce operational costs', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('4c4ff241-9885-48eb-8b2a-b1a1d66092a3', 'automated_pick_pack_rates', '{{ warehouse_automation_metrics }}'::uuid, 'Automated Pick Pack Rates', 'Metrics for automated picking and packing', 'Provides detailed operational data for efficiency optimization. Key objectives: - Track speed and accuracy - Support automation planning - Reduce operational costs', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 --Order fulfillment analysis
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ order_fulfillment_analysis }}'::uuid, 'active', '{}', 'Order Fulfillment Analysis', 'order_fulfillment_analysis', 'data_products', 'Tracks order processing time and delivery success rates.', '{{ operations_and_logistics_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ order_fulfillment_analysis }}'::uuid, '<h2>Order Fulfillment Analysis</h2><p></p><p>This data product provides visibility into order fulfillment performance.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Monitor processing times</li><li>Improve delivery success rates</li><li>Enhance customer satisfaction</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ order_fulfillment_analysis_output_port }}'::uuid, 'order_fulfillment_stats', '{{ order_fulfillment_analysis }}'::uuid, 'Order Fulfillment Stats', 'Metrics on order processing and delivery success', 'Provides visibility into fulfillment performance. Key objectives: - Track delivery efficiency - Improve customer satisfaction - Reduce delays', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ order_fulfillment_analysis_output_port }}'::uuid, 'order_fulfillment_stats', '{{ order_fulfillment_analysis }}'::uuid, 'Order Fulfillment Stats', 'Metrics on order processing and delivery success', 'Provides visibility into fulfillment performance. Key objectives: - Track delivery efficiency - Improve customer satisfaction - Reduce delays', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('5d99a121-826d-4426-be8a-bc820b5be365', 'delayed_orders_report', '{{ order_fulfillment_analysis }}'::uuid, 'Delayed Orders Report', 'Orders delayed beyond SLA', 'Identifies bottlenecks in fulfillment. Key objectives: - Highlight issues - Support logistics improvements - Inform customer communication', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('5d99a121-826d-4426-be8a-bc820b5be365', 'delayed_orders_report', '{{ order_fulfillment_analysis }}'::uuid, 'Delayed Orders Report', 'Orders delayed beyond SLA', 'Identifies bottlenecks in fulfillment. Key objectives: - Highlight issues - Support logistics improvements - Inform customer communication', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Production planning insights
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ production_planning_insights }}'::uuid, 'active', '{}', 'Production Planning Insights', 'production_planning_insights', 'data_products', 'Predicts production needs and schedules resources effectively.', '{{ operations_and_logistics_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ production_planning_insights }}'::uuid, '<h2>Production Planning Insights</h2><p></p><p>This data product centralizes production planning insights to optimize operations.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Forecast production requirements</li><li>Allocate resources efficiently</li><li>Reduce downtime</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ production_planning_insights_forecast }}'::uuid, 'production_planning_forecast', '{{ production_planning_insights }}'::uuid, 'Production Planning Forecast', 'Forecast of production requirements', 'Provides projections to optimize scheduling and capacity. Key objectives: - Reduce downtime - Optimize resource allocation - Support operational planning', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ production_planning_insights_forecast }}'::uuid, 'production_planning_forecast', '{{ production_planning_insights }}'::uuid, 'Production Planning Forecast', 'Forecast of production requirements', 'Provides projections to optimize scheduling and capacity. Key objectives: - Reduce downtime - Optimize resource allocation - Support operational planning', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('bc7b3d51-1941-4312-ba83-4594c331cf05', 'production_variance_report', '{{ production_planning_insights }}'::uuid, 'Production Variance Report', 'Difference between planned and actual production', 'Provides insights into production deviations. Key objectives: - Identify inefficiencies - Improve planning accuracy - Support operations', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('bc7b3d51-1941-4312-ba83-4594c331cf05', 'production_variance_report', '{{ production_planning_insights }}'::uuid, 'Production Variance Report', 'Difference between planned and actual production', 'Provides insights into production deviations. Key objectives: - Identify inefficiencies - Improve planning accuracy - Support operations', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Sales performance model
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ sales_performance_model }}'::uuid, 'active', '{}', 'Sales performance model', 'sales-performance-model', 'data_products', 'Evaluates sales productivity and regional performance.
@@ -564,7 +610,12 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ sales_performance_model }}'::uuid, NULL, '90ab1128-329f-47dd-9420-c9681bfc68c4', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ sales_performance_model_output_port }}'::uuid, 'sales_performance', '{{ sales_performance_model }}'::uuid, 'Sales performance', 'Sales performance data', 'Provides an overview of sales performance data', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ sales_performance_model_output_port }}'::uuid, 'sales_performance', '{{ sales_performance_model }}'::uuid, 'Sales performance', 'Sales performance data', 'Provides an overview of sales performance data', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.output_port_announcements (id, output_port_id, type, title, message, author_id, created_at) VALUES
+(gen_random_uuid(), '{{ sales_performance_model_output_port }}'::uuid, 'ACTION_NEEDED', 'Sales performance will be retired on 1 December', 'This Output Port is replaced by Sales performance V2, which adds region-level granularity. Move your queries before 1 December: after that date the tables stop refreshing. Migration guide: https://docs.example.com/sales-performance-v2/migration', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '2 days')),
+(gen_random_uuid(), '{{ sales_performance_model_output_port }}'::uuid, 'WARNING', 'Daily refresh delayed by up to 4 hours on 5 and 6 November', 'The upstream sales pipeline is being migrated. Data stays complete, but the daily load may land after 10:00 CET on both days.', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '7 days')),
+(gen_random_uuid(), '{{ sales_performance_model_output_port }}'::uuid, 'INFO', 'Margin column available', 'margin_pct is now filled for all rows since 1 January. Existing columns are unchanged, so current queries keep working.', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '14 days'));
 
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('93556532-e5e5-4c8a-b0f6-e269a9e290cd', 'sales-transactions', 'Sales Transactions', 'Stores product-level revenue and quantity sold per region', 'ACTIVE', (
     SELECT p.id FROM public.platforms AS p
@@ -588,18 +639,23 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ) AND ps.name = 'Glue'
 ), '{{ sales_performance_model }}'::uuid, NULL, 'e8129149-bdb5-4c15-8211-4b6b83fcb64a', '2025-10-28 18:20:01.401722', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '93556532-e5e5-4c8a-b0f6-e269a9e290cd', '{{ sales_performance_model_output_port }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '93556532-e5e5-4c8a-b0f6-e269a9e290cd', '{{ sales_performance_model_output_port }}'::uuid, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '2845c506-a944-484e-a9b5-3f93d9f1532c', '{{ sales_performance_model_output_port }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.784134', '{{ john_id }}'::uuid, '2025-10-28 16:36:36.936773', NULL, NULL, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), '2845c506-a944-484e-a9b5-3f93d9f1532c', '{{ sales_performance_model_output_port }}'::uuid, '2025-10-28 16:36:36.677803', '2025-10-28 16:36:36.838041', NULL);
 
 -- Revenue dashboard
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ revenue_dashboard }}'::uuid, 'active', '{}', 'Revenue Dashboard', 'revenue_dashboard', 'data_products', 'Tracks revenue by product line, region, and period.', '{{ financial_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ revenue_dashboard }}'::uuid, '<h2>Revenue Dashboard</h2><p></p><p>This data product provides a consolidated view of company revenue.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Monitor revenue trends</li><li>Identify growth opportunities</li><li>Support strategic decision-making</li></ul>', '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('b076bf53-463a-47bb-84a9-596d45b425d7', 'revenue_dashboard_summary', '{{ revenue_dashboard }}'::uuid, 'Revenue Dashboard Summary', 'Consolidated revenue metrics', 'Provides a single view of revenue trends. Key objectives: - Track revenue by product and region - Identify growth opportunities - Support executive reporting', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('b076bf53-463a-47bb-84a9-596d45b425d7', 'revenue_dashboard_summary', '{{ revenue_dashboard }}'::uuid, 'Revenue Dashboard Summary', 'Consolidated revenue metrics', 'Provides a single view of revenue trends. Key objectives: - Track revenue by product and region - Identify growth opportunities - Support executive reporting', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('393cf08a-d05c-442a-8982-d7d2cced4ad2', 'revenue_by_segment', '{{ revenue_dashboard }}'::uuid, 'Revenue By Segment', 'Revenue broken down by customer segments', 'Enables analysis of profitability per segment. Key objectives: - Inform marketing targeting - Support strategic planning - Monitor high-value customers', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('393cf08a-d05c-442a-8982-d7d2cced4ad2', 'revenue_by_segment', '{{ revenue_dashboard }}'::uuid, 'Revenue By Segment', 'Revenue broken down by customer segments', 'Enables analysis of profitability per segment. Key objectives: - Inform marketing targeting - Support strategic planning - Monitor high-value customers', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+-- DEMO: an Announcement on Revenue By Segment, which John receives through DEI Insights Dashboard
+INSERT INTO public.output_port_announcements (id, output_port_id, type, title, message, author_id, created_at) VALUES ('a7e5b0c2-1d3f-4e6a-9b8c-0d1e2f3a4b5c', '393cf08a-d05c-442a-8982-d7d2cced4ad2', 'WARNING', 'Segment revenue for October is incomplete', 'The October load missed the Benelux stores. A reload runs tonight; until then, segment totals are about 8% too low. Follow the reload on https://status.example.com/incidents/revenue-load', '{{ alice_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '1 hour'));
+INSERT INTO public.events (id, name, subject_id, subject_type, target_id, target_type, actor_id, created_on) VALUES ('b8f6c1d3-2e4a-4f7b-8c9d-1e2f3a4b5c6d', 'announcement_created', '393cf08a-d05c-442a-8982-d7d2cced4ad2', 'OUTPUT_PORT', 'a7e5b0c2-1d3f-4e6a-9b8c-0d1e2f3a4b5c', 'ANNOUNCEMENT', '{{ alice_id }}'::uuid, timezone('utc'::text, current_timestamp - interval '1 hour'));
+INSERT INTO public.notifications (id, user_id, event_id, created_on) VALUES (gen_random_uuid(), '{{ john_id }}'::uuid, 'b8f6c1d3-2e4a-4f7b-8c9d-1e2f3a4b5c6d', timezone('utc'::text, current_timestamp - interval '1 hour'));
 
 -- Revenue dashboard - input ports
 WITH link AS (
@@ -707,7 +763,7 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ expense_forecasting }}'::uuid, '<h2>Expense Forecasting</h2><p></p><p>This data product enables proactive expense management through forecasting.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Anticipate future costs</li><li>Support budgeting and planning</li><li>Reduce financial risk</li></ul>', 'f1672c38-ad1a-401a-8dd3-e0b026ab1416', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('d4e7792b-fb93-4541-beb9-b3c2b2474c77', 'expense_forecast', '{{ expense_forecasting }}'::uuid, 'Expense Forecast', 'Predicted expenses by category', 'Provides insight into expected costs to support budgeting. Key objectives: - Forecast future expenses - Support planning - Reduce financial risk', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('d4e7792b-fb93-4541-beb9-b3c2b2474c77', 'expense_forecast', '{{ expense_forecasting }}'::uuid, 'Expense Forecast', 'Predicted expenses by category', 'Provides insight into expected costs to support budgeting. Key objectives: - Forecast future expenses - Support planning - Reduce financial risk', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Expense forecasting input ports
 WITH link AS (
@@ -740,16 +796,16 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ user_feedback_analysis }}'::uuid, '<h2>User Feedback Analysis</h2><p></p><p>This data product enables centralized analysis of user feedback for product improvement.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Extract insights from reviews and surveys</li><li>Identify pain points</li><li>Inform UX and feature decisions</li></ul>', 'f1672c38-ad1a-401a-8dd3-e0b026ab1416', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ user_feedback_insights_report }}'::uuid, 'feedback_insights_report', '{{ user_feedback_analysis }}'::uuid, 'Feedback Insights Report', 'Summarized insights from user feedback', 'Provides actionable insights for product improvements. Key objectives: - Identify pain points - Prioritize changes - Improve satisfaction', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ user_feedback_insights_report }}'::uuid, 'feedback_insights_report', '{{ user_feedback_analysis }}'::uuid, 'Feedback Insights Report', 'Summarized insights from user feedback', 'Provides actionable insights for product improvements. Key objectives: - Identify pain points - Prioritize changes - Improve satisfaction', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Release impact analysis
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ release_impact_analysis }}'::uuid, 'active', '{}', 'Release Impact Analysis', 'release_impact_analysis', 'data_products', 'Measures effect of new releases on usage and performance.', '{{ product_development_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ release_impact_analysis }}'::uuid, '<h2>Release Impact Analysis</h2><p></p><p>This data product centralizes insights on release impact for better planning.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Assess adoption of new features</li><li>Measure performance impact</li><li>Guide future release planning</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ release_engagement_by_segment }}'::uuid, 'release_engagement_by_segment', '{{ release_impact_analysis }}'::uuid, 'Release Engagement By Segment', 'Feature adoption per customer segment', 'Helps measure differential impact of releases across user groups. Key objectives: - Understand segment behavior - Inform targeted communications - Optimize rollout', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ release_engagement_by_segment }}'::uuid, 'release_engagement_by_segment', '{{ release_impact_analysis }}'::uuid, 'Release Engagement By Segment', 'Feature adoption per customer segment', 'Helps measure differential impact of releases across user groups. Key objectives: - Understand segment behavior - Inform targeted communications - Optimize rollout', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ release_impact_summary }}'::uuid, 'release_impact_summary', '{{ release_impact_analysis }}'::uuid, 'Release Impact Summary', 'Metrics on usage changes after new releases', 'Provides insight into feature release performance. Key objectives: - Measure adoption - Detect regressions - Inform next releases', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ release_impact_summary }}'::uuid, 'release_impact_summary', '{{ release_impact_analysis }}'::uuid, 'Release Impact Summary', 'Metrics on usage changes after new releases', 'Provides insight into feature release performance. Key objectives: - Measure adoption - Detect regressions - Inform next releases', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- DEI Insights
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ dei_insights_dashboard }}'::uuid, 'active', '{}', 'DEI Insights Dashboard', 'dei-insights-dashboard', 'data_products', 'Monitors diversity, equity, and inclusion metrics across the organization.
@@ -757,13 +813,23 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ dei_insights_dashboard }}'::uuid, NULL, '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ dei_insights_dashboard_ds }}'::uuid, 'dei_insights_dashboard', '{{ dei_insights_dashboard }}'::uuid, 'DEI Insights dashboard', 'Insights into DEI at the company', 'Provides insights into DEI at the company', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ dei_insights_dashboard_ds }}'::uuid, 'dei_insights_dashboard', '{{ dei_insights_dashboard }}'::uuid, 'DEI Insights dashboard', 'Insights into DEI at the company', 'Provides insights into DEI at the company', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping)
-VALUES (gen_random_uuid(), 'workforce-demographics', 'Workforce Demographics', 'Records representation by gender, age, and level.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '{{ dei_insights_dashboard }}'::uuid, NULL, '44daa0b4-a027-4e5b-b233-b8342da71c38', '2025-10-28 18:17:04.80167', NULL, NULL, 'default');
+VALUES (gen_random_uuid(), 'workforce-demographics', 'Workforce Demographics', 'Records representation by gender, age, and level.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '{{ dei_insights_dashboard }}'::uuid, NULL, '44daa0b4-a027-4e5b-b233-b8342da71c38', '2025-10-28 18:17:04.80167', NULL, NULL, 'default');
 
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping)
-VALUES (gen_random_uuid(), 'compensation-equity-data', 'Compensation Equity Data', 'Captures pay and benefits information across roles.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '{{ dei_insights_dashboard }}'::uuid, NULL, 'e0875fbb-f2ff-4804-a9ba-c9c3b006fca3', '2025-10-28 18:17:20.241114', NULL, NULL, 'default');
+VALUES (gen_random_uuid(), 'compensation-equity-data', 'Compensation Equity Data', 'Captures pay and benefits information across roles.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '{{ dei_insights_dashboard }}'::uuid, NULL, 'e0875fbb-f2ff-4804-a9ba-c9c3b006fca3', '2025-10-28 18:17:20.241114', NULL, NULL, 'default');
 
 INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at)
 VALUES (gen_random_uuid(), '{{ dei_insights_dashboard }}'::uuid, '{{ john_id }}'::uuid, (
@@ -786,8 +852,8 @@ VALUES (gen_random_uuid(), '{{ access_modes_example }}'::uuid, '{{ john_id }}'::
 ), timezone('utc'::text, current_timestamp
 ), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at)
-VALUES ('{{ dei_access_modes_example_output_port }}'::uuid, 'access-mode-representative-dataset', '{{ access_modes_example }}'::uuid, 'Access mode example', 'Quarterly representation metrics by function and level', 'Output port for access mode examples.', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at)
+VALUES ('{{ dei_access_modes_example_output_port }}'::uuid, 'access-mode-representative-dataset', '{{ access_modes_example }}'::uuid, 'Access mode example', 'Quarterly representation metrics by function and level', 'Output port for access mode examples.', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.role_assignments_dataset (
     id, dataset_id, data_product_id, user_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at) VALUES (
@@ -816,7 +882,7 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ps.platform_id = (
             SELECT p.id FROM public.platforms AS p
             WHERE p.name = 'AWS'
-        ) AND ps.name = 'Redshift'
+        ) AND lower(ps.name) = 'redshift'
 ), '{{ access_modes_example }}'::uuid, NULL, '3e5b2eb0-2d78-4ef4-b73b-57df8d85be11', timezone('utc'::text, current_timestamp
 ), NULL, NULL, 'default');
 
@@ -825,8 +891,8 @@ VALUES
 ('{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ access_mode_read }}'::uuid),
 ('{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ access_mode_write }}'::uuid);
 
-INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, status, requested_by_id, requested_on, approved_by_id, approved_on, denied_by_id, denied_on, created_on, updated_on, deleted_at)
-VALUES (gen_random_uuid(), '{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ dei_access_modes_example_output_port }}'::uuid, 'APPROVED', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp), '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL, timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.data_outputs_datasets (id, data_output_id, dataset_id, created_on, updated_on, deleted_at)
+VALUES (gen_random_uuid(), '{{ access_mode_linked_technical_asset_id }}'::uuid, '{{ dei_access_modes_example_output_port }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_output_configurations (id, configuration_type)
 VALUES ('6c8d4df0-a65a-4967-a40e-f0fffbf90231', 'RedshiftTechnicalAssetConfiguration');
@@ -842,7 +908,7 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ps.platform_id = (
             SELECT p.id FROM public.platforms AS p
             WHERE p.name = 'AWS'
-        ) AND ps.name = 'Redshift'
+        ) AND lower(ps.name) = 'redshift'
 ), '{{ access_modes_example }}'::uuid, NULL, '6c8d4df0-a65a-4967-a40e-f0fffbf90231', timezone('utc'::text, current_timestamp
 ), NULL, NULL, 'default');
 
@@ -865,7 +931,7 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ps.platform_id = (
             SELECT p.id FROM public.platforms AS p
             WHERE p.name = 'AWS'
-        ) AND ps.name = 'Redshift'
+        ) AND lower(ps.name) = 'redshift'
 ), '{{ access_modes_example }}'::uuid, NULL, '9e4d6227-7f74-467f-a6cd-6b1f0e9f6f3a', timezone('utc'::text, current_timestamp
 ), NULL, NULL, 'default');
 
@@ -929,8 +995,8 @@ VALUES (gen_random_uuid(), '{{ hidden_data_product_example }}'::uuid, '{{ jane_i
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ jane_id }}'::uuid, timezone('utc'::text, current_timestamp), '{{ jane_id }}'::uuid, timezone('utc'::text, current_timestamp), timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at)
-VALUES ('{{ hidden_data_product_example_output_port }}'::uuid, 'hidden_data_product_example_output_port', '{{ hidden_data_product_example }}'::uuid, 'Hidden data product example output port', 'Output port for the hidden data product example.', 'Output port made available to downstream consumer data products.', 'ACTIVE', 'PRIVATE', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at)
+VALUES ('{{ hidden_data_product_example_output_port }}'::uuid, 'hidden_data_product_example_output_port', '{{ hidden_data_product_example }}'::uuid, 'Hidden data product example output port', 'Output port for the hidden data product example.', 'Output port made available to downstream consumer data products.', 'ACTIVE', 'PRIVATE', '{{ private_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.role_assignments_dataset (
     id, dataset_id, data_product_id, user_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at
@@ -966,8 +1032,8 @@ VALUES (gen_random_uuid(), '{{ data_product_consumed_by_hidden_data_product }}':
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp), '{{ john_id }}'::uuid, timezone('utc'::text, current_timestamp), timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at)
-VALUES ('{{ data_product_consumed_by_hidden_data_product }}'::uuid, 'data_product_consumed_by_hidden_data_product', '{{ data_product_consumed_by_hidden_data_product }}'::uuid, 'Output port consumed by hidden data product example', 'Single output port for the hidden data product sample.', 'Single output port consumed from a hidden data product through a pending request.', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at)
+VALUES ('{{ data_product_consumed_by_hidden_data_product }}'::uuid, 'data_product_consumed_by_hidden_data_product', '{{ data_product_consumed_by_hidden_data_product }}'::uuid, 'Output port consumed by hidden data product example', 'Single output port for the hidden data product sample.', 'Single output port consumed from a hidden data product through a pending request.', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.role_assignments_dataset (
     id, dataset_id, data_product_id, user_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at
@@ -1003,8 +1069,8 @@ VALUES (gen_random_uuid(), '{{ hidden_data_product_example_bob_consumer }}'::uui
     WHERE r.scope = 'data_product' AND r.prototype = 2
 ), 'APPROVED', '{{ bob_id }}'::uuid, timezone('utc'::text, current_timestamp), '{{ bob_id }}'::uuid, timezone('utc'::text, current_timestamp), timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at)
-VALUES ('{{ hidden_data_product_example_bob_consumer_output_port }}'::uuid, 'bob_hidden_data_product_consumer_output_port', '{{ hidden_data_product_example_bob_consumer }}'::uuid, 'Bob hidden data product consumer output port', 'Output port for the Bob-owned consumer data product.', 'Output port consuming data from the hidden data product example.', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at)
+VALUES ('{{ hidden_data_product_example_bob_consumer_output_port }}'::uuid, 'bob_hidden_data_product_consumer_output_port', '{{ hidden_data_product_example_bob_consumer }}'::uuid, 'Bob hidden data product consumer output port', 'Output port for the Bob-owned consumer data product.', 'Output port consuming data from the hidden data product example.', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.role_assignments_dataset (
     id, dataset_id, data_product_id, user_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at
@@ -1114,7 +1180,7 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ data_privacy_compliance }}'::uuid, '<h2>Data Privacy Compliance</h2><p></p><p>This data product ensures compliance with data privacy regulations.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Monitor GDPR compliance</li><li>Identify gaps in privacy practices</li><li>Support regulatory reporting</li></ul>', '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('e94890c6-0da8-4a1e-b696-e53e5312f743', 'privacy_compliance_report', '{{ data_privacy_compliance }}'::uuid, 'Privacy Compliance Report', 'GDPR and privacy compliance metrics', 'Provides compliance tracking for regulatory adherence. Key objectives: - Identify gaps - Support audits - Ensure legal compliance', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('e94890c6-0da8-4a1e-b696-e53e5312f743', 'privacy_compliance_report', '{{ data_privacy_compliance }}'::uuid, 'Privacy Compliance Report', 'GDPR and privacy compliance metrics', 'Provides compliance tracking for regulatory adherence. Key objectives: - Identify gaps - Support audits - Ensure legal compliance', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Data privacy compliance - input ports
 WITH link AS (
@@ -1247,7 +1313,7 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ cash_flow_monitoring }}'::uuid, '<h2>Cash Flow Monitoring</h2><p></p><p>This data product provides real-time cash flow monitoring for financial stability.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Track daily cash movements</li><li>Ensure liquidity and solvency</li><li>Support financial decision-making</li></ul>', '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('dcb24163-bfec-44d8-b025-1d656d0fff36', 'cash_flow_overview', '{{ cash_flow_monitoring }}'::uuid, 'Cash Flow Overview', 'Daily inflows and outflows', 'Provides real-time view of cash position. Key objectives: - Ensure liquidity - Identify gaps - Support financial planning', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('dcb24163-bfec-44d8-b025-1d656d0fff36', 'cash_flow_overview', '{{ cash_flow_monitoring }}'::uuid, 'Cash Flow Overview', 'Daily inflows and outflows', 'Provides real-time view of cash position. Key objectives: - Ensure liquidity - Identify gaps - Support financial planning', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Cash flow monitoring - input ports
 WITH link AS (
@@ -1305,7 +1371,7 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ fraud_detection }}'::uuid, '<h2>Fraud Detection</h2><p></p><p>This data product centralizes fraud detection insights for risk mitigation.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Identify suspicious transactions</li><li>Prevent financial losses</li><li>Support security investigations</li></ul>', 'f1672c38-ad1a-401a-8dd3-e0b026ab1416', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'fraud_detection_alerts', '{{ fraud_detection }}'::uuid, 'Fraud Detection Alerts', 'Transactions flagged for potential fraud', 'Provides actionable fraud detection results. Key objectives: - Prevent losses - Investigate suspicious activity - Improve security', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'fraud_detection_alerts', '{{ fraud_detection }}'::uuid, 'Fraud Detection Alerts', 'Transactions flagged for potential fraud', 'Provides actionable fraud detection results. Key objectives: - Prevent losses - Investigate suspicious activity - Improve security', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Fraud detection - input ports
 WITH link AS (
@@ -1363,16 +1429,16 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ profitability_analysis }}'::uuid, '<h2>Profitability Analysis</h2><p></p><p>This data product centralizes profitability insights to guide business strategy.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Identify high-margin products</li><li>Optimize product portfolio</li><li>Inform investment decisions</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'profitability_analysis_report', '{{ profitability_analysis }}'::uuid, 'Profitability Analysis Report', 'Product and service profit contribution', 'Provides insight into profitability for portfolio decisions. Key objectives: - Identify high-margin offerings - Guide investment strategy - Support executive decisions', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'profitability_analysis_report', '{{ profitability_analysis }}'::uuid, 'Profitability Analysis Report', 'Product and service profit contribution', 'Provides insight into profitability for portfolio decisions. Key objectives: - Identify high-margin offerings - Guide investment strategy - Support executive decisions', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ margin_trends_by_product }}'::uuid, 'margin_trends_by_product', '{{ profitability_analysis }}'::uuid, 'Margin Trends By Product', 'Historical margin trends per product', 'Provides deeper understanding of profitability over time. Key objectives: - Detect declining margins - Inform pricing strategies - Support product decisions', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ margin_trends_by_product }}'::uuid, 'margin_trends_by_product', '{{ profitability_analysis }}'::uuid, 'Margin Trends By Product', 'Historical margin trends per product', 'Provides deeper understanding of profitability over time. Key objectives: - Detect declining margins - Inform pricing strategies - Support product decisions', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Financial risk assessment
 INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespace, abstract_data_product_type, description, domain_id, created_on, updated_on, deleted_at) VALUES ('{{ financial_risk_assessment }}'::uuid, 'active', '{}', 'Financial Risk Assessment', 'financial_risk_assessment', 'data_products', 'Evaluates potential financial risks and exposure.', '{{ financial_domain_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ financial_risk_assessment }}'::uuid, '<h2>Financial Risk Assessment</h2><p></p><p>This data product centralizes financial risk evaluation for proactive management.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Identify financial risks</li><li>Support compliance and regulatory requirements</li><li>Guide investment decisions</li></ul>', '3c289333-2d55-4aed-8bd5-85015a1567fe', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'financial_risk_dashboard', '{{ financial_risk_assessment }}'::uuid, 'Financial Risk Dashboard', 'Metrics highlighting financial exposure', 'Provides risk analysis to prevent losses. Key objectives: - Track financial risks - Support mitigation strategies - Enable compliance', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'financial_risk_dashboard', '{{ financial_risk_assessment }}'::uuid, 'Financial Risk Dashboard', 'Metrics highlighting financial exposure', 'Provides risk analysis to prevent losses. Key objectives: - Track financial risks - Support mitigation strategies - Enable compliance', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Financial risk - input ports
 WITH link AS (
@@ -1454,9 +1520,9 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('{{ feature_usage_metrics }}'::uuid, '<h2>Feature Usage Metrics</h2><p></p><p>This data product provides a centralized view of feature adoption and usage.</p><p></p><p><strong>Key objectives include:</strong></p><ul><li>Monitor user engagement</li><li>Identify popular features</li><li>Inform product development priorities</li></ul>', '1b4a64b3-96fb-404c-a73c-294802dc9852', NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ feature_usage_metrics_daily }}'::uuid, 'daily_feature_engagement', '{{ feature_usage_metrics }}'::uuid, 'Daily Feature Engagement', 'Daily usage metrics per feature', 'Provides insights into feature adoption. Key objectives: - Monitor engagement - Guide product improvements - Track trends', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ feature_usage_metrics_daily }}'::uuid, 'daily_feature_engagement', '{{ feature_usage_metrics }}'::uuid, 'Daily Feature Engagement', 'Daily usage metrics per feature', 'Provides insights into feature adoption. Key objectives: - Monitor engagement - Guide product improvements - Track trends', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('{{ feature_usage_metrics_weekly }}'::uuid, 'weekly_feature_summary', '{{ feature_usage_metrics }}'::uuid, 'Weekly Feature Summary', 'Aggregated weekly feature usage', 'Provides weekly trends for product teams. Key objectives: - Identify adoption patterns - Support roadmap planning - Enable executive reporting', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('{{ feature_usage_metrics_weekly }}'::uuid, 'weekly_feature_summary', '{{ feature_usage_metrics }}'::uuid, 'Weekly Feature Summary', 'Aggregated weekly feature usage', 'Provides weekly trends for product teams. Key objectives: - Identify adoption patterns - Support roadmap planning - Enable executive reporting', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 WITH link AS (
     INSERT INTO public.input_ports (id, consuming_abstract_data_product_id, dataset_id, status, created_on, updated_on, deleted_at)
@@ -1691,17 +1757,27 @@ INSERT INTO public.abstract_data_products (id, status, finalizers, name, namespa
 INSERT INTO public.data_products (id, about, type_id, usage) VALUES ('ccdc13fa-4a1a-4dde-ad1c-efa0d58eafb7', NULL, 'f1672c38-ad1a-401a-8dd3-e0b026ab1416', NULL);
 
 -- DATASETS
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('bab58ea1-0ccd-44f1-8d75-634822b6b95b', 'ab_test_outcomes', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Ab Test Outcomes', 'Results of A/B experiments per cohort', 'Provides experiment insights to inform product decisions. Key objectives: - Measure feature impact - Optimize UX - Support iteration', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('bab58ea1-0ccd-44f1-8d75-634822b6b95b', 'ab_test_outcomes', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Ab Test Outcomes', 'Results of A/B experiments per cohort', 'Provides experiment insights to inform product decisions. Key objectives: - Measure feature impact - Optimize UX - Support iteration', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('910a6eb4-fc3e-413b-bafa-b6b2666ca6e3', 'experiment_variants_comparison', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Variants Comparison', 'Comparison of different experiment variants', 'Enables detailed analysis of experimental results. Key objectives: - Identify best-performing variant - Support hypothesis validation - Guide feature rollout', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('910a6eb4-fc3e-413b-bafa-b6b2666ca6e3', 'experiment_variants_comparison', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Variants Comparison', 'Comparison of different experiment variants', 'Enables detailed analysis of experimental results. Key objectives: - Identify best-performing variant - Support hypothesis validation - Guide feature rollout', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('03ff0760-1bed-4805-ad77-644d281f1f22', 'product_kpi_dashboard', '16f9cdac-f0ab-45f9-84e1-fb28bf7eda2c', 'Product KPI Dashboard', 'Uptime, error rates, adoption metrics', 'Provides high-level performance metrics for products. Key objectives: - Track health and reliability - Support operations - Enable strategic decisions', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('10c0cc9d-57de-4f09-9792-62ec04311eb8', 'experiment_conversion_funnels', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Conversion Funnels', 'Funnel conversion rates per experiment variant', 'Tracks how each variant moves users through the funnel. Key objectives: - Spot drop-off points - Compare variant conversion - Prioritise fixes', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('fcd61536-b8db-4f83-bd62-ee8ed7c3031a', 'operational_risk_report', '4bba2a03-b51c-4525-b094-1f85a3dba31b', 'Operational Risk Report', 'KPIs for process and operational risks', 'Provides insight into operational vulnerabilities. Key objectives: - Monitor risks - Mitigate disruptions - Support continuity planning', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('1619f966-1f76-4dcf-bfaa-e26c062e5085', 'experiment_revenue_impact', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Revenue Impact', 'Revenue uplift attributed to each experiment', 'Quantifies the financial effect of experiments. Key objectives: - Measure revenue uplift - Support rollout business cases - Track ROI', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('8a4f5df8-4b5c-4290-a8e2-c8ec42713b7c', 'security_incident_summary', '92eb574f-10ec-42dc-af72-05aa06cc8ade', 'Security Incident Summary', 'Report on security events and breaches', 'Provides consolidated view of security incidents. Key objectives: - Track threats - Analyze patterns - Support mitigation', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('83c56371-9b48-4ccf-8e00-171956f493f0', 'experiment_statistical_significance', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Statistical Significance', 'P-values and confidence intervals per experiment', 'Gives the statistical evidence behind experiment results. Key objectives: - Validate results - Avoid false positives - Decide when to stop tests', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at) VALUES ('f1659a4f-95d5-40bb-a7b5-121cf7e74ea8', 'regulatory_audit_report', '3a3dc97d-2278-42e8-8e72-dd923192a4df', 'Regulatory Audit Report', 'Audit compliance metrics and findings', 'Provides regulatory audit insights. Key objectives: - Monitor compliance - Prepare for audits - Support executive reporting', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('d20c461c-6be2-4577-a52e-cf532b2c3cb3', 'experiment_segment_breakdown', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Segment Breakdown', 'Experiment results split by user segment', 'Shows how variants perform for different user groups. Key objectives: - Find segment effects - Personalise rollouts - Detect regressions', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('df88b08c-81fb-4bcd-b382-c3eb6ffc8a4e', 'experiment_catalogue', 'a8afca59-78ce-4808-adaa-8bbab998ac6d', 'Experiment Catalogue', 'Overview of all running and completed experiments', 'Central register of experiments and their hypotheses. Key objectives: - Avoid overlapping tests - Share learnings - Track experiment status', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('03ff0760-1bed-4805-ad77-644d281f1f22', 'product_kpi_dashboard', '16f9cdac-f0ab-45f9-84e1-fb28bf7eda2c', 'Product KPI Dashboard', 'Uptime, error rates, adoption metrics', 'Provides high-level performance metrics for products. Key objectives: - Track health and reliability - Support operations - Enable strategic decisions', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('fcd61536-b8db-4f83-bd62-ee8ed7c3031a', 'operational_risk_report', '4bba2a03-b51c-4525-b094-1f85a3dba31b', 'Operational Risk Report', 'KPIs for process and operational risks', 'Provides insight into operational vulnerabilities. Key objectives: - Monitor risks - Mitigate disruptions - Support continuity planning', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('8a4f5df8-4b5c-4290-a8e2-c8ec42713b7c', 'security_incident_summary', '92eb574f-10ec-42dc-af72-05aa06cc8ade', 'Security Incident Summary', 'Report on security events and breaches', 'Provides consolidated view of security incidents. Key objectives: - Track threats - Analyze patterns - Support mitigation', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
+
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES ('f1659a4f-95d5-40bb-a7b5-121cf7e74ea8', 'regulatory_audit_report', '3a3dc97d-2278-42e8-8e72-dd923192a4df', 'Regulatory Audit Report', 'Audit compliance metrics and findings', 'Provides regulatory audit insights. Key objectives: - Monitor compliance - Prepare for audits - Support executive reporting', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- Data output configurations
 INSERT INTO public.data_output_configurations (id, configuration_type) VALUES ('b6bc5710-8706-45fb-bf85-6ed90d8a7428', 'GlueTechnicalAssetConfiguration');
@@ -1727,7 +1803,12 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ) AND ps.name = 'Glue'
 ), '81815c4c-f323-4cf1-b25b-f43f231f510f', NULL, '12346cc6-f58d-4217-88d3-6443b01d5d0f', '2025-10-28 16:34:02.355842', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('86d75ebd-8c3a-4c71-b5a5-33146b28b410', 'clinical-outcome-correlation', 'Clinical outcome correlation', 'Links omics samples to anonymized patient outcomes, enabling downstream hypothesis testing.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '81815c4c-f323-4cf1-b25b-f43f231f510f', NULL, 'db8e84e9-e942-4ebb-ac78-ee0fa600db5d', '2025-10-28 16:34:31.5612', NULL, NULL, 'default');
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('86d75ebd-8c3a-4c71-b5a5-33146b28b410', 'clinical-outcome-correlation', 'Clinical outcome correlation', 'Links omics samples to anonymized patient outcomes, enabling downstream hypothesis testing.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '81815c4c-f323-4cf1-b25b-f43f231f510f', NULL, 'db8e84e9-e942-4ebb-ac78-ee0fa600db5d', '2025-10-28 16:34:31.5612', NULL, NULL, 'default');
 
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('904ccfd4-c5e5-4a0d-af0b-3a3c38b34696', 'trial-master-summary', 'Trial master summary', 'Central repository for study metadata and milestones.', 'ACTIVE', (
     SELECT p.id FROM public.platforms AS p
@@ -1851,13 +1932,33 @@ INSERT INTO public.data_outputs (id, namespace, name, description, status, platf
         ) AND ps.name = 'S3'
 ), '625b65b6-13d9-4c8c-a669-865e36fc3dfc', NULL, '7bb075e0-70c3-44c2-811e-cd7bba757927', '2025-10-28 18:07:33.673309', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('d1092134-aac6-4501-88ba-464a9f0cedc8', 'customer-master-data', 'Customer master data', 'Maintains a golden record of HCPs and organizations.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '22488fe0-c30a-4447-972e-3eb22a1bd266', NULL, 'dc1cc43b-698e-424c-af5b-27f68f0c0781', '2025-10-28 18:09:39.615998', NULL, NULL, 'default');
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('d1092134-aac6-4501-88ba-464a9f0cedc8', 'customer-master-data', 'Customer master data', 'Maintains a golden record of HCPs and organizations.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '22488fe0-c30a-4447-972e-3eb22a1bd266', NULL, 'dc1cc43b-698e-424c-af5b-27f68f0c0781', '2025-10-28 18:09:39.615998', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('1e9030f0-6e6e-485e-8bd9-0ff76bfc371f', 'engagement-activity-log', 'Engagement Activity Log', 'Tracks calls, emails, and events with customers.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '22488fe0-c30a-4447-972e-3eb22a1bd266', NULL, '8d18f556-ccd2-425e-8e48-f24c185a053e', '2025-10-28 18:10:04.633488', NULL, NULL, 'default');
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('1e9030f0-6e6e-485e-8bd9-0ff76bfc371f', 'engagement-activity-log', 'Engagement Activity Log', 'Tracks calls, emails, and events with customers.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '22488fe0-c30a-4447-972e-3eb22a1bd266', NULL, '8d18f556-ccd2-425e-8e48-f24c185a053e', '2025-10-28 18:10:04.633488', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('07fe77b2-f06f-4692-a76b-acdd2c412db3', 'entity-registry', 'Entity Registry', 'Stores canonical identifiers and metadata for all business entities.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '90e65438-a942-43e0-a4a9-ee406b92df65', NULL, 'da19237f-eaf6-4a0a-8090-a2b724189978', '2025-10-28 18:12:07.053708', NULL, NULL, 'default');
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('07fe77b2-f06f-4692-a76b-acdd2c412db3', 'entity-registry', 'Entity Registry', 'Stores canonical identifiers and metadata for all business entities.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '90e65438-a942-43e0-a4a9-ee406b92df65', NULL, 'da19237f-eaf6-4a0a-8090-a2b724189978', '2025-10-28 18:12:07.053708', NULL, NULL, 'default');
 
-INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('967ca866-d868-49b8-9a31-3d2e97ed63f3', 'relationship-graph', 'Relationship Graph', 'Maps inter-entity relationships across domains.', 'ACTIVE', 'baa5c47b-805a-4cbb-ad8b-038c66e81b7e', 'ce208413-b629-44d2-9f98-e5b47a315a56', '90e65438-a942-43e0-a4a9-ee406b92df65', NULL, '502d4484-e332-4854-a2d8-7c387906f459', '2025-10-28 18:12:22.129267', NULL, NULL, 'default');
+INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('967ca866-d868-49b8-9a31-3d2e97ed63f3', 'relationship-graph', 'Relationship Graph', 'Maps inter-entity relationships across domains.', 'ACTIVE', (
+    SELECT id FROM public.platforms
+    WHERE lower(name) = 'databricks'), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'databricks'
+), '90e65438-a942-43e0-a4a9-ee406b92df65', NULL, '502d4484-e332-4854-a2d8-7c387906f459', '2025-10-28 18:12:22.129267', NULL, NULL, 'default');
 
 INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, technical_mapping) VALUES ('e1024306-a524-4142-8673-b0219dfad76b', 'project-delivery-metrics', 'Project Delivery Metrics', 'Tracks timelines, milestones, and outcomes of internal projects.', 'ACTIVE', (
     SELECT p.id FROM public.platforms AS p
@@ -2696,8 +2797,8 @@ INNER JOIN (
     ON o.output_port_id = '{{ feature_usage_metrics_weekly }}'::uuid AND o.name = p.schema_name;
 
 -- PRODUCER view: new John-owned output port on DEI Insights Dashboard
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_type, created_on, updated_on, deleted_at)
-VALUES ('22222222-2222-4222-8222-222222222222', 'timebound_access_duration', '{{ dei_insights_dashboard }}'::uuid, 'Timebound access example', 'Example dataset showing time-limited access to an output port', 'Output port showcasing all access renewal states from the producer side.', 'ACTIVE', 'RESTRICTED', timezone('utc'::text, current_timestamp), NULL, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at)
+VALUES ('22222222-2222-4222-8222-222222222222', 'timebound_access_duration', '{{ dei_insights_dashboard }}'::uuid, 'Timebound access example', 'Example dataset showing time-limited access to an output port', 'Output port showcasing all access renewal states from the producer side.', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, NULL);
 
 -- John owns the output port so he can approve/revoke consumer requests on it
 INSERT INTO public.role_assignments_dataset (id, dataset_id, data_product_id, user_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at)
@@ -3210,3 +3311,17 @@ FROM link;
 
 INSERT INTO public.access_durations (id, abstract_data_product_type, access_duration_type, is_default, created_on)
 VALUES (gen_random_uuid(), 'explorations', 'permanent', FALSE, timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.data_product_environments (data_product_id, environment_id, creation_date)
+VALUES ('{{ demo_product_environments_dp_id }}'::uuid, '{{ returned_environment_id_dev }}'::uuid, timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.data_product_environments (data_product_id, environment_id, creation_date)
+SELECT
+    dp.id AS data_product_id,
+    env.id AS environment_id,
+    timezone('utc'::text, current_timestamp)
+FROM public.data_products AS dp
+CROSS JOIN public.environments AS env
+WHERE
+    env.is_global = TRUE
+    AND dp.id <> '{{ demo_product_environments_dp_id }}'::uuid;

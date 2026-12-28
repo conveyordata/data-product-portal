@@ -1,10 +1,11 @@
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-from unittest.mock import patch
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
+from app.authorization.casbin.rules import ResourceRole
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role, Scope
 from app.core.authz import Action
@@ -16,6 +17,7 @@ from tests.factories import (
     RoleFactory,
     UserFactory,
 )
+from tests.session_util import holds, recorded_selects
 from tests.webhook_util import assert_event_in_queue
 
 if TYPE_CHECKING:
@@ -43,6 +45,30 @@ class TestDatasetRoleAssignmentsRouter:
         assert len(data["role_assignments"]) == 1
         assert data["role_assignments"][0]["id"] == str(assignment.id)
 
+    def test_list_assignments__query_count_is_constant(self, client: TestClient):
+        def count_queries() -> int:
+            with recorded_selects() as queries:
+                response = client.get(ENDPOINT)
+            assert response.status_code == 200
+            return len(queries)
+
+        def create_assignments(n: int) -> None:
+            for _ in range(n):
+                DatasetRoleAssignmentFactory(
+                    output_port_id=OutputPortFactory().id,
+                    user_id=UserFactory().id,
+                    role_id=RoleFactory(scope=Scope.DATASET).id,
+                    requested_by_id=UserFactory().id,
+                    decided_by_id=UserFactory().id,
+                )
+
+        create_assignments(2)
+        count_queries()
+        baseline = count_queries()
+        create_assignments(5)
+
+        assert count_queries() == baseline
+
     @pytest.mark.parametrize(
         ("permissions", "should_update_casbin"),
         [
@@ -56,12 +82,8 @@ class TestDatasetRoleAssignmentsRouter:
             ),
         ],
     )
-    @patch(
-        "app.authorization.role_assignments.output_port.router.DatasetAuthAssignment"
-    )
     def test_create_assignment(
         self,
-        mock_dataset_auth_assignment,
         permissions: list[Action],
         should_update_casbin: bool,
         client: TestClient,
@@ -93,19 +115,12 @@ class TestDatasetRoleAssignmentsRouter:
         assert data["user"]["id"] == str(user.id)
         assert data["role"]["id"] == str(role.id)
 
-        # Verify Casbin update behavior
-        if should_update_casbin:
-            mock_dataset_auth_assignment.assert_called_once()
-            mock_dataset_auth_assignment.return_value.add.assert_called_once()
-        else:
-            mock_dataset_auth_assignment.assert_not_called()
+        assert (
+            holds(ResourceRole(str(user.id), str(role.id), str(dataset.id)))
+            is should_update_casbin
+        )
 
-    @patch(
-        "app.authorization.role_assignments.output_port.router.DatasetAuthAssignment"
-    )
-    def test_create_assignment_generates_webhook_v2_event(
-        self, mock_auth, client, capture_events
-    ):
+    def test_create_assignment_generates_webhook_v2_event(self, client, capture_events):
         dataset: OutputPort = OutputPortFactory()
         me = UserFactory(external_id=settings.DEFAULT_USERNAME)
         authz_role = RoleFactory(
@@ -272,7 +287,7 @@ class TestDatasetRoleAssignmentsRouter:
             json={"decision": DecisionStatus.APPROVED},
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 409
         assert "already decided" in response.json()["detail"]
 
     def test_decide_assignment_idempotency(self, client: TestClient):
@@ -322,7 +337,7 @@ class TestDatasetRoleAssignmentsRouter:
             json={"decision": DecisionStatus.APPROVED},
         )
 
-        assert response.status_code == 422
+        assert response.status_code == 400
         assert "does not have a role assignment" in response.json()["detail"]
 
     def test_modify_assigned_role(self, client: TestClient):
@@ -411,6 +426,36 @@ class TestDatasetRoleAssignmentsRouter:
         assert response.status_code == status.HTTP_200_OK
 
         response = client.delete(f"{ENDPOINT}/{assignment_2.id}")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_delete_last_approved_owner_assignment__other_owner_pending(
+        self, client: TestClient
+    ):
+        dataset: OutputPort = OutputPortFactory()
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        authz_role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[Action.OUTPUT_PORT__DELETE_USER],
+        )
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=authz_role.id, output_port_id=dataset.id
+        )
+
+        user_1, user_2 = UserFactory.create_batch(2)
+        role = RoleFactory.dataset_owner()
+        approved = DatasetRoleAssignmentFactory(
+            output_port_id=dataset.id,
+            user_id=user_1.id,
+            role_id=role.id,
+        )
+        DatasetRoleAssignmentFactory(
+            output_port_id=dataset.id,
+            user_id=user_2.id,
+            role_id=role.id,
+            decision=DecisionStatus.PENDING,
+        )
+
+        response = client.delete(f"{ENDPOINT}/{approved.id}")
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_history_event_created_on_dataset_role_assignment_requested(
@@ -550,3 +595,22 @@ class TestDatasetRoleAssignmentsRouter:
         return client.get(
             f"/api/v2/data_products/{data_product_id}/output_ports/{dataset_id}/history"
         )
+
+    @pytest.mark.usefixtures("admin")
+    def test_create_assignment__deactivated_user_returns_bad_request(
+        self, client: TestClient
+    ):
+        output_port = OutputPortFactory()
+        user = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        role = RoleFactory(scope=Scope.DATASET)
+
+        response = client.post(
+            ENDPOINT,
+            json={
+                "output_port_id": str(output_port.id),
+                "user_id": str(user.id),
+                "role_id": str(role.id),
+            },
+        )
+
+        assert response.status_code == 400

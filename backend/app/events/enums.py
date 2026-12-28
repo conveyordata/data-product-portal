@@ -1,12 +1,25 @@
 from enum import UNIQUE, Enum, verify
 
+from app.abstract_data_product.type import AbstractDataProductType
+
 
 @verify(UNIQUE)
-class EventReferenceEntity(str, Enum):
+class EventEntityType(str, Enum):
     DATA_PRODUCT = "data_product"
-    DATASET = "dataset"
-    DATA_OUTPUT = "data_output"
+    OUTPUT_PORT = "output_port"
+    TECHNICAL_ASSET = "technical_asset"
     USER = "user"
+    IDENTITY = "identity"
+    EXPLORATION = "exploration"
+    ANNOUNCEMENT = "announcement"
+
+    @staticmethod
+    def for_consumer(
+        consumer_type: AbstractDataProductType,
+    ) -> "EventEntityType":
+        if consumer_type == AbstractDataProductType.EXPLORATION:
+            return EventEntityType.EXPLORATION
+        return EventEntityType.DATA_PRODUCT
 
 
 @verify(UNIQUE)
@@ -18,6 +31,7 @@ class EventType(str, Enum):
     DATA_OUTPUT_DATASET_LINK_REQUESTED = "data_output_dataset_link_requested"
     DATA_OUTPUT_DATASET_LINK_APPROVED = "data_output_dataset_link_approved"
     DATA_OUTPUT_DATASET_LINK_DENIED = "data_output_dataset_link_denied"
+    DATA_OUTPUT_DATASET_LINK_ADDED = "data_output_dataset_link_added"
     DATA_OUTPUT_DATASET_LINK_REMOVED = "data_output_dataset_link_removed"
 
     DATA_PRODUCT_CREATED = "data_product_created"
@@ -48,3 +62,10 @@ class EventType(str, Enum):
     DATASET_ROLE_ASSIGNMENT_REQUESTED = "dataset_role_assignment_requested"
     DATASET_ROLE_ASSIGNMENT_APPROVED = "dataset_role_assignment_approved"
     DATASET_ROLE_ASSIGNMENT_DENIED = "dataset_role_assignment_denied"
+
+    INPUT_PORT_EXPIRING_SOON = "input_port_expiring_soon"
+
+    ANNOUNCEMENT_CREATED = "announcement_created"
+    ANNOUNCEMENT_REMOVED = "announcement_removed"
+
+    ADMIN_ACCESS_RECOVERED = "admin_access_recovered"

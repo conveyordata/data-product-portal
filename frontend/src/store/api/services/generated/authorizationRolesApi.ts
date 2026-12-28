@@ -45,14 +45,24 @@ export type GetRolesApiArg = Scope;
 export type Scope = "dataset" | "data_product" | "domain" | "global";
 export type AuthorizationAction =
   | 101
-  | 102
   | 103
   | 104
   | 105
   | 106
   | 107
-  | 108
   | 109
+  | 110
+  | 111
+  | 112
+  | 113
+  | 114
+  | 115
+  | 116
+  | 201
+  | 202
+  | 203
+  | 102
+  | 108
   | 301
   | 302
   | 303
@@ -68,6 +78,7 @@ export type AuthorizationAction =
   | 313
   | 314
   | 315
+  | 316
   | 401
   | 402
   | 403
@@ -76,8 +87,6 @@ export type AuthorizationAction =
   | 406
   | 407
   | 408
-  | 409
-  | 410
   | 411
   | 412
   | 413
@@ -86,7 +95,7 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type Prototype = 0 | 1 | 2 | 3;
+export type Prototype = 0 | 1 | 2;
 export type Role = {
   name: string;
   scope: Scope;

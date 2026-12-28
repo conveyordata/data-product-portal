@@ -1,0 +1,22 @@
+name: Install Poetry
+description: Install Poetry from the hashed requirements in tools/poetry
+runs:
+  using: composite
+  steps:
+    # The requirements are compiled for the backend Python; the runner's system Python misses pins
+    - name: Setup Python for Poetry
+      id: python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version-file: 'backend/.python-version'
+        update-environment: false
+    - name: Install Poetry
+      shell: bash
+      run: |
+        "${{ steps.python.outputs.python-path }}" -m venv "$RUNNER_TEMP/poetry"
+        "$RUNNER_TEMP/poetry/bin/pip" install --quiet --require-hashes -r tools/poetry/requirements-poetry.txt
+        # Expose only poetry, so later pip and python calls keep using the job's Python
+        mkdir -p "$RUNNER_TEMP/poetry-bin"
+        ln -s "$RUNNER_TEMP/poetry/bin/poetry" "$RUNNER_TEMP/poetry-bin/poetry"
+        echo "$RUNNER_TEMP/poetry-bin" >> "$GITHUB_PATH"
+        echo "POETRY_VIRTUALENVS_IN_PROJECT=true" >> "$GITHUB_ENV"

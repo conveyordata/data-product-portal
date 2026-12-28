@@ -66,6 +66,16 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    updateDataProductDomain: build.mutation<
+      UpdateDataProductDomainApiResponse,
+      UpdateDataProductDomainApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/domain`,
+        method: "PUT",
+        body: queryArg.dataProductDomainUpdate,
+      }),
+    }),
     updateDataProductAbout: build.mutation<
       UpdateDataProductAboutApiResponse,
       UpdateDataProductAboutApiArg
@@ -197,6 +207,23 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/data_products/${queryArg}/settings`,
       }),
     }),
+    getGovernance: build.query<GetGovernanceApiResponse, GetGovernanceApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg}/computational_governance`,
+      }),
+    }),
+    getGovernanceHistory: build.query<
+      GetGovernanceHistoryApiResponse,
+      GetGovernanceHistoryApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/data_products/${queryArg.id}/computational_governance/history`,
+        params: {
+          since: queryArg.since,
+          until: queryArg.until,
+        },
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -230,6 +257,12 @@ export type RemoveDataProductFinalizerApiResponse =
 export type RemoveDataProductFinalizerApiArg = {
   id: string;
   finalizer: string;
+};
+export type UpdateDataProductDomainApiResponse =
+  /** status 200 Successful Response */ any;
+export type UpdateDataProductDomainApiArg = {
+  id: string;
+  dataProductDomainUpdate: DataProductDomainUpdate;
 };
 export type UpdateDataProductAboutApiResponse =
   /** status 200 Successful Response */ any;
@@ -304,6 +337,16 @@ export type RemoveInputPortForDataProductApiArg = {
 export type GetDataProductSettingsApiResponse =
   /** status 200 Successful Response */ GetDataProductSettingsResponse;
 export type GetDataProductSettingsApiArg = string;
+export type GetGovernanceApiResponse =
+  /** status 200 Successful Response */ GovernanceCurrentResponse;
+export type GetGovernanceApiArg = string;
+export type GetGovernanceHistoryApiResponse =
+  /** status 200 Successful Response */ GovernanceHistoryResponse;
+export type GetGovernanceHistoryApiArg = {
+  id: string;
+  since?: string | null;
+  until?: string | null;
+};
 export type CreateDataProductResponse = {
   id: string;
 };
@@ -331,8 +374,9 @@ export type DataProductCreate = {
   description: string;
   type_id: string;
   about?: string | null;
-  domain_id: string;
   tag_ids?: string[];
+  environment_ids?: string[] | null;
+  domain_id: string;
   visibility?: DataProductVisibility;
   owners: string[];
   input_ports?: RequestInputPortsForDataProductRequest | null;
@@ -344,6 +388,7 @@ export type Tag = {
 export type Domain = {
   id: string;
   name: string;
+  namespace: string;
   description: string;
 };
 export type DataProductType = {
@@ -351,6 +396,20 @@ export type DataProductType = {
   name: string;
   description: string;
   icon_key: DataProductIconKey;
+};
+export type EnvironmentGetItem = {
+  id: string;
+  name: string;
+  acronym: string;
+  context: string;
+  is_default?: boolean;
+  is_global?: boolean;
+  position?: number | null;
+};
+export type DataProductEnvironment = {
+  environment_id: string;
+  environment: EnvironmentGetItem;
+  creation_date: string;
 };
 export type GetDataProductsResponseItem = {
   id: string;
@@ -364,6 +423,7 @@ export type GetDataProductsResponseItem = {
   domain: Domain;
   type: DataProductType;
   visibility: DataProductVisibility;
+  environments: DataProductEnvironment[];
   user_count: number;
   input_port_count: number;
   technical_asset_count: number;
@@ -374,14 +434,24 @@ export type GetDataProductsResponse = {
 export type UpdateDataProductResponse = {
   id: string;
 };
+export type EnvironmentFieldError = {
+  environment_id: string;
+  field?: string | null;
+  message: string;
+};
+export type InvalidEnvironmentConfigurationResponse = {
+  detail: string | EnvironmentFieldError[];
+};
 export type DataProductUpdate = {
   name: string;
   namespace: string;
   description: string;
   type_id: string;
   about?: string | null;
-  domain_id: string;
   tag_ids?: string[];
+  environment_ids?: string[] | null;
+  /** DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the current Domain. */
+  domain_id?: string | null;
 };
 export type GetDataProductResponse = {
   id: string;
@@ -395,10 +465,14 @@ export type GetDataProductResponse = {
   domain: Domain;
   type: DataProductType;
   visibility: DataProductVisibility;
+  environments: DataProductEnvironment[];
   about: string | null;
 };
 export type FinalizerRequest = {
   finalizer: string;
+};
+export type DataProductDomainUpdate = {
+  domain_id: string;
 };
 export type DataProductAboutUpdate = {
   about: string;
@@ -446,8 +520,7 @@ export type User = {
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
+  deactivated_at?: string | null;
 };
 export type AccessMode = {
   id: string;
@@ -470,6 +543,11 @@ export type InputPortRequestBase = {
   created_on: string;
   requested_on: string;
   access_mode?: AccessMode | null;
+};
+export type OutputPortAccessType = {
+  id: string;
+  name: string;
+  access_function: OutputPortAccessFunction;
 };
 export type OutputPort = {
   id: string;
@@ -523,6 +601,56 @@ export type TechnicalAsset = {
     [key: string]: any;
   };
 };
+export type Exploration = {
+  id: string;
+  name: string;
+  namespace: string;
+  description: string;
+  domain: Domain;
+  status: AbstractDataProductStatus;
+  finalizers: string[];
+};
+export type GroupIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "group";
+};
+export type MachineUserIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "machine_user";
+};
+export type UserIdentity = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  deactivated_at?: string | null;
+  type: "user";
+};
+export type IdentityGet =
+  | ({
+      type: "group";
+    } & GroupIdentity)
+  | ({
+      type: "machine_user";
+    } & MachineUserIdentity)
+  | ({
+      type: "user";
+    } & UserIdentity);
+export type Announcement = {
+  id: string;
+  output_port_id: string;
+  type: AnnouncementType;
+  title: string;
+  message: string;
+  author: User | null;
+  created_at: string;
+};
 export type GetEventHistoryResponseItem = {
   id: string;
   name: string;
@@ -534,11 +662,15 @@ export type GetEventHistoryResponseItem = {
   created_on: string;
   deleted_subject_identifier?: string | null;
   deleted_target_identifier?: string | null;
-  actor: User;
+  deleted_actor_identifier?: string | null;
+  actor?: User | null;
   data_product?: DataProduct | null;
   user?: User | null;
   output_port?: OutputPort | null;
   technical_asset?: TechnicalAsset | null;
+  exploration?: Exploration | null;
+  identity?: IdentityGet | null;
+  announcement?: Announcement | null;
 };
 export type GetEventHistoryResponse = {
   events: GetEventHistoryResponseItem[];
@@ -569,6 +701,38 @@ export type DataProductSettingValue = {
 };
 export type GetDataProductSettingsResponse = {
   data_product_settings: DataProductSettingValue[];
+};
+export type GovernanceQualityObservation = {
+  output_port_id: string;
+  summary_id: string | null;
+  reported_at: string | null;
+  overall_status: DataQualityStatus | null;
+};
+export type GovernanceCheckResponse = {
+  key: CheckKey;
+  redacted: boolean;
+  earned_fraction?: number | null;
+  reason?: CheckReason | null;
+  observed_at?: string | null;
+  observed_count?: number | null;
+  eligible_count?: number | null;
+  output_port_ids?: string[] | null;
+  quality_observations?: GovernanceQualityObservation[] | null;
+};
+export type GovernanceAssessmentResponse = {
+  evaluated_at: string;
+  score: number | null;
+  assessment_revision: number;
+  checks: GovernanceCheckResponse[];
+};
+export type GovernanceCurrentResponse = {
+  assessment: GovernanceAssessmentResponse | null;
+  stale: boolean;
+  last_failure_at: string | null;
+  interrupted: boolean;
+};
+export type GovernanceHistoryResponse = {
+  assessments: GovernanceAssessmentResponse[];
 };
 export enum DataProductVisibility {
   Hidden = "hidden",
@@ -626,7 +790,7 @@ export enum OutputPortStatus {
   Active = "active",
   Archived = "archived",
 }
-export enum OutputPortAccessType {
+export enum OutputPortAccessFunction {
   Restricted = "restricted",
   Private = "private",
   Unrestricted = "unrestricted",
@@ -636,6 +800,9 @@ export enum EventEntityType {
   OutputPort = "output_port",
   TechnicalAsset = "technical_asset",
   User = "user",
+  Identity = "identity",
+  Exploration = "exploration",
+  Announcement = "announcement",
 }
 export enum TechnicalAssetStatus {
   Pending = "pending",
@@ -646,6 +813,11 @@ export enum TechnicalMapping {
   Default = "default",
   Custom = "custom",
 }
+export enum AnnouncementType {
+  ActionNeeded = "action_needed",
+  Warning = "warning",
+  Info = "info",
+}
 export enum DataProductSettingType {
   Checkbox = "checkbox",
   Tags = "tags",
@@ -654,6 +826,22 @@ export enum DataProductSettingType {
 export enum DataProductSettingScope {
   Dataproduct = "dataproduct",
   Dataset = "dataset",
+}
+export enum CheckKey {
+  Description = "description",
+  DataProductAbout = "data_product_about",
+  PublishedOutputPort = "published_output_port",
+  ReportedQuality = "reported_quality",
+}
+export enum CheckReason {
+  Inapplicable = "inapplicable",
+}
+export enum DataQualityStatus {
+  Success = "success",
+  Failure = "failure",
+  Warning = "warning",
+  Error = "error",
+  Unknown = "unknown",
 }
 export const {
   useCreateDataProductMutation,
@@ -665,6 +853,7 @@ export const {
   useLazyGetDataProductQuery,
   useAddDataProductFinalizerMutation,
   useRemoveDataProductFinalizerMutation,
+  useUpdateDataProductDomainMutation,
   useUpdateDataProductAboutMutation,
   useUpdateDataProductStatusMutation,
   useUpdateDataProductUsageMutation,
@@ -684,4 +873,8 @@ export const {
   useRemoveInputPortForDataProductMutation,
   useGetDataProductSettingsQuery,
   useLazyGetDataProductSettingsQuery,
+  useGetGovernanceQuery,
+  useLazyGetGovernanceQuery,
+  useGetGovernanceHistoryQuery,
+  useLazyGetGovernanceHistoryQuery,
 } = injectedRtkApi;

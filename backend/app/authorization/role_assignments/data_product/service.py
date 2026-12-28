@@ -14,17 +14,26 @@ from app.authorization.role_assignments.data_product.schema import (
     DataProductRoleAssignment,
     UpdateDataProductRoleAssignment,
 )
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    lock_assignment,
+    submit_for_approval,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
 from app.data_products.model import ensure_data_product_exists
 from app.data_products.status import AbstractDataProductStatus
 from app.database.database import ensure_exists
 from app.groups.model import GroupMembership
 from app.groups.service import GroupService
+from app.identities.model import ensure_identity_exists
+from app.identities.type import IdentityType
+from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
-from app.users.schema import User
+from app.users.model import ensure_user_active
 from app.users.schema_response import (
     DataProductRoleAssignmentRequest,
 )
@@ -44,7 +53,6 @@ class RoleAssignmentService:
         identity_id: Optional[UUID] = None,
         role_id: Optional[UUID] = None,
         decision: Optional[DecisionStatus] = None,
-        users_only: bool = False,
     ) -> Sequence[DataProductRoleAssignment]:
         """
         Lists assignments for a given data product, identity, or role.
@@ -70,17 +78,20 @@ class RoleAssignmentService:
             query = query.where(DataProductRoleAssignmentModel.role_id == role_id)
         if decision is not None:
             query = query.where(DataProductRoleAssignmentModel.decision == decision)
-        if users_only:
-            query = query.join(
-                UserModel, UserModel.id == DataProductRoleAssignmentModel.identity_id
-            )
 
         return self.db.scalars(query).all()
 
     def create_assignment(
-        self, data_product_id: UUID, role_id: UUID, identity_id: UUID, *, actor: User
+        self,
+        data_product_id: UUID,
+        role_id: UUID,
+        identity_id: UUID,
+        *,
+        actor: UserModel,
     ) -> DataProductRoleAssignment:
         self.ensure_is_data_product_scope(role_id)
+        self._ensure_owner_is_user(role_id, identity_id)
+        ensure_user_active(identity_id, self.db)
         dp = ensure_data_product_exists(data_product_id, self.db)
         if dp.status == AbstractDataProductStatus.DELETING:
             raise HTTPException(
@@ -101,7 +112,7 @@ class RoleAssignmentService:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=(
-                        "Role assignment already exists for this user and data product."
+                        "Role assignment already exists for this identity and data product."
                     ),
                 )
 
@@ -109,38 +120,68 @@ class RoleAssignmentService:
             identity_id=identity_id,
             role_id=role_id,
             data_product_id=data_product_id,
-            requested_on=datetime.now(),
+            requested_on=naive_utc_now(),
             requested_by_id=actor.id,
         )
         self.db.add(role_assignment)
         self.db.flush()
         return role_assignment
 
+    def submit(
+        self, assignment: DataProductRoleAssignment, *, actor: UserModel
+    ) -> Sequence[UserModel]:
+        return submit_for_approval(
+            self.db,
+            actor,
+            lambda: self.users_with_authz_action(
+                data_product_id=assignment.data_product_id,
+                action=Action.DATA_PRODUCT__APPROVE_USER_REQUEST,
+            ),
+            lambda: self.update_assignment(
+                UpdateDataProductRoleAssignment(
+                    id=assignment.id, decision=DecisionStatus.APPROVED
+                ),
+                actor=actor,
+            ),
+        )
+
     def delete_assignment(self, id_: UUID) -> DataProductRoleAssignment:
-        assignment = self.get_assignment(id_)
+        assignment = lock_assignment(self.db, DataProductRoleAssignmentModel, id_)
         self._guard_against_illegal_owner_removal(assignment)
 
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
-        self.db.flush()
+        AuthorizationSync(self.db).invalidate(assignment)
         return result
 
     def update_assignment(
-        self, request: UpdateDataProductRoleAssignment, *, actor: User
+        self, request: UpdateDataProductRoleAssignment, *, actor: UserModel
     ) -> DataProductRoleAssignment:
-        assignment = self.get_assignment(request.id)
+        assignment = lock_assignment(
+            self.db, DataProductRoleAssignmentModel, request.id
+        )
+        if request.decision is not None:
+            ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
+
+        target_role_id = request.role_id or assignment.role_id
+        if target_role_id is not None and (
+            request.role_id is not None or request.decision == DecisionStatus.APPROVED
+        ):
+            self._ensure_owner_is_user(target_role_id, assignment.identity_id)
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_data_product_scope(role_id)
+            ensure_user_active(assignment.identity_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             assignment.decision = decision
-            assignment.decided_on = datetime.now()
+            assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
 
         self.db.flush()
         self.db.refresh(assignment)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def ensure_is_data_product_scope(self, role_id: UUID) -> None:
@@ -150,6 +191,19 @@ class RoleAssignmentService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Role not found for this scope",
             )
+
+    def ensure_owners_are_users(self, identity_ids: Sequence[UUID]) -> None:
+        for identity_id in identity_ids:
+            if ensure_identity_exists(identity_id, self.db).type != IdentityType.USER:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Only users can be Data Product owners",
+                )
+
+    def _ensure_owner_is_user(self, role_id: UUID, identity_id: UUID) -> None:
+        role = self.db.get(Role, role_id)
+        if role is not None and role.prototype == Prototype.OWNER:
+            self.ensure_owners_are_users([identity_id])
 
     def _guard_against_illegal_owner_removal(
         self, assignment: DataProductRoleAssignment
@@ -169,7 +223,10 @@ class RoleAssignmentService:
         query = (
             select(func.count())
             .select_from(DataProductRoleAssignmentModel)
-            .where(DataProductRoleAssignmentModel.data_product_id == data_product_id)
+            .where(
+                DataProductRoleAssignmentModel.data_product_id == data_product_id,
+                DataProductRoleAssignmentModel.decision == DecisionStatus.APPROVED,
+            )
             .join(Role)
             .where(Role.prototype == Prototype.OWNER)
         )
@@ -177,13 +234,18 @@ class RoleAssignmentService:
 
     def get_user_requests(
         self,
-        user: User,
+        user: UserModel,
         hide_old_inactive: bool,
     ) -> Sequence[DataProductRoleAssignmentRequest]:
         query = (
             select(DataProductRoleAssignmentModel)
+            .join(DataProductRoleAssignmentModel.data_product)
+            .options(contains_eager(DataProductRoleAssignmentModel.data_product))
             .filter(
-                DataProductRoleAssignmentModel.identity_id == user.id,
+                or_(
+                    DataProductRoleAssignmentModel.identity_id == user.id,
+                    DataProductRoleAssignmentModel.requested_by_id == user.id,
+                ),
             )
             .order_by(asc(DataProductRoleAssignmentModel.requested_on))
         )
@@ -202,7 +264,7 @@ class RoleAssignmentService:
         ]
 
     def get_pending_data_product_role_assignments(
-        self, user: User
+        self, user: UserModel
     ) -> Sequence[DataProductRoleAssignmentRequest]:
         user_group_ids = GroupService(self.db).get_groups_ids_identity_is_member_of(
             user.id
@@ -245,7 +307,7 @@ class RoleAssignmentService:
 
     def users_with_authz_action(
         self, data_product_id: UUID, action: Action
-    ) -> Sequence[User]:
+    ) -> Sequence[UserModel]:
         direct_user_ids = (
             select(UserModel.id)
             .join(
@@ -288,7 +350,10 @@ class RoleAssignmentService:
 
         return (
             self.db.scalars(
-                select(UserModel).where(UserModel.id.in_(authorized_user_ids))
+                select(UserModel).where(
+                    UserModel.id.in_(authorized_user_ids),
+                    UserModel.deactivated_at.is_(None),
+                )
             )
             .unique()
             .all()

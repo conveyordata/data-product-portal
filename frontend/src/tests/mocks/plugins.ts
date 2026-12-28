@@ -1,5 +1,6 @@
 import { HttpResponse, http } from 'msw';
 import {
+    AllowedConsumers,
     type PlatformTile,
     type PlatformTileResponse,
     type PluginResponse,
@@ -84,10 +85,11 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         result_tooltip: 'The path you can access through this technical asset',
         platform: 's3',
         display_name: 'S3',
-        icon_name: 's3-logo.svg',
+        icon_name: 'aws-logo.svg',
         parent_platform: 'aws',
         platform_tile: null,
         show_in_form: true,
+        allowed_consumers: AllowedConsumers.DataProductsAndExplorations,
         detailed_name: 'Path',
     },
     {
@@ -117,10 +119,11 @@ export const mock_plugins: UiElementMetadataResponse[] = [
         result_tooltip: 'The repository this technical asset points to',
         platform: 'github',
         display_name: 'GitHub',
-        icon_name: 'github-logo.svg',
+        icon_name: 'aws-logo.svg',
         parent_platform: null,
         platform_tile: null,
         show_in_form: true,
+        allowed_consumers: AllowedConsumers.DataProductsAndExplorations,
         detailed_name: 'Repository',
     },
 ];
@@ -144,7 +147,7 @@ export const mock_platform_tiles: PlatformTile[] = [
             {
                 label: 'Glue',
                 value: 'glue',
-                icon_name: 'glue-logo.svg',
+                icon_name: 'aws-logo.svg',
                 has_environments: true,
                 has_config: true,
                 children: [],
@@ -153,7 +156,7 @@ export const mock_platform_tiles: PlatformTile[] = [
             {
                 label: 'S3',
                 value: 's3',
-                icon_name: 's3-logo.svg',
+                icon_name: 'aws-logo.svg',
                 has_environments: true,
                 has_config: true,
                 children: [],
@@ -165,7 +168,7 @@ export const mock_platform_tiles: PlatformTile[] = [
     {
         label: 'GitHub',
         value: 'github',
-        icon_name: 'github-logo.svg',
+        icon_name: 'aws-logo.svg',
         has_environments: false,
         has_config: true,
         children: [],

@@ -1,7 +1,9 @@
 import uuid
-from typing import TYPE_CHECKING, Any, Sequence
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Iterable, Optional, Sequence
 
-from sqlalchemy import UUID, Boolean, Column, DateTime, ForeignKey, String
+from fastapi import HTTPException, status
+from sqlalchemy import UUID, Boolean, Column, ForeignKey, String, func, select
 from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
 
@@ -9,13 +11,11 @@ from app.database.database import ensure_exists
 from app.events.model import Event
 from app.identities.model import Identity
 from app.identities.type import IdentityType
+from app.shared.model import UTCDateTime
 
 if TYPE_CHECKING:
     from app.authorization.role_assignments.output_port.model import (
         DatasetRoleAssignment,
-    )
-    from app.data_products.output_port_technical_assets_link.model import (
-        TechnicalAssetOutputPortAssociation,
     )
     from app.data_products.output_ports.model import (
         OutputPort,
@@ -32,16 +32,21 @@ class User(Identity):
         ForeignKey("identities.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    email = Column(String, unique=True)
-    first_name = Column(String)
-    last_name = Column(String)
+    email: Mapped[Optional[str]] = mapped_column(String, unique=True)
+    first_name: Mapped[Optional[str]] = mapped_column(String)
+    last_name: Mapped[Optional[str]] = mapped_column(String)
     events: Mapped[list[Event]] = relationship(
-        "Event", back_populates="actor", foreign_keys="Event.actor_id", lazy="raise"
+        "Event",
+        back_populates="actor",
+        primaryjoin="User.id == foreign(Event.actor_id)",
+        passive_deletes="all",
+        lazy="raise",
     )
 
     has_seen_tour = Column(Boolean, default=False, nullable=False)
-    can_become_admin = Column(Boolean, default=False, nullable=False)
-    admin_expiry = Column(DateTime(timezone=False), nullable=True)
+    deactivated_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(), nullable=True
+    )
 
     notifications: Mapped[list["Notification"]] = relationship(
         back_populates="user",
@@ -67,29 +72,6 @@ class User(Identity):
         "dataset_roles", "dataset"
     )
 
-    # Relationships - Data outputs
-    requested_dataoutputs: Mapped[list["TechnicalAssetOutputPortAssociation"]] = (
-        relationship(
-            foreign_keys="TechnicalAssetOutputPortAssociation.requested_by_id",
-            back_populates="requested_by",
-            lazy="raise",
-        )
-    )
-    denied_dataoutputs: Mapped[list["TechnicalAssetOutputPortAssociation"]] = (
-        relationship(
-            foreign_keys="TechnicalAssetOutputPortAssociation.denied_by_id",
-            back_populates="denied_by",
-            lazy="raise",
-        )
-    )
-    approved_dataoutputs: Mapped[list["TechnicalAssetOutputPortAssociation"]] = (
-        relationship(
-            foreign_keys="TechnicalAssetOutputPortAssociation.approved_by_id",
-            back_populates="approved_by",
-            lazy="raise",
-        )
-    )
-
     __mapper_args__ = {
         "polymorphic_identity": IdentityType.USER.value,
     }
@@ -105,5 +87,34 @@ class User(Identity):
         return hash(self.id) if self.id is not None else id(self)
 
 
-def ensure_user_exists(user_id: UUID, db: Session, options: Sequence[Any] = ()) -> User:
+def ensure_user_exists(
+    user_id: uuid.UUID, db: Session, options: Sequence[Any] = ()
+) -> User:
     return ensure_exists(user_id, db, User, options=options)
+
+
+def ensure_user_active(identity_id: uuid.UUID, db: Session) -> None:
+    ensure_users_active([identity_id], db)
+
+
+def ensure_users_active(identity_ids: Iterable[uuid.UUID], db: Session) -> None:
+    deactivated: Iterable[datetime | None] = db.scalars(
+        select(User.__table__.c.deactivated_at)
+        .where(User.__table__.c.id.in_(identity_ids))
+        .with_for_update()
+    )
+    if any(deactivated_at is not None for deactivated_at in deactivated):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User is deactivated",
+        )
+
+
+def lock_user_email(db: Session, email: str) -> None:
+    db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                func.hashtext("user_email"), func.hashtext(func.lower(email))
+            )
+        )
+    )

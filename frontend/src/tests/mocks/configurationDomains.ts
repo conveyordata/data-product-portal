@@ -1,19 +1,26 @@
 import { HttpResponse, http } from 'msw';
-import type { GetDomainsApiResponse, GetDomainsItem } from '@/store/api/services/generated/configurationDomainsApi.ts';
+import {
+    DomainStatus,
+    type GetDomainsApiResponse,
+    type GetDomainsItem,
+} from '@/store/api/services/generated/configurationDomainsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
 export const mock_domains: GetDomainsItem[] = [
     {
         id: 'id-1',
         name: 'Finance',
+        namespace: 'finance',
         description: 'My beautiful domain',
-        environments: [],
+        status: DomainStatus.Active,
+        finalizers: [],
         abstract_data_product_count: 31,
     },
 ];
-export const mockGetDomains = (domains: GetDomainsItem[] = mock_domains) => {
+export const mockGetDomains = (domains: GetDomainsItem[] = mock_domains, allowed: GetDomainsItem[] = domains) => {
     server.use(
-        http.get('*/api/v2/configuration/domains', () => {
-            return HttpResponse.json({ domains: domains } as GetDomainsApiResponse);
+        http.get('*/api/v2/configuration/domains', ({ request }) => {
+            const filtered = new URL(request.url).searchParams.has('action');
+            return HttpResponse.json({ domains: filtered ? allowed : domains } as GetDomainsApiResponse);
         }),
     );
 };

@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional, Sequence
 from uuid import UUID
 from warnings import deprecated
@@ -11,7 +10,7 @@ from app.authorization.role_assignments.output_port.model import (
 )
 from app.authorization.roles.schema import Role
 from app.data_products.output_ports.schema import Dataset, OutputPort
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
@@ -48,9 +47,9 @@ class RoleAssignmentResponseOld(ORMModel):
     user: User
     role: Optional[Role]
     decision: DecisionStatus
-    requested_on: Optional[datetime]
+    requested_on: Optional[ApiDateTime]
     requested_by: Optional[User]
-    decided_on: Optional[datetime]
+    decided_on: Optional[ApiDateTime]
     decided_by: Optional[User]
 
     class Meta:
@@ -63,9 +62,9 @@ class OutputPortRoleAssignmentResponse(ORMModel):
     user: User
     role: Optional[Role]
     decision: DecisionStatus
-    requested_on: Optional[datetime]
+    requested_on: Optional[ApiDateTime]
     requested_by: Optional[User]
-    decided_on: Optional[datetime]
+    decided_on: Optional[ApiDateTime]
     decided_by: Optional[User]
 
 

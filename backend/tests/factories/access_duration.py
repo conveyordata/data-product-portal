@@ -3,9 +3,10 @@ import factory
 from app.abstract_data_product.type import AbstractDataProductType
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import AccessDuration
+from tests.factories.model_factory import ModelFactory
 
 
-class AccessDurationFactory(factory.alchemy.SQLAlchemyModelFactory):
+class AccessDurationFactory(ModelFactory[AccessDuration]):
     class Meta:
         model = AccessDuration
         sqlalchemy_get_or_create = (

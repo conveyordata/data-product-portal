@@ -1,11 +1,12 @@
 import factory
 
 from app.configuration.platforms.platform_services.model import PlatformService
+from tests.factories.model_factory import ModelFactory
 
 from .platform import PlatformFactory
 
 
-class PlatformServiceFactory(factory.alchemy.SQLAlchemyModelFactory):
+class PlatformServiceFactory(ModelFactory[PlatformService]):
     class Meta:
         model = PlatformService
 

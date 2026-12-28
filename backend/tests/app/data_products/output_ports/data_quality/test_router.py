@@ -61,6 +61,26 @@ class TestDataQualityRouter:
         assert body["overall_status"] == payload["overall_status"]
         assert body["details_url"] == payload["details_url"]
 
+    def test_post_data_quality__duplicate_technical_asset_names(self, client, session):
+        dataset = OutputPortFactory()
+        _assign_update_role(dataset)
+
+        payload = {
+            "overall_status": "failure",
+            "created_at": datetime.now().isoformat(),
+            "technical_assets": [
+                {"name": "table1", "status": "success"},
+                {"name": "table1", "status": "failure"},
+            ],
+        }
+
+        post_response = self._post_summary(client, dataset, payload)
+        assert post_response.status_code == 400
+        assert (
+            post_response.json()["detail"]
+            == "Duplicate technical asset names in the summary"
+        )
+
     def test_post_data_quality_no_permissions(self, client):
         dataset = OutputPortFactory()
 

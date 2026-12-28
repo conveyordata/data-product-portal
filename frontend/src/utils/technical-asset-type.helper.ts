@@ -1,6 +1,10 @@
 import type { TFunction } from 'i18next';
 
-import type { PlatformTile, UiElementMetadataResponse } from '@/store/api/services/generated/pluginsApi';
+import {
+    AllowedConsumers,
+    type PlatformTile,
+    type UiElementMetadataResponse,
+} from '@/store/api/services/generated/pluginsApi';
 import { getIcon, getIconFromDataUri } from './icon-loader';
 
 export function getTechnicalAssetIcon(name: string | undefined, plugins?: UiElementMetadataResponse[]) {
@@ -17,8 +21,7 @@ export function getTechnicalAssetIcon(name: string | undefined, plugins?: UiElem
         return getIconFromDataUri(plugin.icon_data_uri);
     }
 
-    const borderIcon = plugin.icon_name.replace('logo', 'border-icon');
-    return getIcon(borderIcon);
+    return getIcon(plugin.icon_name);
 }
 
 export function getTechnicalAssetType(
@@ -40,4 +43,15 @@ export function getTechnicalAssetType(
 
 export function getPlatformTileIcon(tile: PlatformTile) {
     return tile.icon_data_uri ? getIconFromDataUri(tile.icon_data_uri) : getIcon(tile.icon_name);
+}
+
+export function getAllowedConsumers(name: string | undefined, plugins: UiElementMetadataResponse[] | undefined) {
+    return plugins?.find((p) => p.plugin === name)?.allowed_consumers;
+}
+
+export function technicalAssetAllowsConsumers(
+    name: string | undefined,
+    plugins: UiElementMetadataResponse[] | undefined,
+) {
+    return getAllowedConsumers(name, plugins) !== AllowedConsumers.None;
 }

@@ -1,8 +1,7 @@
-from datetime import datetime
 from typing import Dict, Optional, Sequence
 
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 
 
 class DataQualityTechnicalAsset(ORMModel):
@@ -11,7 +10,7 @@ class DataQualityTechnicalAsset(ORMModel):
 
 
 class OutputPortDataQualitySummary(ORMModel):
-    created_at: datetime
+    created_at: ApiDateTime
     overall_status: DataQualityStatus
     description: Optional[str] = None
     details_url: Optional[str] = None

@@ -52,9 +52,11 @@ The model is:
 * The Casbin matcher is extended to allow public resource-role groupings such as `g("*", role, product_id)`.
 
 The data product `visibility` field remains the source of truth, while Casbin remains the enforcement engine.
-The application keeps Casbin and the database in sync when a product is created, when visibility changes, and when assignments are approved, denied, or revoked.
+The application keeps Casbin and the database in sync when a product is created and when assignments are approved, denied, or revoked.
 
 The reason for adding ORM based visibility is to reduce the change of mistakes.
+
+The split between deciding and enforcing was later sharpened: see [The database decides, Casbin enforces routes](#the-database-decides-casbin-enforces-routes).
 
 ### Confirmation
 
@@ -65,7 +67,7 @@ This will be reflected in the application as follows:
 * Create a `public_reader` role and attach it to a product when `visibility == discoverable`.
 * Use the existing resource-role model with a wildcard subject such as `g("*", public_reader_role_id, product_id)`.
 * Update the Casbin matcher to allow wildcard public resource-role groupings during enforcement.
-* When product visibility changes, update Casbin groupings to match the product row state.
+* Visibility is fixed at creation, so the Casbin grouping is created with the product and re-synced at startup.
 * When assignments are approved or revoked, continue through the existing assignment sync logic for the assigned-user case.
 * Enforce access at the route layer through the standard authorization flow without app-side visibility checks on each endpoint.
 
@@ -107,9 +109,66 @@ The notable changes are:
 * Add `DATA_PRODUCT__READ` to the action enum.
 * Add `public_reader` as a resource role with `DATA_PRODUCT__READ` permission.
 * Update the Casbin matcher to allow `g("*", role, product_id)` for public reads.
-* When a product becomes discoverable, create the wildcard public grouping.
-* When a product becomes hidden, revoke the wildcard public grouping.
+* When a discoverable product is created, create the wildcard public grouping. Visibility cannot change afterwards.
 * When a user is approved for a hidden product, the existing assignment flow already creates the user-specific group.
 * When approved assignments are revoked or denied, the existing revoke logic removes the user-specific group.
 
 This keeps authorization centralized and avoids a second visibility enforcement layer.
+
+### Writes under the ORM filters
+
+The ORM filters hide Hidden Data Products, their Technical Assets and Invite only Output Ports from every query made on behalf of a user, including the reads a write depends on. A configuration manager who is not an admin would otherwise fail to delete a tag that has association rows they cannot see, or count too few rows before refusing a delete. Therefore:
+
+* The filters are for reads. A write or integrity check that must see every row, such as an "in use" count or a migration between Domains or Data Product types, uses `UNFILTERED`.
+* The database cleans up association rows: every foreign key on an association table declares `ondelete` (cascade or refuse), and the relationship sets `passive_deletes`. Tests check both.
+* A test runs every configuration `DELETE` and `PUT` route as a configuration manager and as an admin with Hidden Data Products and Invite only Output Ports present, and expects the same result.
+
+We rejected skipping the filters for loads made while the ORM flushes: SQLAlchemy only exposes that state through a private attribute.
+
+### The database decides, Casbin enforces routes
+
+[ADR-0030](0030-admin-elevation-and-eligibility.md) supersedes the admin parts of this section: admin status is no longer copied into Casbin but decided by the database inside `has_access`.
+
+We chose Casbin to decide visibility because every route check already went through it. A second permission system could drift from it or be forgotten on nested routes.
+
+Adding ORM based visibility created that second system anyway. Lists were filtered in SQL, while routes and redaction asked Casbin, and nothing kept the two in line.
+Admin status ([ADR-0008](0008-admin-toggle.md)) had the same split: the SQL filter checked the admin expiry, while routes checked Casbin's admin role.
+
+A test comparing the two found they disagreed:
+
+* Revoking admin removed the Casbin role but left the expiry set, so SQL still treated the user as admin.
+* A restart removed temporary admins from Casbin, while SQL still treated them as admin.
+* The system account only saw Hidden items because of a special case in the SQL filter.
+* Rebuilding Casbin rules on behalf of a user read through that user's filter, so it removed access for other consumers the user could not see.
+
+We therefore separate deciding from enforcing:
+
+* The database decides. `app/database/visibility.py` is the only place that defines who sees a Data Product, Exploration, Technical Asset or Output Port; the ORM filter, search, the Input Ports of a Data Product and the redaction of consumers all use it, and `acting_as` is the only way to act as a user on a session. Redaction no longer asks Casbin, whose cache lagged revocations.
+* Whether a user is an admin is decided by `app/authorization/admin/elevations.py`: a permanent, approved admin role assignment, or a temporary elevation whose expiry is in the future.
+* Casbin is a copy of the database, used only to check routes. Changes to who can read a Data Product are written to the database first. As the transaction commits, `AuthorizationSync` (`app/authorization/sync.py`) replaces the Casbin rules of what the write changed with the rules the database stands for, in the same transaction and under one advisory lock, so Casbin table writes land in commit order and a failed write fails the request. After the commit the worker updates its own copy from the table; a rolled-back request leaves Casbin unchanged. When `AUTHORIZER_STARTUP_SYNC` is on, it rebuilds all rules from the database at startup, from the same queries and under the same lock.
+* Code that rebuilds Casbin rules reads the database with `UNFILTERED`, so it sees every row and not only the rows the current user can see.
+* Parity tests check, for every kind of user, that the database and Casbin give the same answer for Data Products and Output Ports.
+
+Known gaps, where Casbin can still disagree with the database:
+
+* Each worker keeps its own copy of the Casbin rules, so a change made on one worker reaches the others only when they next reload. With `AUTHORIZER_AUTOLOAD_ENABLED` off, they never reload, so they keep the old rules until they restart.
+* If a worker fails to update its own copy after the commit, it is only logged, and that worker keeps the stale rule until it next reloads.
+* A worker's periodic reload can read the table before a commit and finish after that worker's update, putting the old rule back until the next reload.
+* Committing the outer transaction itself while a savepoint is still open (leaving a `with session.begin():` block, or calling `commit()` on that transaction) does not write its Casbin rules. This is logged, and the rules stay stale until the next rebuild. `session.commit()` releases the open savepoint first and does write them. No code commits the other way today.
+
+### Consumer access is checked in the database
+
+Members of a Consuming Data Product may read the Invite only Output Ports it consumes. Casbin used to store one rule per approved Input Port to allow this. Those rules went stale: when an Input Port expired, its rule stayed in Casbin until the next restart.
+
+Casbin no longer stores these rules. `Authorization(db).has_access(...)` in `app/core/authz/authorization.py` now:
+
+1. asks Casbin;
+2. if Casbin says no and the user wants to read an Output Port, asks the database through `is_member_of_consuming_data_product` in `app/database/visibility.py`.
+
+Every access check goes through `has_access`: route checks, the access check endpoint and services. Ruff bans importing `app/authorization/casbin/enforcer.py` and `sqlalchemy_adapter`, so code that asks Casbin directly or writes its rules has to opt out of the ban with `# noqa: TID251` or a per-file ignore in `backend/pyproject.toml`; only `Authorization`, the modules in `app/authorization/casbin` and the tests and test helpers of Casbin itself do.
+
+The database is asked on every request, so revoked access ends right away, on every worker. Expired access ends when the daily expiry job marks the Input Port as expired. The known gaps above still apply to the rules Casbin does store.
+
+### Domain roles stay in the Casbin model
+
+The Casbin model keeps its domain roles (`g2` in `app/authorization/casbin/rbac_model.conf`) and the `dom` field of the access question, although nothing writes a `g2` rule yet. Domain Role Assignments are planned, and they will use them. Don't remove `g2` as unused.

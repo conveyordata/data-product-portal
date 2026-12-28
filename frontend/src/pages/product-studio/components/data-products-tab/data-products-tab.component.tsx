@@ -1,24 +1,22 @@
-import { ToolOutlined } from '@ant-design/icons';
-import { usePostHog } from '@posthog/react';
-import { Button, Empty, Flex, Input, Radio, type RadioChangeEvent, Table } from 'antd';
-import Paragraph from 'antd/es/typography/Paragraph';
+import { Flex, Input, Radio, type RadioChangeEvent } from 'antd';
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { hasFailed } from '@/components/empty-state/empty-state.component.tsx';
 import { RoleFilter } from '@/components/filters/role-filter.component.tsx';
-import { PosthogEvents } from '@/constants/posthog.constants.ts';
+import { DataProductOutlined } from '@/components/icons';
+import { ListTable } from '@/components/list-table/list-table.component.tsx';
+import { CreateDataProductButton } from '@/pages/product-studio/components/create-data-product-button.component.tsx';
 import { getDataProductTableColumns } from '@/pages/product-studio/components/data-products-tab/data-products-table-columns.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     AssignmentFilter,
     type GetDataProductsResponseItem,
     useGetDataProductsQuery,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
-import { ApplicationPaths, createDataProductIdPath } from '@/types/navigation.ts';
+import { createDataProductIdPath } from '@/types/navigation.ts';
 import styles from './data-products-tab.module.scss';
 
 function filterDataProducts(dataProducts: GetDataProductsResponseItem[], searchTerm?: string) {
@@ -40,7 +38,6 @@ function filterDataProductsByRoles(dataProducts: GetDataProductsResponseItem[], 
 
 export function DataProductsTab() {
     const { t } = useTranslation();
-    const posthog = usePostHog();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
 
@@ -52,12 +49,10 @@ export function DataProductsTab() {
     const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
     const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
 
-    const { data: { data_products: dataProducts = [] } = {}, isFetching } = useGetDataProductsQuery(assignmentFilter, {
+    const dataProductsQuery = useGetDataProductsQuery(assignmentFilter, {
         skip: !currentUser,
     });
-
-    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
-    const canCreateDataProduct = access?.allowed ?? false;
+    const { data: { data_products: dataProducts = [] } = {} } = dataProductsQuery;
 
     const onSearch = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,22 +87,20 @@ export function DataProductsTab() {
         setSelectedProductIds([]);
         setSelectedRoles([]);
     };
-    const createButton = (
-        <Link
-            to={ApplicationPaths.DataProductNew}
-            onClick={() => posthog.capture(PosthogEvents.CREATE_DATA_PRODUCT_STARTED)}
-        >
-            <Button type="primary" disabled={!canCreateDataProduct}>
-                {t('Create Data Product')}
-            </Button>
-        </Link>
-    );
+
+    const hasOtherFilters = selectedProductIds.length > 0;
+    const isFiltered = Boolean(searchTerm) || hasOtherFilters;
+    const clearFilters = () => {
+        setSearchTerm(null);
+        setSelectedProductIds([]);
+        setSelectedRoles([]);
+    };
 
     return (
         <Flex vertical gap="small">
             {/* Search and Actions */}
             <Flex justify="space-between" align="center">
-                <Flex gap="middle" flex={1} align="center">
+                <Flex gap="medium" flex={1} align="center">
                     <Input.Search
                         placeholder={t('Search Data Products by name')}
                         value={searchTerm ?? ''}
@@ -127,17 +120,30 @@ export function DataProductsTab() {
                         />
                     )}
                 </Flex>
-                {filteredDataProducts.length > 0 && createButton}
+                {(filteredDataProducts.length > 0 || isFiltered || hasFailed(dataProductsQuery)) && (
+                    <CreateDataProductButton />
+                )}
             </Flex>
 
             {/* Table */}
-            <Table<GetDataProductsResponseItem>
+            <ListTable<GetDataProductsResponseItem>
+                query={dataProductsQuery}
+                dataSource={filteredDataProducts}
+                columns={columns}
+                subject={t('Data Products')}
+                emptyState={{
+                    icon: <DataProductOutlined />,
+                    title: t('No Data Products yet'),
+                    description: t(
+                        'Create a Data Product to start publishing data your organisation can find and use.',
+                    ),
+                    action: <CreateDataProductButton />,
+                }}
+                filter={{ hasOtherFilters, searchTerm, onClear: clearFilters }}
                 onRow={(record) => ({
                     onClick: () => navigateToDataProduct(record.id),
                 })}
                 rowClassName={styles.row}
-                columns={columns}
-                dataSource={filteredDataProducts}
                 pagination={{
                     size: 'small',
                     showTotal: (total, range) =>
@@ -148,30 +154,8 @@ export function DataProductsTab() {
                         }),
                 }}
                 rowKey={(record) => record.id}
-                loading={isFetching}
                 rowHoverable
                 size="small"
-                locale={{
-                    emptyText: (
-                        <Empty
-                            styles={{ image: { height: 50 } }}
-                            image={<ToolOutlined style={{ fontSize: 50 }} />}
-                            description={
-                                <>
-                                    <Paragraph style={{ marginTop: 0, opacity: 0.45 }}>
-                                        {t('Ready to build your first Data Product?')}
-                                    </Paragraph>
-                                    <Paragraph style={{ opacity: 0.45 }}>
-                                        {t(
-                                            "It looks like you don't have any Data Products yet. Create one to start managing your data assets.",
-                                        )}
-                                    </Paragraph>
-                                    {createButton}
-                                </>
-                            }
-                        />
-                    ),
-                }}
             />
         </Flex>
     );

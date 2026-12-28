@@ -3,14 +3,24 @@ from enum import IntEnum
 
 class AuthorizationAction(IntEnum):
     VALUE_101 = 101
-    VALUE_102 = 102
     VALUE_103 = 103
     VALUE_104 = 104
     VALUE_105 = 105
     VALUE_106 = 106
     VALUE_107 = 107
-    VALUE_108 = 108
     VALUE_109 = 109
+    VALUE_110 = 110
+    VALUE_111 = 111
+    VALUE_112 = 112
+    VALUE_113 = 113
+    VALUE_114 = 114
+    VALUE_115 = 115
+    VALUE_116 = 116
+    VALUE_201 = 201
+    VALUE_202 = 202
+    VALUE_203 = 203
+    VALUE_102 = 102
+    VALUE_108 = 108
     VALUE_301 = 301
     VALUE_302 = 302
     VALUE_303 = 303
@@ -26,6 +36,7 @@ class AuthorizationAction(IntEnum):
     VALUE_313 = 313
     VALUE_314 = 314
     VALUE_315 = 315
+    VALUE_316 = 316
     VALUE_401 = 401
     VALUE_402 = 402
     VALUE_403 = 403
@@ -34,8 +45,6 @@ class AuthorizationAction(IntEnum):
     VALUE_406 = 406
     VALUE_407 = 407
     VALUE_408 = 408
-    VALUE_409 = 409
-    VALUE_410 = 410
     VALUE_411 = 411
     VALUE_412 = 412
     VALUE_413 = 413

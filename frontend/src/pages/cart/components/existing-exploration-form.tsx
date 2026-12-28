@@ -16,7 +16,7 @@ import {
     useGetExplorationsQuery,
     useRequestInputPortsForExplorationMutation,
 } from '@/store/api/services/generated/explorationsApi.ts';
-import { clearCart, selectCartOutputPorts } from '@/store/features/cart/cart-slice.ts';
+import { type CartOutputPort, clearCart } from '@/store/features/cart/cart-slice.ts';
 import { createExplorationIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
@@ -27,10 +27,11 @@ type CartFormData = {
 
 type Props = {
     setSelectedExplorationId: (id?: string) => void;
+    cartOutputPorts: CartOutputPort[];
+    submitBlocked: boolean;
 };
 
-export const ExistingExplorationForm = ({ setSelectedExplorationId }: Props) => {
-    const cartOutputPorts = useSelector(selectCartOutputPorts);
+export const ExistingExplorationForm = ({ setSelectedExplorationId, cartOutputPorts, submitBlocked }: Props) => {
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
     const navigate = useNavigate();
@@ -168,7 +169,10 @@ export const ExistingExplorationForm = ({ setSelectedExplorationId }: Props) => 
                     style={{ width: '100%' }}
                     loading={isRequestingAccess}
                     disabled={
-                        submitFormIssues.length > 0 || cartOutputPorts === undefined || cartOutputPorts?.length === 0
+                        submitFormIssues.length > 0 ||
+                        cartOutputPorts === undefined ||
+                        cartOutputPorts?.length === 0 ||
+                        submitBlocked
                     }
                 >
                     {t('Submit access requests')}

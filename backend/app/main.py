@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from asgi_correlation_id import CorrelationIdMiddleware
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.routing import APIRoute
@@ -17,16 +17,15 @@ from app.abstract_data_product.background_tasks import check_stuck_deletions
 from app.abstract_data_product.input_ports.background_tasks import (
     expire_input_ports_task,
 )
-from app.authorization.service import AuthorizationService
+from app.authorization.sync import AuthorizationSync
 from app.core.auth.device_flows.background_tasks import cleanup_device_flow_table_task
 from app.core.auth.jwt import get_oidc
 from app.core.auth.router import router as auth
-from app.core.authz.background_tasks import check_expired_admins
 from app.core.embed.model import warm_text_embedding_model
 from app.core.errors.error_handling import add_exception_handlers
 from app.core.logging import logger
 from app.core.logging.middleware import RequestLoggingMiddleware
-from app.core.logging.posthog_analytics import report_daily_metrics
+from app.core.logging.posthog_analytics import get_posthog_client, report_daily_metrics
 from app.core.logging.scarf_analytics import backend_analytics
 from app.core.webhooks.middleware import (
     DispatchQueuedEventsMiddleware,
@@ -34,6 +33,9 @@ from app.core.webhooks.middleware import (
     stop_event_dispatcher,
 )
 from app.core.webhooks.webhook import register_webhooks
+from app.data_products.governance.background_tasks import (
+    daily_governance_assessments_task,
+)
 from app.database import database
 from app.mcp.mcp import mcp
 from app.mcp.middleware import LoggingMiddleware
@@ -92,14 +94,12 @@ async def _cancel_tasks(tasks: list[asyncio.Task[None]]) -> None:
 async def lifespan(app: FastAPI):
     if settings.AUTHORIZER_STARTUP_SYNC:
         with database.SessionLocal() as db:
-            AuthorizationService(db).reload_enforcer()
-            db.commit()
+            AuthorizationSync.rebuild(db)
 
     warm_text_embedding_model()
 
     backend_analytics(API_VERSION)
     background_tasks = [
-        _create_supervised_task(check_expired_admins(), name="check_expired_admins"),
         _create_supervised_task(
             cleanup_device_flow_table_task(),
             name="cleanup_device_flow_table_task",
@@ -113,14 +113,22 @@ async def lifespan(app: FastAPI):
             expire_input_ports_task(),
             name="expire_input_ports_task",
         ),
+        _create_supervised_task(
+            daily_governance_assessments_task(),
+            name="daily_governance_assessments_task",
+        ),
     ]
     start_event_dispatcher(app)
     yield
     await _cancel_tasks(background_tasks)
     await stop_event_dispatcher(app)
+    if posthog := get_posthog_client():
+        posthog.shutdown()
 
 
-mcp.add_middleware(LoggingMiddleware())
+if get_posthog_client():
+    mcp.add_middleware(LoggingMiddleware())
+
 _mcp_host = settings.MCP_BASE_URL or settings.HOST
 _mcp_allowed_hosts = [urllib.parse.urlparse(_mcp_host).hostname] if _mcp_host else []
 mcp_app = mcp.http_app(
@@ -158,7 +166,7 @@ app.mount("/mcp", mcp_app)
     include_in_schema=False,
 )
 async def redirect_mcp_to_slash(request: Request):
-    return RedirectResponse(url="/mcp/", status_code=307)
+    return RedirectResponse(url="/mcp/", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 
 # We need to add the MCP well known authentication routes here.

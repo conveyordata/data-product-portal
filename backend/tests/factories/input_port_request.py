@@ -5,12 +5,13 @@ from app.abstract_data_product.input_ports.model import (
     InputPortRequest,
 )
 from app.configuration.access_durations.enums import AccessDurationType
+from tests.factories.model_factory import ModelFactory
 
 from .input_port import InputPortFactory
 from .user import UserFactory
 
 
-class InputPortRequestFactory(factory.alchemy.SQLAlchemyModelFactory):
+class InputPortRequestFactory(ModelFactory[InputPortRequest]):
     class Meta:
         model = InputPortRequest
 

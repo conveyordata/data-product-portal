@@ -12,10 +12,15 @@ from ..models.event_entity_type import EventEntityType
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.announcement import Announcement
     from ..models.data_product import DataProduct
+    from ..models.exploration import Exploration
+    from ..models.group_identity import GroupIdentity
+    from ..models.machine_user_identity import MachineUserIdentity
     from ..models.output_port import OutputPort
     from ..models.technical_asset import TechnicalAsset
     from ..models.user import User
+    from ..models.user_identity import UserIdentity
 
 
 T = TypeVar("T", bound="GetEventHistoryResponseItem")
@@ -31,15 +36,19 @@ class GetEventHistoryResponseItem:
         subject_type (EventEntityType):
         actor_id (UUID):
         created_on (datetime.datetime):
-        actor (User):
         target_id (None | Unset | UUID):
         target_type (EventEntityType | None | Unset):
         deleted_subject_identifier (None | str | Unset):
         deleted_target_identifier (None | str | Unset):
+        deleted_actor_identifier (None | str | Unset):
+        actor (None | Unset | User):
         data_product (DataProduct | None | Unset):
         user (None | Unset | User):
         output_port (None | OutputPort | Unset):
         technical_asset (None | TechnicalAsset | Unset):
+        exploration (Exploration | None | Unset):
+        identity (GroupIdentity | MachineUserIdentity | None | Unset | UserIdentity):
+        announcement (Announcement | None | Unset):
     """
 
     id: UUID
@@ -48,22 +57,31 @@ class GetEventHistoryResponseItem:
     subject_type: EventEntityType
     actor_id: UUID
     created_on: datetime.datetime
-    actor: User
     target_id: None | Unset | UUID = UNSET
     target_type: EventEntityType | None | Unset = UNSET
     deleted_subject_identifier: None | str | Unset = UNSET
     deleted_target_identifier: None | str | Unset = UNSET
+    deleted_actor_identifier: None | str | Unset = UNSET
+    actor: None | Unset | User = UNSET
     data_product: DataProduct | None | Unset = UNSET
     user: None | Unset | User = UNSET
     output_port: None | OutputPort | Unset = UNSET
     technical_asset: None | TechnicalAsset | Unset = UNSET
+    exploration: Exploration | None | Unset = UNSET
+    identity: GroupIdentity | MachineUserIdentity | None | Unset | UserIdentity = UNSET
+    announcement: Announcement | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.data_product import DataProduct
-        from ..models.output_port import OutputPort
-        from ..models.technical_asset import TechnicalAsset
-        from ..models.user import User
+        from ..models.announcement import Announcement  # noqa: PLC0415
+        from ..models.data_product import DataProduct  # noqa: PLC0415
+        from ..models.exploration import Exploration  # noqa: PLC0415
+        from ..models.group_identity import GroupIdentity  # noqa: PLC0415
+        from ..models.machine_user_identity import MachineUserIdentity  # noqa: PLC0415
+        from ..models.output_port import OutputPort  # noqa: PLC0415
+        from ..models.technical_asset import TechnicalAsset  # noqa: PLC0415
+        from ..models.user import User  # noqa: PLC0415
+        from ..models.user_identity import UserIdentity  # noqa: PLC0415
 
         id = str(self.id)
 
@@ -76,8 +94,6 @@ class GetEventHistoryResponseItem:
         actor_id = str(self.actor_id)
 
         created_on = self.created_on.isoformat()
-
-        actor = self.actor.to_dict()
 
         target_id: None | str | Unset
         if isinstance(self.target_id, Unset):
@@ -106,6 +122,20 @@ class GetEventHistoryResponseItem:
             deleted_target_identifier = UNSET
         else:
             deleted_target_identifier = self.deleted_target_identifier
+
+        deleted_actor_identifier: None | str | Unset
+        if isinstance(self.deleted_actor_identifier, Unset):
+            deleted_actor_identifier = UNSET
+        else:
+            deleted_actor_identifier = self.deleted_actor_identifier
+
+        actor: dict[str, Any] | None | Unset
+        if isinstance(self.actor, Unset):
+            actor = UNSET
+        elif isinstance(self.actor, User):
+            actor = self.actor.to_dict()
+        else:
+            actor = self.actor
 
         data_product: dict[str, Any] | None | Unset
         if isinstance(self.data_product, Unset):
@@ -139,6 +169,34 @@ class GetEventHistoryResponseItem:
         else:
             technical_asset = self.technical_asset
 
+        exploration: dict[str, Any] | None | Unset
+        if isinstance(self.exploration, Unset):
+            exploration = UNSET
+        elif isinstance(self.exploration, Exploration):
+            exploration = self.exploration.to_dict()
+        else:
+            exploration = self.exploration
+
+        identity: dict[str, Any] | None | Unset
+        if isinstance(self.identity, Unset):
+            identity = UNSET
+        elif isinstance(self.identity, UserIdentity):
+            identity = self.identity.to_dict()
+        elif isinstance(self.identity, GroupIdentity):
+            identity = self.identity.to_dict()
+        elif isinstance(self.identity, MachineUserIdentity):
+            identity = self.identity.to_dict()
+        else:
+            identity = self.identity
+
+        announcement: dict[str, Any] | None | Unset
+        if isinstance(self.announcement, Unset):
+            announcement = UNSET
+        elif isinstance(self.announcement, Announcement):
+            announcement = self.announcement.to_dict()
+        else:
+            announcement = self.announcement
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -149,7 +207,6 @@ class GetEventHistoryResponseItem:
                 "subject_type": subject_type,
                 "actor_id": actor_id,
                 "created_on": created_on,
-                "actor": actor,
             }
         )
         if target_id is not UNSET:
@@ -160,6 +217,10 @@ class GetEventHistoryResponseItem:
             field_dict["deleted_subject_identifier"] = deleted_subject_identifier
         if deleted_target_identifier is not UNSET:
             field_dict["deleted_target_identifier"] = deleted_target_identifier
+        if deleted_actor_identifier is not UNSET:
+            field_dict["deleted_actor_identifier"] = deleted_actor_identifier
+        if actor is not UNSET:
+            field_dict["actor"] = actor
         if data_product is not UNSET:
             field_dict["data_product"] = data_product
         if user is not UNSET:
@@ -168,15 +229,26 @@ class GetEventHistoryResponseItem:
             field_dict["output_port"] = output_port
         if technical_asset is not UNSET:
             field_dict["technical_asset"] = technical_asset
+        if exploration is not UNSET:
+            field_dict["exploration"] = exploration
+        if identity is not UNSET:
+            field_dict["identity"] = identity
+        if announcement is not UNSET:
+            field_dict["announcement"] = announcement
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.data_product import DataProduct
-        from ..models.output_port import OutputPort
-        from ..models.technical_asset import TechnicalAsset
-        from ..models.user import User
+        from ..models.announcement import Announcement  # noqa: PLC0415
+        from ..models.data_product import DataProduct  # noqa: PLC0415
+        from ..models.exploration import Exploration  # noqa: PLC0415
+        from ..models.group_identity import GroupIdentity  # noqa: PLC0415
+        from ..models.machine_user_identity import MachineUserIdentity  # noqa: PLC0415
+        from ..models.output_port import OutputPort  # noqa: PLC0415
+        from ..models.technical_asset import TechnicalAsset  # noqa: PLC0415
+        from ..models.user import User  # noqa: PLC0415
+        from ..models.user_identity import UserIdentity  # noqa: PLC0415
 
         d = dict(src_dict)
         id = UUID(d.pop("id"))
@@ -190,8 +262,6 @@ class GetEventHistoryResponseItem:
         actor_id = UUID(d.pop("actor_id"))
 
         created_on = datetime.datetime.fromisoformat(d.pop("created_on"))
-
-        actor = User.from_dict(d.pop("actor"))
 
         def _parse_target_id(data: object) -> None | Unset | UUID:
             if data is None:
@@ -248,6 +318,34 @@ class GetEventHistoryResponseItem:
         deleted_target_identifier = _parse_deleted_target_identifier(
             d.pop("deleted_target_identifier", UNSET)
         )
+
+        def _parse_deleted_actor_identifier(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        deleted_actor_identifier = _parse_deleted_actor_identifier(
+            d.pop("deleted_actor_identifier", UNSET)
+        )
+
+        def _parse_actor(data: object) -> None | Unset | User:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                actor_type_0 = User.from_dict(data)
+
+                return actor_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | User, data)
+
+        actor = _parse_actor(d.pop("actor", UNSET))
 
         def _parse_data_product(data: object) -> DataProduct | None | Unset:
             if data is None:
@@ -317,6 +415,79 @@ class GetEventHistoryResponseItem:
 
         technical_asset = _parse_technical_asset(d.pop("technical_asset", UNSET))
 
+        def _parse_exploration(data: object) -> Exploration | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                exploration_type_0 = Exploration.from_dict(data)
+
+                return exploration_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Exploration | None | Unset, data)
+
+        exploration = _parse_exploration(d.pop("exploration", UNSET))
+
+        def _parse_identity(
+            data: object,
+        ) -> GroupIdentity | MachineUserIdentity | None | Unset | UserIdentity:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_identity_get_type_0 = UserIdentity.from_dict(data)
+
+                return componentsschemas_identity_get_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_identity_get_type_1 = GroupIdentity.from_dict(data)
+
+                return componentsschemas_identity_get_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_identity_get_type_2 = MachineUserIdentity.from_dict(
+                    data
+                )
+
+                return componentsschemas_identity_get_type_2
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(
+                GroupIdentity | MachineUserIdentity | None | Unset | UserIdentity, data
+            )
+
+        identity = _parse_identity(d.pop("identity", UNSET))
+
+        def _parse_announcement(data: object) -> Announcement | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                announcement_type_0 = Announcement.from_dict(data)
+
+                return announcement_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Announcement | None | Unset, data)
+
+        announcement = _parse_announcement(d.pop("announcement", UNSET))
+
         get_event_history_response_item = cls(
             id=id,
             name=name,
@@ -324,15 +495,19 @@ class GetEventHistoryResponseItem:
             subject_type=subject_type,
             actor_id=actor_id,
             created_on=created_on,
-            actor=actor,
             target_id=target_id,
             target_type=target_type,
             deleted_subject_identifier=deleted_subject_identifier,
             deleted_target_identifier=deleted_target_identifier,
+            deleted_actor_identifier=deleted_actor_identifier,
+            actor=actor,
             data_product=data_product,
             user=user,
             output_port=output_port,
             technical_asset=technical_asset,
+            exploration=exploration,
+            identity=identity,
+            announcement=announcement,
         )
 
         get_event_history_response_item.additional_properties = d

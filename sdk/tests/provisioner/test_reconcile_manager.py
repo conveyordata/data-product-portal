@@ -232,6 +232,51 @@ async def test_failure_requeues_with_backoff_then_succeeds():
     assert reconciler.calls.count(key) == 3
 
 
+async def test_failure_waits_for_backoff_before_retrying():
+    reconciler = RecordingReconciler()
+    key = uuid.uuid4()
+    reconciler.fail_times[key] = 1
+    rate_limiter = RateLimiter(base_delay=0.3, max_delay=10, factor=2.0)
+    manager = _manager(
+        reconciler, default_delay=0.0, rate_limiter=rate_limiter, num_workers=1
+    )
+    manager.start()
+
+    await _enqueue(manager, key)
+    await _drain(reconciler, expected=1)
+    await asyncio.sleep(0.15)
+    assert reconciler.calls.count(key) == 1
+
+    await _drain(reconciler, expected=2)
+    await manager.stop()
+    assert reconciler.calls.count(key) == 2
+
+
+async def test_worker_survives_unexpected_error():
+    class BrokenRateLimiter(RateLimiter):
+        def when(self, key):
+            raise RuntimeError("rate limiter broke")
+
+    reconciler = RecordingReconciler()
+    failing, healthy = uuid.uuid4(), uuid.uuid4()
+    reconciler.fail_times[failing] = 1
+    manager = _manager(
+        reconciler,
+        default_delay=0.0,
+        rate_limiter=BrokenRateLimiter(),
+        num_workers=1,
+    )
+    manager.start()
+
+    await _enqueue(manager, failing)
+    await _drain(reconciler, expected=1)
+    await _enqueue(manager, healthy)
+    await _drain(reconciler, expected=2)
+    await manager.stop()
+
+    assert reconciler.calls == [failing, healthy]
+
+
 async def test_manager_dispatches_to_correct_reconciler():
     exploration = RecordingReconciler()
     data_product = RecordingReconciler()
@@ -369,6 +414,84 @@ async def test_event_handler_enqueues_data_product():
     await _drain(reconciler, expected=1)
     await manager.stop()
     assert reconciler.calls == [data_product_id]
+
+
+async def test_event_handler_enqueues_domain():
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DOMAIN: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(manager)
+    domain_id = uuid.uuid4()
+
+    await handler.dispatch_routing(_build_request(_envelope("domain.event", domain_id)))
+
+    await _drain(reconciler, expected=1)
+    await manager.stop()
+    assert reconciler.calls == [domain_id]
+
+
+async def test_event_handler_enqueues_data_product_on_environment_added():
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DATA_PRODUCT: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(manager)
+    data_product_id = uuid.uuid4()
+    payload = _envelope("data_product.environment_added", data_product_id)
+    payload["data"] = {
+        "data_product_id": str(data_product_id),
+        "environment": "dev",
+        "creation_date": "2026-10-12T11:00:00",
+    }
+
+    await handler.dispatch_routing(_build_request(payload))
+
+    await _drain(reconciler, expected=1)
+    await manager.stop()
+    assert reconciler.calls == [data_product_id]
+
+
+async def test_event_handler_acknowledges_queued_and_ignored_events():
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DOMAIN: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(manager)
+
+    queued = await handler.dispatch_routing(
+        _build_request(_envelope("domain.event", uuid.uuid4()))
+    )
+    ignored = await handler.dispatch_routing(
+        _build_request(_envelope("exploration.event", uuid.uuid4()))
+    )
+
+    await manager.stop()
+    assert queued == {"status": "queued"}
+    assert ignored["status"] == "ignored"
+
+
+async def test_event_handler_ignores_domain_role_assignment_events():
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DOMAIN: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(manager)
+    payload = _envelope("domain_role_assignment.event", uuid.uuid4())
+    payload["data"] |= {
+        "domain_id": str(uuid.uuid4()),
+        "identity_id": str(uuid.uuid4()),
+    }
+
+    result = await handler.dispatch_routing(_build_request(payload))
+
+    await manager.stop()
+    assert result["status"] == "ignored"
+    assert reconciler.calls == []
 
 
 async def test_event_handler_enqueues_input_port_target_producer():

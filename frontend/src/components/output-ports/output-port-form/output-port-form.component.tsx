@@ -1,3 +1,4 @@
+import { InfoCircleOutlined } from '@ant-design/icons';
 import {
     Alert,
     Button,
@@ -15,6 +16,7 @@ import {
     Space,
     Tooltip,
     Typography,
+    theme,
 } from 'antd';
 import { type Ref, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,12 +33,9 @@ import {
     useGetAllAccessDurationsQuery,
     useIsTimeBoundAccessEnabledQuery,
 } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
+import { useGetOutputPortAccessTypesQuery } from '@/store/api/services/generated/configurationOutputPortAccessTypesApi.ts';
 import { useGetTagsQuery } from '@/store/api/services/generated/configurationTagsApi.ts';
-import {
-    DataProductVisibility,
-    OutputPortAccessType,
-    useGetDataProductQuery,
-} from '@/store/api/services/generated/dataProductsApi.ts';
+import { DataProductVisibility, useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
 import {
     type CreateOutputPortRequest,
     type OutputPortUpdate,
@@ -59,11 +58,12 @@ import {
     createMarketplaceOutputPortPath,
     createOutputPortPath,
 } from '@/types/navigation.ts';
-import { getDatasetAccessTypeLabel } from '@/utils/access-type.helper.ts';
-import { useGetDataProductOwnerIds } from '@/utils/data-product-user-role.helper';
+import { compareAccessFunctions, fitsDataProductVisibility } from '@/utils/access-function.helper.tsx';
+import { useGetDataProductOwners } from '@/utils/data-product-role.helper';
 import { useGetDatasetOwnerIds } from '@/utils/dataset-user-role.helper.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 import { selectFilterOptionByLabel, selectFilterOptionByLabelAndValue } from '@/utils/form.helper.ts';
+import { isUserIdentity } from '@/utils/identity.ts';
 import styles from './output-port-form.module.scss';
 
 const PRODUCT_TYPE_LABELS: Record<string, string> = {
@@ -227,53 +227,90 @@ const { TextArea } = Input;
 const DEBOUNCE = 500;
 
 export function AccessTypeSection({
+    id,
     value,
     onChange,
-    block = true,
     hiddenDataProduct = false,
 }: {
-    value?: OutputPortAccessType;
-    onChange?: (value: OutputPortAccessType) => void;
-    block?: boolean;
+    id?: string;
+    value?: string;
+    onChange?: (value?: string) => void;
     hiddenDataProduct: boolean;
 }) {
     const { t } = useTranslation();
-    const selectedValue = hiddenDataProduct ? OutputPortAccessType.Private : value;
-    const options = [
-        {
-            value: OutputPortAccessType.Unrestricted,
-            tooltip: t(
-                'Unrestricted Output Ports are visible and accessible to use by anyone, only allowed when the Data Product is not hidden',
-            ),
-        },
-        {
-            value: OutputPortAccessType.Restricted,
-            tooltip: t(
-                'Restricted Output Ports are visible to everyone but require permission to use, only allowed when the Data Product is not hidden',
-            ),
-        },
-        {
-            value: OutputPortAccessType.Private,
-            tooltip: t('Private Output Ports are only visible to owners and users with access'),
-        },
-    ].map(({ value, tooltip }) => ({
-        label: (
-            <Tooltip title={tooltip}>
-                <span>{getDatasetAccessTypeLabel(t, value)}</span>
-            </Tooltip>
-        ),
-        value,
-        disabled: hiddenDataProduct && value !== OutputPortAccessType.Private,
-    }));
+    const { token } = theme.useToken();
+    const { data: { output_port_access_types: accessTypes = [] } = {}, isFetching } =
+        useGetOutputPortAccessTypesQuery(undefined);
+
+    useEffect(() => {
+        if (isFetching || value !== undefined) return;
+        const selectable = accessTypes.filter((accessType) =>
+            fitsDataProductVisibility(accessType.access_function, hiddenDataProduct),
+        );
+        if (selectable.length === 1) onChange?.(selectable[0].id);
+    }, [isFetching, value, accessTypes, hiddenDataProduct, onChange]);
+
+    const options = accessTypes
+        .map((accessType) => ({
+            label: accessType.name,
+            value: accessType.id,
+            description: accessType.description,
+            accessFunction: accessType.access_function,
+            disabled: !fitsDataProductVisibility(accessType.access_function, hiddenDataProduct),
+        }))
+        .sort(
+            (a, b) =>
+                Number(a.disabled) - Number(b.disabled) || compareAccessFunctions(a.accessFunction, b.accessFunction),
+        );
+
+    const selectedDescription = options.find((option) => option.value === value)?.description;
 
     return (
-        <Radio.Group
-            value={selectedValue}
-            options={options}
-            optionType="button"
-            block={block}
-            onChange={(e) => onChange?.(e.target.value)}
-        />
+        <Flex vertical gap="small">
+            <Select
+                data-cy="output-port-access-type"
+                id={id}
+                value={value}
+                onChange={onChange}
+                options={options}
+                showSearch={{ optionFilterProp: 'label' }}
+                placeholder={t('Select an access type')}
+                optionRender={({ label, data: { description, disabled } }) => (
+                    <Flex vertical>
+                        {label}
+                        {description && (
+                            <Typography.Text type="secondary" disabled={disabled}>
+                                {description}
+                            </Typography.Text>
+                        )}
+                    </Flex>
+                )}
+                styles={hiddenDataProduct ? { popup: { root: { padding: 0, overflow: 'hidden' } } } : undefined}
+                popupRender={(menu) =>
+                    hiddenDataProduct ? (
+                        <div data-cy="output-port-access-type-options">
+                            <div style={{ padding: token.paddingXXS }}>{menu}</div>
+                            <Flex
+                                gap="small"
+                                style={{
+                                    padding: `${token.paddingXS}px ${token.paddingXXS + token.controlPaddingHorizontal}px`,
+                                    borderTop: `${token.lineWidth}px solid ${token.colorSplit}`,
+                                    background: token.colorPrimaryBg,
+                                }}
+                            >
+                                <InfoCircleOutlined style={{ color: token.colorPrimary }} />
+                                <Typography.Text>
+                                    {t('Hidden Data Products can only have hidden Output Ports')}
+                                </Typography.Text>
+                            </Flex>
+                        </div>
+                    ) : (
+                        <div data-cy="output-port-access-type-options">{menu}</div>
+                    )
+                }
+            />
+            {selectedDescription && <Typography.Text type="secondary">{selectedDescription}</Typography.Text>}
+        </Flex>
     );
 }
 
@@ -288,7 +325,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         },
     );
     const { data: dataProduct, isFetching: isFetchingDataProduct } = useGetDataProductQuery(dataProductId || '');
-    const { data: { users = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery();
+    const { data: { users = [] } = {}, isFetching: isFetchingUsers } = useGetUsersQuery(undefined);
     const { data: { tags: availableTags = [] } = {}, isFetching: isFetchingTags } = useGetTagsQuery();
     const [createDataset, { isLoading: isCreating }] = useCreateOutputPortMutation();
     const [updateDataset, { isLoading: isUpdating }] = useUpdateOutputPortMutation();
@@ -302,7 +339,13 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
 
     const [canEditNamespace, setCanEditNamespace] = useState<boolean>(false);
 
-    const { data: create_access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT });
+    const { data: create_access } = useCheckAccessQuery(
+        {
+            resource: dataProductId,
+            action: AuthorizationAction.DATA_PRODUCT__CREATE_OUTPUT_PORT,
+        },
+        { skip: mode !== 'create' || !dataProductId },
+    );
     const { data: update_access } = useCheckAccessQuery(
         {
             resource: outputPortId,
@@ -347,7 +390,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
                     description: values.description,
                     owners: values.owners,
                     tag_ids: values.tag_ids ?? [],
-                    access_type: values.access_type,
+                    access_type_id: values.access_type_id,
                     data_product_access_duration_type: values.data_product_access_duration_type,
                     exploration_access_duration_type: values.exploration_access_duration_type,
                 };
@@ -375,7 +418,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
                     namespace: values.namespace,
                     description: values.description,
                     tag_ids: values.tag_ids,
-                    access_type: values.access_type,
+                    access_type_id: values.access_type_id,
                     data_product_access_duration_type: values.data_product_access_duration_type,
                     exploration_access_duration_type: values.exploration_access_duration_type,
                 };
@@ -428,7 +471,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         }
     };
 
-    const fetchNamespaceDebounced = useDebouncedCallback((name: string) => sanitizeResourceName(name), DEBOUNCE);
+    const fetchNamespaceDebounced = useDebouncedCallback((name: string) => sanitizeResourceName({ name }), DEBOUNCE);
 
     useEffect(() => {
         if (mode === 'create' && !canEditNamespace) {
@@ -456,7 +499,10 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         [validateResourceName],
     );
     const datasetOwners = useGetDatasetOwnerIds(currentOutputPort?.id);
-    const dataProductOwners = useGetDataProductOwnerIds(dataProduct?.id);
+    const dataProductOwners = useGetDataProductOwners(dataProduct?.id)
+        ?.filter(isUserIdentity)
+        .filter((owner) => !owner.deactivated_at)
+        .map((owner) => owner.id);
     const ownerIds = mode === 'edit' ? datasetOwners : dataProductOwners;
     const isHiddenDataProduct = dataProduct?.visibility === DataProductVisibility.Hidden;
 
@@ -466,16 +512,6 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         }
     }, [mode, dataProductOwners, form]);
 
-    useEffect(() => {
-        if (
-            mode === 'create' &&
-            isHiddenDataProduct &&
-            form.getFieldValue('access_type') !== OutputPortAccessType.Private
-        ) {
-            form.setFieldValue('access_type', OutputPortAccessType.Private);
-        }
-    }, [form, isHiddenDataProduct, mode]);
-
     if (mode === 'edit' && (!currentOutputPort || ownerIds === undefined)) {
         return <Skeleton active />;
     }
@@ -484,12 +520,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         name: currentOutputPort?.name,
         namespace: currentOutputPort?.namespace,
         description: currentOutputPort?.description,
-        access_type:
-            mode === 'create'
-                ? isHiddenDataProduct
-                    ? OutputPortAccessType.Private
-                    : OutputPortAccessType.Unrestricted
-                : currentOutputPort?.access_type,
+        access_type_id: currentOutputPort?.access_type.id,
         tag_ids: currentOutputPort?.tags.map((tag) => tag.id),
         owners: ownerIds,
         data_product_access_duration_type: currentOutputPort?.data_product_access_duration_type,
@@ -556,9 +587,9 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
                 </Form.Item>
             )}
             <Form.Item<CreateOutputPortRequest>
-                name="access_type"
+                name="access_type_id"
                 label={t('Access Type')}
-                tooltip={t('The access type of the Output Port')}
+                tooltip={t('The access type of the Output Port, which determines who can see and access it')}
                 rules={[
                     {
                         required: true,

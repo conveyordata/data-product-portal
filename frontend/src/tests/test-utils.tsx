@@ -1,3 +1,4 @@
+import { StyleProvider } from '@ant-design/cssinjs';
 import { configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
 import { type RenderOptions, render } from '@testing-library/react';
@@ -17,10 +18,10 @@ import wizardSlice from '@/store/features/wizard/wizard-slice.ts';
 import i18n from './i18n';
 
 type TestStorePreloadedState = {
-    cart?: { DatasetIds: string[] };
+    cart?: { DatasetIds: string[]; accessModeId?: string };
 };
 
-function createTestStore() {
+export function createTestStore() {
     const store = configureStore({
         reducer: {
             auth: authSlice,
@@ -49,27 +50,32 @@ export function renderWithProviders(ui: ReactElement, options?: RenderWithProvid
     }
     if (preloadedState?.cart?.DatasetIds) {
         for (const datasetId of preloadedState.cart.DatasetIds) {
-            store.dispatch(addOutputPortToCart({ outputPortId: datasetId }));
+            store.dispatch(
+                addOutputPortToCart({ outputPortId: datasetId, accessModeId: preloadedState.cart.accessModeId }),
+            );
         }
     }
 
+    // biome-ignore lint/correctness/noComponentHookFactories: closes over a per-test store, see https://redux.js.org/usage/writing-tests#setting-up-a-reusable-test-render-function
     const Wrapper = ({ children }: { children: ReactNode }) => {
         return (
-            <Provider store={store}>
-                <I18nextProvider i18n={i18n}>
-                    <FeedbackBridge />
-                    <BreadcrumbProvider>
-                        <NuqsTestingAdapter hasMemory={true}>
-                            {routerProps ? <MemoryRouter {...routerProps}>{children}</MemoryRouter> : children}
-                        </NuqsTestingAdapter>
-                    </BreadcrumbProvider>
-                </I18nextProvider>
-            </Provider>
+            <StyleProvider mock="server">
+                <Provider store={store}>
+                    <I18nextProvider i18n={i18n}>
+                        <FeedbackBridge />
+                        <BreadcrumbProvider>
+                            <NuqsTestingAdapter hasMemory={true}>
+                                {routerProps ? <MemoryRouter {...routerProps}>{children}</MemoryRouter> : children}
+                            </NuqsTestingAdapter>
+                        </BreadcrumbProvider>
+                    </I18nextProvider>
+                </Provider>
+            </StyleProvider>
         );
     };
 
     return render(ui, { wrapper: Wrapper, ...renderOptions });
 }
 
-export { fireEvent, screen, waitFor, within } from '@testing-library/react';
+export { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';

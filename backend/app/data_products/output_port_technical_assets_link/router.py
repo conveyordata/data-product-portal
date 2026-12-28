@@ -1,139 +1,36 @@
-from copy import deepcopy
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends
 
-from app.authorization.role_assignments.output_port.service import RoleAssignmentService
-from app.core.auth.auth import get_authenticated_user
+from app.configuration.allowed_consumers.service import CONSUMERS_CUT_OFF_ERROR
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
-from app.core.authz.resolvers import (
-    DataProductResolver,
-    OutputPortResolver,
-)
+from app.core.authz.resolvers import DataProductResolver
 from app.core.errors.router_responses import process_errors_as_route_responses
 from app.data_products.output_port_technical_assets_link.schema_request import (
-    ApproveLinkBetweenTechnicalAssetAndOutputPortRequest,
-    DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
     LinkTechnicalAssetToOutputPortRequest,
     UnLinkTechnicalAssetToOutputPortRequest,
 )
 from app.data_products.output_port_technical_assets_link.schema_response import (
     LinkTechnicalAssetsToOutputPortResponse,
 )
-from app.data_products.output_port_technical_assets_link.service import (
-    TechnicalAssetOutputPortService,
-)
-from app.data_products.technical_assets import email
 from app.data_products.technical_assets.service import (
     TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR,
+    TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR,
     TECHNICAL_ASSET_ALREADY_LINKED_ERROR,
     TECHNICAL_ASSET_NOT_ACTIVE_ERROR,
     TechnicalAssetService,
 )
-from app.database.deps import get_db_session
-from app.events.enums import EventReferenceEntity, EventType
+from app.database.deps import DbSession
+from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
 from app.users.notifications.service import NotificationService
-from app.users.schema import User
 
 router = APIRouter(
     tags=["Data Products - Technical assets"],
     prefix="/v2/data_products/{data_product_id}/output_ports/{output_port_id}/technical_assets",
 )
-
-
-@router.post(
-    "/approve_link_request",
-    responses=process_errors_as_route_responses(
-        [
-            TECHNICAL_ASSET_NOT_ACTIVE_ERROR,
-            TECHNICAL_ASSET_ALREADY_LINKED_ERROR,
-            TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR,
-        ]
-    ),
-    dependencies=[
-        Depends(
-            Authorization.enforce(
-                Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-                OutputPortResolver,
-                object_id="output_port_id",
-            )
-        ),
-    ],
-)
-def approve_output_port_technical_asset_link(
-    data_product_id: UUID,
-    output_port_id: UUID,
-    link_request: ApproveLinkBetweenTechnicalAssetAndOutputPortRequest,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
-) -> None:
-    output_link = TechnicalAssetOutputPortService(db).approve_technical_asset_link(
-        data_product_id=data_product_id,
-        technical_asset_id=link_request.technical_asset_id,
-        output_port_id=output_port_id,
-        actor=authenticated_user,
-    )
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_OUTPUT_DATASET_LINK_APPROVED,
-            subject_id=output_link.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
-            target_id=output_link.technical_asset_id,
-            target_type=EventReferenceEntity.DATA_OUTPUT,
-            actor_id=authenticated_user.id,
-        ),
-    )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=output_link.output_port_id,
-        event_id=event_id,
-        extra_receiver_ids=[output_link.requested_by_id],
-    )
-
-
-@router.post(
-    "/deny_link_request",
-    dependencies=[
-        Depends(
-            Authorization.enforce(
-                Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-                OutputPortResolver,
-                object_id="output_port_id",
-            )
-        ),
-    ],
-)
-def deny_output_port_technical_asset_link(
-    data_product_id: UUID,
-    output_port_id: UUID,
-    link_request: DenyLinkBetweenTechnicalAssetAndOutputPortRequest,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
-) -> None:
-    output_link = TechnicalAssetOutputPortService(db).deny_technical_asset_link(
-        data_product_id=data_product_id,
-        technical_asset_id=link_request.technical_asset_id,
-        output_port_id=output_port_id,
-        actor=authenticated_user,
-    )
-
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_OUTPUT_DATASET_LINK_DENIED,
-            subject_id=output_link.output_port_id,
-            subject_type=EventReferenceEntity.DATASET,
-            target_id=output_link.technical_asset_id,
-            target_type=EventReferenceEntity.DATA_OUTPUT,
-            actor_id=authenticated_user.id,
-        ),
-    )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=output_link.output_port_id,
-        event_id=event_id,
-        extra_receiver_ids=[output_link.requested_by_id],
-    )
 
 
 @router.post(
@@ -145,6 +42,15 @@ def deny_output_port_technical_asset_link(
                 "application/json": {"example": {"detail": "Data Product id not found"}}
             },
         },
+        **process_errors_as_route_responses(
+            [
+                TECHNICAL_ASSET_NOT_ACTIVE_ERROR,
+                TECHNICAL_ASSET_ALREADY_LINKED_ERROR,
+                TECHNICAL_ASSET_ACCESS_MODES_INCOMPATIBLE_ERROR,
+                TECHNICAL_ASSET_ALLOWS_NO_CONSUMERS_ERROR,
+                CONSUMERS_CUT_OFF_ERROR,
+            ]
+        ),
     },
     dependencies=[
         Depends(
@@ -160,42 +66,23 @@ def link_output_port_to_technical_asset(
     data_product_id: UUID,
     output_port_id: UUID,
     link_request: LinkTechnicalAssetToOutputPortRequest,
-    background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> LinkTechnicalAssetsToOutputPortResponse:
     output_port_link = TechnicalAssetService(db).link_output_port_to_technical_asset(
-        data_product_id,
-        link_request.technical_asset_id,
-        output_port_id,
-        actor=authenticated_user,
+        data_product_id, link_request.technical_asset_id, output_port_id
     )
 
     EventService(db).create_event(
         CreateEvent(
-            name=EventType.DATA_OUTPUT_DATASET_LINK_REQUESTED,
+            name=EventType.DATA_OUTPUT_DATASET_LINK_ADDED,
             subject_id=link_request.technical_asset_id,
-            subject_type=EventReferenceEntity.DATA_OUTPUT,
+            subject_type=EventEntityType.TECHNICAL_ASSET,
             target_id=output_port_id,
-            target_type=EventReferenceEntity.DATASET,
+            target_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
     )
-
-    approvers = RoleAssignmentService(db).users_with_authz_action(
-        output_port_link.output_port_id,
-        Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-    )
-    other_approvers = [a for a in approvers if a != authenticated_user]
-    if other_approvers:
-        background_tasks.add_task(
-            email.send_link_output_port_email(
-                output_port_link.output_port,
-                output_port_link.technical_asset,
-                requester=deepcopy(authenticated_user),
-                approvers=[deepcopy(approver) for approver in other_approvers],
-            )
-        )
     return LinkTechnicalAssetsToOutputPortResponse(link_id=output_port_link.id)
 
 
@@ -223,8 +110,8 @@ def unlink_output_port_from_technical_asset(
     data_product_id: UUID,
     output_port_id: UUID,
     link_request: UnLinkTechnicalAssetToOutputPortRequest,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     technical_asset = TechnicalAssetService(db).unlink_output_port_from_technical_asset(
         data_product_id=data_product_id,
@@ -236,9 +123,9 @@ def unlink_output_port_from_technical_asset(
         CreateEvent(
             name=EventType.DATA_OUTPUT_DATASET_LINK_REMOVED,
             subject_id=link_request.technical_asset_id,
-            subject_type=EventReferenceEntity.DATA_OUTPUT,
+            subject_type=EventEntityType.TECHNICAL_ASSET,
             target_id=output_port_id,
-            target_type=EventReferenceEntity.DATASET,
+            target_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
     )

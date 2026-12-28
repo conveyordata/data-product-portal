@@ -2,9 +2,15 @@ import uuid
 from typing import TYPE_CHECKING, Optional
 
 from fastapi import HTTPException, status
-from pgvector.sqlalchemy import Vector
-from sqlalchemy import Column, Enum, ForeignKey, String, event, func, or_, select
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy import (
+    UUID,
+    Enum,
+    ForeignKey,
+    ForeignKeyConstraint,
+    String,
+    func,
+    select,
+)
 from sqlalchemy.orm import (
     Mapped,
     Session,
@@ -13,118 +19,43 @@ from sqlalchemy.orm import (
     foreign,
     mapped_column,
     relationship,
-    with_loader_criteria,
 )
 
-from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import (
     InputPort,
 )
-from app.authorization.role_assignments.data_product.model import (
-    DataProductRoleAssignment,
-)
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.role_assignments.output_port.model import (
+from app.authorization.role_assignments.output_port.model import (  # noqa: TC001
     DatasetRoleAssignment,
 )
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_modes.model import AccessMode
-from app.configuration.tags.model import Tag, tag_output_port_table
-from app.core.authz.db_utils import (
-    is_system_account,
-    is_user_admin,
+from app.configuration.output_port_access_types.model import (
+    OutputPortAccessType,
 )
+from app.configuration.tags.model import Tag, tag_output_port_table
 from app.core.webhooks.events import OutputPortEvent
 from app.data_products.output_port_technical_assets_link.model import (
     TechnicalAssetOutputPortAssociation,
 )
 from app.data_products.output_ports.data_quality.model import (  # noqa: TCH001
     DataQualitySummary,
+    latest_data_quality_summary,
 )
-from app.data_products.output_ports.enums import OutputPortAccessType
+from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.status import OutputPortStatus
 from app.data_products.technical_assets.model import TechnicalAssetAccessMode
-from app.database.database import Base, ensure_exists
+from app.database.database import (
+    Base,
+    ensure_exists,
+)
 from app.database.event_mixin import EventTrackedMixin
-from app.groups.model import GroupMembership
 from app.shared.model import BaseORM
 
 if TYPE_CHECKING:
     from app.configuration.data_product_settings.model import DataProductSettingValue
     from app.data_products.model import (
         DataProduct,
-    )
-
-
-def _has_user_access_to_private_output_port(cls, user_id: uuid.UUID):
-    return (
-        select(DatasetRoleAssignment.id)
-        .where(DatasetRoleAssignment.output_port_id == cls.id)
-        .where(DatasetRoleAssignment.user_id == user_id)
-        .where(DatasetRoleAssignment.decision == DecisionStatus.APPROVED)
-        .exists()
-    )
-
-
-def _has_user_access_to_private_output_port_via_data_product(cls, user_id: uuid.UUID):
-    user_group_ids = (
-        select(GroupMembership.group_id)
-        .where(GroupMembership.member_identity_id == user_id)
-        .correlate_except(GroupMembership)
-    )
-
-    return (
-        select(DataProductRoleAssignment.id)
-        .where(DataProductRoleAssignment.data_product_id == cls.data_product_id)
-        .where(
-            or_(
-                DataProductRoleAssignment.identity_id == user_id,
-                DataProductRoleAssignment.identity_id.in_(user_group_ids),
-            )
-        )
-        .where(DataProductRoleAssignment.decision == DecisionStatus.APPROVED)
-        .exists()
-    )
-
-
-def _has_user_access_through_input_port(cls, user_id: uuid.UUID):
-    input_ports = InputPort.__table__
-    assignments = DataProductRoleAssignment.__table__
-    user_group_ids = (
-        select(GroupMembership.group_id)
-        .where(GroupMembership.member_identity_id == user_id)
-        .correlate_except(GroupMembership)
-    )
-    return (
-        select(assignments.c.id)
-        .where(
-            or_(
-                assignments.c.identity_id == user_id,
-                assignments.c.identity_id.in_(user_group_ids),
-            ),
-            assignments.c.decision == DecisionStatus.APPROVED,
-            assignments.c.data_product_id.in_(
-                select(input_ports.c.consuming_abstract_data_product_id)
-                .where(
-                    input_ports.c.dataset_id == cls.id,
-                    input_ports.c.status == InputPortStatus.APPROVED,
-                )
-                .correlate_except(input_ports)
-            ),
-        )
-        .correlate_except(assignments)
-        .exists()
-    )
-
-
-def _access_type_filter_for_user(user_id: uuid.UUID):
-    return or_(
-        OutputPort.access_type != OutputPortAccessType.PRIVATE,
-        _has_user_access_to_private_output_port(OutputPort, user_id),
-        _has_user_access_to_private_output_port_via_data_product(OutputPort, user_id),
-        _has_user_access_through_input_port(OutputPort, user_id),
-        is_user_admin(user_id),
-        is_system_account(user_id),
     )
 
 
@@ -145,23 +76,39 @@ output_port_access_modes = (
 
 class OutputPort(Base, BaseORM, EventTrackedMixin):
     __tablename__ = "datasets"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    namespace = Column(String)
-    name = Column(String)
-    description = Column(String)
-    about = Column(String)
-    access_type = Column(
-        Enum(OutputPortAccessType), default=OutputPortAccessType.UNRESTRICTED
+    __table_args__ = (
+        # access_function is a copy of access_type.access_function;
+        # the database keeps it in sync when an access type is remapped.
+        ForeignKeyConstraint(
+            ["access_type_id", "access_function"],
+            [
+                "output_port_access_types.id",
+                "output_port_access_types.access_function",
+            ],
+            name="datasets_access_type_fkey",
+            onupdate="CASCADE",
+        ),
     )
-    status: OutputPortStatus = Column(
-        Enum(OutputPortStatus), default=OutputPortStatus.ACTIVE
-    )
-    usage = Column(String, nullable=True)
-    search_vector = Column(TSVECTOR)
-    embeddings = deferred(Column(Vector(384)))
 
-    data_product_id: Mapped[UUID] = mapped_column(ForeignKey("data_products.id"))
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    namespace: Mapped[str] = mapped_column(String, nullable=True)
+    name: Mapped[str] = mapped_column(String, nullable=True)
+    description: Mapped[str | None] = mapped_column(String)
+    about: Mapped[str | None] = mapped_column(String)
+    access_function: Mapped[OutputPortAccessFunction] = mapped_column(
+        Enum(OutputPortAccessFunction, native_enum=False), nullable=False
+    )
+    status: Mapped[OutputPortStatus] = mapped_column(
+        Enum(OutputPortStatus), default=OutputPortStatus.ACTIVE, nullable=True
+    )
+    usage: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    data_product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_products.id"))
+    access_type_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=False, index=True
+    )
 
     assignments: Mapped[list["DatasetRoleAssignment"]] = relationship(
         back_populates="output_port",
@@ -180,13 +127,16 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
         relationship(
             "TechnicalAssetOutputPortAssociation",
             back_populates="output_port",
-            order_by="TechnicalAssetOutputPortAssociation.status.desc()",
+            order_by="TechnicalAssetOutputPortAssociation.created_on",
             cascade="all, delete-orphan",
             lazy="raise",
         )
     )
     tags: Mapped[list[Tag]] = relationship(
-        secondary=tag_output_port_table, back_populates="output_ports", lazy="selectin"
+        secondary=tag_output_port_table,
+        back_populates="output_ports",
+        lazy="selectin",
+        passive_deletes=True,
     )
     data_product_settings: Mapped[list["DataProductSettingValue"]] = relationship(
         "DataProductSettingValue",
@@ -195,19 +145,22 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
         order_by="DataProductSettingValue.output_port_id",
         lazy="raise",
     )
+    access_type: Mapped[OutputPortAccessType] = relationship(lazy="joined")
     data_product: Mapped["DataProduct"] = relationship(
         back_populates="datasets", lazy="joined"
     )
     quality_summary: Mapped[Optional[DataQualitySummary]] = relationship(
-        foreign_keys=[DataQualitySummary.output_port_id],
-        lazy="joined",
+        latest_data_quality_summary,
+        primaryjoin=lambda: (
+            foreign(latest_data_quality_summary().output_port_id) == OutputPort.id
+        ),
+        lazy="selectin",
         uselist=False,
-        cascade="all, delete-orphan",
+        viewonly=True,
     )
 
     @property
-    def quality_status(self) -> Optional[str]:
-        """Returns the overall_status from the quality_summary if it exists."""
+    def data_quality_status(self) -> Optional[str]:
         return self.quality_summary.overall_status if self.quality_summary else None
 
     @property
@@ -273,9 +226,9 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
 
 
 def ensure_output_port_exists(
-    output_port_id: UUID,
+    output_port_id: uuid.UUID,
     db: Session,
-    data_product_id: Optional[UUID] = None,
+    data_product_id: Optional[uuid.UUID] = None,
     **kwargs,
 ) -> OutputPort:
     output_port: OutputPort = ensure_exists(output_port_id, db, OutputPort, **kwargs)
@@ -285,27 +238,3 @@ def ensure_output_port_exists(
             detail=f"Required item {output_port_id} does not exist",
         )
     return output_port
-
-
-@event.listens_for(Session, "do_orm_execute")
-def enforce_private_output_port_filter(execute_state):
-    if not execute_state.is_select:
-        return
-
-    if execute_state.execution_options.get("skip_output_port_access_type_filter"):
-        return
-
-    # The current user is only set while serving a request. Everything else
-    # (migrations, casbin, startup sync) is a system level operation that is not
-    # performed on behalf of a user and therefore has nothing to filter against.
-    user_id = execute_state.session.info.get("current_user_id")
-    if user_id is None:
-        return
-
-    execute_state.statement = execute_state.statement.options(
-        with_loader_criteria(
-            OutputPort,
-            lambda cls: _access_type_filter_for_user(user_id),
-            include_aliases=True,
-        )
-    )

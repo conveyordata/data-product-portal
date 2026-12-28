@@ -1,4 +1,5 @@
 import json
+from typing import Optional
 from uuid import UUID
 
 import httpx
@@ -12,21 +13,21 @@ from app.core.auth.credentials import AWSCredentials
 from app.core.aws.boto3_clients import get_client
 from app.data_products.model import DataProduct as DataProductModel
 from app.settings import settings
-from app.users.schema import User
+from app.users.model import User as UserModel
 
 
-def get_aws_temporary_credentials(role_arn: str, *, actor: User) -> AWSCredentials:
+def get_aws_temporary_credentials(role_arn: str, *, actor: UserModel) -> AWSCredentials:
     email = actor.email
     try:
         response = get_client("sts").assume_role(
             RoleArn=role_arn,
             RoleSessionName=email,
         )
-    except ClientError:
+    except ClientError as err:
         raise HTTPException(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
             detail="Please contact us on how to integrate with AWS",
-        )
+        ) from err
 
     return AWSCredentials(**response.get("Credentials"))
 
@@ -42,7 +43,7 @@ def _get_data_product_role_arn(id: UUID, environment: str, db: Session) -> str:
     return role_arn
 
 
-def get_aws_url(id: UUID, db: Session, actor: User, environment: str) -> str:
+def get_aws_url(id: UUID, db: Session, actor: UserModel, environment: str) -> str:
     role = _get_data_product_role_arn(id, environment, db)
     json_credentials = get_aws_temporary_credentials(role, actor=actor)
 
@@ -77,3 +78,18 @@ def get_aws_url(id: UUID, db: Session, actor: User, environment: str) -> str:
     )
 
     return str(request.url)
+
+
+def get_aws_plugin_url(
+    cls: type[object],
+    id: UUID,
+    db: Session,
+    actor: UserModel,
+    environment: Optional[str] = None,
+) -> str:
+    if environment is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Environment is required to get the AWS URL",
+        )
+    return get_aws_url(id, db, actor, environment)

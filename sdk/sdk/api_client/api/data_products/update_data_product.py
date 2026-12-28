@@ -9,6 +9,9 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.data_product_update import DataProductUpdate
 from ...models.http_validation_error import HTTPValidationError
+from ...models.invalid_environment_configuration_response import (
+    InvalidEnvironmentConfigurationResponse,
+)
 from ...models.update_data_product_response import UpdateDataProductResponse
 from ...types import Response
 
@@ -37,11 +40,24 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Any | HTTPValidationError | UpdateDataProductResponse | None:
+) -> (
+    Any
+    | HTTPValidationError
+    | InvalidEnvironmentConfigurationResponse
+    | UpdateDataProductResponse
+    | None
+):
     if response.status_code == 200:
         response_200 = UpdateDataProductResponse.from_dict(response.json())
 
         return response_200
+
+    if response.status_code == 400:
+        response_400 = InvalidEnvironmentConfigurationResponse.from_dict(
+            response.json()
+        )
+
+        return response_400
 
     if response.status_code == 404:
         response_404 = cast(Any, None)
@@ -60,7 +76,12 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[Any | HTTPValidationError | UpdateDataProductResponse]:
+) -> Response[
+    Any
+    | HTTPValidationError
+    | InvalidEnvironmentConfigurationResponse
+    | UpdateDataProductResponse
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -74,7 +95,12 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: DataProductUpdate,
-) -> Response[Any | HTTPValidationError | UpdateDataProductResponse]:
+) -> Response[
+    Any
+    | HTTPValidationError
+    | InvalidEnvironmentConfigurationResponse
+    | UpdateDataProductResponse
+]:
     """Update Data Product
 
     Args:
@@ -86,7 +112,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | HTTPValidationError | UpdateDataProductResponse]
+        Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | UpdateDataProductResponse]
     """
 
     kwargs = _get_kwargs(
@@ -106,7 +132,13 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: DataProductUpdate,
-) -> Any | HTTPValidationError | UpdateDataProductResponse | None:
+) -> (
+    Any
+    | HTTPValidationError
+    | InvalidEnvironmentConfigurationResponse
+    | UpdateDataProductResponse
+    | None
+):
     """Update Data Product
 
     Args:
@@ -118,7 +150,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | HTTPValidationError | UpdateDataProductResponse
+        Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | UpdateDataProductResponse
     """
 
     return sync_detailed(
@@ -133,7 +165,12 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: DataProductUpdate,
-) -> Response[Any | HTTPValidationError | UpdateDataProductResponse]:
+) -> Response[
+    Any
+    | HTTPValidationError
+    | InvalidEnvironmentConfigurationResponse
+    | UpdateDataProductResponse
+]:
     """Update Data Product
 
     Args:
@@ -145,7 +182,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Any | HTTPValidationError | UpdateDataProductResponse]
+        Response[Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | UpdateDataProductResponse]
     """
 
     kwargs = _get_kwargs(
@@ -163,7 +200,13 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: DataProductUpdate,
-) -> Any | HTTPValidationError | UpdateDataProductResponse | None:
+) -> (
+    Any
+    | HTTPValidationError
+    | InvalidEnvironmentConfigurationResponse
+    | UpdateDataProductResponse
+    | None
+):
     """Update Data Product
 
     Args:
@@ -175,7 +218,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Any | HTTPValidationError | UpdateDataProductResponse
+        Any | HTTPValidationError | InvalidEnvironmentConfigurationResponse | UpdateDataProductResponse
     """
 
     return (

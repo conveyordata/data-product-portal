@@ -11,6 +11,7 @@ from ..models.abstract_data_product_status import AbstractDataProductStatus
 from ..models.data_product_visibility import DataProductVisibility
 
 if TYPE_CHECKING:
+    from ..models.data_product_environment import DataProductEnvironment
     from ..models.data_product_type import DataProductType
     from ..models.domain import Domain
     from ..models.tag import Tag
@@ -34,6 +35,7 @@ class GetDataProductResponse:
         domain (Domain):
         type_ (DataProductType):
         visibility (DataProductVisibility):
+        environments (list[DataProductEnvironment]):
         about (None | str):
     """
 
@@ -48,6 +50,7 @@ class GetDataProductResponse:
     domain: Domain
     type_: DataProductType
     visibility: DataProductVisibility
+    environments: list[DataProductEnvironment]
     about: None | str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -78,6 +81,11 @@ class GetDataProductResponse:
 
         visibility = self.visibility.value
 
+        environments = []
+        for environments_item_data in self.environments:
+            environments_item = environments_item_data.to_dict()
+            environments.append(environments_item)
+
         about: None | str
         about = self.about
 
@@ -96,6 +104,7 @@ class GetDataProductResponse:
                 "domain": domain,
                 "type": type_,
                 "visibility": visibility,
+                "environments": environments,
                 "about": about,
             }
         )
@@ -104,9 +113,12 @@ class GetDataProductResponse:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.data_product_type import DataProductType
-        from ..models.domain import Domain
-        from ..models.tag import Tag
+        from ..models.data_product_environment import (
+            DataProductEnvironment,  # noqa: PLC0415
+        )
+        from ..models.data_product_type import DataProductType  # noqa: PLC0415
+        from ..models.domain import Domain  # noqa: PLC0415
+        from ..models.tag import Tag  # noqa: PLC0415
 
         d = dict(src_dict)
         id = UUID(d.pop("id"))
@@ -141,6 +153,13 @@ class GetDataProductResponse:
 
         visibility = DataProductVisibility(d.pop("visibility"))
 
+        environments = []
+        _environments = d.pop("environments")
+        for environments_item_data in _environments:
+            environments_item = DataProductEnvironment.from_dict(environments_item_data)
+
+            environments.append(environments_item)
+
         def _parse_about(data: object) -> None | str:
             if data is None:
                 return data
@@ -160,6 +179,7 @@ class GetDataProductResponse:
             domain=domain,
             type_=type_,
             visibility=visibility,
+            environments=environments,
             about=about,
         )
 

@@ -11,8 +11,18 @@ type AddDataProductFinalizerParams struct {
 	ID uuid.UUID
 }
 
+// AddDomainFinalizerParams is parameters of add_domain_finalizer operation.
+type AddDomainFinalizerParams struct {
+	ID uuid.UUID
+}
+
 // AddExplorationFinalizerParams is parameters of add_exploration_finalizer operation.
 type AddExplorationFinalizerParams struct {
+	ID uuid.UUID
+}
+
+// AddGroupMembersParams is parameters of add_group_members operation.
+type AddGroupMembersParams struct {
 	ID uuid.UUID
 }
 
@@ -24,12 +34,6 @@ type AddOutputPortDataQualityRunParams struct {
 
 // ApproveOutputPortAsInputPortParams is parameters of approve_output_port_as_input_port operation.
 type ApproveOutputPortAsInputPortParams struct {
-	DataProductID uuid.UUID
-	OutputPortID  uuid.UUID
-}
-
-// ApproveOutputPortTechnicalAssetLinkParams is parameters of approve_output_port_technical_asset_link operation.
-type ApproveOutputPortTechnicalAssetLinkParams struct {
 	DataProductID uuid.UUID
 	OutputPortID  uuid.UUID
 }
@@ -50,12 +54,17 @@ type CancelInputPortForExplorationParams struct {
 type CheckAccessParams struct {
 	Action   AuthorizationAction
 	Resource OptUUID `json:",omitempty,omitzero"`
-	Domain   OptUUID `json:",omitempty,omitzero"`
 }
 
 // CreateOutputPortParams is parameters of create_output_port operation.
 type CreateOutputPortParams struct {
 	DataProductID uuid.UUID
+}
+
+// CreateOutputPortAnnouncementParams is parameters of create_output_port_announcement operation.
+type CreateOutputPortAnnouncementParams struct {
+	DataProductID uuid.UUID
+	ID            uuid.UUID
 }
 
 // CreateTechnicalAssetParams is parameters of create_technical_asset operation.
@@ -88,8 +97,23 @@ type DeleteDataProductRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
+// DeleteDomainRoleAssignmentParams is parameters of delete_domain_role_assignment operation.
+type DeleteDomainRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
 // DeleteGlobalRoleAssignmentParams is parameters of delete_global_role_assignment operation.
 type DeleteGlobalRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
+// DeleteGroupParams is parameters of delete_group operation.
+type DeleteGroupParams struct {
+	ID uuid.UUID
+}
+
+// DeleteMachineUserParams is parameters of delete_machine_user operation.
+type DeleteMachineUserParams struct {
 	ID uuid.UUID
 }
 
@@ -106,12 +130,6 @@ type DeleteOutputPortRoleAssignmentParams struct {
 
 // DenyOutputPortAsInputPortParams is parameters of deny_output_port_as_input_port operation.
 type DenyOutputPortAsInputPortParams struct {
-	DataProductID uuid.UUID
-	OutputPortID  uuid.UUID
-}
-
-// DenyOutputPortTechnicalAssetLinkParams is parameters of deny_output_port_technical_asset_link operation.
-type DenyOutputPortTechnicalAssetLinkParams struct {
 	DataProductID uuid.UUID
 	OutputPortID  uuid.UUID
 }
@@ -184,6 +202,13 @@ type GetDomainParams struct {
 	ID uuid.UUID
 }
 
+// GetDomainsParams is parameters of get_domains operation.
+type GetDomainsParams struct {
+	// Only return the Domains where the current user may perform this Domain action now, which excludes
+	// Domains pending deletion.
+	Action OptAuthorizationAction `json:",omitempty,omitzero"`
+}
+
 // GetEnvironmentParams is parameters of get_environment operation.
 type GetEnvironmentParams struct {
 	ID uuid.UUID
@@ -202,6 +227,28 @@ type GetExplorationInputPortsParams struct {
 // GetExplorationsParams is parameters of get_explorations operation.
 type GetExplorationsParams struct {
 	FilterToUserWithAssigment OptUUID `json:",omitempty,omitzero"`
+}
+
+// GetGovernanceParams is parameters of get_governance operation.
+type GetGovernanceParams struct {
+	ID uuid.UUID
+}
+
+// GetGovernanceHistoryParams is parameters of get_governance_history operation.
+type GetGovernanceHistoryParams struct {
+	ID    uuid.UUID
+	Since OptNilDate `json:",omitempty,omitzero"`
+	Until OptNilDate `json:",omitempty,omitzero"`
+}
+
+// GetGroupParams is parameters of get_group operation.
+type GetGroupParams struct {
+	ID uuid.UUID
+}
+
+// GetGroupMembersParams is parameters of get_group_members operation.
+type GetGroupMembersParams struct {
+	ID uuid.UUID
 }
 
 // GetInputPortsForOutputPortParams is parameters of get_input_ports_for_output_port operation.
@@ -224,6 +271,11 @@ type GetLatestDataQualitySummaryForOutputPortParams struct {
 	ID            uuid.UUID
 }
 
+// GetMachineUserParams is parameters of get_machine_user operation.
+type GetMachineUserParams struct {
+	ID uuid.UUID
+}
+
 // GetOutputPortParams is parameters of get_output_port operation.
 type GetOutputPortParams struct {
 	DataProductID uuid.UUID
@@ -232,6 +284,17 @@ type GetOutputPortParams struct {
 
 // GetOutputPortAccessDurationsParams is parameters of get_output_port_access_durations operation.
 type GetOutputPortAccessDurationsParams struct {
+	DataProductID uuid.UUID
+	ID            uuid.UUID
+}
+
+// GetOutputPortAccessTypesParams is parameters of get_output_port_access_types operation.
+type GetOutputPortAccessTypesParams struct {
+	IncludeOutputPortCount OptBool `json:",omitempty,omitzero"`
+}
+
+// GetOutputPortAnnouncementsParams is parameters of get_output_port_announcements operation.
+type GetOutputPortAnnouncementsParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 }
@@ -254,6 +317,11 @@ type GetOutputPortQueryStatsParams struct {
 type GetOutputPortSchemaParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
+}
+
+// GetOutputPortsParams is parameters of get_output_ports operation.
+type GetOutputPortsParams struct {
+	AssignmentFilter OptAssignmentFilter `json:",omitempty,omitzero"`
 }
 
 // GetOutputPortsEventHistoryParams is parameters of get_output_ports_event_history operation.
@@ -307,6 +375,23 @@ type GetTechnicalAssetEventHistoryParams struct {
 	ID            uuid.UUID
 }
 
+// GetUserGroupsParams is parameters of get_user_groups operation.
+type GetUserGroupsParams struct {
+	ID uuid.UUID
+}
+
+// GetUsersParams is parameters of get_users operation.
+type GetUsersParams struct {
+	// Also return deactivated users.
+	IncludeDeactivated OptBool `json:",omitempty,omitzero"`
+}
+
+// GrantOutputPortAccessParams is parameters of grant_output_port_access operation.
+type GrantOutputPortAccessParams struct {
+	DataProductID uuid.UUID
+	OutputPortID  uuid.UUID
+}
+
 // IngestOutputPortContractParams is parameters of ingest_output_port_contract operation.
 type IngestOutputPortContractParams struct {
 	DataProductID uuid.UUID
@@ -328,15 +413,22 @@ type LinkOutputPortToTechnicalAssetParams struct {
 // ListDataProductRoleAssignmentsParams is parameters of list_data_product_role_assignments operation.
 type ListDataProductRoleAssignmentsParams struct {
 	DataProductID OptUUID           `json:",omitempty,omitzero"`
-	UserID        OptUUID           `json:",omitempty,omitzero"`
+	IdentityID    OptUUID           `json:",omitempty,omitzero"`
 	RoleID        OptUUID           `json:",omitempty,omitzero"`
 	Decision      OptDecisionStatus `json:",omitempty,omitzero"`
 }
 
+// ListDomainRoleAssignmentsParams is parameters of list_domain_role_assignments operation.
+type ListDomainRoleAssignmentsParams struct {
+	DomainID   OptUUID `json:",omitempty,omitzero"`
+	IdentityID OptUUID `json:",omitempty,omitzero"`
+	RoleID     OptUUID `json:",omitempty,omitzero"`
+}
+
 // ListGlobalRoleAssignmentsParams is parameters of list_global_role_assignments operation.
 type ListGlobalRoleAssignmentsParams struct {
-	UserID OptUUID `json:",omitempty,omitzero"`
-	RoleID OptUUID `json:",omitempty,omitzero"`
+	IdentityID OptUUID `json:",omitempty,omitzero"`
+	RoleID     OptUUID `json:",omitempty,omitzero"`
 }
 
 // ListOutputPortRoleAssignmentsParams is parameters of list_output_port_role_assignments operation.
@@ -364,6 +456,16 @@ type ModifyDataProductRoleAssignmentParams struct {
 	ID uuid.UUID
 }
 
+// ModifyDomainRoleAssignmentParams is parameters of modify_domain_role_assignment operation.
+type ModifyDomainRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
+// ModifyGlobalRoleAssignmentParams is parameters of modify_global_role_assignment operation.
+type ModifyGlobalRoleAssignmentParams struct {
+	ID uuid.UUID
+}
+
 // ModifyOutputPortRoleAssignmentParams is parameters of modify_output_port_role_assignment operation.
 type ModifyOutputPortRoleAssignmentParams struct {
 	ID uuid.UUID
@@ -374,6 +476,11 @@ type OverwriteOutputPortDataQualitySummaryParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 	SummaryID     uuid.UUID
+}
+
+// ReactivateUserParams is parameters of reactivate_user operation.
+type ReactivateUserParams struct {
+	ID uuid.UUID
 }
 
 // RemoveDataProductParams is parameters of remove_data_product operation.
@@ -402,6 +509,12 @@ type RemoveDomainParams struct {
 	ID uuid.UUID
 }
 
+// RemoveDomainFinalizerParams is parameters of remove_domain_finalizer operation.
+type RemoveDomainFinalizerParams struct {
+	ID        uuid.UUID
+	Finalizer string
+}
+
 // RemoveExplorationParams is parameters of remove_exploration operation.
 type RemoveExplorationParams struct {
 	ID uuid.UUID
@@ -411,6 +524,11 @@ type RemoveExplorationParams struct {
 type RemoveExplorationFinalizerParams struct {
 	ID        uuid.UUID
 	Finalizer string
+}
+
+// RemoveGroupMembersParams is parameters of remove_group_members operation.
+type RemoveGroupMembersParams struct {
+	ID uuid.UUID
 }
 
 // RemoveInputPortForDataProductParams is parameters of remove_input_port_for_data_product operation.
@@ -429,6 +547,18 @@ type RemoveInputPortForExplorationParams struct {
 type RemoveOutputPortParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
+}
+
+// RemoveOutputPortAccessTypeParams is parameters of remove_output_port_access_type operation.
+type RemoveOutputPortAccessTypeParams struct {
+	ID uuid.UUID
+}
+
+// RemoveOutputPortAnnouncementParams is parameters of remove_output_port_announcement operation.
+type RemoveOutputPortAnnouncementParams struct {
+	DataProductID  uuid.UUID
+	ID             uuid.UUID
+	AnnouncementID uuid.UUID
 }
 
 // RemoveOutputPortAsInputPortParams is parameters of remove_output_port_as_input_port operation.
@@ -475,6 +605,17 @@ type RenewInputPortForExplorationParams struct {
 	OutputPortID uuid.UUID
 }
 
+// RenewOutputPortAsInputPortParams is parameters of renew_output_port_as_input_port operation.
+type RenewOutputPortAsInputPortParams struct {
+	DataProductID uuid.UUID
+	OutputPortID  uuid.UUID
+}
+
+// ReplaceGroupMembersParams is parameters of replace_group_members operation.
+type ReplaceGroupMembersParams struct {
+	ID uuid.UUID
+}
+
 // ReplaceOutputPortCuratedQueriesParams is parameters of replace_output_port_curated_queries operation.
 type ReplaceOutputPortCuratedQueriesParams struct {
 	DataProductID uuid.UUID
@@ -511,14 +652,14 @@ type RevokeOutputPortAsInputPortParams struct {
 
 // SanitizeResourceNameParams is parameters of sanitize_resource_name operation.
 type SanitizeResourceNameParams struct {
-	Name string
+	Name               string
+	TechnicalAssetType OptNilString `json:",omitempty,omitzero"`
 }
 
-// SearchOutputPortsParams is parameters of search_output_ports operation.
-type SearchOutputPortsParams struct {
-	Query            OptString           `json:",omitempty,omitzero"`
-	Limit            OptInt              `json:",omitempty,omitzero"`
-	AssignmentFilter OptAssignmentFilter `json:",omitempty,omitzero"`
+// SearchDataProductsParams is parameters of search_data_products operation.
+type SearchDataProductsParams struct {
+	Query OptString `json:",omitempty,omitzero"`
+	Limit OptInt    `json:",omitempty,omitzero"`
 }
 
 // SetValueForDataProductParams is parameters of set_value_for_data_product operation.
@@ -552,6 +693,11 @@ type UpdateAccessModeParams struct {
 	ID uuid.UUID
 }
 
+// UpdateAllowedConsumersParams is parameters of update_allowed_consumers operation.
+type UpdateAllowedConsumersParams struct {
+	TechnicalAssetType string
+}
+
 // UpdateDataProductParams is parameters of update_data_product operation.
 type UpdateDataProductParams struct {
 	ID uuid.UUID
@@ -559,6 +705,11 @@ type UpdateDataProductParams struct {
 
 // UpdateDataProductAboutParams is parameters of update_data_product_about operation.
 type UpdateDataProductAboutParams struct {
+	ID uuid.UUID
+}
+
+// UpdateDataProductDomainParams is parameters of update_data_product_domain operation.
+type UpdateDataProductDomainParams struct {
 	ID uuid.UUID
 }
 
@@ -587,8 +738,18 @@ type UpdateDomainParams struct {
 	ID uuid.UUID
 }
 
-// UpdateEnvironmentIsGlobalParams is parameters of update_environment_is_global operation.
-type UpdateEnvironmentIsGlobalParams struct {
+// UpdateEnvironmentParams is parameters of update_environment operation.
+type UpdateEnvironmentParams struct {
+	ID uuid.UUID
+}
+
+// UpdateGroupParams is parameters of update_group operation.
+type UpdateGroupParams struct {
+	ID uuid.UUID
+}
+
+// UpdateMachineUserParams is parameters of update_machine_user operation.
+type UpdateMachineUserParams struct {
 	ID uuid.UUID
 }
 
@@ -602,6 +763,11 @@ type UpdateOutputPortParams struct {
 type UpdateOutputPortAboutParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
+}
+
+// UpdateOutputPortAccessTypeParams is parameters of update_output_port_access_type operation.
+type UpdateOutputPortAccessTypeParams struct {
+	ID uuid.UUID
 }
 
 // UpdateOutputPortQueryStatsParams is parameters of update_output_port_query_stats operation.
@@ -632,15 +798,33 @@ type UpdateTechnicalAssetParams struct {
 	ID            uuid.UUID
 }
 
+// UpdateTechnicalAssetEnvironmentConfigurationParams is parameters of update_technical_asset_environment_configuration operation.
+type UpdateTechnicalAssetEnvironmentConfigurationParams struct {
+	DataProductID uuid.UUID
+	ID            uuid.UUID
+}
+
 // UpdateTechnicalAssetStatusParams is parameters of update_technical_asset_status operation.
 type UpdateTechnicalAssetStatusParams struct {
 	DataProductID uuid.UUID
 	ID            uuid.UUID
 }
 
+// ValidateNewTechnicalAssetEnvironmentConfigurationParams is parameters of validate_new_technical_asset_environment_configuration operation.
+type ValidateNewTechnicalAssetEnvironmentConfigurationParams struct {
+	DataProductID uuid.UUID
+}
+
 // ValidateResourceNameParams is parameters of validate_resource_name operation.
 type ValidateResourceNameParams struct {
-	ResourceName  string
-	Model         ResourceNameModel
-	DataProductID OptUUID `json:",omitempty,omitzero"`
+	ResourceName       string
+	Model              ResourceNameModel
+	DataProductID      OptUUID   `json:",omitempty,omitzero"`
+	TechnicalAssetType OptString `json:",omitempty,omitzero"`
+}
+
+// ValidateTechnicalAssetEnvironmentConfigurationParams is parameters of validate_technical_asset_environment_configuration operation.
+type ValidateTechnicalAssetEnvironmentConfigurationParams struct {
+	DataProductID uuid.UUID
+	ID            uuid.UUID
 }

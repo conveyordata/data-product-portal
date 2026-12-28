@@ -5,8 +5,16 @@ type AddDataProductFinalizerRes interface {
 	addDataProductFinalizerRes()
 }
 
+type AddDomainFinalizerRes interface {
+	addDomainFinalizerRes()
+}
+
 type AddExplorationFinalizerRes interface {
 	addExplorationFinalizerRes()
+}
+
+type AddGroupMembersRes interface {
+	addGroupMembersRes()
 }
 
 type AddOutputPortDataQualityRunRes interface {
@@ -15,10 +23,6 @@ type AddOutputPortDataQualityRunRes interface {
 
 type ApproveOutputPortAsInputPortRes interface {
 	approveOutputPortAsInputPortRes()
-}
-
-type ApproveOutputPortTechnicalAssetLinkRes interface {
-	approveOutputPortTechnicalAssetLinkRes()
 }
 
 type BecomeAdminRes interface {
@@ -61,8 +65,40 @@ type CreateDomainRes interface {
 	createDomainRes()
 }
 
+type CreateDomainRoleAssignmentRes interface {
+	createDomainRoleAssignmentRes()
+}
+
 type CreateExplorationRes interface {
 	createExplorationRes()
+}
+
+type CreateGlobalRoleAssignmentRes interface {
+	createGlobalRoleAssignmentRes()
+}
+
+type CreateGroupRes interface {
+	createGroupRes()
+}
+
+type CreateGroupsBatchRes interface {
+	createGroupsBatchRes()
+}
+
+type CreateMachineUserRes interface {
+	createMachineUserRes()
+}
+
+type CreateMachineUsersBatchRes interface {
+	createMachineUsersBatchRes()
+}
+
+type CreateOutputPortAccessTypeRes interface {
+	createOutputPortAccessTypeRes()
+}
+
+type CreateOutputPortAnnouncementRes interface {
+	createOutputPortAnnouncementRes()
 }
 
 type CreateOutputPortRes interface {
@@ -89,6 +125,10 @@ type CreateUserRes interface {
 	createUserRes()
 }
 
+type CreateUsersBatchRes interface {
+	createUsersBatchRes()
+}
+
 type DecideDataProductRoleAssignmentRes interface {
 	decideDataProductRoleAssignmentRes()
 }
@@ -109,8 +149,28 @@ type DeleteDataProductRoleAssignmentRes interface {
 	deleteDataProductRoleAssignmentRes()
 }
 
+type DeleteDomainRoleAssignmentRes interface {
+	deleteDomainRoleAssignmentRes()
+}
+
 type DeleteGlobalRoleAssignmentRes interface {
 	deleteGlobalRoleAssignmentRes()
+}
+
+type DeleteGroupRes interface {
+	deleteGroupRes()
+}
+
+type DeleteGroupsBatchRes interface {
+	deleteGroupsBatchRes()
+}
+
+type DeleteMachineUserRes interface {
+	deleteMachineUserRes()
+}
+
+type DeleteMachineUsersBatchRes interface {
+	deleteMachineUsersBatchRes()
 }
 
 type DeleteOutputPortQueryStatRes interface {
@@ -125,16 +185,16 @@ type DenyOutputPortAsInputPortRes interface {
 	denyOutputPortAsInputPortRes()
 }
 
-type DenyOutputPortTechnicalAssetLinkRes interface {
-	denyOutputPortTechnicalAssetLinkRes()
-}
-
 type GetAWSCredentialsRes interface {
 	getAWSCredentialsRes()
 }
 
 type GetAccessModesRes interface {
 	getAccessModesRes()
+}
+
+type GetAdminElevationRes interface {
+	getAdminElevationRes()
 }
 
 type GetAllAccessDurationsRes interface {
@@ -147,6 +207,10 @@ type GetAllPlatformServiceConfigurationsRes interface {
 
 type GetAllPlatformsRes interface {
 	getAllPlatformsRes()
+}
+
+type GetCurrentUserGroupsRes interface {
+	getCurrentUserGroupsRes()
 }
 
 type GetCurrentUserRes interface {
@@ -233,6 +297,26 @@ type GetExplorationsRes interface {
 	getExplorationsRes()
 }
 
+type GetGovernanceHistoryRes interface {
+	getGovernanceHistoryRes()
+}
+
+type GetGovernanceRes interface {
+	getGovernanceRes()
+}
+
+type GetGroupMembersRes interface {
+	getGroupMembersRes()
+}
+
+type GetGroupRes interface {
+	getGroupRes()
+}
+
+type GetGroupsRes interface {
+	getGroupsRes()
+}
+
 type GetInputPortsForOutputPortRes interface {
 	getInputPortsForOutputPortRes()
 }
@@ -245,8 +329,24 @@ type GetLatestDataQualitySummaryForOutputPortRes interface {
 	getLatestDataQualitySummaryForOutputPortRes()
 }
 
+type GetMachineUserRes interface {
+	getMachineUserRes()
+}
+
+type GetMachineUsersRes interface {
+	getMachineUsersRes()
+}
+
 type GetOutputPortAccessDurationsRes interface {
 	getOutputPortAccessDurationsRes()
+}
+
+type GetOutputPortAccessTypesRes interface {
+	getOutputPortAccessTypesRes()
+}
+
+type GetOutputPortAnnouncementsRes interface {
+	getOutputPortAnnouncementsRes()
 }
 
 type GetOutputPortCuratedQueriesRes interface {
@@ -267,6 +367,10 @@ type GetOutputPortSchemaRes interface {
 
 type GetOutputPortsEventHistoryRes interface {
 	getOutputPortsEventHistoryRes()
+}
+
+type GetOutputPortsRes interface {
+	getOutputPortsRes()
 }
 
 type GetPlatformServiceConfigRes interface {
@@ -317,12 +421,20 @@ type GetThemeSettingsRes interface {
 	getThemeSettingsRes()
 }
 
+type GetUserGroupsRes interface {
+	getUserGroupsRes()
+}
+
 type GetUserNotificationsRes interface {
 	getUserNotificationsRes()
 }
 
 type GetUsersRes interface {
 	getUsersRes()
+}
+
+type GrantOutputPortAccessRes interface {
+	grantOutputPortAccessRes()
 }
 
 type IngestOutputPortContractRes interface {
@@ -333,16 +445,16 @@ type IngestOutputPortContractYamlRes interface {
 	ingestOutputPortContractYamlRes()
 }
 
-type IsAdminRes interface {
-	isAdminRes()
-}
-
 type LinkOutputPortToTechnicalAssetRes interface {
 	linkOutputPortToTechnicalAssetRes()
 }
 
 type ListDataProductRoleAssignmentsRes interface {
 	listDataProductRoleAssignmentsRes()
+}
+
+type ListDomainRoleAssignmentsRes interface {
+	listDomainRoleAssignmentsRes()
 }
 
 type ListGlobalRoleAssignmentsRes interface {
@@ -369,12 +481,24 @@ type ModifyDataProductRoleAssignmentRes interface {
 	modifyDataProductRoleAssignmentRes()
 }
 
+type ModifyDomainRoleAssignmentRes interface {
+	modifyDomainRoleAssignmentRes()
+}
+
+type ModifyGlobalRoleAssignmentRes interface {
+	modifyGlobalRoleAssignmentRes()
+}
+
 type ModifyOutputPortRoleAssignmentRes interface {
 	modifyOutputPortRoleAssignmentRes()
 }
 
 type OverwriteOutputPortDataQualitySummaryRes interface {
 	overwriteOutputPortDataQualitySummaryRes()
+}
+
+type ReactivateUserRes interface {
+	reactivateUserRes()
 }
 
 type RemoveAllUserNotificationsRes interface {
@@ -397,6 +521,10 @@ type RemoveDataProductTypeRes interface {
 	removeDataProductTypeRes()
 }
 
+type RemoveDomainFinalizerRes interface {
+	removeDomainFinalizerRes()
+}
+
 type RemoveDomainRes interface {
 	removeDomainRes()
 }
@@ -409,12 +537,24 @@ type RemoveExplorationRes interface {
 	removeExplorationRes()
 }
 
+type RemoveGroupMembersRes interface {
+	removeGroupMembersRes()
+}
+
 type RemoveInputPortForDataProductRes interface {
 	removeInputPortForDataProductRes()
 }
 
 type RemoveInputPortForExplorationRes interface {
 	removeInputPortForExplorationRes()
+}
+
+type RemoveOutputPortAccessTypeRes interface {
+	removeOutputPortAccessTypeRes()
+}
+
+type RemoveOutputPortAnnouncementRes interface {
+	removeOutputPortAnnouncementRes()
 }
 
 type RemoveOutputPortAsInputPortRes interface {
@@ -445,6 +585,10 @@ type RemoveUserRes interface {
 	removeUserRes()
 }
 
+type RemoveUsersBatchRes interface {
+	removeUsersBatchRes()
+}
+
 type RenderTechnicalAssetAccessPathRes interface {
 	renderTechnicalAssetAccessPathRes()
 }
@@ -455,6 +599,14 @@ type RenewInputPortForDataProductRes interface {
 
 type RenewInputPortForExplorationRes interface {
 	renewInputPortForExplorationRes()
+}
+
+type RenewOutputPortAsInputPortRes interface {
+	renewOutputPortAsInputPortRes()
+}
+
+type ReplaceGroupMembersRes interface {
+	replaceGroupMembersRes()
 }
 
 type ReplaceOutputPortCuratedQueriesRes interface {
@@ -497,12 +649,8 @@ type SanitizeResourceNameRes interface {
 	sanitizeResourceNameRes()
 }
 
-type SearchOutputPortsRes interface {
-	searchOutputPortsRes()
-}
-
-type SetCanBecomeAdminRes interface {
-	setCanBecomeAdminRes()
+type SearchDataProductsRes interface {
+	searchDataProductsRes()
 }
 
 type SetValueForDataProductRes interface {
@@ -525,8 +673,16 @@ type UpdateAccessModeRes interface {
 	updateAccessModeRes()
 }
 
+type UpdateAllowedConsumersRes interface {
+	updateAllowedConsumersRes()
+}
+
 type UpdateDataProductAboutRes interface {
 	updateDataProductAboutRes()
+}
+
+type UpdateDataProductDomainRes interface {
+	updateDataProductDomainRes()
 }
 
 type UpdateDataProductRes interface {
@@ -553,12 +709,24 @@ type UpdateDomainRes interface {
 	updateDomainRes()
 }
 
-type UpdateEnvironmentIsGlobalRes interface {
-	updateEnvironmentIsGlobalRes()
+type UpdateEnvironmentRes interface {
+	updateEnvironmentRes()
+}
+
+type UpdateGroupRes interface {
+	updateGroupRes()
+}
+
+type UpdateMachineUserRes interface {
+	updateMachineUserRes()
 }
 
 type UpdateOutputPortAboutRes interface {
 	updateOutputPortAboutRes()
+}
+
+type UpdateOutputPortAccessTypeRes interface {
+	updateOutputPortAccessTypeRes()
 }
 
 type UpdateOutputPortQueryStatsRes interface {
@@ -581,6 +749,10 @@ type UpdateTagRes interface {
 	updateTagRes()
 }
 
+type UpdateTechnicalAssetEnvironmentConfigurationRes interface {
+	updateTechnicalAssetEnvironmentConfigurationRes()
+}
+
 type UpdateTechnicalAssetRes interface {
 	updateTechnicalAssetRes()
 }
@@ -593,6 +765,14 @@ type UpdateThemeSettingsRes interface {
 	updateThemeSettingsRes()
 }
 
+type ValidateNewTechnicalAssetEnvironmentConfigurationRes interface {
+	validateNewTechnicalAssetEnvironmentConfigurationRes()
+}
+
 type ValidateResourceNameRes interface {
 	validateResourceNameRes()
+}
+
+type ValidateTechnicalAssetEnvironmentConfigurationRes interface {
+	validateTechnicalAssetEnvironmentConfigurationRes()
 }

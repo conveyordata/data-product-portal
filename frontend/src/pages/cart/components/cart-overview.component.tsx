@@ -17,10 +17,10 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
 import { useCartOverlapCheck } from '@/pages/cart/hooks/use-cart-overlap-check.ts';
 import { useAppDispatch } from '@/store';
-import { useGetAccessModesQuery } from '@/store/api/services/generated/configurationAccessModesApi.ts';
-import type { SearchOutputPortsResponseItem } from '@/store/api/services/generated/outputPortsSearchApi.ts';
+import type { GetOutputPortsResponseItem } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import {
     type DataProductChoiceOptions,
     removeOutputPortFromCart,
@@ -28,27 +28,27 @@ import {
     selectCartOutputPorts,
 } from '@/store/features/cart/cart-slice.ts';
 import { createDataProductIdPath } from '@/types/navigation.ts';
-import { useGetDataProductOwners } from '@/utils/data-product-user-role.helper.ts';
+import { useGetDataProductOwners } from '@/utils/data-product-role.helper.ts';
+import { getIdentityDisplayName, getIdentitySecondaryLabel } from '@/utils/identity.ts';
 import { OutputPortAccessDuration } from './output-port-access-duration';
 
 type CartOverviewItemProps = {
-    outputPort: SearchOutputPortsResponseItem;
+    outputPort: GetOutputPortsResponseItem;
 };
 
 function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const dataProductOwners = useGetDataProductOwners(outputPort.data_product_id);
-    const { data: { access_modes: accessModes } = {} } = useGetAccessModesQuery();
     const cartOutputPorts = useSelector(selectCartOutputPorts);
 
     const selectedAccessMode = useMemo(
         () =>
-            accessModes?.find(
+            outputPort.access_modes.find(
                 (accessMode) =>
                     accessMode.id === cartOutputPorts.find((port) => port.outputPortId === outputPort.id)?.accessModeId,
             ),
-        [accessModes, cartOutputPorts, outputPort],
+        [cartOutputPorts, outputPort],
     );
 
     const renderOwners = () => {
@@ -66,14 +66,22 @@ function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
         return (
             <Space size="small" wrap>
                 {visibleOwners.map((owner) => (
-                    <Tag key={owner.id}>{owner.email}</Tag>
+                    <Tooltip
+                        key={owner.id}
+                        title={`${getIdentityDisplayName(owner)} (${getIdentitySecondaryLabel(owner)})`}
+                    >
+                        <Tag>{owner.type === 'user' ? owner.email : getIdentityDisplayName(owner)}</Tag>
+                        {owner.type === 'user' && <DeactivatedTag user={owner} />}
+                    </Tooltip>
                 ))}
                 {remainingCount > 0 && (
                     <Tooltip
                         title={
                             <Space orientation="vertical" size="small">
                                 {dataProductOwners.slice(maxVisible).map((owner) => (
-                                    <span key={owner.id}>{owner.email}</span>
+                                    <span key={owner.id}>
+                                        {getIdentityDisplayName(owner)} ({getIdentitySecondaryLabel(owner)})
+                                    </span>
                                 ))}
                             </Space>
                         }
@@ -103,38 +111,45 @@ function CartOverviewItem({ outputPort }: CartOverviewItemProps) {
                     label: <Typography.Text strong>{t('Owner')}</Typography.Text>,
                     children: renderOwners(),
                 },
-                {
-                    key: 'accessMode',
-                    label: <Typography.Text strong>{t('Access mode')}</Typography.Text>,
-                    children: (
-                        <Select
-                            size="small"
-                            style={{ width: '100%' }}
-                            value={selectedAccessMode?.id}
-                            placeholder={t('Select access mode')}
-                            options={(accessModes ?? []).map((accessMode) => ({
-                                value: accessMode.id,
-                                label: (
-                                    <Tooltip title={accessMode.description || undefined}>
-                                        <span>{accessMode.name}</span>
-                                    </Tooltip>
-                                ),
-                            }))}
-                            onChange={(accessModeId) => {
-                                dispatch(
-                                    selectAccessModeForOutputPortInCart({ outputPortId: outputPort.id, accessModeId }),
-                                );
-                            }}
-                        />
-                    ),
-                },
+                ...(outputPort.access_modes.length > 0
+                    ? [
+                          {
+                              key: 'accessMode',
+                              label: <Typography.Text strong>{t('Access mode')}</Typography.Text>,
+                              children: (
+                                  <Select
+                                      size="small"
+                                      style={{ width: '100%' }}
+                                      value={selectedAccessMode?.id}
+                                      placeholder={t('Select access mode')}
+                                      options={outputPort.access_modes.map((accessMode) => ({
+                                          value: accessMode.id,
+                                          label: (
+                                              <Tooltip title={accessMode.description || undefined}>
+                                                  <span>{accessMode.name}</span>
+                                              </Tooltip>
+                                          ),
+                                      }))}
+                                      onChange={(accessModeId) => {
+                                          dispatch(
+                                              selectAccessModeForOutputPortInCart({
+                                                  outputPortId: outputPort.id,
+                                                  accessModeId,
+                                              }),
+                                          );
+                                      }}
+                                  />
+                              ),
+                          },
+                      ]
+                    : []),
             ]}
         />
     );
 }
 
 type CartOverviewWarningProps = {
-    outputPort: SearchOutputPortsResponseItem;
+    outputPort: GetOutputPortsResponseItem;
     overlapping?: boolean;
     selectedDataProductId?: string;
 };
@@ -162,7 +177,7 @@ const CartOverviewWarning = ({ outputPort, overlapping, selectedDataProductId }:
 };
 
 type CartOverviewProps = {
-    cartOutputPorts?: SearchOutputPortsResponseItem[];
+    cartOutputPorts?: GetOutputPortsResponseItem[];
     loading?: boolean;
     selectedDataProductId?: string;
     selectedExplorationId?: string;

@@ -17,9 +17,11 @@ from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Session
 
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.authorization.roles import ADMIN_UUID
 from app.authorization.roles.schema import Prototype, Scope
 from app.core.authz import Action
+
+ADMIN_UUID = UUID(int=0)
+ADMIN_PROTOTYPE = 3
 
 # revision identifiers, used by Alembic.
 revision: str = "6fd335d0dcfe"
@@ -216,7 +218,7 @@ class RoleMigrationService:
             return
         admin_role_id = self.db.scalar(
             sa.select(_roles_table.c.id).where(
-                _roles_table.c.prototype == Prototype.ADMIN,
+                _roles_table.c.prototype == ADMIN_PROTOTYPE,
                 _roles_table.c.scope == Scope.GLOBAL,
             )
         )
@@ -260,7 +262,7 @@ _PROTOTYPE_ROLES = [
         "id": ADMIN_UUID,
         "name": "Admin",
         "scope": Scope.GLOBAL,
-        "prototype": Prototype.ADMIN,
+        "prototype": ADMIN_PROTOTYPE,
         "description": "Administrators have blanket permissions",
         "permissions": [],
     },
@@ -271,7 +273,7 @@ _PROTOTYPE_ROLES = [
         "prototype": Prototype.EVERYONE,
         "description": "This is the role that is used as fallback for users that don't have another role",
         "permissions": [
-            int(Action.GLOBAL__CREATE_DATAPRODUCT),
+            int(Action.DOMAIN__CREATE_DATA_PRODUCT),
             int(Action.GLOBAL__CREATE_OUTPUT_PORT),
             int(Action.GLOBAL__REQUEST_DATAPRODUCT_ACCESS),
             int(Action.GLOBAL__REQUEST_OUTPUT_PORT_ACCESS),
@@ -292,8 +294,8 @@ _PROTOTYPE_ROLES = [
             int(Action.OUTPUT_PORT__UPDATE_USER),
             int(Action.OUTPUT_PORT__DELETE_USER),
             int(Action.OUTPUT_PORT__APPROVE_USER_REQUEST),
-            int(Action.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST),
-            int(Action.OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK),
+            409,
+            410,
             int(Action.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST),
             int(Action.OUTPUT_PORT__REVOKE_DATAPRODUCT_ACCESS),
             int(Action.OUTPUT_PORT__READ_INTEGRATIONS),

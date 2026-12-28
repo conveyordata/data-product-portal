@@ -1,12 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 14 14" fill="none">
-    <rect
-            x="0.75"
-            y="0.75"
-            width="12.5"
-            height="12.5"
-            fill="transparent"
-            stroke="currentColor"
-            stroke-width="1.5"
-    />
+<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.00 1.50 L21.39 6.47 V17.53 L12.00 22.50 L2.61 17.53 V6.47Z"/>
+    <path d="M2.61 6.47 L12.00 11.45 L21.39 6.47"/>
+    <path d="M12.00 11.45 V22.50"/>
+  </g>
 </svg>

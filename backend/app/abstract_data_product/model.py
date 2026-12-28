@@ -1,8 +1,8 @@
 import uuid
 
-from sqlalchemy import Column, ForeignKey, String, func, select
+from sqlalchemy import UUID, ForeignKey, String, func, select
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, Session, deferred, mapped_column, relationship
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
@@ -17,15 +17,17 @@ from app.shared.model import BaseORM
 class AbstractDataProduct(Base, BaseORM):
     __tablename__ = "abstract_data_products"
 
-    id = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name = Column(String)
-    namespace = Column(String)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String)
+    namespace: Mapped[str] = mapped_column(String)
 
     __mapper_args__ = {
         "polymorphic_identity": AbstractDataProductType.UNKNOWN,
         "polymorphic_on": "abstract_data_product_type",
     }
-    abstract_data_product_type = Column(
+    abstract_data_product_type: Mapped[AbstractDataProductType] = mapped_column(
         SAEnum(
             AbstractDataProductType,
             values_callable=lambda enum: [e.value for e in enum],
@@ -47,8 +49,8 @@ class AbstractDataProduct(Base, BaseORM):
         server_default=AbstractDataProductStatus.ACTIVE.value,
     )
 
-    description = Column(String)
-    domain_id: Mapped[UUID] = Column(ForeignKey("domains.id"))
+    description: Mapped[str | None] = mapped_column(String)
+    domain_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("domains.id"))
     domain: Mapped[Domain] = relationship(
         back_populates="abstract_data_products", lazy="joined"
     )
@@ -72,6 +74,6 @@ class AbstractDataProduct(Base, BaseORM):
 
 
 def ensure_abstract_data_product_exists(
-    id: UUID, db: Session, **kwargs
+    id: uuid.UUID, db: Session, **kwargs
 ) -> "AbstractDataProduct":
     return ensure_exists(id, db, AbstractDataProduct, **kwargs)

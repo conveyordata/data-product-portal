@@ -7,9 +7,12 @@ export enum TagTypes {
     UserTechnicalAssets = 'UserTechnicalAssets',
     DataProductType = 'DataProductType',
     Tags = 'Tags',
+    OutputPortAccessType = 'OutputPortAccessType',
     DataProductSetting = 'DataProductSetting',
     CurrentUser = 'CurrentUser',
     User = 'User',
+    Group = 'Group',
+    MachineUser = 'MachineUser',
     Auth = 'Auth',
     Role = 'Role',
     Environment = 'Environment',
@@ -24,7 +27,6 @@ export enum TagTypes {
     OutputPortRoleAssignments = 'OutputPortRoleAssignments',
     Domain = 'Domain',
     TechnicalAsset = 'TechnicalAsset',
-    Graph = 'Graph',
     Platform = 'Platform',
     PlatformService = 'PlatformService',
     PlatformServiceConfig = 'PlatformServiceConfig',
@@ -37,6 +39,10 @@ export enum TagTypes {
     MyRequests = 'MyRequests',
     AccessDuration = 'AccessDuration',
     AccessMode = 'AccessMode',
+    Plugin = 'Plugin',
+    Announcements = 'Announcements',
+    Access = 'Access',
+    AdminElevation = 'AdminElevation',
 }
 
 export const STATIC_TAG_ID = {

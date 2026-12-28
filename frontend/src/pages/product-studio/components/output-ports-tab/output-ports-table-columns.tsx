@@ -1,11 +1,11 @@
-import { Badge, Popover, type TableColumnsType, Tag } from 'antd';
+import { Badge, Popover, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
-import { ConsumersIcon } from '@/components/icons';
+import { InputPortOutlined } from '@/components/icons';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
 import { OutputPortAccessIcon } from '@/components/output-ports/output-port-access-icon/output-port-access-icon.tsx';
 import { QualityBadge } from '@/components/quality-badge/quality-badge.component';
-import { DataQualityStatus } from '@/store/api/services/generated/dataProductsOutputPortsDataQualityApi';
-import type { SearchOutputPortsResponseItem } from '@/store/api/services/generated/outputPortsSearchApi.ts';
+import type { GetOutputPortsResponseItem } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import type { DataQualityStatus } from '@/store/api/services/generated/dataProductsOutputPortsDataQualityApi';
 import { getBadgeStatus, getStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper.ts';
 import { Sorter } from '@/utils/table-sorter.helper.ts';
@@ -17,9 +17,9 @@ export const getOutputPortTableColumns = ({
     outputPorts: data,
 }: {
     t: TFunction;
-    outputPorts: SearchOutputPortsResponseItem[];
-}): TableColumnsType<SearchOutputPortsResponseItem> => {
-    const sorter = new Sorter<SearchOutputPortsResponseItem>();
+    outputPorts: GetOutputPortsResponseItem[];
+}): TableColumnsType<GetOutputPortsResponseItem> => {
+    const sorter = new Sorter<GetOutputPortsResponseItem>();
     return [
         {
             title: t('Id'),
@@ -45,10 +45,10 @@ export const getOutputPortTableColumns = ({
             ellipsis: {
                 showTitle: false,
             },
-            render: (name, { access_type: accessType }) => {
+            render: (name, { access_type }) => {
                 return (
                     <TableCellItem text={name} tooltip={{ content: name }}>
-                        <OutputPortAccessIcon accessType={accessType} iconOnly />
+                        <OutputPortAccessIcon accessType={access_type} iconOnly />
                     </TableCellItem>
                 );
             },
@@ -73,16 +73,14 @@ export const getOutputPortTableColumns = ({
                 if (count === 0) {
                     return <TableCellItem text={t('No consumers yet')} />;
                 }
-                return <TableCellItem icon={<ConsumersIcon />} text={t('{{count}} consumers', { count })} />;
+                return <TableCellItem icon={<InputPortOutlined />} text={t('{{count}} consumers', { count })} />;
             },
             sorter: sorter.numberSorter((op) => op.abstract_data_product_count),
         },
         {
             title: t('Quality'),
-            dataIndex: 'quality_status',
-            render: (quality_status?: DataQualityStatus) => (
-                <QualityBadge quality_status={quality_status ?? DataQualityStatus.Unknown} />
-            ),
+            dataIndex: 'data_quality_status',
+            render: (data_quality_status?: DataQualityStatus | null) => <QualityBadge status={data_quality_status} />,
             width: '10%',
         },
     ];

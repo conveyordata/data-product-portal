@@ -1,6 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
+from app.abstract_data_product.model import AbstractDataProduct
 from app.abstract_data_product.schema_request import (
     RequestInputPortsForAbstractDataProductRequestItem,
 )
@@ -12,6 +13,7 @@ from tests.factories import (
     OutputPortFactory,
     UserFactory,
 )
+from tests.session_util import row_lock_modes
 
 
 class TestMarkForDeletion:
@@ -233,3 +235,26 @@ class TestEnsureNotDeleting:
 
         assert exc_info.value.status_code == 409
         assert provider.name in exc_info.value.detail
+
+
+def _remove_unknown_finalizer(service, id):
+    with pytest.raises(HTTPException):
+        service.remove_finalizer(id, "unknown")
+
+
+@pytest.mark.parametrize(
+    ("finalizers", "call"),
+    [
+        (["existing"], lambda service, id: service.add_finalizer(id, "existing")),
+        ([], lambda service, id: service.mark_for_deletion(id)),
+        (["existing"], _remove_unknown_finalizer),
+    ],
+    ids=["add_finalizer", "mark_for_deletion", "remove_finalizer"],
+)
+def test_finalizer_checks__lock_the_abstract_data_product_until_commit(
+    session, finalizers, call
+):
+    dp = DataProductFactory(finalizers=finalizers)
+    call(AbstractDataProductService(db=session), dp.id)
+
+    assert "For Update" in row_lock_modes(session, AbstractDataProduct.__table__, dp.id)

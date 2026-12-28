@@ -1,18 +1,28 @@
+import asyncio
 from copy import deepcopy
+from datetime import UTC, date, datetime, timedelta
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 
+from app.abstract_data_product.input_ports.background_tasks import expire_input_ports
+from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.type import AbstractDataProductType
+from app.authorization.casbin.rules import ResourceRole
+from app.authorization.casbin.sources import OUTPUT_PORT_READER_ROLE
+from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
+from app.authorization.sync import AuthorizationSync
 from app.configuration.access_durations.enums import AccessDurationType
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
-from app.data_products.output_ports.enums import OutputPortAccessType
+from app.data_products.output_ports.data_quality.enums import DataQualityStatus
+from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
-from app.events.enums import EventReferenceEntity
+from app.events.enums import EventEntityType
 from app.events.service import EventService
-from app.resource_names.service import ResourceNameValidityType
+from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
 from tests.factories import (
     AccessDurationFactory,
@@ -20,20 +30,41 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     DataProductSettingFactory,
+    DataQualitySummaryFactory,
     DatasetRoleAssignmentFactory,
     ExplorationFactory,
     GlobalRoleAssignmentFactory,
     InputPortFactory,
+    OutputPortAccessTypeFactory,
     OutputPortFactory,
     RoleFactory,
+    SizingTechnicalAssetConfigurationFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
-from tests.session_util import as_user
+from tests.session_util import holds
 from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/data_products/{}/output_ports"
+
+
+def access_type_id(access_function: OutputPortAccessFunction) -> str:
+    return str(OutputPortAccessTypeFactory(access_function=access_function).id)
+
+
+def data_product_with_user_allowed_to_add_output_port(**kwargs):
+    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    data_product = DataProductFactory(**kwargs)
+    role = RoleFactory(
+        scope=Scope.DATA_PRODUCT,
+        permissions=[AuthorizationAction.DATA_PRODUCT__CREATE_OUTPUT_PORT],
+    )
+    DataProductRoleAssignmentFactory(
+        data_product_id=data_product.id, identity_id=user.id, role_id=role.id
+    )
+    return data_product
 
 
 @pytest.fixture
@@ -61,7 +92,7 @@ def output_port_payload(seed_time_bound_access_durations):
         "owners": [
             str(user.id),
         ],
-        "access_type": OutputPortAccessType.RESTRICTED.value,
+        "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
         "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
         "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
     }
@@ -76,43 +107,50 @@ def output_port_event_payload():
         "namespace": "test-op-event-ns",
         "tag_ids": [],
         "owners": [str(user.id)],
-        "access_type": "restricted",
+        "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
     }
+
+
+# Hidden data products only accept invite-only (private) access types.
+HIDDEN_DATA_PRODUCT_ACCESS_STATUSES = [
+    (OutputPortAccessFunction.UNRESTRICTED, 400),
+    (OutputPortAccessFunction.RESTRICTED, 400),
+    (OutputPortAccessFunction.PRIVATE, 200),
+]
 
 
 class TestOutputPortRouter:
     invalid_id = "00000000-0000-0000-0000-000000000000"
 
     def test_create_dataset(self, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         created_dataset = self.create_output_port(
             client, data_product.id, output_port_payload
         )
         assert created_dataset.status_code == 200, created_dataset.text
         assert "id" in created_dataset.json()
 
+    def test_create_output_port__with_access_type(
+        self, output_port_payload, client, session
+    ):
+        data_product = data_product_with_user_allowed_to_add_output_port()
+        access_type = OutputPortAccessTypeFactory(
+            name="Top Secret",
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        output_port_payload["access_type_id"] = str(access_type.id)
+
+        response = self.create_output_port(client, data_product.id, output_port_payload)
+
+        assert response.status_code == 200, response.text
+        output_port = session.get(OutputPort, response.json()["id"])
+        assert output_port.access_function == OutputPortAccessFunction.PRIVATE
+        assert output_port.access_type_id == access_type.id
+
     def test_create_output_port__unconfigured_access_duration_type(
         self, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         output_port_payload["exploration_access_duration_type"] = (
             AccessDurationType.PERMANENT.value
         )
@@ -123,161 +161,98 @@ class TestOutputPortRouter:
         assert "not a currently configured" in created_output_port.text
 
     def test_create_output_port(self, session, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product_id = DataProductFactory().id
+        data_product_id = data_product_with_user_allowed_to_add_output_port().id
         created_dataset = self.create_output_port(
             client, data_product_id, output_port_payload
         )
         assert created_dataset.status_code == 200
         assert "id" in created_dataset.json()
 
-    def test_create_output_port_type_public(
-        self, session, output_port_payload, client
-    ) -> None:
+    def test_create_output_port__no_access_on_data_product(
+        self, output_port_payload, client
+    ):
+        accessible_data_product = data_product_with_user_allowed_to_add_output_port()
+        other_data_product = DataProductFactory()
+        response = self.create_output_port(
+            client, other_data_product.id, output_port_payload
+        )
+        assert other_data_product.id != accessible_data_product.id
+        assert response.status_code == 403, response.text
+
+    def test_create_output_port__global_permission_only(
+        self, output_port_payload, client
+    ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.GLOBAL,
             permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
         )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
+        GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+        response = self.create_output_port(
+            client, DataProductFactory().id, output_port_payload
         )
-        data_product_id = DataProductFactory().id
-        output_port_payload["access_type"] = "public"
-        created_dataset = self.create_output_port(
-            client, data_product_id, output_port_payload
-        )
-        assert created_dataset.status_code == 200
-        assert "id" in created_dataset.json()
-        with as_user(session, user.id):
-            output_port: OutputPort = (
-                session.query(OutputPort)
-                .filter_by(id=created_dataset.json()["id"])
-                .first()
-            )
-        assert output_port.access_type == OutputPortAccessType.UNRESTRICTED.value
+        assert response.status_code == 403, response.text
 
     def test_create_output_port__hidden_data_product_only_allows_private_output_port(
         self, output_port_payload, client
     ) -> None:
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product_id = DataProductFactory(visibility=DataProductVisibility.HIDDEN).id
-        role = RoleFactory(
-            scope=Scope.DATA_PRODUCT,
-            permissions=[AuthorizationAction.DATA_PRODUCT__CREATE_USER],
-        )
-        DataProductRoleAssignmentFactory(
-            data_product_id=data_product_id, identity_id=user.id, role_id=role.id
-        )
+        data_product_id = data_product_with_user_allowed_to_add_output_port(
+            visibility=DataProductVisibility.HIDDEN
+        ).id
 
-        output_port_payload["access_type"] = OutputPortAccessType.UNRESTRICTED.value
-        created_output_port = self.create_output_port(
-            client, data_product_id, output_port_payload
-        )
-        assert created_output_port.status_code == 400, created_output_port.text
-
-        output_port_payload["access_type"] = OutputPortAccessType.RESTRICTED.value
-        created_output_port = self.create_output_port(
-            client, data_product_id, output_port_payload
-        )
-        assert created_output_port.status_code == 400, created_output_port.text
-
-        output_port_payload["access_type"] = OutputPortAccessType.PRIVATE.value
-        created_output_port = self.create_output_port(
-            client, data_product_id, output_port_payload
-        )
-        assert created_output_port.status_code == 200
+        for access_function, expected_status in HIDDEN_DATA_PRODUCT_ACCESS_STATUSES:
+            output_port_payload["access_type_id"] = access_type_id(access_function)
+            response = self.create_output_port(
+                client, data_product_id, output_port_payload
+            )
+            assert response.status_code == expected_status, response.text
 
     def test_create_dataset_no_owners(self, session, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         create_payload = deepcopy(output_port_payload)
         create_payload["owners"] = []
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, create_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            create_payload,
         )
         assert created_dataset.status_code == 422
 
     def test_create_dataset_duplicate_namespace(
         self, session, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         OutputPortFactory(namespace=output_port_payload["namespace"])
 
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, output_port_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            output_port_payload,
         )
         assert created_dataset.status_code == 400
+        assert created_dataset.json()["detail"] == "Invalid namespace: DUPLICATE"
 
     def test_create_dataset_invalid_characters_namespace(
         self, session, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         create_payload = deepcopy(output_port_payload)
         create_payload["namespace"] = "!"
 
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, create_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            create_payload,
         )
         assert created_dataset.status_code == 400
 
     def test_create_dataset_invalid_length_namespace(
         self, session, output_port_payload, client
     ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
         create_payload = deepcopy(output_port_payload)
         create_payload["namespace"] = "a" * 256
 
         created_dataset = self.create_output_port(
-            client, DataProductFactory().id, create_payload
+            client,
+            data_product_with_user_allowed_to_add_output_port().id,
+            create_payload,
         )
         assert created_dataset.status_code == 400
 
@@ -289,12 +264,24 @@ class TestOutputPortRouter:
         assert len(data) == 1
         assert data[0]["id"] == str(ds.id)
 
+    def test_get_output_ports__sorted_by_name(self, client):
+        sales = OutputPortFactory(name="Sales Data")
+        OutputPortFactory(name="Customer Data", data_product=sales.data_product)
+
+        response = client.get(ENDPOINT.format(sales.data_product.id))
+
+        assert response.status_code == 200, response.text
+        assert [op["name"] for op in response.json()["output_ports"]] == [
+            "Customer Data",
+            "Sales Data",
+        ]
+
     def test_get_output_ports__filters_private(self, client):
         unrestricted_output_port = OutputPortFactory(
-            access_type=OutputPortAccessType.UNRESTRICTED
+            access_function=OutputPortAccessFunction.UNRESTRICTED
         )
         private_output_port = OutputPortFactory(
-            access_type=OutputPortAccessType.PRIVATE,
+            access_function=OutputPortAccessFunction.PRIVATE,
             data_product=unrestricted_output_port.data_product,
         )
         response = client.get(ENDPOINT.format(unrestricted_output_port.data_product.id))
@@ -312,7 +299,7 @@ class TestOutputPortRouter:
             "namespace": "new_namespace",
             "description": "new_description",
             "tags": [],
-            "access_type": "restricted",
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
         }
 
         updated_dataset = self.update_output_port(
@@ -320,40 +307,6 @@ class TestOutputPortRouter:
         )
 
         assert updated_dataset.status_code == 403
-
-    def test_update_dataset_type_public_renamed(
-        self, session, client, seed_time_bound_access_durations
-    ) -> None:
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.DATASET,
-            permissions=[AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
-        )
-        ds = OutputPortFactory()
-        DatasetRoleAssignmentFactory(
-            user_id=user.id, role_id=role.id, output_port_id=ds.id
-        )
-        update_payload = {
-            "name": "new_name",
-            "namespace": "new_namespace",
-            "description": "new_description",
-            "tag_ids": [],
-            "access_type": "public",
-            "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
-            "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
-        }
-
-        updated_dataset = self.update_output_port(
-            client, ds.data_product.id, ds.id, update_payload
-        )
-
-        assert updated_dataset.status_code == 200
-        dataset_id = updated_dataset.json()["id"]
-        with as_user(session, user.id):
-            output_port: OutputPort = (
-                session.query(OutputPort).filter_by(id=dataset_id).first()
-            )
-        assert output_port.access_type == OutputPortAccessType.UNRESTRICTED.value
 
     def test_update_output_port(self, client, seed_time_bound_access_durations):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -371,7 +324,7 @@ class TestOutputPortRouter:
             "namespace": "new_namespace",
             "description": "new_description",
             "tag_ids": [],
-            "access_type": "restricted",
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
@@ -382,6 +335,43 @@ class TestOutputPortRouter:
 
         assert updated_dataset.status_code == 200
         assert updated_dataset.json()["id"] == str(ds.id)
+
+    def test_update_output_port__access_type(
+        self, client, session, seed_time_bound_access_durations
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
+        )
+        ds = OutputPortFactory()
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=ds.id
+        )
+        access_type = OutputPortAccessTypeFactory(
+            name="Top Secret",
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        update_payload = {
+            "name": "new_name",
+            "namespace": "new_namespace",
+            "description": "new_description",
+            "tag_ids": [],
+            "access_type_id": str(access_type.id),
+            "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+        }
+
+        response = self.update_output_port(
+            client, ds.data_product.id, ds.id, update_payload
+        )
+
+        assert response.status_code == 200, response.text
+        session.expire_all()
+        output_port = session.get(OutputPort, ds.id)
+        assert output_port.access_type_id == access_type.id
+        assert output_port.access_function == OutputPortAccessFunction.PRIVATE
+        assert not holds(ResourceRole("*", OUTPUT_PORT_READER_ROLE, ds.id))
 
     def test_update_output_port__unconfigured_access_duration_type(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -399,7 +389,7 @@ class TestOutputPortRouter:
             "namespace": "new_namespace",
             "description": "new_description",
             "tag_ids": [],
-            "access_type": "restricted",
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
             "data_product_access_duration_type": AccessDurationType.PERMANENT.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
@@ -421,7 +411,7 @@ class TestOutputPortRouter:
         )
         dp = DataProductFactory(visibility=DataProductVisibility.HIDDEN)
         ds = OutputPortFactory(
-            data_product=dp, access_type=OutputPortAccessType.PRIVATE
+            data_product=dp, access_function=OutputPortAccessFunction.PRIVATE
         )
         DatasetRoleAssignmentFactory(
             user_id=user.id, role_id=role.id, output_port_id=ds.id
@@ -443,29 +433,14 @@ class TestOutputPortRouter:
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
-        updated_dataset = self.update_output_port(
-            client,
-            ds.data_product.id,
-            ds.id,
-            {**update_payload, "access_type": OutputPortAccessType.UNRESTRICTED.value},
-        )
-        assert updated_dataset.status_code == 400
-
-        updated_dataset = self.update_output_port(
-            client,
-            ds.data_product.id,
-            ds.id,
-            {**update_payload, "access_type": OutputPortAccessType.RESTRICTED.value},
-        )
-        assert updated_dataset.status_code == 400
-
-        updated_dataset = self.update_output_port(
-            client,
-            ds.data_product.id,
-            ds.id,
-            {**update_payload, "access_type": OutputPortAccessType.PRIVATE.value},
-        )
-        assert updated_dataset.status_code == 200
+        for access_function, expected_status in HIDDEN_DATA_PRODUCT_ACCESS_STATUSES:
+            response = self.update_output_port(
+                client,
+                ds.data_product.id,
+                ds.id,
+                {**update_payload, "access_type_id": access_type_id(access_function)},
+            )
+            assert response.status_code == expected_status, response.text
 
     def test_update_output_port_about_no_role(self, client):
         ds = OutputPortFactory()
@@ -544,6 +519,149 @@ class TestOutputPortRouter:
         dataset = self.get_output_port(client, ds.id, ds.data_product.id)
         assert dataset.status_code == 200
 
+    @pytest.mark.parametrize(
+        ("fake_allowed_consumers", "sizing_allowed_consumers", "expected"),
+        [
+            (None, None, "all"),
+            ("data_products_and_explorations", None, "data_products_and_explorations"),
+            ("data_products_and_explorations", "identities", "none"),
+            ("all", "identities", "identities"),
+        ],
+    )
+    def test_get_output_port__allowed_consumers_strictest_technical_asset_type(
+        self, client, fake_allowed_consumers, sizing_allowed_consumers, expected
+    ):
+        output_port = OutputPortFactory()
+        TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        TechnicalAssetOutputPortAssociationFactory(
+            output_port=output_port,
+            technical_asset=TechnicalAssetFactory(
+                owner=output_port.data_product,
+                configuration=SizingTechnicalAssetConfigurationFactory(),
+            ),
+        )
+        if fake_allowed_consumers:
+            TechnicalAssetTypeAllowedConsumersFactory(
+                allowed_consumers=fake_allowed_consumers
+            )
+        if sizing_allowed_consumers:
+            TechnicalAssetTypeAllowedConsumersFactory(
+                technical_asset_type="SizingTechnicalAssetConfiguration",
+                allowed_consumers=sizing_allowed_consumers,
+            )
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["allowed_consumers"] == expected
+
+    def test_get_output_port__allowed_consumers_all_without_technical_assets(
+        self, client
+    ):
+        output_port = OutputPortFactory()
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["allowed_consumers"] == "all"
+
+    @staticmethod
+    def _invite_only_output_port_consumed_by_default_user(**input_port) -> OutputPort:
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        consumer = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=consumer.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.PRIVATE
+        )
+        InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=output_port,
+            **input_port,
+        )
+        return output_port
+
+    def test_get_output_port__consumer_member_reads_invite_only(self, client):
+        output_port = self._invite_only_output_port_consumed_by_default_user()
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+
+    def test_get_output_port__allowed_consumers_on_hidden_data_product_for_consumer(
+        self, client
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        consumer = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            data_product_id=consumer.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port = OutputPortFactory(
+            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN),
+            access_function=OutputPortAccessFunction.PRIVATE,
+        )
+        InputPortFactory(
+            consuming_abstract_data_product=consumer, output_port=output_port
+        )
+        TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        TechnicalAssetTypeAllowedConsumersFactory(
+            allowed_consumers="data_products_and_explorations"
+        )
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["allowed_consumers"] == "data_products_and_explorations"
+
+    def test_get_output_port__pending_consumer_cannot_read_invite_only(self, client):
+        output_port = self._invite_only_output_port_consumed_by_default_user(
+            status=InputPortStatus.PENDING
+        )
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+
+        assert response.status_code == 403
+
+    def test_get_output_port__expired_consumer_loses_read_without_restart(
+        self, client, session
+    ):
+        output_port = self._invite_only_output_port_consumed_by_default_user(
+            request__valid_until=date.today() - timedelta(days=1),
+            request__decided_by=None,
+        )
+        assert (
+            self.get_output_port(
+                client, output_port.id, output_port.data_product_id
+            ).status_code
+            == 200
+        )
+
+        with patch(
+            "app.abstract_data_product.input_ports.background_tasks.emit_all_events",
+            AsyncMock(),
+        ):
+            asyncio.run(expire_input_ports(session))
+
+        response = self.get_output_port(
+            client, output_port.id, output_port.data_product_id
+        )
+        assert response.status_code == 403
+
     def test_get_output_port__deduplicates_access_modes(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
@@ -589,7 +707,7 @@ class TestOutputPortRouter:
             "namespace": "new_namespace",
             "description": "new_description",
             "tags": [],
-            "access_type": "public",
+            "access_type_id": access_type_id(OutputPortAccessFunction.UNRESTRICTED),
         }
         dataset = self.update_output_port(
             client, ds.data_product.id, self.invalid_id, update_payload
@@ -700,6 +818,34 @@ class TestOutputPortRouter:
             "type": "outputPortNode",
         }
 
+    @pytest.mark.parametrize(
+        "visibility",
+        [DataProductVisibility.DISCOVERABLE, DataProductVisibility.HIDDEN],
+    )
+    def test_get_output_port_graph_data__member_sees_technical_asset_owner(
+        self, client, session, visibility
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        dp = DataProductFactory(visibility=visibility)
+        DataProductRoleAssignmentFactory(
+            data_product_id=dp.id,
+            identity_id=user.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port = OutputPortFactory(
+            data_product=dp, access_function=OutputPortAccessFunction.PRIVATE
+        )
+        link = TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        AuthorizationSync.rebuild(session)
+
+        response = client.get(
+            f"{ENDPOINT.format(dp.id)}/{output_port.id}/graph", params={"level": 3}
+        )
+
+        assert response.status_code == 200, response.text
+        edges = {(edge["source"], edge["target"]) for edge in response.json()["edges"]}
+        assert (f"{dp.id}_2", str(link.technical_asset.id)) in edges
+
     def test_get_output_port_graph_data_hidden_consumer(self, client):
         output_port = OutputPortFactory()
 
@@ -777,14 +923,14 @@ class TestOutputPortRouter:
         assert response.json()["data_product_settings"][0]["value"] == "false"
 
     def test_get_private_dataset_not_allowed(self, client):
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
         response = self.get_output_port(client, ds.id, ds.data_product.id)
         assert response.status_code == 403
 
     def test_get_private_dataset_by_owner(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory.dataset_owner()
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
         DatasetRoleAssignmentFactory(
             user_id=user.id, role_id=role.id, output_port_id=ds.id
         )
@@ -793,12 +939,12 @@ class TestOutputPortRouter:
 
     @pytest.mark.usefixtures("admin")
     def test_get_private_dataset_by_admin(self, client):
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
         response = self.get_output_port(client, ds.id, ds.data_product.id)
         assert response.status_code == 200
 
     def test_get_private_datasets_not_allowed(self, client):
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
         response = client.get(ENDPOINT.format(ds.data_product.id))
         assert response.status_code == 200, response.text
         assert len(response.json()["output_ports"]) == 0
@@ -806,7 +952,7 @@ class TestOutputPortRouter:
     def test_get_private_datasets_by_owner(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory.data_product_owner()
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
         DataProductRoleAssignmentFactory(
             identity_id=user.id,
             role_id=role.id,
@@ -818,7 +964,7 @@ class TestOutputPortRouter:
 
     @pytest.mark.usefixtures("admin")
     def test_get_private_datasets_by_admin(self, client):
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
         response = client.get(ENDPOINT.format(ds.data_product.id))
         assert response.status_code == 200
         assert len(response.json()["output_ports"]) == 1
@@ -871,7 +1017,7 @@ class TestOutputPortRouter:
             "namespace": namespace,
             "description": "new_description",
             "tag_ids": [],
-            "access_type": "public",
+            "access_type_id": access_type_id(OutputPortAccessFunction.UNRESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
@@ -883,16 +1029,7 @@ class TestOutputPortRouter:
         assert response.status_code == 400
 
     def test_history_event_created_on_create_dataset(self, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         created_dataset = self.create_output_port(
             client, data_product.id, output_port_payload
         )
@@ -907,16 +1044,7 @@ class TestOutputPortRouter:
         assert len(history.json()["events"]) == 2
 
     def test_get_output_port_history(self, output_port_payload, client):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        role = RoleFactory(
-            scope=Scope.GLOBAL,
-            permissions=[AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT],
-        )
-        GlobalRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-        )
-        data_product = DataProductFactory()
+        data_product = data_product_with_user_allowed_to_add_output_port()
         created_dataset = self.create_output_port(
             client, data_product.id, output_port_payload
         )
@@ -949,7 +1077,7 @@ class TestOutputPortRouter:
             "namespace": "new_namespace",
             "description": "new_description",
             "tag_ids": [],
-            "access_type": "public",
+            "access_type_id": access_type_id(OutputPortAccessFunction.UNRESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
@@ -1006,7 +1134,7 @@ class TestOutputPortRouter:
         assert history.status_code == 404
 
         events = EventService(db=session).get_history(
-            ds.data_product_id, EventReferenceEntity.DATA_PRODUCT
+            ds.data_product_id, EventEntityType.DATA_PRODUCT
         )
         assert len(events) == 1
         assert events[0].deleted_subject_identifier == ds.name
@@ -1027,7 +1155,7 @@ class TestOutputPortRouter:
         assert response.status_code == 200
 
         events = EventService(db=session).get_history(
-            dataset_id, EventReferenceEntity.DATASET
+            dataset_id, EventEntityType.OUTPUT_PORT
         )
         assert len(events) == 1
         assert events[0].deleted_subject_identifier == dataset_name
@@ -1145,7 +1273,7 @@ class TestOutputPortRouter:
 
     def test_private_dataset_forbidden_for_non_member(self, client):
         UserFactory(external_id=settings.DEFAULT_USERNAME)
-        ds = OutputPortFactory(access_type=OutputPortAccessType.PRIVATE)
+        ds = OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
 
         response = self.get_access_durations(client, ds.data_product_id, ds.id)
 
@@ -1167,3 +1295,113 @@ class TestOutputPortRouter:
         response = self.get_access_durations(client, other_dp.id, ds.id)
 
         assert response.status_code == 404
+
+
+class TestGetOutputPorts:
+    ENDPOINT = "/api/v2/output_ports"
+
+    def test_get_output_ports__sorted_by_name(self, client):
+        OutputPortFactory(name="Sales Data")
+        OutputPortFactory(name="Customer Data")
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        assert [op["name"] for op in response.json()["output_ports"]] == [
+            "Customer Data",
+            "Sales Data",
+        ]
+
+    def test_get_output_ports__only_assigned(self, client):
+        assigned = OutputPortFactory()
+        OutputPortFactory()
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        DatasetRoleAssignmentFactory(
+            output_port=assigned,
+            user_id=user.id,
+            role_id=RoleFactory.dataset_owner().id,
+            decision=DecisionStatus.APPROVED,
+        )
+
+        response = client.get(
+            self.ENDPOINT,
+            params={"assignment_filter": AssignmentFilter.ONLY_ASSIGNED.value},
+        )
+
+        assert response.status_code == 200, response.text
+        assert [op["id"] for op in response.json()["output_ports"]] == [
+            str(assigned.id)
+        ]
+
+    def test_get_output_ports__excludes_private_output_port(self, client):
+        UserFactory(external_id=settings.DEFAULT_USERNAME)
+        unrestricted = OutputPortFactory(
+            access_function=OutputPortAccessFunction.UNRESTRICTED
+        )
+        OutputPortFactory(access_function=OutputPortAccessFunction.PRIVATE)
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        assert [op["id"] for op in response.json()["output_ports"]] == [
+            str(unrestricted.id)
+        ]
+
+    def test_get_output_ports__counts_and_data_product_name(self, client):
+        output_port = OutputPortFactory()
+        TechnicalAssetOutputPortAssociationFactory(output_port=output_port)
+        InputPortFactory(output_port=output_port)
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        [item] = response.json()["output_ports"]
+        assert item["data_product_name"] == output_port.data_product.name
+        assert item["technical_assets_count"] == 1
+        assert item["abstract_data_product_count"] == 1
+
+    @pytest.mark.parametrize("data_quality_status", [None, *DataQualityStatus])
+    def test_get_output_ports__data_quality_status(self, client, data_quality_status):
+        output_port = OutputPortFactory()
+        if data_quality_status is not None:
+            DataQualitySummaryFactory(
+                output_port_id=output_port.id, overall_status=data_quality_status
+            )
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        assert (
+            response.json()["output_ports"][0]["data_quality_status"]
+            == data_quality_status
+        )
+
+    def test_get_output_ports__matches_latest_quality_summary(self, client):
+        output_port = OutputPortFactory()
+        now = datetime.now(UTC)
+        for data_quality_status, created_at in [
+            (DataQualityStatus.FAILURE, now - timedelta(days=1)),
+            (DataQualityStatus.SUCCESS, now),
+            (DataQualityStatus.WARNING, now),
+            (DataQualityStatus.ERROR, now - timedelta(days=2)),
+        ]:
+            DataQualitySummaryFactory(
+                output_port_id=output_port.id,
+                overall_status=data_quality_status,
+                created_at=created_at,
+            )
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        data_quality_status = response.json()["output_ports"][0]["data_quality_status"]
+        assert data_quality_status in (
+            DataQualityStatus.SUCCESS,
+            DataQualityStatus.WARNING,
+        )
+
+        summary_response = client.get(
+            f"{ENDPOINT.format(output_port.data_product_id)}/{output_port.id}/data_quality_summary"
+        )
+        assert summary_response.status_code == 200, summary_response.text
+        assert data_quality_status == summary_response.json()["overall_status"]

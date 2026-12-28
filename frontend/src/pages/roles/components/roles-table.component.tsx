@@ -8,12 +8,14 @@ import {
     Space,
     Table,
     type TableColumnType,
+    Tooltip,
     Typography,
 } from 'antd';
 import type { TFunction } from 'i18next';
-import { type ReactElement, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import QuestionTooltip from '@/components/tooltip/question-tooltip';
+import { usePrivilegedLock } from '@/hooks/use-privileged-lock.ts';
 import { RoleDetailsMenu } from '@/pages/roles/components/role-details-menu.component';
 import {
     type Role,
@@ -22,6 +24,7 @@ import {
 } from '@/store/api/services/generated/authorizationRolesApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions';
 import { Prototype, Scope } from '@/types/roles';
+import { isPrivilegedRole } from '@/utils/admin.helper.ts';
 import styles from './roles-table.module.scss';
 
 const { Text } = Typography;
@@ -55,12 +58,6 @@ function prototypePrecedence(role_a: Role, role_b: Role) {
     if (a === b) {
         return 0;
     }
-    if (a === Prototype.ADMIN) {
-        return -1;
-    }
-    if (b === Prototype.ADMIN) {
-        return 1;
-    }
     if (a === Prototype.EVERYONE) {
         return -1;
     }
@@ -86,6 +83,7 @@ export function RolesTable({ scope }: RolesTableProps) {
     const { data: { roles: rawRoles = [] } = {}, isFetching: isFetchingRoles } = useGetRolesQuery(scope);
     const isFetching = isFetchingGlobalRoles || isFetchingRoles;
     const [updateRole, { isLoading }] = useUpdateRoleMutation();
+    const lockReasonFor = usePrivilegedLock();
     const { t } = useTranslation();
 
     const roles = useMemo(() => {
@@ -142,22 +140,23 @@ export function RolesTable({ scope }: RolesTableProps) {
                 throw new Error('Role not found');
             }
 
-            let checkbox: ReactElement;
-            if (role.prototype === Prototype.ADMIN) {
-                // Admin permissions cannot be changed
-                checkbox = <Checkbox checked={true} disabled />;
-            } else {
-                checkbox = (
-                    <Checkbox
-                        checked={value}
-                        onChange={(e: CheckboxChangeEvent) =>
-                            handleCheckboxChange(record as PermissionInstance, id, e.target.checked)
-                        }
-                    />
-                );
-            }
+            const lockedReason = lockReasonFor(
+                isPrivilegedRole(role) || record.id === AuthorizationAction.GLOBAL__BECOME_ADMIN,
+            );
 
-            return <Flex justify="center">{checkbox}</Flex>;
+            return (
+                <Flex justify="center">
+                    <Tooltip title={lockedReason}>
+                        <Checkbox
+                            checked={value}
+                            disabled={!!lockedReason}
+                            onChange={(e: CheckboxChangeEvent) =>
+                                handleCheckboxChange(record as PermissionInstance, id, e.target.checked)
+                            }
+                        />
+                    </Tooltip>
+                </Flex>
+            );
         }
     };
 
@@ -229,46 +228,48 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 {
                     type: 'Group',
                     id: 'Manage Installation',
-                    name: 'Manage Installation',
+                    name: t('Manage Installation'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.GLOBAL__UPDATE_CONFIGURATION,
-                    name: 'Manage configuration',
+                    name: t('Manage configuration'),
                     description: t('Allows modifying the configuration options of this installation'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__BECOME_ADMIN,
+                    name: t('Become admin'),
+                    description: t(
+                        'Allows becoming admin for at most one hour. Only an admin can grant or remove this permission.',
+                    ),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Assets',
-                    name: 'Manage Assets',
+                    name: t('Manage Assets'),
                 },
                 {
                     type: 'Instance',
-                    id: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT,
-                    name: 'Create Data Product',
+                    id: AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT,
+                    name: t('Create Data Product'),
                     description: t('Allows the creation of a Data Product'),
                 },
                 {
-                    type: 'Instance' as const,
-                    id: AuthorizationAction.GLOBAL__CREATE_EXPLORATION,
-                    name: 'Create Exploration',
-                    description: t('Allows the creation of an Exploration'),
-                },
-                {
                     type: 'Instance',
-                    id: AuthorizationAction.GLOBAL__CREATE_OUTPUT_PORT,
-                    name: 'Create Output Port',
-                    description: t('Allows the creation of an Output Port'),
+                    id: AuthorizationAction.DOMAIN__CREATE_EXPLORATION,
+                    name: t('Create Exploration'),
+                    description: t('Allows the creation of an Exploration'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Access',
-                    name: 'Manage Access',
+                    name: t('Manage Access'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.GLOBAL__REQUEST_DATAPRODUCT_ACCESS,
-                    name: 'Request Data Product access',
+                    name: t('Request Data Product access'),
                     description: t('Allows requesting access to a Data Product'),
                 },
                 {
@@ -280,19 +281,65 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 {
                     type: 'Group',
                     id: 'Manage Users',
-                    name: 'Manage Users',
+                    name: t('Manage Users'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.GLOBAL__CREATE_USER,
-                    name: 'Create User',
+                    name: t('Create User'),
                     description: t('Allows the creation of a new user'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.GLOBAL__DELETE_USER,
-                    name: 'Delete User',
+                    name: t('Delete User'),
                     description: t('Allows the deletion of a user'),
+                },
+                {
+                    type: 'Group',
+                    id: 'Manage Groups',
+                    name: t('Manage Groups'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__CREATE_GROUP,
+                    name: t('Create Group'),
+                    description: t('Allows the creation of a new group'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__UPDATE_GROUP,
+                    name: t('Update Group'),
+                    description: t('Allows updating fields and members of a group'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__DELETE_GROUP,
+                    name: t('Delete Group'),
+                    description: t('Allows deleting a group'),
+                },
+                {
+                    type: 'Group',
+                    id: 'Manage Machine Users',
+                    name: t('Manage Machine Users'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__CREATE_MACHINE_USER,
+                    name: t('Create Machine User'),
+                    description: t('Allows the creation of a new machine user'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__UPDATE_MACHINE_USER,
+                    name: t('Update Machine User'),
+                    description: t('Allows updating a machine user'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.GLOBAL__DELETE_MACHINE_USER,
+                    name: t('Delete Machine User'),
+                    description: t('Allows deleting a machine user'),
                 },
             ];
             break;
@@ -301,76 +348,82 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 {
                     type: 'Group',
                     id: 'Manage Data Product',
-                    name: 'Manage Data Product',
+                    name: t('Manage Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__UPDATE_PROPERTIES,
-                    name: 'Manage general properties',
+                    name: t('Manage general properties'),
                     description: t('Allows modifying properties such as labels and the description of a Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__UPDATE_SETTINGS,
-                    name: 'Manage settings',
+                    name: t('Manage settings'),
                     description: t('Allows changing the settings of a Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__UPDATE_STATUS,
-                    name: 'Manage status',
+                    name: t('Manage status'),
                     description: t('Allows changing the status of a Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__DELETE,
-                    name: 'Delete Data Product',
+                    name: t('Delete Data Product'),
                     description: t('Allows the role to delete the Data Product'),
+                },
+                {
+                    type: 'Instance',
+                    id: AuthorizationAction.DATA_PRODUCT__CREATE_OUTPUT_PORT,
+                    name: t('Add Output Port'),
+                    description: t('Allows adding an Output Port to this Data Product'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Users',
-                    name: 'Manage Users',
+                    name: t('Manage Users'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__CREATE_USER,
-                    name: 'Add User',
+                    name: t('Add User'),
                     description: t('Allows adding a user as member to this Data Product and assigning a role'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__DELETE_USER,
-                    name: 'Remove User',
+                    name: t('Remove User'),
                     description: t('Allows removing a user as member from this Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__UPDATE_USER,
-                    name: 'Modify User',
+                    name: t('Modify User'),
                     description: t('Allows changing the role of a member of the Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__APPROVE_USER_REQUEST,
-                    name: 'Review access request',
+                    name: t('Review access request'),
                     description: t('Allows accepting or rejecting an access request made for the Data Product'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Technical Assets',
-                    name: 'Manage Technical Assets',
+                    name: t('Manage Technical Assets'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__CREATE_TECHNICAL_ASSET,
-                    name: 'Add Technical Asset',
+                    name: t('Add Technical Asset'),
                     description: t('Allows adding a Technical Asset to this Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__DELETE_TECHNICAL_ASSET,
-                    name: 'Remove and unlink Technical Asset',
+                    name: t('Remove and unlink Technical Asset'),
                     description: t(
                         'Allows removing a Technical Asset from this Data Product and unlinking it from a Dataset',
                     ),
@@ -378,43 +431,41 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__UPDATE_TECHNICAL_ASSET,
-                    name: 'Modify Technical Asset',
+                    name: t('Modify Technical Asset'),
                     description: t('Allows modifying the details of a Technical Asset of this Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK,
-                    name: 'Request Technical Asset Link',
-                    description: t(
-                        'Allows to request that a Technical Asset of Data Product gets linked to an Output Port',
-                    ),
+                    name: t('Link Technical Asset'),
+                    description: t('Allows linking a Technical Asset of this Data Product to its Output Ports'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Input Ports',
-                    name: 'Manage Input Ports',
+                    name: t('Manage Input Ports'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__REQUEST_OUTPUT_PORT_ACCESS,
-                    name: 'Request Access to Output Port',
+                    name: t('Request Access to Output Port'),
                     description: t('Allows to request read access to a Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS,
-                    name: 'Remove Access to Output Port',
+                    name: t('Remove Access to Output Port'),
                     description: t('Allows to remove read access to a Output Port'),
                 },
                 {
                     type: 'Group',
                     id: 'Integrations',
-                    name: 'Integrations',
+                    name: t('Integrations'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.DATA_PRODUCT__READ_INTEGRATIONS,
-                    name: 'Access Integrations',
+                    name: t('Access Integrations'),
                     description: t('Allows the role to see and access Integrations of the Data Product'),
                 },
             ];
@@ -424,122 +475,110 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
                 {
                     type: 'Group',
                     id: 'Manage an Output Port',
-                    name: 'Manage an Output Port',
+                    name: t('Manage an Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES,
-                    name: 'Manage general properties',
+                    name: t('Manage general properties'),
                     description: t('Allows modifying properties such as labels and the description of an Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_SETTINGS,
-                    name: 'Manage settings',
+                    name: t('Manage settings'),
                     description: t('Allows changing the settings of a Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_STATUS,
-                    name: 'Manage status',
+                    name: t('Manage status'),
                     description: t('Allows changing the status of a Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__DELETE,
-                    name: 'Delete Output Port',
+                    name: t('Delete Output Port'),
                     description: t('Allows the role to delete the Output Port'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Users',
-                    name: 'Manage Users',
+                    name: t('Manage Users'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__CREATE_USER,
-                    name: 'Add User',
+                    name: t('Add User'),
                     description: t('Allows adding a user as member to this Output Port and assigning a role'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__DELETE_USER,
-                    name: 'Remove User',
+                    name: t('Remove User'),
                     description: t('Allows removing a user as member from this Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_USER,
-                    name: 'Modify User',
+                    name: t('Modify User'),
                     description: t('Allows changing the role of a member of the Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__APPROVE_USER_REQUEST,
-                    name: 'Review access request',
+                    name: t('Review access request'),
                     description: t('Allows approving or rejecting an access request made for the Output Port'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Technical Assets',
-                    name: 'Manage Technical Assets',
-                },
-                {
-                    type: 'Instance',
-                    id: AuthorizationAction.OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST,
-                    name: 'Accept Technical Asset link',
-                    description: t('Allows accepting a request to link a Technical Asset to the Output Port'),
-                },
-                {
-                    type: 'Instance',
-                    id: AuthorizationAction.OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK,
-                    name: 'Remove Technical Asset link',
-                    description: t('Allows unlinking Technical Assets from the Output Port'),
+                    name: t('Manage Technical Assets'),
                 },
                 {
                     type: 'Group',
                     id: 'Manage Read Access',
-                    name: 'Manage Read Access',
+                    name: t('Manage Read Access'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST,
-                    name: 'Approve Data Product Access',
+                    name: t('Approve Data Product Access'),
                     description: t('Allows the role to accept or reject a read access request from a Data Product'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__REVOKE_DATAPRODUCT_ACCESS,
-                    name: 'Revoke Data Product Access',
+                    name: t('Revoke Data Product Access'),
                     description: t('Allows the role to revoke read access from a Data Product again'),
                 },
                 {
                     type: 'Group',
                     id: 'Integrations',
-                    name: 'Integrations',
+                    name: t('Integrations'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__READ_INTEGRATIONS,
-                    name: 'Access Integrations',
+                    name: t('Access Integrations'),
                     description: t('Allows the role to see and access Integrations of the Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_DATA_QUALITY,
-                    name: 'Insert data quality results',
+                    name: t('Insert data quality results'),
                     description: t('Allows inserting data quality results for an Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_CONTRACT,
-                    name: 'Manage data contract',
+                    name: t('Manage data contract'),
                     description: t('Allows modifying the data contract of an Output Port'),
                 },
                 {
                     type: 'Instance',
                     id: AuthorizationAction.OUTPUT_PORT__UPDATE_QUERY_STATS,
-                    name: 'Insert query statistics',
+                    name: t('Insert query statistics'),
                     description: t('Allows inserting query statistics for an Output Port'),
                 },
             ];
@@ -551,7 +590,7 @@ function determinePermissionsForScope(scope: Scope, roles: Role[], t: TFunction)
             {
                 type: 'Group',
                 id: 'Manage Output Ports',
-                name: 'Manage Output Ports',
+                name: t('Manage Output Ports'),
             },
             ...determinePermissionsForScope(Scope.DATASET, roles, t).filter(
                 (permission): permission is PermissionInstance => permission.type === 'Instance',

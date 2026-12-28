@@ -11,9 +11,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  POETRY_VERSION: '2.4.1'
-
 jobs:
   prep-version:
     runs-on: ubuntu-latest
@@ -68,20 +65,20 @@ jobs:
           docker compose logs
           exit 1
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
           node-version-file: frontend/package.json
       - name: Install frontend dependencies
         working-directory: frontend
-        run: npm ci --prefer-offline --no-audit --progress=false
+        run: npm ci --legacy-peer-deps --prefer-offline --no-audit --progress=false
       - name: Run Cypress end-to-end tests
         working-directory: frontend
         run: npx cypress run --config baseUrl=http://localhost:5050
       - name: Upload Cypress screenshots on failure
         if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cypress-screenshots
           path: frontend/cypress/screenshots
@@ -102,19 +99,19 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::${{ secrets.BUILDACCOUNTID }}:role/portal_github_actions
           aws-region: us-east-1
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         with:
           registries: ${{ secrets.PUBLICAWSACCOUNTID }}
           registry-type: public
           mask-password: "true"
       - name: Install helm
-        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Publish Helm package
         env:
           VERSION: ${{ needs.prep-version.outputs.version }}
@@ -134,13 +131,13 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::${{ secrets.BUILDACCOUNTID }}:role/portal_github_actions
           aws-region: us-east-1
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         with:
           registries: ${{ secrets.PUBLICAWSACCOUNTID }}
           registry-type: public
@@ -177,7 +174,7 @@ jobs:
         run: |
           VERSION="${tag#v}"
           echo "Release notes for version $VERSION"
-          RELEASENOTES=$(awk -v ver="$VERSION" '/^## / { if (p) { exit }; if ($2 == ver) { p=1; next } } p && NF' docs/docs/release-notes.md | sed 's/"/\\"/g')
+          RELEASENOTES=$(awk -v ver="$VERSION" '/^## / { if (p) { exit }; if ($2 == ver) { p=1; next } } p && NF' docs/user-facing/docs/release-notes.md | sed 's/"/\\"/g')
           {
           echo 'RELEASENOTES<<EOF'
           echo "${RELEASENOTES}"
@@ -205,12 +202,12 @@ jobs:
         with:
           fetch-depth: 0
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: cli/golang/go.mod
           cache-dependency-path: cli/golang/go.sum
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
           version: '~> v2'
@@ -219,7 +216,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload assets
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Data product portal CLI
           path: cli/golang/dist/*
@@ -236,13 +233,11 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          version: ${{ env.POETRY_VERSION }}
+        uses: ./.github/actions/install-poetry
       - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v5.4.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version-file: 'sdk/.python-version'
           cache: 'poetry'
           cache-dependency-path: sdk/poetry.lock
       - name: Build SDK
@@ -250,7 +245,7 @@ jobs:
         run: |
           poetry build
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: sdk/dist/
 
@@ -266,26 +261,53 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Poetry
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
-        with:
-          version: ${{ env.POETRY_VERSION }}
+        uses: ./.github/actions/install-poetry
       - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v5.4.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version-file: 'backend/.python-version'
           cache: 'poetry'
-          cache-dependency-path: backend/poetry.lock
+          cache-dependency-path: |
+            backend/poetry.lock
+            plugins/pyproject.toml
       - name: Build portal core
         working-directory: backend
         run: |
           poetry build
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: backend/dist/
 
+  publish-plugins:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    needs: ["prep-version", "create-gh-release-notes"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install Poetry
+        uses: ./.github/actions/install-poetry
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: 'backend/.python-version'
+      - name: Build plugins
+        working-directory: plugins
+        run: |
+          poetry build
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: plugins/dist/
+
   release-docs:
     runs-on: ubuntu-24.04
+    needs: ["prep-version", "e2e-tests"]
     permissions:
       id-token: write
       contents: read
@@ -295,7 +317,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::553817834567:role/github-actions-docs
           role-session-name: GithubActions
@@ -305,16 +327,16 @@ jobs:
         with:
           arch: amd64
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: 'npm'
-          cache-dependency-path: docs/package-lock.json
-          node-version-file: docs/package.json
+          cache-dependency-path: docs/user-facing/package-lock.json
+          node-version-file: docs/user-facing/package.json
       - name: Install npm dependencies
-        working-directory: docs
+        working-directory: docs/user-facing
         run: npm ci --ignore-scripts
       - name: Release portal docs
-        working-directory: docs
+        working-directory: docs/user-facing
         run: |
           npm run build
           aws s3 cp build/ s3://data-product-portal-user-docs-tfhgye/ --recursive

@@ -1,13 +1,19 @@
-import { Table, type TableColumnsType, type TableProps } from 'antd';
+import type { TableColumnsType, TableProps } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { EmptyStateFilter, EmptyStateQuery } from '@/components/empty-state/empty-state.component.tsx';
+import { DataProductOutlined } from '@/components/icons';
+import { DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS } from '@/components/input-port/access-status.tsx';
+import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { acceptRequest, rejectRequest } from '@/components/pending-access-requests-modal/request-handlers.ts';
 import { ReviewRequestModal } from '@/components/pending-access-requests-modal/review-request-modal.tsx';
 import { DEFAULT_TABLE_PAGINATION } from '@/constants/table.constants.ts';
 import { useTablePagination } from '@/hooks/use-table-pagination.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
+import { useGetExpiringSoonThresholdQuery } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import {
     type OutputPortInputPort,
+    useRenewOutputPortAsInputPortMutation,
     useRevokeOutputPortAsInputPortMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { useGetUserPendingActionsQuery } from '@/store/api/services/generated/usersApi.ts';
@@ -21,13 +27,18 @@ type Props = {
     dataProductId: string;
     outputPortId: string;
     dataProducts: OutputPortInputPort[];
-    isLoading?: boolean;
+    showAccessMode: boolean;
+    query: EmptyStateQuery;
+    filter?: EmptyStateFilter;
 };
 
-export function ConsumersTable({ outputPortId, dataProductId, dataProducts, isLoading }: Props) {
+export function ConsumersTable({ outputPortId, dataProductId, dataProducts, showAccessMode, query, filter }: Props) {
     const { t } = useTranslation();
     const [revokeOutputPortAsInputPort, { isLoading: isRevokingOutputPortAsInputPort }] =
         useRevokeOutputPortAsInputPortMutation();
+    const [renewOutputPortAsInputPort, { isLoading: isRenewingOutputPortAsInputPort }] =
+        useRenewOutputPortAsInputPortMutation();
+    const { data: expiringSoonThreshold } = useGetExpiringSoonThresholdQuery();
 
     const [reviewingOutputPortInputPortId, setReviewingOutputPortInputPortId] = useState<string | null>(null);
 
@@ -66,7 +77,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, isLo
         handlePaginationChange(pagination);
     };
 
-    const handleRevokeDatasetFromDataProduct = useCallback(
+    const handleRevokeInputPort = useCallback(
         async (consumingDataProductName: string, consumingDataProductId: string) => {
             try {
                 await revokeOutputPortAsInputPort({
@@ -92,14 +103,46 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, isLo
         [outputPortId, dataProductId, revokeOutputPortAsInputPort, t],
     );
 
+    const handleRenewInputPort = useCallback(
+        async (consumingDataProductName: string, consumingDataProductId: string) => {
+            try {
+                await renewOutputPortAsInputPort({
+                    outputPortId: outputPortId,
+                    dataProductId,
+                    renewOutputPortAsInputPortRequest: {
+                        consuming_data_product_id: consumingDataProductId,
+                    },
+                }).unwrap();
+                dispatchMessage({
+                    content: t('Access to Output Port has been renewed for {{name}}', {
+                        name: consumingDataProductName,
+                    }),
+                    type: 'success',
+                });
+            } catch (_error) {
+                dispatchMessage({
+                    content: t('Failed to renew access to Output Port'),
+                    type: 'error',
+                });
+            }
+        },
+        [outputPortId, dataProductId, renewOutputPortAsInputPort, t],
+    );
+
     const columns: TableColumnsType<OutputPortInputPort> = useMemo(() => {
         return getConsumerColumns({
             t,
             outputPortId,
             dataProductLinks: dataProducts,
-            onRevokeDataProductDatasetLink: handleRevokeDatasetFromDataProduct,
+            showAccessMode,
+            onRevokeInputPort: handleRevokeInputPort,
+            onRenewInputPort: handleRenewInputPort,
             isLoading:
-                isRevokingOutputPortAsInputPort || isApprovingDataProductLink || isRejectingDataProductLinkFromHandler,
+                isRevokingOutputPortAsInputPort ||
+                isRenewingOutputPortAsInputPort ||
+                isApprovingDataProductLink ||
+                isRejectingDataProductLinkFromHandler,
+            expiringSoonThresholdDays: expiringSoonThreshold?.days ?? DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS,
             canApprove: canApprove,
             canRevoke: canRevoke,
             setReviewingOutputPortInputPortId,
@@ -108,9 +151,13 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, isLo
         t,
         outputPortId,
         dataProducts,
-        handleRevokeDatasetFromDataProduct,
+        showAccessMode,
+        handleRevokeInputPort,
+        handleRenewInputPort,
         isApprovingDataProductLink,
         isRevokingOutputPortAsInputPort,
+        isRenewingOutputPortAsInputPort,
+        expiringSoonThreshold,
         canApprove,
         canRevoke,
         isRejectingDataProductLinkFromHandler,
@@ -118,12 +165,19 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, isLo
 
     return (
         <>
-            <Table<OutputPortInputPort>
-                loading={isLoading}
-                columns={columns}
+            <ListTable<OutputPortInputPort>
+                query={query}
                 dataSource={dataProducts}
-                rowKey={({ id }) => id}
+                columns={columns}
+                subject={t('Consuming Data Products')}
+                emptyState={{
+                    icon: <DataProductOutlined />,
+                    title: t('No Consuming Data Products yet'),
+                    description: t('Data Products that are granted access to this Output Port appear here.'),
+                }}
                 onChange={onChange}
+                filter={filter}
+                rowKey={({ id }) => id}
                 pagination={{
                     ...pagination,
                     placement: ['topEnd'],

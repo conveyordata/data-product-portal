@@ -1,5 +1,4 @@
 import copy
-from datetime import datetime
 from typing import Optional, Sequence
 from uuid import UUID
 
@@ -7,6 +6,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.authorization.role_assignments.decisions import (
+    ensure_can_decide,
+    lock_assignment,
+    submit_for_approval,
+)
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment as DatasetRoleAssignmentModel,
@@ -17,12 +21,14 @@ from app.authorization.role_assignments.output_port.schema import (
 )
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
+from app.authorization.sync import AuthorizationSync
 from app.core.authz import Action
 from app.data_products.output_ports.model import ensure_output_port_exists
 from app.data_products.status import AbstractDataProductStatus
 from app.database.database import ensure_exists
+from app.shared.model import naive_utc_now
 from app.users.model import User as UserModel
-from app.users.schema import User
+from app.users.model import ensure_user_active
 
 
 class RoleAssignmentService:
@@ -53,9 +59,10 @@ class RoleAssignmentService:
         return self.db.scalars(query).all()
 
     def create_assignment(
-        self, dataset_id: UUID, role_id: UUID, user_id: UUID, *, actor: User
+        self, dataset_id: UUID, role_id: UUID, user_id: UUID, *, actor: UserModel
     ) -> RoleAssignmentOld:
         self.ensure_is_dataset_scope(role_id)
+        ensure_user_active(user_id, self.db)
         output_port = ensure_output_port_exists(
             dataset_id,
             self.db,
@@ -87,38 +94,60 @@ class RoleAssignmentService:
             user_id=user_id,
             output_port_id=dataset_id,
             data_product_id=output_port.data_product_id,
-            requested_on=datetime.now(),
+            requested_on=naive_utc_now(),
             requested_by_id=actor.id,
         )
         self.db.add(role_assignment)
         self.db.flush()
         return role_assignment
 
+    def submit(
+        self, assignment: DatasetRoleAssignmentModel, *, actor: UserModel
+    ) -> Sequence[UserModel]:
+        return submit_for_approval(
+            self.db,
+            actor,
+            lambda: self.users_with_authz_action(
+                dataset_id=assignment.output_port_id,
+                action=Action.OUTPUT_PORT__APPROVE_USER_REQUEST,
+            ),
+            lambda: self.update_assignment(
+                UpdateOutputPortRoleAssignment(
+                    id=assignment.id, decision=DecisionStatus.APPROVED
+                ),
+                actor=actor,
+            ),
+        )
+
     def delete_assignment(self, id_: UUID) -> RoleAssignmentOld:
-        assignment = self.get_assignment(id_)
+        assignment = lock_assignment(self.db, DatasetRoleAssignmentModel, id_)
         self._guard_against_illegal_owner_removal(assignment)
 
         result = copy.deepcopy(assignment)
         self.db.delete(assignment)
-        self.db.flush()
+        AuthorizationSync(self.db).invalidate(assignment)
         return result
 
     def update_assignment(
-        self, request: UpdateOutputPortRoleAssignment, *, actor: User
+        self, request: UpdateOutputPortRoleAssignment, *, actor: UserModel
     ) -> DatasetRoleAssignmentModel:
-        assignment = self.get_assignment(request.id)
+        assignment = lock_assignment(self.db, DatasetRoleAssignmentModel, request.id)
+        if request.decision is not None:
+            ensure_can_decide(assignment, request.decision)
         self._guard_against_illegal_owner_removal(assignment)
 
         if (role_id := request.role_id) is not None:
             self.ensure_is_dataset_scope(role_id)
+            ensure_user_active(assignment.user_id, self.db)
             assignment.role_id = role_id
         if (decision := request.decision) is not None:
             assignment.decision = decision
-            assignment.decided_on = datetime.now()
+            assignment.decided_on = naive_utc_now()
             assignment.decided_by_id = actor.id
 
         self.db.flush()
         self.db.refresh(assignment)
+        AuthorizationSync(self.db).invalidate(assignment)
         return assignment
 
     def _guard_against_illegal_owner_removal(
@@ -139,7 +168,10 @@ class RoleAssignmentService:
         query = (
             select(func.count())
             .select_from(DatasetRoleAssignmentModel)
-            .where(DatasetRoleAssignmentModel.output_port_id == dataset_id)
+            .where(
+                DatasetRoleAssignmentModel.output_port_id == dataset_id,
+                DatasetRoleAssignmentModel.decision == DecisionStatus.APPROVED,
+            )
             .join(Role)
             .where(Role.prototype == Prototype.OWNER)
         )
@@ -158,7 +190,7 @@ class RoleAssignmentService:
                 detail="Role not found for this scope",
             )
 
-    def has_assignment(self, dataset_id: UUID, user: User) -> bool:
+    def has_assignment(self, dataset_id: UUID, user: UserModel) -> bool:
         assignments = self.list_assignments(
             dataset_id=dataset_id,
             user_id=user.id,
@@ -168,7 +200,7 @@ class RoleAssignmentService:
 
     def users_with_authz_action(
         self, dataset_id: UUID, action: Action
-    ) -> Sequence[User]:
+    ) -> Sequence[UserModel]:
         return (
             self.db.scalars(
                 select(UserModel)
@@ -181,6 +213,7 @@ class RoleAssignmentService:
                     DatasetRoleAssignmentModel.output_port_id == dataset_id,
                     DatasetRoleAssignmentModel.decision == DecisionStatus.APPROVED,
                     Role.permissions.contains([action]),
+                    UserModel.deactivated_at.is_(None),
                 )
             )
             .unique()

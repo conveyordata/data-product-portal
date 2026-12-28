@@ -1,7 +1,7 @@
 from sqlalchemy.orm import selectinload
 
 from app.authorization.role_assignments.enums import AssignmentFilter
-from app.data_products.output_ports.enums import OutputPortAccessType
+from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
 from app.data_products.output_ports.service import OutputPortService
 from app.settings import settings
@@ -9,52 +9,35 @@ from tests.factories import (
     DatasetRoleAssignmentFactory,
     OutputPortFactory,
     RoleFactory,
-    TechnicalAssetFactory,
-    TechnicalAssetOutputPortAssociationFactory,
     UserFactory,
 )
 from tests.session_util import as_user
 
 
-class TestDatasetsService:
-    def test_recalculate_search(self, session):
-        ds = OutputPortFactory()
-        OutputPortService(session).recalculate_search(ds.id)
-
-    def test_recalculate_search_with_technical_asset(self, session):
-        ds = OutputPortFactory()
-        technical_asset = TechnicalAssetFactory(owner=ds.data_product)
-        TechnicalAssetOutputPortAssociationFactory(
-            technical_asset=technical_asset, output_port=ds
-        )
-        OutputPortService(session).recalculate_search(ds.id)
-
-    def test_recalculate_search_for_all_output_ports(self, session):
-        for i in range(51):  # Ensure we load 2 batches
-            OutputPortFactory()
-        OutputPortService(session).recalculate_search_for_all_output_ports()
-
-    def test_search_output_ports_excludes_private_datasets(self, session):
-        """Test that private output ports are not visible in search results to unauthorized users"""
+class TestOutputPortService:
+    def test_list_output_ports__excludes_private_output_ports(self, session):
+        """Test that private output ports are not listed for unauthorized users"""
         # Create a regular user without special permissions
         regular_user = UserFactory(external_id=settings.DEFAULT_USERNAME)
 
         # Create a unrestricted output port that should be visible
         unrestricted_dataset = OutputPortFactory(
             name="Public Analytics Dataset",
-            access_type=OutputPortAccessType.UNRESTRICTED,
+            access_function=OutputPortAccessFunction.UNRESTRICTED,
         )
 
         # Create a private output port that should NOT be visible
         private_dataset = OutputPortFactory(
-            name="Private Sensitive Dataset", access_type=OutputPortAccessType.PRIVATE
+            name="Private Sensitive Dataset",
+            access_function=OutputPortAccessFunction.PRIVATE,
         )
 
         # Create another private output port owned by a different user
         owner = UserFactory()
         owner_role = RoleFactory.dataset_owner()
         owned_private_dataset = OutputPortFactory(
-            name="Owner Private Dataset", access_type=OutputPortAccessType.PRIVATE
+            name="Owner Private Dataset",
+            access_function=OutputPortAccessFunction.PRIVATE,
         )
         DatasetRoleAssignmentFactory(
             role_id=owner_role.id,
@@ -62,18 +45,9 @@ class TestDatasetsService:
             user_id=owner.id,
         )
 
-        # Recalculate search embeddings for all datasets
-        OutputPortService(session).recalculate_search(unrestricted_dataset.id)
-        OutputPortService(session).recalculate_search(private_dataset.id)
-        OutputPortService(session).recalculate_search(owned_private_dataset.id)
-
-        # Search as the regular user
         with as_user(session, regular_user.id):
-            search_results = OutputPortService(session).search_output_ports(
-                query=None,
-                limit=100,
-                user=regular_user,
-                assignment_filter=AssignmentFilter.ALL,
+            search_results = OutputPortService(session).list_output_ports(
+                user=regular_user, assignment_filter=AssignmentFilter.ALL
             )
 
         # Extract dataset IDs from results
@@ -92,15 +66,15 @@ class TestDatasetsService:
             "Owner's private dataset should not be visible to other users"
         )
 
-    def test_search_output_ports_owner_can_see_own_private_datasets(self, session):
-        """Test that owners can see their own private output ports in search results"""
+    def test_list_output_ports__owner_sees_own_private_output_ports(self, session):
+        """Test that owners see their own private output ports listed"""
         # Create a user who will own a private dataset
         owner = UserFactory(external_id=settings.DEFAULT_USERNAME)
         owner_role = RoleFactory.dataset_owner()
 
         # Create a private output port owned by this user
         private_dataset = OutputPortFactory(
-            name="My Private Dataset", access_type=OutputPortAccessType.PRIVATE
+            name="My Private Dataset", access_function=OutputPortAccessFunction.PRIVATE
         )
         DatasetRoleAssignmentFactory(
             role_id=owner_role.id, output_port_id=private_dataset.id, user_id=owner.id
@@ -108,19 +82,13 @@ class TestDatasetsService:
 
         # Create a unrestricted dataset for comparison
         unrestricted_dataset = OutputPortFactory(
-            name="Unrestricted Dataset", access_type=OutputPortAccessType.UNRESTRICTED
+            name="Unrestricted Dataset",
+            access_function=OutputPortAccessFunction.UNRESTRICTED,
         )
-        # Recalculate search embeddings
-        OutputPortService(session).recalculate_search(private_dataset.id)
-        OutputPortService(session).recalculate_search(unrestricted_dataset.id)
 
         with as_user(session, owner.id):
-            # Search as the owner
-            search_results = OutputPortService(session).search_output_ports(
-                query=None,
-                limit=100,
-                user=owner,
-                assignment_filter=AssignmentFilter.ALL,
+            search_results = OutputPortService(session).list_output_ports(
+                user=owner, assignment_filter=AssignmentFilter.ALL
             )
 
         # Extract dataset IDs from results

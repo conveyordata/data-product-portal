@@ -1,9 +1,8 @@
-from datetime import datetime
 from typing import Optional, Sequence
 from uuid import UUID
 from warnings import deprecated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.authorization.role_assignments.data_product.model import (
     DataProductRoleAssignment as DataProductRoleAssignmentModel,
@@ -11,7 +10,8 @@ from app.authorization.role_assignments.data_product.model import (
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Role
 from app.data_products.schema import DataProduct
-from app.shared.schema import ORMModel
+from app.identities.schema import IdentityGet
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.schema import User
 
 
@@ -22,13 +22,13 @@ class CreateDataProductRoleAssignmentOld(BaseModel):
 
 
 class CreateDataProductRoleAssignment(BaseModel):
-    user_id: UUID
+    identity_id: UUID
     role_id: UUID
     data_product_id: UUID
 
 
 class RequestDataProductRoleAssignment(BaseModel):
-    user_id: UUID
+    identity_id: UUID
     role_id: UUID
     data_product_id: UUID
 
@@ -44,12 +44,12 @@ class ModifyDataProductRoleAssignment(BaseModel):
 class DataProductRoleAssignmentResponse(ORMModel):
     id: UUID
     data_product: DataProduct
-    user: User = Field(validation_alias="identity")
+    identity: IdentityGet
     role: Optional[Role]
     decision: DecisionStatus
-    requested_on: Optional[datetime]
+    requested_on: Optional[ApiDateTime]
     requested_by: Optional[User]
-    decided_on: Optional[datetime]
+    decided_on: Optional[ApiDateTime]
     decided_by: Optional[User]
 
     class Meta:

@@ -7,8 +7,11 @@ const services = [
     { name: 'Authorization - Roles', file: 'authorizationRoles' },
     { name: 'Users', file: 'users' },
     { name: 'Users - Notifications', file: 'usersNotifications' },
+    { name: 'Groups', file: 'groups' },
+    { name: 'Machine Users', file: 'machineUsers' },
     { name: 'Configuration - Data Product settings', file: 'configurationDataProductSettings' },
     { name: 'Configuration - Data Product types', file: 'configurationDataProductTypes' },
+    { name: 'Configuration - Output Port access types', file: 'configurationOutputPortAccessTypes' },
     { name: 'Configuration - Domains', file: 'configurationDomains' },
     { name: 'Configuration - Environments', file: 'configurationEnvironments' },
     { name: 'Configuration - Platforms', file: 'configurationPlatforms' },
@@ -16,6 +19,7 @@ const services = [
     { name: 'Configuration - Tags', file: 'configurationTags' },
     { name: 'Configuration - Access Modes', file: 'configurationAccessModes' },
     { name: 'Configuration - Access Durations', file: 'configurationAccessDurations' },
+    { name: 'Configuration - Allowed Consumers', file: 'configurationAllowedConsumers' },
     { name: 'Plugins', file: 'plugins' },
     { name: 'Data Products', file: 'dataProducts' },
     { name: 'Data Products - Technical assets', file: 'dataProductsTechnicalAssets' },
@@ -24,7 +28,7 @@ const services = [
     { name: 'Data Products - Output Ports - Data Quality', file: 'dataProductsOutputPortsDataQuality' },
     { name: 'Explorations', file: 'explorations' },
     { name: 'Resource names', file: 'resourceNames' },
-    { name: 'Search Output ports', file: 'outputPortsSearch' },
+    { name: 'Search Data Products', file: 'dataProductsSearch' },
     { name: 'Graph', file: 'graph' },
     { name: 'Version', file: 'version' },
     { name: 'CompleteService', file: 'completeService' }, // Always keep this as the last service otherwise the endpoint is not added to the complete service.
@@ -64,7 +68,7 @@ services.forEach(({ file, name }, i) => {
 });
 
 const config: ConfigFile = {
-    schemaFile: '../../../../docs/static/openapi.json',
+    schemaFile: '../../../../docs/user-facing/static/openapi.json',
     apiFile: './emptyApi.ts',
     apiImport: 'emptyApi',
     outputFiles,

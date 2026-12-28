@@ -1,11 +1,10 @@
 import { Badge, Flex, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 
-import outputPortBorderIcon from '@/assets/icons/border-icons/output-port-border-icon.svg?react';
 import { InputPortActionButton } from '@/components/abstract-data-products/input-port-tab/components/input-port-table/input-port-action-button.component.tsx';
 import AccessMode from '@/components/access-modes/access-mode.component.tsx';
+import { NewAnnouncementsTag } from '@/components/announcements/new-announcements-tag.tsx';
 import EllipsisParagraph from '@/components/ellipsis-paragraph/ellipsis-paragraph.component.tsx';
-import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { ExpiryDate, IsExpiringSoonTag, RenewalTag } from '@/components/input-port/access-status.tsx';
 import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import { OutputPortPopoverTitle } from '@/components/output-ports/output-port-popover-title/output-port-popover-title.tsx';
@@ -27,6 +26,7 @@ type Props = {
     handleRevoke: (outputPortId: string) => Promise<void>;
     handleRenew: (outputPortId: string) => Promise<void>;
     inputPorts: InputPort[];
+    showAccessMode: boolean;
 };
 export const getDataProductDatasetsColumns = ({
     t,
@@ -36,6 +36,7 @@ export const getDataProductDatasetsColumns = ({
     handleRevoke,
     handleRenew,
     inputPorts,
+    showAccessMode,
 }: Props): TableColumnsType<InputPort> => {
     const sorter = new Sorter<InputPort>();
     return [
@@ -58,12 +59,19 @@ export const getDataProductDatasetsColumns = ({
                     />
                 );
                 return (
-                    <TableCellAvatar
-                        popover={{ title: popoverTitle, content: output_port.description }}
-                        linkTo={createMarketplaceOutputPortPath(output_port.id, output_port.data_product_id)}
-                        icon={<CustomSvgIconLoader iconComponent={outputPortBorderIcon} />}
-                        title={<OutputPortTitle name={output_port.name} accessType={output_port.access_type} />}
-                    />
+                    <Flex vertical align="flex-start" gap="small">
+                        <TableCellAvatar
+                            popover={{ title: popoverTitle, content: output_port.description }}
+                            linkTo={createMarketplaceOutputPortPath(output_port.id, output_port.data_product_id)}
+                            title={<OutputPortTitle name={output_port.name} accessType={output_port.access_type} />}
+                        />
+                        {isDatasetRequestApproved && (
+                            <NewAnnouncementsTag
+                                outputPortId={output_port.id}
+                                dataProductId={output_port.data_product_id}
+                            />
+                        )}
+                    </Flex>
                 );
             },
             sorter: sorter.stringSorter((input_port) => input_port.output_port.name),
@@ -97,6 +105,7 @@ export const getDataProductDatasetsColumns = ({
             title: t('Access mode'),
             dataIndex: ['current_request', 'access_mode'],
             width: '10%',
+            hidden: !showAccessMode,
             render: (_, { current_request }) => <AccessMode accessMode={current_request.access_mode} />,
         },
         {

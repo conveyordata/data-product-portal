@@ -1,19 +1,6 @@
 import { api } from "@/store/api/services/generated/authorizationApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
-    becomeAdmin: build.mutation<BecomeAdminApiResponse, BecomeAdminApiArg>({
-      query: (queryArg) => ({
-        url: `/api/v2/authz/role_assignments/global/become_admin`,
-        method: "POST",
-        body: queryArg,
-      }),
-    }),
-    revokeAdmin: build.mutation<RevokeAdminApiResponse, RevokeAdminApiArg>({
-      query: () => ({
-        url: `/api/v2/authz/role_assignments/global/revoke_admin`,
-        method: "POST",
-      }),
-    }),
     createGlobalRoleAssignment: build.mutation<
       CreateGlobalRoleAssignmentApiResponse,
       CreateGlobalRoleAssignmentApiArg
@@ -31,7 +18,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/v2/authz/role_assignments/global`,
         params: {
-          user_id: queryArg.userId,
+          identity_id: queryArg.identityId,
           role_id: queryArg.roleId,
         },
       }),
@@ -65,6 +52,48 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.modifyGlobalRoleAssignment,
       }),
     }),
+    listDomainRoleAssignments: build.query<
+      ListDomainRoleAssignmentsApiResponse,
+      ListDomainRoleAssignmentsApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain`,
+        params: {
+          domain_id: queryArg.domainId,
+          identity_id: queryArg.identityId,
+          role_id: queryArg.roleId,
+        },
+      }),
+    }),
+    createDomainRoleAssignment: build.mutation<
+      CreateDomainRoleAssignmentApiResponse,
+      CreateDomainRoleAssignmentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    modifyDomainRoleAssignment: build.mutation<
+      ModifyDomainRoleAssignmentApiResponse,
+      ModifyDomainRoleAssignmentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain/${queryArg.id}`,
+        method: "PUT",
+        body: queryArg.modifyDomainRoleAssignment,
+      }),
+    }),
+    deleteDomainRoleAssignment: build.mutation<
+      DeleteDomainRoleAssignmentApiResponse,
+      DeleteDomainRoleAssignmentApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/role_assignments/domain/${queryArg}`,
+        method: "DELETE",
+      }),
+    }),
     deleteDataProductRoleAssignment: build.mutation<
       DeleteDataProductRoleAssignmentApiResponse,
       DeleteDataProductRoleAssignmentApiArg
@@ -92,7 +121,7 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/authz/role_assignments/data_product`,
         params: {
           data_product_id: queryArg.dataProductId,
-          user_id: queryArg.userId,
+          identity_id: queryArg.identityId,
           role_id: queryArg.roleId,
           decision: queryArg.decision,
         },
@@ -195,17 +224,13 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as api };
-export type BecomeAdminApiResponse = /** status 200 Successful Response */ any;
-export type BecomeAdminApiArg = BecomeAdmin;
-export type RevokeAdminApiResponse = /** status 200 Successful Response */ any;
-export type RevokeAdminApiArg = void;
 export type CreateGlobalRoleAssignmentApiResponse =
   /** status 200 Successful Response */ GlobalRoleAssignmentResponse;
 export type CreateGlobalRoleAssignmentApiArg = CreateGlobalRoleAssignment;
 export type ListGlobalRoleAssignmentsApiResponse =
   /** status 200 Successful Response */ ListGlobalRoleAssignmentsResponse;
 export type ListGlobalRoleAssignmentsApiArg = {
-  userId?: string;
+  identityId?: string;
   roleId?: string;
 };
 export type DeleteGlobalRoleAssignmentApiResponse =
@@ -223,6 +248,25 @@ export type ModifyGlobalRoleAssignmentApiArg = {
   id: string;
   modifyGlobalRoleAssignment: ModifyGlobalRoleAssignment;
 };
+export type ListDomainRoleAssignmentsApiResponse =
+  /** status 200 Successful Response */ ListDomainRoleAssignmentsResponse;
+export type ListDomainRoleAssignmentsApiArg = {
+  domainId?: string;
+  identityId?: string;
+  roleId?: string;
+};
+export type CreateDomainRoleAssignmentApiResponse =
+  /** status 200 Successful Response */ DomainRoleAssignmentResponse;
+export type CreateDomainRoleAssignmentApiArg = CreateDomainRoleAssignment;
+export type ModifyDomainRoleAssignmentApiResponse =
+  /** status 200 Successful Response */ DomainRoleAssignmentResponse;
+export type ModifyDomainRoleAssignmentApiArg = {
+  id: string;
+  modifyDomainRoleAssignment: ModifyDomainRoleAssignment;
+};
+export type DeleteDomainRoleAssignmentApiResponse =
+  /** status 200 Successful Response */ DeleteDomainRoleAssignmentResponse;
+export type DeleteDomainRoleAssignmentApiArg = string;
 export type DeleteDataProductRoleAssignmentApiResponse =
   /** status 200 Successful Response */ DeleteDataProductRoleAssignmentResponse;
 export type DeleteDataProductRoleAssignmentApiArg = string;
@@ -236,7 +280,7 @@ export type ListDataProductRoleAssignmentsApiResponse =
   /** status 200 Successful Response */ ListDataProductRoleAssignmentsResponse;
 export type ListDataProductRoleAssignmentsApiArg = {
   dataProductId?: string;
-  userId?: string;
+  identityId?: string;
   roleId?: string;
   decision?: DecisionStatus;
 };
@@ -285,40 +329,59 @@ export type DecideOutputPortRoleAssignmentApiArg = {
   id: string;
   decideOutputPortRoleAssignment: DecideOutputPortRoleAssignment;
 };
-export type ValidationError = {
-  loc: (string | number)[];
-  msg: string;
-  type: string;
-  input?: any;
-  ctx?: object;
+export type GroupIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "group";
 };
-export type HttpValidationError = {
-  detail?: ValidationError[];
+export type MachineUserIdentity = {
+  id: string;
+  external_id: string;
+  display_name: string;
+  type: "machine_user";
 };
-export type BecomeAdmin = {
-  expiry: string;
-};
-export type User = {
+export type UserIdentity = {
   id: string;
   email: string;
   external_id: string;
   first_name: string;
   last_name: string;
   has_seen_tour: boolean;
-  can_become_admin: boolean;
-  admin_expiry?: string | null;
+  deactivated_at?: string | null;
+  type: "user";
 };
+export type IdentityGet =
+  | ({
+      type: "group";
+    } & GroupIdentity)
+  | ({
+      type: "machine_user";
+    } & MachineUserIdentity)
+  | ({
+      type: "user";
+    } & UserIdentity);
 export type Scope = "dataset" | "data_product" | "domain" | "global";
 export type AuthorizationAction =
   | 101
-  | 102
   | 103
   | 104
   | 105
   | 106
   | 107
-  | 108
   | 109
+  | 110
+  | 111
+  | 112
+  | 113
+  | 114
+  | 115
+  | 116
+  | 201
+  | 202
+  | 203
+  | 102
+  | 108
   | 301
   | 302
   | 303
@@ -334,6 +397,7 @@ export type AuthorizationAction =
   | 313
   | 314
   | 315
+  | 316
   | 401
   | 402
   | 403
@@ -342,8 +406,6 @@ export type AuthorizationAction =
   | 406
   | 407
   | 408
-  | 409
-  | 410
   | 411
   | 412
   | 413
@@ -352,7 +414,7 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type Prototype = 0 | 1 | 2 | 3;
+export type Prototype = 0 | 1 | 2;
 export type Role = {
   name: string;
   scope: Scope;
@@ -362,9 +424,18 @@ export type Role = {
   prototype: Prototype;
 };
 export type DecisionStatus = "approved" | "pending" | "denied";
+export type User = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  deactivated_at?: string | null;
+};
 export type GlobalRoleAssignmentResponse = {
   id: string;
-  user: User;
+  identity: IdentityGet;
   role: Role;
   decision: DecisionStatus;
   requested_on: string | null;
@@ -372,9 +443,19 @@ export type GlobalRoleAssignmentResponse = {
   decided_on: string | null;
   decided_by: User | null;
 };
+export type ValidationError = {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+  input?: any;
+  ctx?: object;
+};
+export type HttpValidationError = {
+  detail?: ValidationError[];
+};
 export type CreateGlobalRoleAssignment = {
-  user_id: string;
-  role_id: string | "admin";
+  identity_id: string;
+  role_id: string;
 };
 export type ListGlobalRoleAssignmentsResponse = {
   role_assignments: GlobalRoleAssignmentResponse[];
@@ -386,17 +467,41 @@ export type DecideGlobalRoleAssignment = {
   decision: DecisionStatus;
 };
 export type ModifyGlobalRoleAssignment = {
-  role_id: string | "admin";
+  role_id: string;
+};
+export type Domain = {
+  id: string;
+  name: string;
+  namespace: string;
+  description: string;
+};
+export type DomainRoleAssignmentResponse = {
+  id: string;
+  domain: Domain;
+  identity: IdentityGet;
+  role: Role;
+};
+export type ListDomainRoleAssignmentsResponse = {
+  role_assignments: DomainRoleAssignmentResponse[];
+};
+export type CreateDomainRoleAssignment = {
+  domain_id: string;
+  identity_id: string;
+  role_id: string;
+};
+export type ModifyDomainRoleAssignment = {
+  role_id: string;
+};
+export type DeleteDomainRoleAssignmentResponse = {
+  id: string;
+  domain_id: string;
 };
 export type DeleteDataProductRoleAssignmentResponse = {
   id: string;
   data_product_id: string;
 };
 export type AbstractDataProductStatus =
-  | "pending"
-  | "active"
-  | "archived"
-  | "deleting";
+  "pending" | "active" | "archived" | "deleting";
 export type DataProductIconKey =
   | "reporting"
   | "processing"
@@ -422,7 +527,7 @@ export type DataProduct = {
 export type DataProductRoleAssignmentResponse = {
   id: string;
   data_product: DataProduct;
-  user: User;
+  identity: IdentityGet;
   role: Role | null;
   decision: DecisionStatus;
   requested_on: string | null;
@@ -437,12 +542,12 @@ export type ListDataProductRoleAssignmentsResponse = {
   role_assignments: DataProductRoleAssignmentResponse[];
 };
 export type CreateDataProductRoleAssignment = {
-  user_id: string;
+  identity_id: string;
   role_id: string;
   data_product_id: string;
 };
 export type RequestDataProductRoleAssignment = {
-  user_id: string;
+  identity_id: string;
   role_id: string;
   data_product_id: string;
 };
@@ -454,7 +559,13 @@ export type DeleteOutputPortRoleAssignmentResponse = {
   output_port_id: string;
 };
 export type OutputPortStatus = "pending" | "active" | "archived";
-export type OutputPortAccessType = "restricted" | "private" | "unrestricted";
+export type OutputPortAccessFunction =
+  "restricted" | "private" | "unrestricted";
+export type OutputPortAccessType = {
+  id: string;
+  name: string;
+  access_function: OutputPortAccessFunction;
+};
 export type Tag = {
   id: string;
   value: string;
@@ -506,14 +617,17 @@ export type DecideOutputPortRoleAssignment = {
   decision: DecisionStatus;
 };
 export const {
-  useBecomeAdminMutation,
-  useRevokeAdminMutation,
   useCreateGlobalRoleAssignmentMutation,
   useListGlobalRoleAssignmentsQuery,
   useLazyListGlobalRoleAssignmentsQuery,
   useDeleteGlobalRoleAssignmentMutation,
   useDecideGlobalRoleAssignmentMutation,
   useModifyGlobalRoleAssignmentMutation,
+  useListDomainRoleAssignmentsQuery,
+  useLazyListDomainRoleAssignmentsQuery,
+  useCreateDomainRoleAssignmentMutation,
+  useModifyDomainRoleAssignmentMutation,
+  useDeleteDomainRoleAssignmentMutation,
   useDeleteDataProductRoleAssignmentMutation,
   useModifyDataProductRoleAssignmentMutation,
   useListDataProductRoleAssignmentsQuery,

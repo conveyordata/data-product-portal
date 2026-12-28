@@ -10,16 +10,6 @@ $color-blue-border: rgba(147, 197, 253, 0.3);
 $color-blue-primary: #3b82f6;
 $color-blue-primary-hover: #2563eb;
 
-$color-green-background: linear-gradient(
-    135deg,
-    rgba(209, 250, 229, 0.8) 0%,
-    rgba(236, 253, 245, 0.4) 50%,
-    rgba(255, 255, 255, 0) 100%
-);
-$color-green-border: rgba(110, 231, 183, 0.3);
-$color-green-primary: #10b981;
-$color-green-primary-hover: #059669;
-
 $color-orange-background: linear-gradient(
     135deg,
     rgba(254, 243, 199, 0.8) 0%,
@@ -50,7 +40,7 @@ $color-orange-primary-hover: #d97706;
     }
 
     &.green {
-        background-color: $color-green-primary;
+        background-color: var(--ant-color-success);
     }
 
     &.orange {
@@ -69,8 +59,8 @@ $color-orange-primary-hover: #d97706;
     }
 
     &.green {
-        background: $color-green-background;
-        border-color: $color-green-border;
+        background: linear-gradient(135deg, var(--ant-color-success-bg) 0%, transparent 100%);
+        border-color: var(--ant-color-success-border);
     }
 
     &.orange {
@@ -100,10 +90,10 @@ $color-orange-primary-hover: #d97706;
     }
 
     &.green {
-        background-color: $color-green-primary;
+        background-color: var(--ant-color-success);
 
         &:hover {
-            background-color: $color-green-primary-hover !important;
+            background-color: var(--ant-color-success-hover) !important;
         }
     }
 

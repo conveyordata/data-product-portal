@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.abstract_data_product.type import AbstractDataProductType
+from app.shared.schema import ApiDateTime
 
 
 class V2Event(BaseModel):
@@ -47,6 +48,16 @@ class DataProductEvent(V2Event):
         return "data_product.event"
 
 
+class DataProductEnvironmentAddedEvent(V2Event):
+    data_product_id: UUID
+    environment: str
+    creation_date: ApiDateTime
+
+    @classmethod
+    def event_type(cls) -> str:
+        return "data_product.environment_added"
+
+
 class InputPortEvent(V2Event):
     id: UUID
     consuming_abstract_data_product_id: UUID
@@ -63,11 +74,23 @@ class DataProductRoleAssignmentEvent(V2Event):
 
     id: UUID
     data_product_id: UUID
-    user_id: UUID
+    identity_id: UUID
 
     @classmethod
     def event_type(cls) -> str:
         return "data_product_role_assignment.event"
+
+
+class DomainRoleAssignmentEvent(V2Event):
+    """Fired on insert, update, and delete of a domain role assignment."""
+
+    id: UUID
+    domain_id: UUID
+    identity_id: UUID
+
+    @classmethod
+    def event_type(cls) -> str:
+        return "domain_role_assignment.event"
 
 
 class OutputPortRoleAssignmentEvent(V2Event):
@@ -119,3 +142,11 @@ class DataProductSettingValueEvent(V2Event):
     @classmethod
     def event_type(cls) -> str:
         return "data_product_setting_value.event"
+
+
+class DomainEvent(V2Event):
+    id: UUID
+
+    @classmethod
+    def event_type(cls) -> str:
+        return "domain.event"

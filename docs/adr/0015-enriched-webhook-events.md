@@ -354,40 +354,40 @@ All hooks in `BaseProvisioner` (ADR-0013 Appendix A) correspond to one v2 event 
 
 ### Data Product Events
 
-| Event name | Trigger endpoint |
-|---|---|
-| `data_product.created` | `POST /api/v2/data_products` |
-| `data_product.updated` | `PUT /api/v2/data_products/{id}` |
-| `data_product.deleted` | `DELETE /api/v2/data_products/{id}` |
-| `data_product.about_updated` | `PUT /api/v2/data_products/{id}/about` |
-| `data_product.status_updated` | `PUT /api/v2/data_products/{id}/status` |
-| `data_product.setting_changed` | `POST /api/v2/data_products/{id}/settings/{setting_id}` |
-| `data_product.team_member_added` | `POST /api/v2/authz/role_assignments/data_product` |
-| `data_product.team_member_removed` | `DELETE /api/v2/authz/role_assignments/data_product/{id}` |
-| `data_product.input_port_linked` | `POST /api/v2/data_products/{id}/link_input_ports` |
+| Event name                         | Trigger endpoint                                                |
+|------------------------------------|-----------------------------------------------------------------|
+| `data_product.created`             | `POST /api/v2/data_products`                                    |
+| `data_product.updated`             | `PUT /api/v2/data_products/{id}`                                |
+| `data_product.deleted`             | `DELETE /api/v2/data_products/{id}`                             |
+| `data_product.about_updated`       | `PUT /api/v2/data_products/{id}/about`                          |
+| `data_product.status_updated`      | `PUT /api/v2/data_products/{id}/status`                         |
+| `data_product.setting_changed`     | `POST /api/v2/data_products/{id}/settings/{setting_id}`         |
+| `data_product.team_member_added`   | `POST /api/v2/authz/role_assignments/data_product`              |
+| `data_product.team_member_removed` | `DELETE /api/v2/authz/role_assignments/data_product/{id}`       |
+| `data_product.input_port_linked`   | `POST /api/v2/data_products/{id}/link_input_ports`              |
 | `data_product.input_port_unlinked` | `DELETE /api/v2/data_products/{id}/input_ports/{input_port_id}` |
 
 ### Output Port Events
 
-| Event name | Trigger endpoint |
-|---|---|
-| `output_port.created` | `POST /api/v2/data_products/{id}/output_ports` |
-| `output_port.updated` | `PUT /api/v2/data_products/{id}/output_ports/{id}` |
-| `output_port.deleted` | `DELETE /api/v2/data_products/{id}/output_ports/{id}` |
-| `output_port.about_updated` | `PUT /api/v2/data_products/{id}/output_ports/{id}/about` |
-| `output_port.status_updated` | `PUT /api/v2/data_products/{id}/output_ports/{id}/status` |
-| `output_port.link_approved` | `POST .../output_ports/{id}/input_ports/approve` |
-| `output_port.setting_changed` | `POST .../output_ports/{id}/settings/{setting_id}` |
+| Event name                    | Trigger endpoint                                          |
+|-------------------------------|-----------------------------------------------------------|
+| `output_port.created`         | `POST /api/v2/data_products/{id}/output_ports`            |
+| `output_port.updated`         | `PUT /api/v2/data_products/{id}/output_ports/{id}`        |
+| `output_port.deleted`         | `DELETE /api/v2/data_products/{id}/output_ports/{id}`     |
+| `output_port.about_updated`   | `PUT /api/v2/data_products/{id}/output_ports/{id}/about`  |
+| `output_port.status_updated`  | `PUT /api/v2/data_products/{id}/output_ports/{id}/status` |
+| `output_port.link_approved`   | `POST .../output_ports/{id}/input_ports/approve`          |
+| `output_port.setting_changed` | `POST .../output_ports/{id}/settings/{setting_id}`        |
 
 ### Technical Asset Events
 
-| Event name | Trigger endpoint |
-|---|---|
-| `technical_asset.created` | `POST /api/v2/data_products/{id}/technical_assets` |
-| `technical_asset.updated` | `PUT .../technical_assets/{id}` |
-| `technical_asset.deleted` | `DELETE .../technical_assets/{id}` |
-| `technical_asset.status_updated` | `PUT .../technical_assets/{id}/status` |
-| `technical_asset.linked` | `POST .../output_ports/{id}/technical_assets/add` |
-| `technical_asset.link_approved` | `POST .../technical_assets/approve_link_request` |
-| `technical_asset.link_denied` | `POST .../technical_assets/deny_link_request` |
-| `technical_asset.unlinked` | `DELETE .../technical_assets/remove` |
+| Event name                       | Trigger endpoint                                   |
+|----------------------------------|----------------------------------------------------|
+| `technical_asset.created`        | `POST /api/v2/data_products/{id}/technical_assets` |
+| `technical_asset.updated`        | `PUT .../technical_assets/{id}`                    |
+| `technical_asset.deleted`        | `DELETE .../technical_assets/{id}`                 |
+| `technical_asset.status_updated` | `PUT .../technical_assets/{id}/status`             |
+| `technical_asset.linked`         | `POST .../output_ports/{id}/technical_assets/add`  |
+| `technical_asset.link_approved`  | `POST .../technical_assets/approve_link_request`   |
+| `technical_asset.link_denied`    | `POST .../technical_assets/deny_link_request`      |
+| `technical_asset.unlinked`       | `DELETE .../technical_assets/remove`               |

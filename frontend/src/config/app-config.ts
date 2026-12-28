@@ -1,7 +1,5 @@
-import type { ThemeConfig } from 'antd';
 import type { OidcClientSettings } from 'oidc-client-ts';
 
-import { blueThemeConfig, datamindedThemeConfig, greenThemeConfig } from '@/theme/antd-theme';
 import type { LogoutCognitoExtraParams } from '@/types/auth/oidc.ts';
 
 interface Config {
@@ -40,12 +38,6 @@ interface Config {
      * @description This should be a route in your application that handles post-logout actions.
      */
     OIDC_POST_LOGOUT_REDIRECT_URI: string;
-    /**
-     * The Theme configuration for your application.
-     * Pick one from blueThemeConfig, datamindedThemeConfig, greenThemeConfig.
-     * @description This is used to customize the appearance of your application.
-     */
-    THEME_CONFIGURATION: string;
 
     /**
      * The PostHog key and host for tracking events.
@@ -54,6 +46,7 @@ interface Config {
     POSTHOG_KEY: string;
     POSTHOG_HOST: string;
     POSTHOG_ENABLED: boolean;
+    GOVERNANCE_ENABLED?: boolean;
 }
 
 declare global {
@@ -62,20 +55,6 @@ declare global {
 
 // biome-ignore lint/complexity/noStaticOnlyClass: Fine for the config
 export class AppConfig {
-    public static getThemeConfiguration(): ThemeConfig {
-        const themeMapping: Record<string, ThemeConfig> = {
-            bluethemeconfig: blueThemeConfig,
-            datamindedthemeconfig: datamindedThemeConfig,
-            greenthemeconfig: greenThemeConfig,
-        };
-        const theme = themeMapping[config.THEME_CONFIGURATION.toLowerCase()];
-        if (!theme) {
-            throw new Error(`Invalid theme configuration: ${config.THEME_CONFIGURATION}`);
-        }
-
-        return theme;
-    }
-
     public static getApiBaseURL(): string {
         return config.API_BASE_URL;
     }
@@ -106,6 +85,10 @@ export class AppConfig {
             post_logout_redirect_uri: config.OIDC_POST_LOGOUT_REDIRECT_URI,
             redirect_uri: config.OIDC_REDIRECT_URI,
         };
+    }
+
+    public static isGovernanceEnabled(): boolean {
+        return config.GOVERNANCE_ENABLED ?? true;
     }
 
     public static ExplorationsEnabled(): boolean {

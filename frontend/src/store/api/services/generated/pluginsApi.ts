@@ -1,4 +1,4 @@
-import { api } from "@/store/api/services/generated/configurationAccessDurationsApi";
+import { api } from "@/store/api/services/generated/configurationAllowedConsumersApi";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
     getPlatformTiles: build.query<
@@ -84,14 +84,17 @@ export type UiElementCheckbox = {
 };
 export type SelectOption = {
   label: string;
-  value: string | boolean;
+  value: string | boolean | number;
+  disabled?: boolean | null;
 };
 export type UiElementSelect = {
   max_count?: number | null;
+  initial_value?: string | null;
   options?: SelectOption[] | null;
 };
 export type UiElementString = {
   initial_value?: string | null;
+  placeholder?: string | null;
 };
 export type UiElementRadio = {
   max_count?: number | null;
@@ -117,9 +120,14 @@ export type UiElementMetadata = {
   disabled?: boolean | null;
   use_namespace_when_not_source_aligned?: boolean | null;
 };
+export type EnvironmentUiMetadata = {
+  environment_id: string;
+  ui_metadata: UiElementMetadata[];
+};
 export type UiElementMetadataResponse = {
   not_configured?: boolean;
   ui_metadata: UiElementMetadata[];
+  environment_ui_metadata?: EnvironmentUiMetadata[];
   plugin: string;
   has_environments: boolean;
   result_label?: string;
@@ -131,6 +139,8 @@ export type UiElementMetadataResponse = {
   parent_platform?: string | null;
   platform_tile?: PlatformTile | null;
   show_in_form?: boolean;
+  allowed_consumers: AllowedConsumers;
+  namespace_max_length?: number;
   detailed_name: string;
 };
 export type PluginResponse = {
@@ -145,6 +155,9 @@ export type RenderTechnicalAssetAccessPathResponse = {
 export type RenderTechnicalAssetAccessPathRequest = {
   platform_id: string;
   service_id: string;
+  data_product_id: string;
+  namespace: string;
+  technical_mapping: TechnicalMapping;
   /** Configuration of the technical asset. The available fields depend on `name`; retrieve them from /v2/plugins/{name}/form. */
   configuration: {
     name: string;
@@ -156,6 +169,16 @@ export enum UIElementType {
   Select = "select",
   Checkbox = "checkbox",
   Radio = "radio",
+}
+export enum AllowedConsumers {
+  None = "none",
+  DataProductsAndExplorations = "data_products_and_explorations",
+  Identities = "identities",
+  All = "all",
+}
+export enum TechnicalMapping {
+  Default = "default",
+  Custom = "custom",
 }
 export const {
   useGetPlatformTilesQuery,

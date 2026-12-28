@@ -1,133 +1,80 @@
 version: "3"
 
-vars:
-  VERSION_FILE: VERSION
-  BACKEND_VERSION_FILE: backend/VERSION
-  HELM_CHART: helm/Chart.yaml
-  HELM_VALUES: helm/values.yaml
-  DOCS_CONFIG: docs/docusaurus.config.ts
-
 tasks:
-  bump:version-file:
-    desc: "Bump version and update all references"
-    cmds:
-      - |
-        echo "New version: {{.CLI_ARGS}}"
-        echo "{{.CLI_ARGS}}" > {{.VERSION_FILE}}
-        cp {{.VERSION_FILE}} {{.BACKEND_VERSION_FILE}}
-        sed -i "s/^version:.*/version: {{.CLI_ARGS}}/" {{.HELM_CHART}}
-        sed -i "s/^  tag:.*/  tag: {{.CLI_ARGS}}/" {{.HELM_VALUES}}
-        (cd sdk && poetry version {{.CLI_ARGS}})
-        (cd backend && poetry version {{.CLI_ARGS}})
-
-  bump:release-notes:
-    desc: "Update release notes with new version and date"
-    cmds:
-      - |
-        node -e '
-        const fs = require("fs");
-        const file = "docs/docs/release-notes.md";
-        const content = fs.readFileSync(file, "utf-8");
-        const newVersion = "{{.CLI_ARGS}}";
-        const updated = content.replace(/## Unreleased/, `## Unreleased\n\n## ${newVersion}`);
-        fs.writeFileSync(file, updated);
-        '
-
   openapi-spec:generate:
     desc: "Generate OpenAPI spec from backend pydantic models"
     generates:
-      - docs/static/openapi.json
+      - docs/user-facing/static/openapi.json
     dir: backend
     dotenv: [.test.env]
     cmds:
-      - poetry run python -m app.open_api_export ../docs/static/openapi.json
+      - poetry run python -m app.open_api_export ../docs/user-facing/static/openapi.json
 
-  docusaurus:version:
-    desc: "Run Docusaurus versioning"
+  release:
+    desc: "Open the release PR, e.g. task release -- minor (asks when left out)"
+    interactive: true
     cmds:
-      - cd docs && npx docusaurus docs:version {{.CLI_ARGS}}
-
-  docusaurus:update-config:
-    desc: "Update docusaurus.config.ts with new version"
-    cmds:
-      - |
-        node -e '
-        const fs = require("fs");
-        const file = "{{.DOCS_CONFIG}}";
-        const config = fs.readFileSync(file, "utf-8");
-        const currentVersion = config.match(/Latest \((.*?)\)/)?.[1];
-        const newVersion = "{{.CLI_ARGS}}";
-        const updated = config
-          .replace(/Latest \((.*?)\)/, `Latest (${newVersion})`)
-          .replace(/versions:\s*{/, match => {
-            const newEntry = `\t\t\t\t\t\t\t"${newVersion}": {\n\t\t\t\t\t\t\t\tlabel: "${newVersion}",\n\t\t\t\t\t\t\tpath: "${newVersion}"\n\t\t\t\t\t\t\t},`;
-            return `${match}\n${newEntry}`;
-          });
-        fs.writeFileSync(file, updated);
-        '
-
-  docusaurus:build:
-    desc: "Build Docusaurus"
-    cmds:
-      - cd docs && npm run build
-
-  release:commit:
-    desc: "Commit and push the version bump"
-    cmds:
-      - git add .
-      - 'git commit -m "chore: release {{.CLI_ARGS}}"'
-      - git push origin HEAD
-
-  release:pr:
-    desc: "Open PR (requires gh CLI)"
-    cmds:
-      - gh pr create --fill --title "Release {{.CLI_ARGS}}" --body "Automated release for {{.CLI_ARGS}}"
-
-  docs:commit:
-    desc: "Commit and push the version bump"
-    cmds:
-      - git add .
-      - 'git commit -m "chore: version docs {{.CLI_ARGS}}"'
-      - git push origin HEAD
-
-  docs:pr:
-    desc: "Open PR (requires gh CLI)"
-    cmds:
-      - gh pr create --fill --title "Version docs {{.CLI_ARGS}}" --body "Automated version update for {{.CLI_ARGS}}"
-
-  release:post:
-    desc: "Tag and deploy docs after merge"
-    cmds:
-      - git tag {{.CLI_ARGS}}
-      - git push --tags
-      - aws s3 sync docs/build/ s3://{{.S3_DOCS_BUCKET}} --delete
-
-  bump-docs:
-    desc: "Bump docs version, execute on minor releases e.g. bump-docs 0.2.x"
-    cmds:
-      - task: docusaurus:version
-      - task: docusaurus:update-config
-      - task: docusaurus:build
-      - task: docs:commit
-      - task: docs:pr
-
-  bump-version:
-    desc: "Generic version bump without docs, execute on all releases, e.g. bump-version 0.2.0"
-    cmds:
-      - task: bump:version-file
-      - task: bump:release-notes
-      - task: openapi-spec:generate
-      - task: release:commit
-      - task: release:pr
+      - ./scripts/release.sh {{.CLI_ARGS}}
 
   test:backend:
     desc: "Run the tests for the backend"
     dir: backend
+    env:
+      TEST_EMBEDDING_LATENCY_BOUND: "5.000"
     cmds:
       - poetry install --with test
       - docker compose up -d postgresql
-      - poetry run pytest -v
-      - docker compose kill
+      # -n logical is set here, not in pytest.ini: every worker imports the app
+      # and sets up its own test database, which doubles the time to run a single
+      # test, and debuggers do not work inside a worker. worksteal lets idle
+      # workers take over tests a busy worker has not started yet, so the worker
+      # that drew the slow tests does not hold up the run.
+      - poetry run pytest -v -n logical --dist worksteal
+
+  coverage:backend:
+    desc: "Run the backend tests with a coverage report"
+    dir: backend
+    env:
+      TEST_EMBEDDING_LATENCY_BOUND: "5.000"
+    cmds:
+      # See test:backend for why -n logical is set here.
+      - poetry run pytest -n logical --dist worksteal --cov-report term-missing --cov-report html --cov=app tests/
+
+  lint:backend:
+    desc: "Lint and format the backend with ruff"
+    dir: backend
+    cmds:
+      - poetry run ruff check --fix
+      - poetry run ruff format
+
+  ty:backend:
+    desc: "Type check the backend with ty"
+    dir: backend
+    cmds:
+      - poetry run uvx ty check
+
+  loadtest:backend:
+    desc: "Run the Locust load test, e.g. task loadtest:backend -- --headless -H http://localhost:5050 -u 10 -r 5 -t 1m"
+    dir: backend
+    cmds:
+      - poetry run locust -f loadtest/locustfile.py {{.CLI_ARGS}}
+
+  db:up:
+    desc: "Start the postgresql database"
+    dir: backend
+    cmds:
+      - docker compose up -d postgresql
+
+  db:down:
+    desc: "Stop the postgresql database"
+    cmds:
+      - docker compose down postgresql
+
+  poetry:reqs:
+    desc: "Regenerate the hashed Poetry bootstrap requirements"
+    dir: tools/poetry
+    cmds:
+      - uv pip compile requirements-poetry.in -o requirements-poetry.txt --generate-hashes --universal --python-version 3.14 --upgrade
 
   test:frontend:
     desc: "Run the tests for the frontend"
@@ -141,12 +88,6 @@ tasks:
     cmds:
       - helm lint helm/
       - helm template data-product-portal helm/ > /dev/null
-
-  poetry:setup:
-    desc: "Install the backend python project so the precommit does not fail"
-    dir: backend
-    cmds:
-      - poetry install
 
   setup:backend:
     desc: "Install backend dependencies, including the test group"

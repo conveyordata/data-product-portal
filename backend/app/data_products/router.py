@@ -1,4 +1,4 @@
-from typing import Sequence
+from typing import Any, Sequence
 from uuid import UUID
 
 from fastapi import (
@@ -12,10 +12,9 @@ from sqlalchemy.orm import Session
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
-from app.abstract_data_product.schema_request import FinalizerRequest
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
-from app.authorization.role_assignments.data_product.auth import (
-    DataProductAuthAssignment,
+from app.abstract_data_product.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
 )
 from app.authorization.role_assignments.data_product.schema import (
     UpdateDataProductRoleAssignment,
@@ -27,13 +26,14 @@ from app.authorization.role_assignments.enums import AssignmentFilter, DecisionS
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.roles.service import RoleService
 from app.configuration.data_product_settings.service import DataProductSettingService
-from app.core.auth.auth import get_authenticated_user
+from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver
-from app.core.authz.resolvers import EmptyResolver
-from app.data_products.output_ports.service import OutputPortService
+from app.core.authz.resolvers import DomainResolver, EmptyResolver
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.data_products.schema_request import (
     DataProductAboutUpdate,
     DataProductCreate,
+    DataProductDomainUpdate,
     DataProductStatusUpdate,
     DataProductUpdate,
     DataProductUsageUpdate,
@@ -54,17 +54,21 @@ from app.data_products.schema_response import (
     UpdateDataProductResponse,
 )
 from app.data_products.service import DataProductService
-from app.database.deps import get_db_session
-from app.events.enums import EventReferenceEntity, EventType
+from app.data_products.technical_assets.schema_response import (
+    INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
+)
+from app.database.deps import DbSession
+from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.schema_response import (
     GetEventHistoryResponse,
-    GetEventHistoryResponseItemOld,
+    GetEventHistoryResponseItem,
 )
 from app.events.service import EventService
 from app.graph.graph import Graph
+from app.shared.schema import FinalizerRequest
+from app.users.model import User as UserModel
 from app.users.notifications.service import NotificationService
-from app.users.schema import User
 
 router = APIRouter(tags=["Data Products"], prefix="/v2/data_products")
 
@@ -83,15 +87,19 @@ router = APIRouter(tags=["Data Products"], prefix="/v2/data_products")
     },
     dependencies=[
         Depends(
-            Authorization.enforce(Action.GLOBAL__CREATE_DATAPRODUCT, EmptyResolver)
+            Authorization.enforce(
+                Action.DOMAIN__CREATE_DATA_PRODUCT,
+                DomainResolver,
+                object_id="domain_id",
+            )
         ),
     ],
 )
 def create_data_product(
     data_product: DataProductCreate,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> CreateDataProductResponse:
     created_data_product = DataProductService(db).create_data_product(data_product)
     created_id = created_data_product.id
@@ -107,7 +115,7 @@ def create_data_product(
         CreateEvent(
             name=EventType.DATA_PRODUCT_CREATED,
             subject_id=created_id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             actor_id=authenticated_user.id,
         ),
     )
@@ -127,7 +135,7 @@ def create_data_product(
 
 
 def _assign_owner_role_assignments(
-    data_product_id: UUID, owners: Sequence[UUID], db: Session, actor: User
+    data_product_id: UUID, owners: Sequence[UUID], db: Session, actor: UserModel
 ) -> None:
     owner_role = RoleService(db).find_prototype(Scope.DATA_PRODUCT, Prototype.OWNER)
 
@@ -139,21 +147,20 @@ def _assign_owner_role_assignments(
             role_id=owner_role.id,
             actor=actor,
         )
-        assignment = assignment_service.update_assignment(
+        assignment_service.update_assignment(
             UpdateDataProductRoleAssignment(
                 id=response.id, decision=DecisionStatus.APPROVED
             ),
             actor=actor,
         )
-        DataProductAuthAssignment(assignment).add()
 
         EventService(db).create_event(
             CreateEvent(
                 name=EventType.DATA_PRODUCT_ROLE_ASSIGNMENT_CREATED,
                 subject_id=response.data_product_id,
-                subject_type=EventReferenceEntity.DATA_PRODUCT,
+                subject_type=EventEntityType.DATA_PRODUCT,
                 target_id=response.identity_id,
-                target_type=EventReferenceEntity.USER,
+                target_type=EventEntityType.IDENTITY,
                 actor_id=actor.id,
             )
         )
@@ -181,8 +188,8 @@ def _assign_owner_role_assignments(
 )
 def remove_data_product(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     service = DataProductService(db)
     can_delete = service.mark_for_deletion(id)
@@ -194,16 +201,15 @@ def remove_data_product(
 def _do_delete_data_product(
     id: UUID,
     db: Session,
-    authenticated_user: User,
+    authenticated_user: UserModel,
 ) -> None:
     data_product = DataProductService(db).remove_data_product(id)
-    Authorization().clear_assignments_for_resource(resource_id=str(id))
     event_id = EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_REMOVED,
             actor_id=authenticated_user.id,
             subject_id=data_product.id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             deleted_subject_identifier=data_product.name,
         ),
     )
@@ -221,7 +227,7 @@ def _do_delete_data_product(
 def add_data_product_finalizer(
     id: UUID,
     request: FinalizerRequest,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> None:
     DataProductService(db).add_finalizer(id, request.finalizer)
 
@@ -235,8 +241,8 @@ def add_data_product_finalizer(
 def remove_data_product_finalizer(
     id: UUID,
     finalizer: str,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     should_delete = DataProductService(db).remove_finalizer(id, finalizer)
     if should_delete:
@@ -251,7 +257,8 @@ def remove_data_product_finalizer(
             "content": {
                 "application/json": {"example": {"detail": "Data Product id not found"}}
             },
-        }
+        },
+        400: INVALID_ENVIRONMENT_CONFIGURATION_RESPONSE,
     },
     dependencies=[
         Depends(
@@ -264,20 +271,61 @@ def remove_data_product_finalizer(
 def update_data_product(
     id: UUID,
     data_product: DataProductUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> UpdateDataProductResponse:
     result = DataProductService(db).update_data_product(id, data_product)
     EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             actor_id=authenticated_user.id,
         )
     )
-    OutputPortService(db).recalculate_search_for_output_ports_of_product(id)
     return result
+
+
+@router.put(
+    "/{id}/domain",
+    responses={
+        404: {
+            "description": "Data Product not found",
+            "content": {
+                "application/json": {"example": {"detail": "Data Product id not found"}}
+            },
+        }
+    },
+    dependencies=[
+        Depends(
+            Authorization.all_of(
+                Authorization.enforce(
+                    Action.DATA_PRODUCT__UPDATE_PROPERTIES, DataProductResolver
+                ),
+                Authorization.enforce(
+                    Action.DOMAIN__CREATE_DATA_PRODUCT,
+                    DomainResolver,
+                    object_id="domain_id",
+                ),
+            )
+        ),
+    ],
+)
+def update_data_product_domain(
+    id: UUID,
+    data_product: DataProductDomainUpdate,
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
+) -> None:
+    if DataProductService(db).update_data_product_domain(id, data_product):
+        EventService(db).create_event(
+            CreateEvent(
+                name=EventType.DATA_PRODUCT_UPDATED,
+                subject_id=id,
+                subject_type=EventEntityType.DATA_PRODUCT,
+                actor_id=authenticated_user.id,
+            )
+        )
 
 
 @router.put(
@@ -301,15 +349,15 @@ def update_data_product(
 def update_data_product_about(
     id: UUID,
     data_product: DataProductAboutUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     DataProductService(db).update_data_product_about(id, data_product)
     EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             actor_id=authenticated_user.id,
         )
     )
@@ -336,15 +384,15 @@ def update_data_product_about(
 def update_data_product_status(
     id: UUID,
     data_product: DataProductStatusUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     DataProductService(db).update_data_product_status(id, data_product)
     EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             actor_id=authenticated_user.id,
         )
     )
@@ -363,15 +411,15 @@ def update_data_product_status(
 def update_data_product_usage(
     id: UUID,
     usage: DataProductUsageUpdate,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     DataProductService(db).update_data_product_usage(id, usage)
     EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             actor_id=authenticated_user.id,
         )
     )
@@ -388,7 +436,9 @@ def update_data_product_usage(
     ],
 )
 def get_data_product_graph_data(
-    id: UUID, db: Session = Depends(get_db_session, scope="function"), level: int = 3
+    id: UUID,
+    db: DbSession,
+    level: int = 3,
 ) -> Graph:
     return DataProductService(db).get_graph_data(id, level)
 
@@ -407,21 +457,21 @@ def set_value_for_data_product(
     id: UUID,
     setting_id: UUID,
     value: str,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     DataProductSettingService(db).set_value_for_product(setting_id, id, value)
     EventService(db).create_event(
         CreateEvent(
             name=EventType.DATA_PRODUCT_SETTING_UPDATED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             actor_id=authenticated_user.id,
         )
     )
 
 
-_input_ports_responses = {
+_input_ports_responses: dict[int | str, dict[str, Any]] = {
     400: {
         "description": "Output port not found",
         "content": {
@@ -434,6 +484,12 @@ _input_ports_responses = {
             "application/json": {"example": {"detail": "Data Product id not found"}}
         },
     },
+}
+_input_port_request_responses: dict[int | str, dict[str, Any]] = {
+    **_input_ports_responses,
+    **process_errors_as_route_responses(
+        [OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR]
+    ),
 }
 _input_ports_dependencies = [
     Depends(
@@ -449,7 +505,7 @@ def _notify_input_port_links(
     db: Session,
     input_ports: list[InputPort],
     background_tasks: BackgroundTasks,
-    authenticated_user: User,
+    authenticated_user: UserModel,
 ) -> None:
     event_ids = EventService(db).create_events(
         [
@@ -460,15 +516,15 @@ def _notify_input_port_links(
                     else EventType.DATA_PRODUCT_DATASET_LINK_APPROVED
                 ),
                 subject_id=input_port.consuming_abstract_data_product_id,
-                subject_type=EventReferenceEntity.DATA_PRODUCT,
+                subject_type=EventEntityType.DATA_PRODUCT,
                 target_id=input_port.output_port_id,
-                target_type=EventReferenceEntity.DATASET,
+                target_type=EventEntityType.OUTPUT_PORT,
                 actor_id=authenticated_user.id,
             )
             for input_port in input_ports
         ]
     )
-    for input_port, event_id in zip(input_ports, event_ids):
+    for input_port, event_id in zip(input_ports, event_ids, strict=True):
         if input_port.pending_request is None:
             NotificationService(db).create_data_product_notifications(
                 data_product_id=input_port.consuming_abstract_data_product_id,
@@ -482,15 +538,15 @@ def _notify_input_port_links(
 
 @router.post(
     "/{id}/input_ports",
-    responses=_input_ports_responses,
+    responses=_input_port_request_responses,
     dependencies=_input_ports_dependencies,
 )
 def request_input_ports_for_data_product(
     id: UUID,
     body: RequestInputPortsForDataProductRequest,
     background_tasks: BackgroundTasks,
-    authenticated_user: User = Depends(get_authenticated_user),
-    db: Session = Depends(get_db_session, scope="function"),
+    authenticated_user: AuthenticatedUser,
+    db: DbSession,
 ) -> RequestInputPortsForDataProductResponse:
     input_ports = DataProductService(db).request_input_ports(
         id,
@@ -508,15 +564,15 @@ def request_input_ports_for_data_product(
 
 @router.post(
     "/{id}/input_ports/{output_port_id}/renew",
-    responses=_input_ports_responses,
+    responses=_input_port_request_responses,
     dependencies=_input_ports_dependencies,
 )
 def renew_input_port_for_data_product(
     id: UUID,
     output_port_id: UUID,
     background_tasks: BackgroundTasks,
-    authenticated_user: User = Depends(get_authenticated_user),
-    db: Session = Depends(get_db_session, scope="function"),
+    authenticated_user: AuthenticatedUser,
+    db: DbSession,
 ) -> RenewInputPortForDataProductResponse:
     input_port = DataProductService(db).renew_input_port(
         id, output_port_id, actor=authenticated_user
@@ -542,8 +598,8 @@ def renew_input_port_for_data_product(
 def revoke_input_port_for_data_product(
     id: UUID,
     output_port_id: UUID,
-    authenticated_user: User = Depends(get_authenticated_user),
-    db: Session = Depends(get_db_session, scope="function"),
+    authenticated_user: AuthenticatedUser,
+    db: DbSession,
 ) -> RevokeInputPortForDataProductResponse:
     input_port = DataProductService(db).revoke_input_port(
         id, output_port_id, actor=authenticated_user
@@ -553,9 +609,9 @@ def revoke_input_port_for_data_product(
         CreateEvent(
             name=EventType.DATA_PRODUCT_DATASET_LINK_REVOKED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=input_port.output_port_id,
-            target_type=EventReferenceEntity.DATASET,
+            target_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
     )
@@ -568,16 +624,14 @@ def revoke_input_port_for_data_product(
 
 @router.get("")
 def get_data_products(
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
     assignment_filter: AssignmentFilter = AssignmentFilter.ALL,
-    current_user: User = Depends(get_authenticated_user),
 ) -> GetDataProductsResponse:
     return GetDataProductsResponse(
         data_products=[
             GetDataProductsResponseItem.model_validate(dp)
             for dp in DataProductService(db).get_data_products(
                 assignment_filter=assignment_filter,
-                current_user=current_user,
             )
         ]
     )
@@ -593,15 +647,11 @@ def get_data_products(
         )
     ],
 )
-def get_data_product_event_history(
-    id: UUID, db: Session = Depends(get_db_session, scope="function")
-) -> GetEventHistoryResponse:
+def get_data_product_event_history(id: UUID, db: DbSession) -> GetEventHistoryResponse:
     return GetEventHistoryResponse(
         events=[
-            GetEventHistoryResponseItemOld.model_validate(event).convert()
-            for event in EventService(db).get_history(
-                id, EventReferenceEntity.DATA_PRODUCT
-            )
+            GetEventHistoryResponseItem.model_validate(event)
+            for event in EventService(db).get_history(id, EventEntityType.DATA_PRODUCT)
         ]
     )
 
@@ -616,9 +666,7 @@ def get_data_product_event_history(
         )
     ],
 )
-def get_data_product(
-    id: UUID, db: Session = Depends(get_db_session, scope="function")
-) -> GetDataProductResponse:
+def get_data_product(id: UUID, db: DbSession) -> GetDataProductResponse:
     return DataProductService(db).get_data_product(id)
 
 
@@ -634,7 +682,7 @@ def get_data_product(
 )
 def get_data_product_input_ports(
     id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
+    db: DbSession,
 ) -> GetDataProductInputPortsResponse:
     return GetDataProductInputPortsResponse(
         input_ports=[
@@ -655,7 +703,7 @@ def get_data_product_input_ports(
     ],
 )
 def get_data_product_rolled_up_tags(
-    id: UUID, db: Session = Depends(get_db_session, scope="function")
+    id: UUID, db: DbSession
 ) -> GetDataProductRolledUpTagsResponse:
     return GetDataProductRolledUpTagsResponse(
         rolled_up_tags=DataProductService(db).get_rolled_up_tags(id)
@@ -677,8 +725,8 @@ def get_data_product_rolled_up_tags(
 def cancel_input_port_for_data_product(
     id: UUID,
     output_port_id: UUID,
-    authenticated_user: User = Depends(get_authenticated_user),
-    db: Session = Depends(get_db_session, scope="function"),
+    authenticated_user: AuthenticatedUser,
+    db: DbSession,
 ) -> CancelInputPortForDataProductResponse:
     input_port = DataProductService(db).cancel_input_port_request(
         id, output_port_id, actor=authenticated_user
@@ -688,9 +736,9 @@ def cancel_input_port_for_data_product(
         CreateEvent(
             name=EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=input_port.output_port_id,
-            target_type=EventReferenceEntity.DATASET,
+            target_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
     )
@@ -713,8 +761,8 @@ def cancel_input_port_for_data_product(
 def remove_input_port_for_data_product(
     id: UUID,
     output_port_id: UUID,
-    db: Session = Depends(get_db_session, scope="function"),
-    authenticated_user: User = Depends(get_authenticated_user),
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
 ) -> None:
     input_port = DataProductService(db).remove_input_port(id, output_port_id)
 
@@ -722,9 +770,9 @@ def remove_input_port_for_data_product(
         CreateEvent(
             name=EventType.DATA_PRODUCT_DATASET_LINK_REMOVED,
             subject_id=id,
-            subject_type=EventReferenceEntity.DATA_PRODUCT,
+            subject_type=EventEntityType.DATA_PRODUCT,
             target_id=input_port.output_port_id,
-            target_type=EventReferenceEntity.DATASET,
+            target_type=EventEntityType.OUTPUT_PORT,
             actor_id=authenticated_user.id,
         ),
     )
@@ -745,7 +793,7 @@ def remove_input_port_for_data_product(
     ],
 )
 def get_data_product_settings(
-    id: UUID, db: Session = Depends(get_db_session, scope="function")
+    id: UUID, db: DbSession
 ) -> GetDataProductSettingsResponse:
     return GetDataProductSettingsResponse(
         data_product_settings=DataProductService(db).get_data_product_settings(id)

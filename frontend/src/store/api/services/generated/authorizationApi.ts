@@ -6,12 +6,24 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/v2/authz/access/${queryArg.action}`,
         params: {
           resource: queryArg.resource,
-          domain: queryArg.domain,
         },
       }),
     }),
-    isAdmin: build.query<IsAdminApiResponse, IsAdminApiArg>({
+    getAdminElevation: build.query<
+      GetAdminElevationApiResponse,
+      GetAdminElevationApiArg
+    >({
       query: () => ({ url: `/api/v2/authz/admin` }),
+    }),
+    becomeAdmin: build.mutation<BecomeAdminApiResponse, BecomeAdminApiArg>({
+      query: (queryArg) => ({
+        url: `/api/v2/authz/admin`,
+        method: "POST",
+        body: queryArg,
+      }),
+    }),
+    revokeAdmin: build.mutation<RevokeAdminApiResponse, RevokeAdminApiArg>({
+      query: () => ({ url: `/api/v2/authz/admin`, method: "DELETE" }),
     }),
   }),
   overrideExisting: false,
@@ -22,11 +34,14 @@ export type CheckAccessApiResponse =
 export type CheckAccessApiArg = {
   action: AuthorizationAction;
   resource?: string;
-  domain?: string;
 };
-export type IsAdminApiResponse =
-  /** status 200 Successful Response */ IsAdminResponse;
-export type IsAdminApiArg = void;
+export type GetAdminElevationApiResponse =
+  /** status 200 Successful Response */ AdminElevationResponse;
+export type GetAdminElevationApiArg = void;
+export type BecomeAdminApiResponse = /** status 200 Successful Response */ any;
+export type BecomeAdminApiArg = BecomeAdmin;
+export type RevokeAdminApiResponse = /** status 200 Successful Response */ any;
+export type RevokeAdminApiArg = void;
 export type AccessResponse = {
   allowed: boolean;
 };
@@ -42,14 +57,24 @@ export type HttpValidationError = {
 };
 export type AuthorizationAction =
   | 101
-  | 102
   | 103
   | 104
   | 105
   | 106
   | 107
-  | 108
   | 109
+  | 110
+  | 111
+  | 112
+  | 113
+  | 114
+  | 115
+  | 116
+  | 201
+  | 202
+  | 203
+  | 102
+  | 108
   | 301
   | 302
   | 303
@@ -65,6 +90,7 @@ export type AuthorizationAction =
   | 313
   | 314
   | 315
+  | 316
   | 401
   | 402
   | 403
@@ -73,8 +99,6 @@ export type AuthorizationAction =
   | 406
   | 407
   | 408
-  | 409
-  | 410
   | 411
   | 412
   | 413
@@ -83,13 +107,19 @@ export type AuthorizationAction =
   | 416
   | 901
   | 902;
-export type IsAdminResponse = {
-  is_admin: boolean;
-  time?: string | null;
+export type ElevationStatus = "none" | "temporary" | "permanent";
+export type AdminElevationResponse = {
+  elevation: ElevationStatus;
+  expiry?: string | null;
+};
+export type BecomeAdmin = {
+  expiry: string;
 };
 export const {
   useCheckAccessQuery,
   useLazyCheckAccessQuery,
-  useIsAdminQuery,
-  useLazyIsAdminQuery,
+  useGetAdminElevationQuery,
+  useLazyGetAdminElevationQuery,
+  useBecomeAdminMutation,
+  useRevokeAdminMutation,
 } = injectedRtkApi;

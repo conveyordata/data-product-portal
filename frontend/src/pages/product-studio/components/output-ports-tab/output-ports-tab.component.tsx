@@ -1,28 +1,25 @@
-import { DeploymentUnitOutlined } from '@ant-design/icons';
-import { usePostHog } from '@posthog/react';
-import { Button, Empty, Flex, Input, Radio, type RadioChangeEvent, Table } from 'antd';
-import Paragraph from 'antd/es/typography/Paragraph';
+import { Flex, Input, Radio, type RadioChangeEvent } from 'antd';
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { RoleFilter } from '@/components/filters/role-filter.component.tsx';
-import { PosthogEvents } from '@/constants/posthog.constants';
+import { OutputPortOutlined } from '@/components/icons';
+import { ListTable } from '@/components/list-table/list-table.component.tsx';
+import { CreateDataProductButton } from '@/pages/product-studio/components/create-data-product-button.component.tsx';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
-import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useListOutputPortRoleAssignmentsQuery } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import { AssignmentFilter } from '@/store/api/services/generated/dataProductsApi.ts';
 import {
-    type SearchOutputPortsResponseItem,
-    useSearchOutputPortsQuery,
-} from '@/store/api/services/generated/outputPortsSearchApi.ts';
-import { AuthorizationAction } from '@/types/authorization/rbac-actions';
-import { ApplicationPaths, createOutputPortPath } from '@/types/navigation.ts';
+    type GetOutputPortsResponseItem,
+    useGetOutputPortsQuery,
+} from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import { createOutputPortPath } from '@/types/navigation.ts';
 import styles from './output-ports-tab.module.scss';
 import { getOutputPortTableColumns } from './output-ports-table-columns';
 
-function filterOutputPorts(outputPorts: SearchOutputPortsResponseItem[], searchTerm?: string) {
+function filterOutputPorts(outputPorts: GetOutputPortsResponseItem[], searchTerm?: string) {
     if (!searchTerm) {
         return outputPorts;
     }
@@ -33,7 +30,7 @@ function filterOutputPorts(outputPorts: SearchOutputPortsResponseItem[], searchT
     );
 }
 
-function filterOutputPortsByRoles(outputPorts: SearchOutputPortsResponseItem[], selectedPortIds: string[]) {
+function filterOutputPortsByRoles(outputPorts: GetOutputPortsResponseItem[], selectedPortIds: string[]) {
     if (!selectedPortIds.length) {
         return outputPorts;
     }
@@ -44,7 +41,6 @@ function filterOutputPortsByRoles(outputPorts: SearchOutputPortsResponseItem[], 
 }
 
 export function OutputPortsTab() {
-    const posthog = usePostHog();
     const { t } = useTranslation();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
@@ -86,10 +82,8 @@ export function OutputPortsTab() {
         setIsInitialized(true);
     }, [userDatasetRoles, isInitialized]);
 
-    const { data: { output_ports: outputPorts = [] } = {}, isFetching } = useSearchOutputPortsQuery({
-        assignmentFilter,
-        limit: 1000,
-    });
+    const outputPortsQuery = useGetOutputPortsQuery(assignmentFilter);
+    const { data: { output_ports: outputPorts = [] } = {} } = outputPortsQuery;
 
     const onSearch = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -108,8 +102,6 @@ export function OutputPortsTab() {
         () => getOutputPortTableColumns({ t, outputPorts: filteredOutputPorts }),
         [t, filteredOutputPorts],
     );
-    const { data: access } = useCheckAccessQuery({ action: AuthorizationAction.GLOBAL__CREATE_DATAPRODUCT });
-    const canCreateDataProduct = access?.allowed ?? false;
     const navigateToOutputPort = (dataProductId: string, outputPortId: string) => {
         navigate(createOutputPortPath(dataProductId, outputPortId));
     };
@@ -125,22 +117,18 @@ export function OutputPortsTab() {
         setSelectedPortIds([]);
         setSelectedRoles([]);
     };
-    const createDataProductButton = (
-        <Link
-            to={ApplicationPaths.DataProductNew}
-            onClick={() => posthog.capture(PosthogEvents.CREATE_DATA_PRODUCT_STARTED)}
-        >
-            <Button type="primary" disabled={!canCreateDataProduct}>
-                {t('Create a Data Product first')}
-            </Button>
-        </Link>
-    );
+
+    const clearFilters = () => {
+        setSearchTerm(null);
+        setSelectedPortIds([]);
+        setSelectedRoles([]);
+    };
 
     return (
         <Flex vertical gap="small">
             {/* Search and Filters */}
             <Flex justify="space-between" align="center">
-                <Flex gap="middle" flex={1} align="center">
+                <Flex gap="medium" flex={1} align="center">
                     <Input.Search
                         placeholder={t('Search Output Ports by name or Data Product')}
                         value={searchTerm ?? ''}
@@ -162,12 +150,27 @@ export function OutputPortsTab() {
             {/* TODO: Add pending requests specific to Output Ports */}
 
             {/* Table */}
-            <Table
+            <ListTable
+                query={outputPortsQuery}
+                dataSource={filteredOutputPorts}
+                columns={columns}
+                subject={t('Output Ports')}
+                emptyState={{
+                    icon: <OutputPortOutlined />,
+                    title: t('No Output Ports yet'),
+                    description: t(
+                        'An Output Port is how others get access to part of your Data Product. Add one from a Data Product you own, or create a Data Product to get started.',
+                    ),
+                    action: <CreateDataProductButton />,
+                }}
+                filter={{
+                    hasOtherFilters: selectedPortIds.length > 0,
+                    searchTerm,
+                    onClear: clearFilters,
+                }}
                 onRow={(record) => ({
                     onClick: () => navigateToOutputPort(record.data_product_id, record.id),
                 })}
-                columns={columns}
-                dataSource={filteredOutputPorts}
                 pagination={{
                     size: 'small',
                     showTotal: (total, range) =>
@@ -178,31 +181,9 @@ export function OutputPortsTab() {
                         }),
                 }}
                 rowKey={(record) => record.id}
-                loading={isFetching}
                 rowHoverable
                 rowClassName={styles.row}
                 size="small"
-                locale={{
-                    emptyText: (
-                        <Empty
-                            styles={{ image: { height: 50 } }}
-                            image={<DeploymentUnitOutlined style={{ fontSize: 50 }} />}
-                            description={
-                                <>
-                                    <Paragraph style={{ marginTop: 0, opacity: 0.45 }}>
-                                        {t('Share your data with the organisation')}
-                                    </Paragraph>
-                                    <Paragraph style={{ opacity: 0.45 }}>
-                                        {t(
-                                            'Output Ports are a way for others to access a flavour of your Data Product. You can select an existing Data Product to add a new flavour to it or create a new Data Product to get started.',
-                                        )}
-                                    </Paragraph>
-                                    {createDataProductButton}
-                                </>
-                            }
-                        />
-                    ),
-                }}
             />
         </Flex>
     );

@@ -139,43 +139,43 @@ All hooks receive typed objects rather than raw dicts. The `DataProduct` context
 
 ### Data Product Events
 
-| Hook | Trigger endpoint |
-|------|-----------------|
-| `on_create_data_product(dp: DataProduct)` | `POST /api/v2/data_products` |
-| `on_update_data_product(dp: DataProduct)` | `PUT /api/v2/data_products/{id}` |
-| `on_delete_data_product(dp: DataProduct)` | `DELETE /api/v2/data_products/{id}` |
-| `on_update_data_product_about(dp: DataProduct)` | `PUT /api/v2/data_products/{id}/about` |
-| `on_update_data_product_status(dp: DataProduct)` | `PUT /api/v2/data_products/{id}/status` |
-| `on_add_team_member(dp: DataProduct, assignment: RoleAssignment)` | `POST /api/v2/authz/role_assignments/data_product` |
-| `on_remove_team_member(dp: DataProduct, assignment: RoleAssignment)` | `DELETE /api/v2/authz/role_assignments/data_product/{id}` |
-| `on_change_setting(dp: DataProduct, setting_id: str)` | `POST /api/v2/data_products/{id}/settings/{setting_id}` |
-| `on_link_input_port(dp: DataProduct, link: InputPortLink)` | `POST /api/v2/data_products/{id}/link_input_ports` |
-| `on_unlink_input_port(dp: DataProduct, link: InputPortLink)` | `DELETE /api/v2/data_products/{id}/input_ports/{input_port_id}` |
+| Hook                                                                 | Trigger endpoint                                                |
+|----------------------------------------------------------------------|-----------------------------------------------------------------|
+| `on_create_data_product(dp: DataProduct)`                            | `POST /api/v2/data_products`                                    |
+| `on_update_data_product(dp: DataProduct)`                            | `PUT /api/v2/data_products/{id}`                                |
+| `on_delete_data_product(dp: DataProduct)`                            | `DELETE /api/v2/data_products/{id}`                             |
+| `on_update_data_product_about(dp: DataProduct)`                      | `PUT /api/v2/data_products/{id}/about`                          |
+| `on_update_data_product_status(dp: DataProduct)`                     | `PUT /api/v2/data_products/{id}/status`                         |
+| `on_add_team_member(dp: DataProduct, assignment: RoleAssignment)`    | `POST /api/v2/authz/role_assignments/data_product`              |
+| `on_remove_team_member(dp: DataProduct, assignment: RoleAssignment)` | `DELETE /api/v2/authz/role_assignments/data_product/{id}`       |
+| `on_change_setting(dp: DataProduct, setting_id: str)`                | `POST /api/v2/data_products/{id}/settings/{setting_id}`         |
+| `on_link_input_port(dp: DataProduct, link: InputPortLink)`           | `POST /api/v2/data_products/{id}/link_input_ports`              |
+| `on_unlink_input_port(dp: DataProduct, link: InputPortLink)`         | `DELETE /api/v2/data_products/{id}/input_ports/{input_port_id}` |
 
 ### Output Port Events
 
-| Hook | Trigger endpoint |
-|------|-----------------|
-| `on_create_output_port(dp: DataProduct, op: OutputPort)` | `POST /api/v2/data_products/{id}/output_ports` |
-| `on_update_output_port(dp: DataProduct, op: OutputPort)` | `PUT /api/v2/data_products/{id}/output_ports/{id}` |
-| `on_delete_output_port(dp: DataProduct, op: OutputPort)` | `DELETE /api/v2/data_products/{id}/output_ports/{id}` |
-| `on_update_output_port_about(dp: DataProduct, op: OutputPort)` | `PUT /api/v2/data_products/{id}/output_ports/{id}/about` |
-| `on_update_output_port_status(dp: DataProduct, op: OutputPort)` | `PUT /api/v2/data_products/{id}/output_ports/{id}/status` |
-| `on_approve_link(dp: DataProduct, op: OutputPort, link: InputPortLink)` | `POST .../output_ports/{id}/input_ports/approve` |
-| `on_change_output_port_setting(dp: DataProduct, op: OutputPort, setting_id: str)` | `POST .../output_ports/{id}/settings/{setting_id}` |
+| Hook                                                                              | Trigger endpoint                                          |
+|-----------------------------------------------------------------------------------|-----------------------------------------------------------|
+| `on_create_output_port(dp: DataProduct, op: OutputPort)`                          | `POST /api/v2/data_products/{id}/output_ports`            |
+| `on_update_output_port(dp: DataProduct, op: OutputPort)`                          | `PUT /api/v2/data_products/{id}/output_ports/{id}`        |
+| `on_delete_output_port(dp: DataProduct, op: OutputPort)`                          | `DELETE /api/v2/data_products/{id}/output_ports/{id}`     |
+| `on_update_output_port_about(dp: DataProduct, op: OutputPort)`                    | `PUT /api/v2/data_products/{id}/output_ports/{id}/about`  |
+| `on_update_output_port_status(dp: DataProduct, op: OutputPort)`                   | `PUT /api/v2/data_products/{id}/output_ports/{id}/status` |
+| `on_approve_link(dp: DataProduct, op: OutputPort, link: InputPortLink)`           | `POST .../output_ports/{id}/input_ports/approve`          |
+| `on_change_output_port_setting(dp: DataProduct, op: OutputPort, setting_id: str)` | `POST .../output_ports/{id}/settings/{setting_id}`        |
 
 ### Technical Asset Events
 
-| Hook | Trigger endpoint |
-|------|-----------------|
-| `on_create_technical_asset(dp: DataProduct, ta: TechnicalAsset)` | `POST /api/v2/data_products/{id}/technical_assets` |
-| `on_update_technical_asset(dp: DataProduct, ta: TechnicalAsset)` | `PUT .../technical_assets/{id}` |
-| `on_delete_technical_asset(dp: DataProduct, ta: TechnicalAsset)` | `DELETE .../technical_assets/{id}` |
-| `on_update_technical_asset_status(dp: DataProduct, ta: TechnicalAsset)` | `PUT .../technical_assets/{id}/status` |
-| `on_link_technical_asset(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)` | `POST .../output_ports/{id}/technical_assets/add` |
-| `on_approve_technical_asset_link(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)` | `POST .../technical_assets/approve_link_request` |
-| `on_deny_technical_asset_link(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)` | `POST .../technical_assets/deny_link_request` |
-| `on_unlink_technical_asset(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)` | `DELETE .../technical_assets/remove` |
+| Hook                                                                                   | Trigger endpoint                                   |
+|----------------------------------------------------------------------------------------|----------------------------------------------------|
+| `on_create_technical_asset(dp: DataProduct, ta: TechnicalAsset)`                       | `POST /api/v2/data_products/{id}/technical_assets` |
+| `on_update_technical_asset(dp: DataProduct, ta: TechnicalAsset)`                       | `PUT .../technical_assets/{id}`                    |
+| `on_delete_technical_asset(dp: DataProduct, ta: TechnicalAsset)`                       | `DELETE .../technical_assets/{id}`                 |
+| `on_update_technical_asset_status(dp: DataProduct, ta: TechnicalAsset)`                | `PUT .../technical_assets/{id}/status`             |
+| `on_link_technical_asset(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)`         | `POST .../output_ports/{id}/technical_assets/add`  |
+| `on_approve_technical_asset_link(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)` | `POST .../technical_assets/approve_link_request`   |
+| `on_deny_technical_asset_link(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)`    | `POST .../technical_assets/deny_link_request`      |
+| `on_unlink_technical_asset(dp: DataProduct, op: OutputPort, ta: TechnicalAsset)`       | `DELETE .../technical_assets/remove`               |
 
 ---
 

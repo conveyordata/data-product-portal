@@ -1,9 +1,10 @@
 import factory
 
 from app.configuration.data_product_settings.model import DataProductSetting
+from tests.factories.model_factory import ModelFactory
 
 
-class DataProductSettingFactory(factory.alchemy.SQLAlchemyModelFactory):
+class DataProductSettingFactory(ModelFactory[DataProductSetting]):
     class Meta:
         model = DataProductSetting
 

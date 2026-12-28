@@ -3,7 +3,13 @@ import type { ReactElement, ReactNode } from 'react';
 import { Trans } from 'react-i18next';
 import { EventEntityType, type GetEventHistoryResponseItem } from '@/store/api/services/generated/dataProductsApi.ts';
 import { EventType } from '@/types/events/event-types';
-import { createDataOutputIdPath, createDataProductIdPath, createMarketplaceOutputPortPath } from '@/types/navigation';
+import {
+    createDataOutputIdPath,
+    createDataProductIdPath,
+    createExplorationIdPath,
+    createMarketplaceOutputPortPath,
+} from '@/types/navigation';
+import { getIdentityDisplayName } from '@/utils/identity.ts';
 
 export function getTypeDisplayName(t: TFunction, type: EventEntityType | undefined | null): string {
     switch (type) {
@@ -15,6 +21,12 @@ export function getTypeDisplayName(t: TFunction, type: EventEntityType | undefin
             return t('Technical Asset');
         case EventEntityType.User:
             return t('User');
+        case EventEntityType.Exploration:
+            return t('Exploration');
+        case EventEntityType.Identity:
+            return t('Identity');
+        case EventEntityType.Announcement:
+            return t('Announcement');
         default:
             return t('Unknown');
     }
@@ -36,6 +48,12 @@ export function getSubjectDisplayLabel(record: GetEventHistoryResponseItem): str
             return record.technical_asset?.name || '';
         case EventEntityType.OutputPort:
             return record.output_port?.name || '';
+        case EventEntityType.Exploration:
+            return record.exploration?.name || '';
+        case EventEntityType.Identity:
+            return record.identity ? getIdentityDisplayName(record.identity) : '';
+        case EventEntityType.Announcement:
+            return '';
     }
 }
 
@@ -55,6 +73,12 @@ export function getTargetDisplayLabel(record: GetEventHistoryResponseItem): stri
             return record.technical_asset?.name || '';
         case EventEntityType.OutputPort:
             return record.output_port?.name || '';
+        case EventEntityType.Exploration:
+            return record.exploration?.name || '';
+        case EventEntityType.Identity:
+            return record.identity ? getIdentityDisplayName(record.identity) : '';
+        case EventEntityType.Announcement:
+            return record.announcement?.title || '';
         default:
             return '';
     }
@@ -73,6 +97,10 @@ export function getEventReferenceEntityLinkPath(
         case EventEntityType.TechnicalAsset:
             return dataProductId ? createDataOutputIdPath(id, dataProductId) : null;
         case EventEntityType.User:
+            return null;
+        case EventEntityType.Exploration:
+            return createExplorationIdPath(id);
+        case EventEntityType.Identity:
             return null;
         default:
             return null;
@@ -138,6 +166,16 @@ export function getEventTypeDisplayName(
                     t={t}
                     i18nKey="EventDataOutputDatasetLinkDenied"
                     defaults="Denied producing link with the <element>{{entity}}</element> {{entity_type}}"
+                    values={{ entity, entity_type }}
+                    components={{ element }}
+                />
+            );
+        case EventType.DATA_OUTPUT_DATASET_LINK_ADDED:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="EventDataOutputDatasetLinkAdded"
+                    defaults="Added producing link with the <element>{{entity}}</element> {{entity_type}}"
                     values={{ entity, entity_type }}
                     components={{ element }}
                 />
@@ -282,6 +320,16 @@ export function getEventTypeDisplayName(
                     components={{ element }}
                 />
             );
+        case EventType.INPUT_PORT_EXPIRING_SOON:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="EventInputPortExpiringSoon"
+                    defaults="Consuming link with the <element>{{entity}}</element> {{entity_type}} is expiring soon"
+                    values={{ entity, entity_type }}
+                    components={{ element }}
+                />
+            );
 
         case EventType.DATASET_ROLE_ASSIGNMENT_CREATED:
             return (
@@ -352,6 +400,34 @@ export function getEventTypeDisplayName(
             return <Trans t={t} i18nKey="EventDatasetRemoved" defaults="Dataset removed" />;
         case EventType.DATASET_SETTING_UPDATED:
             return <Trans t={t} i18nKey="EventDatasetSettingUpdated" defaults="Dataset setting updated" />;
+        case EventType.ANNOUNCEMENT_CREATED:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="EventAnnouncementCreated"
+                    defaults="Announcement posted: <element>{{entity}}</element>"
+                    values={{ entity }}
+                    components={{ element }}
+                />
+            );
+        case EventType.ANNOUNCEMENT_REMOVED:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="EventAnnouncementRemoved"
+                    defaults="Announcement deleted: <element>{{entity}}</element>"
+                    values={{ entity }}
+                    components={{ element }}
+                />
+            );
+        case EventType.ADMIN_ACCESS_RECOVERED:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="EventAdminAccessRecovered"
+                    defaults="Made admin for one hour from the command line"
+                />
+            );
         default:
             throw new Error(`Unsupported event type ${event_type}`);
     }
@@ -442,6 +518,16 @@ export function getNotificationDisplayName(
             );
         case EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED:
             return;
+        case EventType.INPUT_PORT_EXPIRING_SOON:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="NotificationInputPortExpiringSoon"
+                    defaults="<subject>{{subject_entity}}</subject> {{subject_entity_type}} access for the <target>{{target_entity}}</target> {{target_entity_type}} is expiring soon"
+                    values={{ subject_entity, subject_entity_type, target_entity, target_entity_type }}
+                    components={{ subject, target }}
+                />
+            );
 
         case EventType.DATA_PRODUCT_CREATED:
         case EventType.DATASET_CREATED:
@@ -521,6 +607,10 @@ export function getNotificationDisplayName(
                     components={{ target, subject }}
                 />
             );
+        case EventType.ANNOUNCEMENT_CREATED:
+        case EventType.ANNOUNCEMENT_REMOVED:
+        case EventType.ADMIN_ACCESS_RECOVERED:
+            return;
         default:
             throw new Error(`Unsupported event type ${event_type}`);
     }
@@ -562,6 +652,8 @@ function getEventTypeDisplayTranslation(
             return t('EventDataOutputDatasetLinkApproved', { entity, entity_type });
         case EventType.DATA_OUTPUT_DATASET_LINK_DENIED:
             return t('EventDataOutputDatasetLinkDenied', { entity, entity_type });
+        case EventType.DATA_OUTPUT_DATASET_LINK_ADDED:
+            return t('EventDataOutputDatasetLinkAdded', { entity, entity_type });
         case EventType.DATA_OUTPUT_DATASET_LINK_REMOVED:
             return t('EventDataOutputDatasetLinkRemoved', { entity, entity_type });
 
@@ -599,6 +691,8 @@ function getEventTypeDisplayTranslation(
             return t('EventDataProductDatasetLinkRevoked', { entity, entity_type });
         case EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED:
             return t('EventDataProductDatasetLinkCancelled', { entity, entity_type });
+        case EventType.INPUT_PORT_EXPIRING_SOON:
+            return t('EventInputPortExpiringSoon', { entity, entity_type });
 
         case EventType.DATASET_ROLE_ASSIGNMENT_CREATED:
             return t('EventDatasetRoleAssignmentCreated', { entity });
@@ -621,6 +715,12 @@ function getEventTypeDisplayTranslation(
             return t('EventDatasetRemoved', { entity, entity_type });
         case EventType.DATASET_SETTING_UPDATED:
             return t('EventDatasetSettingUpdated', { entity, entity_type });
+        case EventType.ANNOUNCEMENT_CREATED:
+            return t('EventAnnouncementCreated', { entity, entity_type });
+        case EventType.ANNOUNCEMENT_REMOVED:
+            return t('EventAnnouncementRemoved', { entity, entity_type });
+        case EventType.ADMIN_ACCESS_RECOVERED:
+            return t('EventAdminAccessRecovered');
         default:
             throw new Error(`Unsupported event type ${event_type}`);
     }

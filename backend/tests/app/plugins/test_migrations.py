@@ -1,23 +1,40 @@
+import os
+import subprocess
+import sys
 from contextlib import suppress
+from typing import ClassVar
+from uuid import uuid4
 
 import pytest
 from alembic import command
-from sqlalchemy import inspect
+from alembic.script import ScriptDirectory
+from sqlalchemy import Engine, create_engine, inspect
+from sqlalchemy.exc import ProgrammingError
+from sqlalchemy_utils.functions import (
+    create_database,
+    database_exists,
+    drop_database,
+)
 
 from app.plugins.migrations import (
-    _CORE_VERSIONS_DIR,
     VERSION_TABLE,
     _config,
+    _configuration_table,
     _core_head,
-    _owned_versions_dir,
+    _version_locations,
     check_latest_migration_core,
     migrate_all,
     owns_a_table,
 )
 from app.plugins.registry import plugin_registry
+from app.technical_asset_configuration.base_schema import TechnicalAssetPlugin
 from tests import engine
+from tests.factories import TechnicalAssetFactory
+from tests.fixtures.broken_plugin import BrokenPlugin
 from tests.fixtures.example_plugin import ExamplePlugin
 from tests.fixtures.other_plugin import OtherPlugin
+
+pytestmark = pytest.mark.commits
 
 
 def installed() -> list:
@@ -42,10 +59,7 @@ def _clean_fixture_plugins():
     # One config covering core and every fixture, not one per fixture: the
     # version table is shared, so a config that does not know one owner's
     # revisions cannot resolve its row and would fail before undoing anything.
-    version_locations = [_CORE_VERSIONS_DIR] + [
-        _owned_versions_dir(plugin) for plugin in [*installed(), *fixtures]
-    ]
-    config = _config(version_locations, url)
+    config = _config(_version_locations([*installed(), *fixtures]), url)
     for revision in ("example_0002_add_extra", "other_0001_create"):
         # Nothing to undo if that plugin never ran in this test.
         with suppress(Exception):
@@ -64,6 +78,33 @@ def _tracked_revisions() -> set[str]:
                 f"select version_num from {VERSION_TABLE}"  # noqa: S608
             )
         }
+
+
+# The two slowest tests of the suite come first, so a parallel run starts them
+# early instead of finishing with them after the other workers are done.
+def test_migrate_all__two_runs_at_once_on_an_empty_database(scratch_engine):
+    assert 0 in _migrate_twice_at_once(scratch_engine)
+
+    migrate_all(_portal_plugins(), scratch_engine)
+
+    _assert_migrated_once(scratch_engine)
+
+
+def test_migrate_all__two_runs_at_once_on_an_upgrade(scratch_engine):
+    migrate_all(_portal_plugins(), scratch_engine)
+    url = scratch_engine.url.render_as_string(hide_password=False)
+    config = _config(_version_locations(installed()), url)
+    head = _core_head(installed(), url)
+    command.downgrade(config, "parameter_store@base")
+    command.downgrade(
+        config, ScriptDirectory.from_config(config).get_revision(head).down_revision
+    )
+
+    assert 0 in _migrate_twice_at_once(scratch_engine)
+
+    migrate_all(_portal_plugins(), scratch_engine)
+
+    _assert_migrated_once(scratch_engine)
 
 
 def test_owns_a_table__true_when_a_versions_folder_sits_next_to_the_plugin_class():
@@ -106,6 +147,46 @@ def test_migrate_all__still_checks_for_orphans_when_a_plugin_is_dropped():
         migrate_all(installed(), engine)
 
 
+def _set_configuration_type(configuration_id, configuration_type) -> None:
+    with engine.begin() as connection:
+        connection.execute(
+            _configuration_table.update()
+            .where(_configuration_table.c.id == str(configuration_id))
+            .values(configuration_type=configuration_type)
+        )
+
+
+def test_migrate_all__refuses_technical_assets_whose_plugin_is_not_installed():
+    asset = TechnicalAssetFactory()
+    _set_configuration_type(asset.configuration_id, "GonePlugin")
+    try:
+        with pytest.raises(
+            ValueError, match="no installed plugin provides: GonePlugin"
+        ):
+            migrate()
+    finally:
+        _set_configuration_type(
+            asset.configuration_id, "FakeTechnicalAssetConfiguration"
+        )
+
+
+def test_migrate_all__ignores_configurations_no_technical_asset_uses():
+    orphan = str(uuid4())
+    with engine.begin() as connection:
+        connection.execute(
+            _configuration_table.insert().values(
+                id=orphan, configuration_type="GonePlugin"
+            )
+        )
+    try:
+        migrate()
+    finally:
+        with engine.begin() as connection:
+            connection.execute(
+                _configuration_table.delete().where(_configuration_table.c.id == orphan)
+            )
+
+
 def test_migrate_all__tracks_two_plugins_in_one_shared_version_table():
     """Each plugin is its own Alembic branch, because its first revision has no
     down_revision, so one row per plugin coexists in the single shared table
@@ -137,10 +218,10 @@ def test_migrate_all__names_the_plugin_whose_row_it_cannot_resolve():
 
 
 def test_migrate_all__skips_plugins_without_a_table():
-    class NoTablePlugin:
-        name = "NoTablePlugin"
+    class NoTablePlugin(TechnicalAssetPlugin):
+        name: ClassVar[str] = "NoTablePlugin"
 
-    migrate(NoTablePlugin)  # type: ignore[arg-type]  # must not raise
+    migrate(NoTablePlugin)
 
 
 def test_check_latest_migration__round_trips_the_latest_core_revision():
@@ -150,3 +231,84 @@ def test_check_latest_migration__round_trips_the_latest_core_revision():
 
     assert head == _core_head(installed(), url)
     assert head in _tracked_revisions()
+
+
+def test_migrate_all__rolls_back_core_when_a_plugin_migration_fails():
+    url = engine.url.render_as_string(hide_password=False)
+    config = _config(_version_locations([*installed(), BrokenPlugin]), url)
+    head = _core_head(installed(), url)
+    previous = ScriptDirectory.from_config(config).get_revision(head).down_revision
+    command.downgrade(config, previous)
+    try:
+        with pytest.raises(ProgrammingError, match="renamed_away"):
+            migrate(BrokenPlugin)
+
+        tracked = _tracked_revisions()
+        assert previous in tracked
+        assert head not in tracked
+    finally:
+        migrate()
+
+
+def test_migrate_all__points_at_a_newer_portal_after_rolling_back_the_image():
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            f"insert into {VERSION_TABLE} values ('ffffffffffff')"  # noqa: S608
+        )
+    try:
+        with pytest.raises(ValueError, match="newer portal version"):
+            migrate()
+    finally:
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                f"delete from {VERSION_TABLE} where version_num = 'ffffffffffff'"  # noqa: S608
+            )
+
+
+@pytest.fixture
+def scratch_engine():
+    url = engine.url.set(database=f"{engine.url.database}_concurrent")
+    if database_exists(url):
+        drop_database(url)
+    create_database(url)
+    scratch = create_engine(url)
+    yield scratch
+    scratch.dispose()
+    drop_database(url)
+
+
+def _portal_plugins() -> list:
+    """The plugins `python -m app.db_tool migrate` migrates: the test fakes are
+    only registered inside this process. Runs that do not race each other use
+    this in-process, which skips importing the app in a new process."""
+    return [p for p in installed() if not p.__module__.startswith("tests.")]
+
+
+def _migrate(target: Engine) -> subprocess.Popen:
+    return subprocess.Popen(
+        [sys.executable, "-m", "app.db_tool", "migrate"],
+        env={**os.environ, "POSTGRES_DB": str(target.url.database)},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def _migrate_twice_at_once(target: Engine) -> list[int]:
+    runs = [_migrate(target), _migrate(target)]
+    return [run.wait(timeout=300) for run in runs]
+
+
+def _assert_migrated_once(target: Engine) -> None:
+    url = target.url.render_as_string(hide_password=False)
+    with target.connect() as connection:
+        tracked = {
+            row[0]
+            for row in connection.exec_driver_sql(
+                f"select version_num from {VERSION_TABLE}"  # noqa: S608
+            )
+        }
+        services = connection.exec_driver_sql(
+            "select count(*) from platform_services where lower(name) = 'parameterstore'"
+        ).scalar()
+    assert {_core_head(installed(), url), "parameter_store_0001_baseline"} <= tracked
+    assert services == 1

@@ -10,7 +10,6 @@ export const mockUsers: UsersGet[] = [
         first_name: 'Alice',
         last_name: 'Smith',
         has_seen_tour: true,
-        can_become_admin: false,
         global_role: null,
     },
     {
@@ -20,7 +19,6 @@ export const mockUsers: UsersGet[] = [
         first_name: 'Bob',
         last_name: 'Jones',
         has_seen_tour: false,
-        can_become_admin: true,
         global_role: null,
     },
 ];

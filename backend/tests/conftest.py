@@ -1,7 +1,6 @@
 # ruff: noqa: S311, S105
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
 from typing import Any, Generator
 from unittest.mock import MagicMock, patch
 
@@ -11,25 +10,32 @@ from sqlalchemy import select, text  # noqa: TID251
 from sqlalchemy.orm import Session
 from starlette.routing import _DefaultLifespan
 
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
 from app.authorization.roles.model import Role
 from app.authorization.roles.schema import Prototype, Scope
-from app.authorization.service import AuthorizationService
+from app.authorization.sync import AuthorizationSync
+from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.auth.device_flows.service import verify_auth_header
 from app.core.authz import Action
-from app.core.authz.authorization import Authorization
 from app.core.context import _pending_events
+from app.core.logging import logger
 from app.core.webhooks.events import V2Event
-from app.data_products.output_ports.enums import OutputPortAccessType
+from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.database.database import Base, get_system_db_session
 from app.main import app
 from app.settings import settings
-from tests.factories import reset_unique_fakers
-from tests.factories.role import RoleFactory
-from tests.factories.role_assignment_global import GlobalRoleAssignmentFactory
+from tests.factories import (
+    TechnicalAssetTypeAllowedConsumersFactory,
+    reset_unique_fakers,
+)
+from tests.factories.admin_elevation import AdminElevationFactory
+from tests.fixtures.fake_plugin.schema import FakeTechnicalAssetConfiguration
+from tests.session_util import commit, rules_out_of_step
 
-from . import TestingSessionLocal
+from . import RollbackSession, TestingSessionLocal, engine, rollback_sessionmaker
 from .factories.data_product_type import DataProductTypeFactory
 from .factories.domain import DomainFactory
+from .factories.output_port_access_type import OutputPortAccessTypeFactory
 from .factories.user import UserFactory
 
 
@@ -39,7 +45,19 @@ def setup_and_teardown_database():
 
     settings.AUTHORIZER_AUTOLOAD_ENABLED = False
     init(force=True, seed_path=None)
-    return
+    # The Casbin adapter opens its own sessions; make them join the test's
+    # transaction too, so policy changes are rolled back with everything else.
+    adapter = CasbinEnforcer().adapter
+    adapter.session_local = rollback_sessionmaker(bind=engine)
+    db = TestingSessionLocal()
+    # Lets lock tests see their own row locks without a second connection.
+    db.execute(text("create extension if not exists pgrowlocks"))
+    _use_wall_clock_defaults(db)
+    # The migrations seed rows (platforms, access types, theme settings, a
+    # user, ...), but the tests expect empty tables apart from the prototype
+    # roles. Clearing once here gives the clean state every test then rolls
+    # back to.
+    _clear_database(db)
 
 
 def override_unauthenticated_get_db():
@@ -49,13 +67,11 @@ def override_unauthenticated_get_db():
         # Tests share this scoped session with the factories, so anything they
         # created is still in the cache of SQL Alchemy. We need to expire it,
         # otherwise a request reuses those objects instead of loading them
-        # through the filters that the application applies:
-        # - enforce_private_output_port_filter
-        # - enforce_hidden_data_product_filter
+        # through the visibility filter (app.database.visibility).
         test_db.flush()
         test_db.expire_all()
         yield test_db
-        test_db.commit()  # noqa: allow-commit
+        test_db.commit()  # allow-commit
     finally:
         if test_db:
             test_db.close()
@@ -114,7 +130,8 @@ def everyone_role_permissions(session: Session):
         next_permissions = [int(action) for action in permissions]
 
         role.permissions = next_permissions
-        Authorization().sync_everyone_role_permissions(actions=permissions)
+        AuthorizationSync(session).invalidate(role)
+        commit(session)
 
         try:
             yield
@@ -122,7 +139,8 @@ def everyone_role_permissions(session: Session):
             role = everyone_role()
             assert role is not None, "Failed to find the global 'everyone' role"
             role.permissions = original_permissions
-            Authorization().sync_everyone_role_permissions(actions=original_permissions)
+            AuthorizationSync(session).invalidate(role)
+            commit(session)
 
     return _change_permissions
 
@@ -143,24 +161,78 @@ def default_data_product_payload() -> dict[str, Any]:
     }
 
 
-@pytest.fixture
-def default_dataset_payload() -> dict[str, Any]:
-    user = UserFactory()
-    domain = DomainFactory()
-    return {
-        "name": "Test Dataset",
-        "description": "Test Description",
-        "namespace": "test-dataset",
-        "tags": [],
-        "owners": [str(user.id)],
-        "access_type": OutputPortAccessType.RESTRICTED,
-        "domain_id": str(domain.id),
-    }
+@pytest.fixture(scope="session", autouse=True)
+def drop_events_outside_request_warning() -> None:
+    # Factories and direct service calls write outside a request on purpose.
+    logger.addFilter(
+        lambda record: (
+            not record.getMessage().startswith(
+                "Events queued outside of a request context"
+            )
+        )
+    )
 
 
 @pytest.fixture(autouse=True)
-def clear_db(session: Session) -> None:
-    """Clear database after each test."""
+def clear_db(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Roll back everything a test wrote, or clear the tables after one that commits."""
+    if request.node.get_closest_marker("commits"):
+        yield
+        TestingSessionLocal.close()
+        _use_wall_clock_defaults(TestingSessionLocal())
+        _clear_database(TestingSessionLocal())
+    else:
+        drift: dict[str, list[tuple[str, ...]]] = {}
+        with engine.connect() as connection:
+            transaction = connection.begin()
+            RollbackSession.rollback_connection = connection
+            try:
+                yield
+                if not request.node.get_closest_marker("seeds_casbin"):
+                    drift = rules_out_of_step(TestingSessionLocal())
+            finally:
+                RollbackSession.rollback_connection = None
+                TestingSessionLocal.close()
+                transaction.rollback()
+        CasbinEnforcer().reload()
+        assert not drift, (
+            f"Casbin differs from the rules the database stands for: {drift}."
+            " Report the write with AuthorizationSync(db).invalidate(...), or build the rule"
+            " in app/authorization/casbin/sources.py."
+        )
+    reset_unique_fakers()
+
+
+def _use_wall_clock_defaults(session: Session) -> None:
+    """Make column defaults like created_on use the current time.
+
+    These defaults use CURRENT_TIMESTAMP, which Postgres fixes at the start of
+    the transaction. Since a whole test now runs in one transaction, every row
+    it creates would get the same timestamp, and tests that sort by or compare
+    those timestamps (e.g. newest announcement first) would become flaky.
+    clock_timestamp() returns the actual time, like separate transactions did.
+
+    Only the column defaults are changed; app queries keep CURRENT_TIMESTAMP,
+    because the volatile clock_timestamp() makes filters on it too slow.
+    """
+    columns = session.execute(
+        text(
+            "select table_name, column_name from information_schema.columns"
+            " where table_schema = 'public'"
+            " and column_default ilike '%current_timestamp%'"
+        )
+    )
+    for table, column in columns.all():
+        session.execute(
+            text(
+                f'alter table "{table}" alter column "{column}"'
+                " set default timezone('utc', clock_timestamp())"
+            )
+        )
+    session.commit()  # allow-commit
+
+
+def _clear_database(session: Session) -> None:
     truncate_tables = [
         table
         for table in Base.metadata.tables
@@ -170,25 +242,26 @@ def clear_db(session: Session) -> None:
     roles_table = Base.metadata.tables.get("roles")
     if roles_table is not None:
         session.execute(roles_table.delete().where(roles_table.c.prototype == 0))
-    AuthorizationService(session).reload_enforcer()
-    session.commit()  # noqa: allow-commit
-    reset_unique_fakers()
+    AuthorizationSync.rebuild(session)
+    session.commit()  # allow-commit
+
+
+@pytest.fixture(autouse=True)
+def default_output_port_access_types(clear_db: None) -> None:
+    for access_function in OutputPortAccessFunction:
+        OutputPortAccessTypeFactory(access_function=access_function)
 
 
 @pytest.fixture
 def admin() -> UserFactory:
-    role = RoleFactory.admin()
-    user = UserFactory(
-        external_id=settings.DEFAULT_USERNAME,
-        admin_expiry=datetime.now() + timedelta(days=1),
-    )
-    GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
+    user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+    AdminElevationFactory(user_id=user.id)
     return user
 
 
 @pytest.fixture
-def authorizer() -> Authorization:
-    return Authorization()
+def enforcer() -> CasbinEnforcer:
+    return CasbinEnforcer()
 
 
 @contextmanager
@@ -247,3 +320,11 @@ def capture_events() -> Iterator["CapturedEventsMock"]:
         webhook_v2_config(),
     ):
         yield mock
+
+
+@pytest.fixture
+def fake_plugin_without_consumers():
+    TechnicalAssetTypeAllowedConsumersFactory(
+        technical_asset_type=FakeTechnicalAssetConfiguration.name,
+        allowed_consumers=AllowedConsumers.NONE,
+    )

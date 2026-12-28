@@ -1,111 +1,23 @@
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from functools import partial
-from pathlib import Path
-from typing import (
-    TYPE_CHECKING,
-    Awaitable,
-    Callable,
-    Sequence,
-    TypeAlias,
-    Union,
-    assert_never,
-)
 from uuid import UUID
 
-import casbin_sqlalchemy_adapter as sqlalchemy_adapter
-from cachetools import Cache, TTLCache, cachedmethod
-from casbin import SyncedEnforcer, util
-from fastapi import Depends, HTTPException, Request, status
-from opentelemetry import trace
+from fastapi import HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.auth.auth import get_authenticated_user
-from app.data_products.model import DataProductVisibility
-from app.database import database
-from app.database.deps import get_db_session
-from app.settings import settings
-from app.users.schema import User
-from app.utils.singleton import Singleton
+from app.authorization.admin.elevations import AdminElevations
+from app.authorization.casbin.enforcer import CasbinEnforcer  # noqa: TID251
+from app.core.auth.auth import AuthenticatedUser
+from app.database.deps import DbSession
+from app.database.visibility import is_member_of_consuming_data_product
 
 from .actions import AuthorizationAction
 from .resolvers import SubjectResolver
 
-if TYPE_CHECKING:
-    from app.data_products.model import DataProduct
 
-ID: TypeAlias = Union[str, UUID]
-
-tracer = trace.get_tracer(__name__)
-
-
-@dataclass(frozen=True)
-class InputPortLink:
-    consumer_id: str
-    producer_data_product_id: str
-    producer_output_port_id: str
-
-
-def _has_access_through_consumer_role(
-    enforcer: SyncedEnforcer,
-    sub: str,
-    role: str,
-    resource: str,
-    parent: str,
-    action: str,
-) -> bool:
-    if action == str(AuthorizationAction.HIDDEN__DATA_PRODUCT__READ):
-        linked_resources = enforcer.get_filtered_named_grouping_policy(
-            "g4", 1, resource
-        )
-    elif action == str(AuthorizationAction.HIDDEN__OUTPUT_PORT__READ):
-        linked_resources = enforcer.get_filtered_named_grouping_policy(
-            "g4", 1, parent, resource
-        )
-    else:
-        return False
-
-    # g4 identifies consumers of the requested product or exact output port;
-    # g checks whether the subject has the evaluated role on one of them.
-    return any(
-        enforcer.get_role_manager().has_link(sub, role, consumer_id)
-        for consumer_id, _, _ in linked_resources
-    )
-
-
-class Authorization(metaclass=Singleton):
-    def __init__(self) -> None:
-        self._enforcer: SyncedEnforcer = self._initialize()
-        self._cache: Cache = TTLCache(
-            maxsize=settings.AUTHORIZER_CACHE_SIZE,
-            ttl=settings.AUTHORIZER_AUTOLOAD_INTERVAL,
-        )
-
-    @classmethod
-    def _initialize(cls) -> SyncedEnforcer:
-        model_location = Path(__file__).parent / "rbac_model.conf"
-        enforcer = cls._construct_enforcer(str(model_location))
-        enforcer.load_policy()
-        return enforcer
-
-    @staticmethod
-    def _construct_enforcer(model: str) -> SyncedEnforcer:
-        """Initializes the casbin table in the DB and constructs the enforcer."""
-        adapter = sqlalchemy_adapter.Adapter(database.get_url())
-        enforcer = SyncedEnforcer(model, adapter)
-        # Used to allow g(user, group, *) rules so users inherit group permissions
-        enforcer.add_named_domain_matching_func("g", util.key_match)
-        enforcer.add_function(
-            "hasAccessThroughConsumerRole",
-            partial(_has_access_through_consumer_role, enforcer),
-        )
-        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
-            enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
-        return enforcer
-
-    @classmethod
-    def deregister(cls):
-        """Releases the enforcer from the singleton. Useful during testing."""
-        Singleton.deregister(cls)
+class Authorization:
+    def __init__(self, db: Session) -> None:
+        self.db = db
 
     @classmethod
     def enforce(
@@ -114,29 +26,17 @@ class Authorization(metaclass=Singleton):
         resolver: type[SubjectResolver],
         *,
         object_id: str = "id",
-    ) -> Callable[[Request, User, Session], Awaitable[None]]:
-        async def inner(
-            request: Request,
-            user: User = Depends(get_authenticated_user),
-            db: Session = Depends(get_db_session, scope="function"),
-        ) -> None:
-            context = await resolver.resolve_context(request, object_id, db)
+    ) -> "Check":
+        return Check(action, resolver, object_id)
 
-            if not cls().has_access(
-                sub=str(user.id),
-                dom=context.domain_id,
-                obj=context.object_id,
-                parent=context.parent_id,
-                act=action,
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="You don't have permission to perform this action",
-                )
+    @classmethod
+    def all_of(cls, *rules: "Enforcement") -> "Enforcement":
+        return _AllOf(rules)
 
-        return inner
+    @classmethod
+    def any_of(cls, *rules: "Enforcement") -> "Enforcement":
+        return _AnyOf(rules)
 
-    @cachedmethod(lambda self: self._cache)
     def has_access(
         self,
         *,
@@ -146,330 +46,92 @@ class Authorization(metaclass=Singleton):
         act: AuthorizationAction,
         parent: str = "*",
     ) -> bool:
-        with tracer.start_as_current_span("has_access"):
-            enforcer: SyncedEnforcer = self._enforcer
-            return enforcer.enforce(sub, dom, obj, parent, str(act))
+        if CasbinEnforcer().allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
+            return True
+        try:
+            user_id = UUID(sub)
+        except ValueError:
+            return False
+        if act == AuthorizationAction.GLOBAL__BECOME_ADMIN:
+            return False
+        if AdminElevations(self.db).is_admin(user_id):
+            return True
+        if act != AuthorizationAction.HIDDEN__OUTPUT_PORT__READ:
+            return False
+        try:
+            output_port_id = UUID(obj)
+        except ValueError:
+            return False
+        return is_member_of_consuming_data_product(self.db, output_port_id, user_id)
 
-    def _after_update(self) -> None:
-        """The cache should be purged when the casbin database is altered,
-        otherwise we risk returning stale results.
-        """
-        self._cache.clear()
 
-    def sync_role_permissions(
-        self, *, role_id: ID, actions: Sequence[AuthorizationAction]
-    ) -> bool:
-        """Creates or updates the permissions for the chosen role."""
-        enforcer: SyncedEnforcer = self._enforcer
-        enforcer.remove_filtered_policy(0, role_id)
-
-        policies = [(str(role_id), str(action)) for action in actions]
-        updated = enforcer.add_policies(policies)
-        self._after_update()
-        return updated
-
-    def sync_everyone_role_permissions(
-        self, *, actions: Sequence[AuthorizationAction]
-    ) -> bool:
-        """Updates the permissions belonging to the 'everyone' role."""
-        return self.sync_role_permissions(role_id="*", actions=actions)
-
-    def remove_role_permissions(self, *, role_id: ID) -> bool:
-        """Removes all the permissions for the chosen role."""
-        return self.sync_role_permissions(role_id=role_id, actions=())
-
-    def assign_resource_role(
-        self, *, user_id: ID, role_id: ID, resource_id: ID
-    ) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the user a role for the chosen resource."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.add_named_grouping_policy(
-            "g", str(user_id), str(role_id), str(resource_id)
-        )
-        self._after_update()
-        return updated
-
-    def revoke_resource_role(
-        self, *, user_id: ID, role_id: ID, resource_id: ID
-    ) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the role for the chosen resource and user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.remove_named_grouping_policy(
-            "g", str(user_id), str(role_id), str(resource_id)
-        )
-        self._after_update()
-        return updated
-
-    def has_resource_role(self, *, user_id: ID, role_id: ID, resource_id: ID) -> bool:
-        """Determines whether this resource role is assigned to the chosen user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        return enforcer.has_named_grouping_policy(
-            "g", str(user_id), str(role_id), str(resource_id)
-        )
-
-    def add_input_port_link(
+class Enforcement(ABC):
+    async def __call__(
         self,
-        *,
-        consumer_id: ID,
-        producer_data_product_id: ID,
-        producer_output_port_id: ID,
-    ):
-        """
-        Establishes an input port relationship between a consumer and a producer output
-        port identified by the provided IDs. This ensures that a consumer can access
-        a hidden data product, or private output port that it consumes.
-
-        :param consumer_id: Identifier for the consumer entity.
-        :param producer_data_product_id: Identifier for the producer's data product.
-        :param producer_output_port_id: Identifier for the specific output port of the
-            producer.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        enforcer.add_named_grouping_policy(
-            "g4",
-            str(consumer_id),
-            str(producer_data_product_id),
-            str(producer_output_port_id),
-        )
-        self._after_update()
-
-    def remove_input_port_link(
-        self,
-        *,
-        consumer_id: ID,
-        producer_data_product_id: ID,
-        producer_output_port_id: ID,
-    ):
-        enforcer: SyncedEnforcer = self._enforcer
-        enforcer.remove_named_grouping_policy(
-            "g4",
-            str(consumer_id),
-            str(producer_data_product_id),
-            str(producer_output_port_id),
-        )
-        self._after_update()
-
-    def get_input_port_link(
-        self, *, producer_data_product_id: ID
-    ) -> set[InputPortLink]:
-        """Retrieves consumer links created with ``add_consumer_link``."""
-        return {
-            InputPortLink(
-                consumer_id=consumer_id,
-                producer_data_product_id=producer_data_product_id,
-                producer_output_port_id=producer_output_port_id,
+        request: Request,
+        user: AuthenticatedUser,
+        db: DbSession,
+    ) -> None:
+        if not await self.allows(request, str(user.id), db):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You don't have permission to perform this action",
             )
-            for consumer_id, producer_data_product_id, producer_output_port_id in self._enforcer.get_filtered_named_grouping_policy(
-                "g4", 1, str(producer_data_product_id)
-            )
-        }
 
-    def assign_domain_role(self, *, user_id: ID, role_id: ID, domain_id: ID) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the user a role for the chosen domain."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.add_named_grouping_policy(
-            "g2", str(user_id), str(role_id), str(domain_id)
+    @abstractmethod
+    async def allows(self, request: Request, sub: str, db: Session) -> bool: ...
+
+    @abstractmethod
+    def checks(self) -> tuple["Check", ...]: ...
+
+
+@dataclass(frozen=True)
+class Check(Enforcement):
+    action: AuthorizationAction
+    resolver: type[SubjectResolver]
+    object_id: str
+
+    async def allows(self, request: Request, sub: str, db: Session) -> bool:
+        context = self.resolver.context(
+            db, await self.resolver.resolve_id(request, self.object_id, db)
         )
-        self._after_update()
-        return updated
-
-    def pause_enforcer_for_reload(self) -> None:
-        """This stops autoloading and auto policy saving of the enforcer.
-        IT ALSO CLEARS ALL POLICIES FROM CASBIN.
-        To be used when you want to recreate the casbin table.
-        By pausing these it goes faster and avoids race conditions."""
-        self._enforcer.stop_auto_load_policy()
-        self._enforcer.enable_auto_save(False)
-        self._enforcer.clear_policy()
-
-    def start_enforcer_after_reload(self) -> None:
-        """This resumes autoloading and auto policy saving of the enforcer. It also flushes the current policy to the database.
-        To be used when you want to recreate the casbin table, to be used after pause_enforcer_for_reload."""
-        self._cache.clear()
-        self._enforcer.build_role_links()  # Reconstructs the user → group → role graph to avoid stale user → group relationships
-        self._enforcer.save_policy()
-        if settings.AUTHORIZER_AUTOLOAD_ENABLED:
-            self._enforcer.start_auto_load_policy(settings.AUTHORIZER_AUTOLOAD_INTERVAL)
-        self._enforcer.enable_auto_save(True)
-
-    def revoke_domain_role(self, *, user_id: ID, role_id: ID, domain_id: ID) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the role for the chosen domain and user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.remove_named_grouping_policy(
-            "g2", str(user_id), str(role_id), str(domain_id)
-        )
-        self._after_update()
-        return updated
-
-    def has_domain_role(self, *, user_id: ID, role_id: ID, domain_id: ID) -> bool:
-        """Determines whether this domain role is assigned to chosen user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        return enforcer.has_named_grouping_policy(
-            "g2", str(user_id), str(role_id), str(domain_id)
+        return Authorization(db).has_access(
+            sub=sub,
+            dom=context.domain_id,
+            obj=context.object_id,
+            parent=context.parent_id,
+            act=self.action,
         )
 
-    def assign_global_role(self, *, user_id: ID, role_id: ID) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the user the chosen global role."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.add_named_grouping_policy("g3", str(user_id), str(role_id))
-        self._after_update()
-        return updated
+    def checks(self) -> tuple["Check", ...]:
+        return (self,)
 
-    def revoke_global_role(self, *, user_id: ID, role_id: ID) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the chosen global role for the user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        updated = enforcer.remove_named_grouping_policy(
-            "g3", str(user_id), str(role_id)
-        )
-        self._after_update()
-        return updated
 
-    def has_global_role(self, *, user_id: ID, role_id: ID) -> bool:
-        """Determines whether this global role is assigned to the chosen user."""
-        enforcer: SyncedEnforcer = self._enforcer
-        return enforcer.has_named_grouping_policy("g3", str(user_id), str(role_id))
+@dataclass(frozen=True)
+class _Combination(Enforcement, ABC):
+    rules: tuple[Enforcement, ...]
 
-    def assign_admin_role(self, *, user_id: ID) -> bool:
-        """Creates an entry in the casbin table, assigning the user the admin role."""
-        return self.assign_global_role(user_id=user_id, role_id="*")
+    def __post_init__(self) -> None:
+        if len(self.rules) < 2:
+            raise ValueError(f"{type(self).__name__} needs at least two rules")
 
-    def revoke_admin_role(self, *, user_id: ID) -> bool:
-        """Deletes the entry in the casbin table, assigning the user the admin role."""
-        return self.revoke_global_role(user_id=user_id, role_id="*")
+    def checks(self) -> tuple[Check, ...]:
+        return tuple(check for rule in self.rules for check in rule.checks())
 
-    def has_admin_role(self, *, user_id: ID) -> bool:
-        """Determines whether the admin role is assigned to the chosen user."""
-        return self.has_global_role(user_id=user_id, role_id="*")
 
-    def clear_assignments_for_user(self, *, user_id: ID) -> bool:
-        """Removes all role assignments for a user inside the casbin table.
-        Should be called when a user is removed.
-        """
-        value = str(user_id)
+@dataclass(frozen=True)
+class _AllOf(_Combination):
+    async def allows(self, request: Request, sub: str, db: Session) -> bool:
+        for rule in self.rules:
+            if not await rule.allows(request, sub, db):
+                return False
+        return True
 
-        enforcer: SyncedEnforcer = self._enforcer
-        resource_updates = enforcer.remove_filtered_named_grouping_policy("g", 0, value)
-        domain_updates = enforcer.remove_filtered_named_grouping_policy("g2", 0, value)
-        global_updates = enforcer.remove_filtered_named_grouping_policy("g3", 0, value)
-        self._after_update()
-        return bool(resource_updates or domain_updates or global_updates)
 
-    def clear_assignments_for_resource_role(self, *, role_id: ID) -> bool:
-        """Removes all assignments of a resource role inside the casbin table.
-        Should be called when a resource role is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy("g", 1, str(role_id))
-        self._after_update()
-        return bool(updates)
-
-    def clear_assignments_for_domain_role(self, *, role_id: ID) -> bool:
-        """Removes all assignments of a domain role inside the casbin table.
-        Should be called when a domain role is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy("g2", 1, str(role_id))
-        self._after_update()
-        return bool(updates)
-
-    def clear_assignments_for_global_role(self, *, role_id: ID) -> bool:
-        """Removes all assignments of a global role inside the casbin table.
-        Should be called when a global role is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy("g3", 1, str(role_id))
-        self._after_update()
-        return bool(updates)
-
-    def clear_assignments_for_resource(self, *, resource_id: ID) -> bool:
-        """Removes all assignments to a resource inside the casbin table.
-        Should be called when a resource is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        role_updates = enforcer.remove_filtered_named_grouping_policy(
-            "g", 2, str(resource_id)
-        )
-        source_link_updates = enforcer.remove_filtered_named_grouping_policy(
-            "g4", 0, str(resource_id)
-        )
-        target_link_updates = enforcer.remove_filtered_named_grouping_policy(
-            "g4", 1, str(resource_id)
-        )
-        output_port_link_updates = enforcer.remove_filtered_named_grouping_policy(
-            "g4", 2, str(resource_id)
-        )
-        self._after_update()
-        return bool(
-            role_updates
-            or source_link_updates
-            or target_link_updates
-            or output_port_link_updates
-        )
-
-    def clear_assignments_for_domain(self, *, domain_id: ID) -> bool:
-        """Removes all assignments to a domain inside the casbin table.
-        Should be called when a domain is removed.
-        """
-        enforcer: SyncedEnforcer = self._enforcer
-        updates = enforcer.remove_filtered_named_grouping_policy(
-            "g2", 2, str(domain_id)
-        )
-        self._after_update()
-        return bool(updates)
-
-    def has_read_access_to_data_product(
-        self, current_user: User, data_product: "DataProduct"
-    ) -> bool:
-
-        # The check for visibility is a performance optimization to avoid unnecessary
-        # has_access checks for discoverable data products.
-        match data_product.visibility:
-            case DataProductVisibility.DISCOVERABLE:
+@dataclass(frozen=True)
+class _AnyOf(_Combination):
+    async def allows(self, request: Request, sub: str, db: Session) -> bool:
+        for rule in self.rules:
+            if await rule.allows(request, sub, db):
                 return True
-            case DataProductVisibility.HIDDEN:
-                return self.has_access(
-                    sub=str(current_user.id),
-                    obj=str(data_product.id),
-                    dom=str(data_product.domain_id),
-                    act=AuthorizationAction.HIDDEN__DATA_PRODUCT__READ,
-                )
-            case _:
-                assert_never(data_product.visibility)
-
-    def assign_resource_group_membership(
-        self, *, member_identity_id: ID, group_id: ID
-    ) -> bool:
-        """Creates a wildcard-scoped membership edge so the member inherits
-        the group's resource-specific roles."""
-        return self.assign_resource_role(
-            user_id=member_identity_id, role_id=group_id, resource_id="*"
-        )
-
-    def revoke_resource_group_membership(
-        self, *, member_identity_id: ID, group_id: ID
-    ) -> bool:
-        """Deletes a wildcard-scoped membership edge so the member no longer inherits
-        the group's resource-specific roles."""
-        return self.revoke_resource_role(
-            user_id=member_identity_id, role_id=group_id, resource_id="*"
-        )
-
-    def assign_global_group_membership(
-        self, *, member_identity_id: ID, group_id: ID
-    ) -> bool:
-        """Creates an entry in the casbin table,
-        assigning the group member the chosen global role via the group."""
-        return self.assign_global_role(user_id=member_identity_id, role_id=group_id)
-
-    def revoke_global_group_membership(
-        self, *, member_identity_id: ID, group_id: ID
-    ) -> bool:
-        """Deletes the entry in the casbin table,
-        revoking the global role for the chosen group member via the group."""
-        return self.revoke_global_role(user_id=member_identity_id, role_id=group_id)
+        return False

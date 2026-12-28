@@ -1,9 +1,10 @@
 import factory
 
 from app.configuration.theme_settings.model import SETTINGS_ID, ThemeSettings
+from tests.factories.model_factory import ModelFactory
 
 
-class ThemeSettingsFactory(factory.alchemy.SQLAlchemyModelFactory):
+class ThemeSettingsFactory(ModelFactory[ThemeSettings]):
     class Meta:
         model = ThemeSettings
 

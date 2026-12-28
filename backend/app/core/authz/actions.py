@@ -11,14 +11,26 @@ class AuthorizationAction(IntEnum):
     """
 
     GLOBAL__UPDATE_CONFIGURATION = 101
-    GLOBAL__CREATE_DATAPRODUCT = 102
+    # Deprecated: replaced by DATA_PRODUCT__CREATE_OUTPUT_PORT
     GLOBAL__CREATE_OUTPUT_PORT = 103
     GLOBAL__REQUEST_DATAPRODUCT_ACCESS = 104
     GLOBAL__REQUEST_OUTPUT_PORT_ACCESS = 105
     GLOBAL__CREATE_USER = 106
     GLOBAL__DELETE_USER = 107
-    GLOBAL__CREATE_EXPLORATION = 108
     GLOBAL__MANAGE_FINALIZERS = 109
+    GLOBAL__CREATE_GROUP = 110
+    GLOBAL__UPDATE_GROUP = 111
+    GLOBAL__DELETE_GROUP = 112
+    GLOBAL__CREATE_MACHINE_USER = 113
+    GLOBAL__UPDATE_MACHINE_USER = 114
+    GLOBAL__DELETE_MACHINE_USER = 115
+    GLOBAL__BECOME_ADMIN = 116
+
+    DOMAIN__CREATE_USER = 201
+    DOMAIN__UPDATE_USER = 202
+    DOMAIN__DELETE_USER = 203
+    DOMAIN__CREATE_DATA_PRODUCT = 102
+    DOMAIN__CREATE_EXPLORATION = 108
 
     DATA_PRODUCT__UPDATE_PROPERTIES = 301
     DATA_PRODUCT__UPDATE_SETTINGS = 302
@@ -35,6 +47,7 @@ class AuthorizationAction(IntEnum):
     DATA_PRODUCT__REQUEST_OUTPUT_PORT_ACCESS = 313
     DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS = 314
     DATA_PRODUCT__READ_INTEGRATIONS = 315
+    DATA_PRODUCT__CREATE_OUTPUT_PORT = 316
 
     OUTPUT_PORT__UPDATE_PROPERTIES = 401
     OUTPUT_PORT__UPDATE_SETTINGS = 402
@@ -44,8 +57,6 @@ class AuthorizationAction(IntEnum):
     OUTPUT_PORT__UPDATE_USER = 406
     OUTPUT_PORT__DELETE_USER = 407
     OUTPUT_PORT__APPROVE_USER_REQUEST = 408
-    OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST = 409
-    OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK = 410
     OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST = 411
     OUTPUT_PORT__REVOKE_DATAPRODUCT_ACCESS = 412
     OUTPUT_PORT__READ_INTEGRATIONS = 413
@@ -58,3 +69,18 @@ class AuthorizationAction(IntEnum):
     # Discoverable Data Products or public, restricted Output Ports ensure that everyone has this permission on their Data Product without any role.
     HIDDEN__DATA_PRODUCT__READ = 901
     HIDDEN__OUTPUT_PORT__READ = 902
+
+    @property
+    def targets_domain(self) -> bool:
+        return self._targets("DOMAIN")
+
+    @property
+    def targets_data_product(self) -> bool:
+        return self._targets("DATA_PRODUCT")
+
+    @property
+    def targets_output_port(self) -> bool:
+        return self._targets("OUTPUT_PORT")
+
+    def _targets(self, resource: str) -> bool:
+        return self.name.removeprefix("HIDDEN__").startswith(f"{resource}__")

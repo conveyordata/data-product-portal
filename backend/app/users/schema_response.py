@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Literal, Optional, Sequence, Union
 from uuid import UUID
 
@@ -12,12 +11,9 @@ from app.authorization.role_assignments.data_product.schema import (
 from app.authorization.role_assignments.global_.schema import (
     GlobalRoleAssignmentResponse,
 )
-from app.data_products.output_port_technical_assets_link.schema_response import (
-    TechnicalAssetOutputPortAssociationsGet,
-)
 from app.data_products.output_ports.input_ports.schema import InputPortRequestBase
 from app.data_products.output_ports.schema import OutputPort
-from app.shared.schema import ORMModel
+from app.shared.schema import ApiDateTime, ORMModel
 from app.users.enums import RequestTypes
 
 
@@ -28,8 +24,7 @@ class BaseUserGet(ORMModel):
     first_name: str
     last_name: str
     has_seen_tour: bool
-    can_become_admin: bool
-    admin_expiry: Optional[datetime] = None
+    deactivated_at: Optional[ApiDateTime] = None
 
 
 class UserGet(BaseUserGet):
@@ -46,12 +41,6 @@ class GetUsersResponse(ORMModel):
 
 class UserCreateResponse(ORMModel):
     id: UUID
-
-
-class TechnicalAssetOutputPortRequest(TechnicalAssetOutputPortAssociationsGet):
-    request_type: Literal[RequestTypes.TechnicalAssetOutputPort] = (
-        RequestTypes.TechnicalAssetOutputPort
-    )
 
 
 class DataProductRoleAssignmentRequest(DataProductRoleAssignmentResponse):
@@ -77,7 +66,6 @@ class InputPortRequest(InputPortRequestBase):
 
 Request = Union[
     InputPortRequest,
-    TechnicalAssetOutputPortRequest,
     DataProductRoleAssignmentRequest,
 ]
 

@@ -1,5 +1,6 @@
 import time
 
+from fastapi import status
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.logging import logger
@@ -15,7 +16,7 @@ class RequestLoggingMiddleware:
             return
 
         start = time.time()
-        status_code = 500
+        status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
         path = scope.get("path", "")
         method = scope.get("method", "")
 

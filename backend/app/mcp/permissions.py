@@ -1,6 +1,6 @@
 """Tools for role assignments and user permissions across the portal."""
 
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 from uuid import UUID
 
 from fastmcp.dependencies import Depends
@@ -47,8 +47,9 @@ def register_permission_tools(mcp) -> None:
         user_id: Optional[str] = None,
         scope_type: Optional[str] = None,
         limit: int = 50,
-        db: Session = Depends(get_user_db_session),
-        current_user: UserModel = Depends(get_mcp_authenticated_user),
+        *,
+        db: Annotated[Session, Depends(get_user_db_session)],
+        current_user: Annotated[UserModel, Depends(get_mcp_authenticated_user)],
     ) -> dict[str, Any]:
 
         target_user_id = user_id or str(current_user.id)
@@ -126,8 +127,9 @@ def register_permission_tools(mcp) -> None:
     def get_resource_roles(
         resource_type: str,
         resource_id: str,
+        *,
         limit: int = 50,
-        db: Session = Depends(get_user_db_session),
+        db: Annotated[Session, Depends(get_user_db_session)],
     ) -> dict[str, Any]:
         """
         List all users and their roles on a specific data product or output port.

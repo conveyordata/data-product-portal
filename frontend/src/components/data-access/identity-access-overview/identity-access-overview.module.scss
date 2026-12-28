@@ -1,0 +1,15 @@
+@use "@/styles/globals";
+
+.container {
+    width: 100%;
+    gap: globals.$column-gap-regular;
+    min-width: globals.$button-large-width;
+}
+
+.section-wrapper {
+    gap: globals.$column-gap-regular;
+}
+
+.identity-avatar-list {
+    gap: globals.$avatar-list-gap;
+}

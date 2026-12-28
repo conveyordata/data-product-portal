@@ -2,16 +2,16 @@ import factory
 from faker import Faker
 
 from app.data_products.model import DataProduct, DataProductVisibility
-from app.data_products.service import DataProductService
 from app.data_products.status import AbstractDataProductStatus
 
 from .data_product_type import DataProductTypeFactory
 from .domain import DomainFactory
+from .model_factory import AuthorizationSyncedFactory, ModelFactory
 
 fake = Faker()
 
 
-class DataProductFactory(factory.alchemy.SQLAlchemyModelFactory):
+class DataProductFactory(AuthorizationSyncedFactory, ModelFactory[DataProduct]):
     class Meta:
         model = DataProduct
 
@@ -26,10 +26,3 @@ class DataProductFactory(factory.alchemy.SQLAlchemyModelFactory):
     type = factory.SubFactory(DataProductTypeFactory)
     domain = factory.SubFactory(DomainFactory)
     usage = factory.Faker("word")
-
-    @factory.post_generation
-    def sync_public_reader_grouping(self, create, extracted, **kwargs):
-        if not create:
-            return
-
-        DataProductService._sync_public_reader_grouping(self.id, self.visibility)

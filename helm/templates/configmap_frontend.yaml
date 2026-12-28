@@ -10,10 +10,10 @@ data:
                 OIDC_AUTHORITY: "{{ .Values.oidc.authority }}",
                 OIDC_REDIRECT_URI: "{{ .Values.oidc.redirect_uri }}",
                 OIDC_POST_LOGOUT_REDIRECT_URI: "{{ .Values.oidc.redirect_uri }}logout/",
-                THEME_CONFIGURATION: "{{ .Values.theme_configuration }}",
                 POSTHOG_KEY: "{{ .Values.posthog.key }}",
                 POSTHOG_HOST: "{{ .Values.posthog.host }}",
                 POSTHOG_ENABLED: {{ .Values.posthog.enabled }},
+                GOVERNANCE_ENABLED: {{ .Values.governance.enabled }},
             }
         })();
 kind: ConfigMap

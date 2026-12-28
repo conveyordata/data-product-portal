@@ -1,55 +1,87 @@
-import { Checkbox, Select, type TableColumnsType } from 'antd';
+import { Button, Flex, Popconfirm, Select, type TableColumnsType, Tooltip } from 'antd';
 import type { TFunction } from 'i18next';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
+import { DeactivatedTag } from '@/components/user-avatar/deactivated-tag.component.tsx';
+import type { GlobalRoleAssignmentResponse } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
 import type { Role } from '@/store/api/services/generated/authorizationRolesApi.ts';
-import type { UsersGet } from '@/store/api/services/generated/usersApi.ts';
-import { type GlobalRoleAssignment, Prototype } from '@/types/roles';
+import { DecisionStatus, type GlobalRoleAssignment, Prototype } from '@/types/roles';
+import { isPrivilegedRole } from '@/utils/admin.helper.ts';
+import {
+    getIdentityDisplayName,
+    getIdentitySecondaryLabel,
+    getIdentityTypeLabel,
+    type Identity,
+} from '@/utils/identity.ts';
 import { FilterSettings } from '@/utils/table-filter.helper.ts';
 import { Sorter } from '@/utils/table-sorter.helper.ts';
 import styles from './people-table.module.scss';
 
 type SelectorProps = {
     role: GlobalRoleAssignment | null;
-    everyone: Role | undefined;
-    options: { label: string; value: string }[];
+    options: { label: string; value: string; disabled?: boolean }[];
     onChange: (value: string) => void;
     disabled?: boolean;
+    disabledReason?: string;
 };
-function RoleSelector({ role, everyone, options, onChange, disabled = false }: SelectorProps) {
+function RoleSelector({ role, options, onChange, disabled = false, disabledReason }: SelectorProps) {
     return (
-        <Select
-            className={styles.select}
-            defaultValue={role?.role.name ?? everyone?.name}
-            options={options}
-            onChange={(value: string) => onChange(value)}
-            disabled={disabled}
-        />
+        <Tooltip title={disabledReason}>
+            <Select
+                className={styles.select}
+                value={role && role.decision !== DecisionStatus.Approved ? null : (role?.role.id ?? '')}
+                labelRender={({ label }) => label ?? role?.role.name}
+                placeholder={role?.role.name}
+                options={options}
+                onChange={(value: string) => onChange(value)}
+                disabled={disabled || !!disabledReason}
+            />
+        </Tooltip>
     );
 }
 
 export const getPeopleTableColumns = ({
     t,
-    users: data,
+    identities: data,
+    assignments,
     canAssignRole,
+    canDeleteRole,
     allRoles,
+    lockReasonFor,
     onChange,
-    changeCheckbox,
+    isSaving,
+    currentUserId,
+    canDeactivateUser,
+    canReactivateUser,
+    onDeactivate,
+    onReactivate,
 }: {
     t: TFunction;
-    users: UsersGet[];
+    identities: Identity[];
+    assignments: GlobalRoleAssignmentResponse[];
     canAssignRole: boolean;
+    canDeleteRole: boolean;
     allRoles: Role[];
-    onChange: (user_id: string, value: string, original: GlobalRoleAssignment | null) => void;
-    changeCheckbox: (user_id: string, can_become_admin: boolean) => void;
-}): TableColumnsType<UsersGet> => {
-    const sorter = new Sorter<UsersGet>();
+    lockReasonFor: (privileged: boolean) => string | undefined;
+    onChange: (identity_id: string, value: string, original: GlobalRoleAssignment | null) => void;
+    isSaving: boolean;
+    currentUserId?: string;
+    canDeactivateUser: boolean;
+    canReactivateUser: boolean;
+    onDeactivate: (user_id: string) => void;
+    onReactivate: (user_id: string) => void;
+}): TableColumnsType<Identity> => {
+    const sorter = new Sorter<Identity>();
+    const assignmentsByIdentity = new Map(assignments.map((assignment) => [assignment.identity.id, assignment]));
+    const roleFor = (identity: Identity) => assignmentsByIdentity.get(identity.id) ?? null;
     const everyone = allRoles.find((role) => role.prototype === Prototype.EVERYONE);
+    const lockedReason = (role: Role | undefined) => lockReasonFor(isPrivilegedRole(role));
     const options = allRoles.map((role) => ({
         label: role.name,
         value: role.prototype === Prototype.EVERYONE ? '' : role.id,
+        disabled: !!lockedReason(role),
     }));
 
-    const columns: TableColumnsType<UsersGet> = [
+    const columns: TableColumnsType<Identity> = [
         {
             title: t('Id'),
             dataIndex: 'id',
@@ -59,66 +91,113 @@ export const getPeopleTableColumns = ({
             title: t('Name'),
             dataIndex: 'name',
             ellipsis: { showTitle: false },
-            width: 4,
             render: (_, record) => {
-                return <TableCellItem text={`${record.first_name} ${record.last_name}`} />;
+                return (
+                    <Flex gap="small" align="center">
+                        <TableCellItem text={getIdentityDisplayName(record)} />
+                        {record.type === 'user' && <DeactivatedTag user={record} />}
+                    </Flex>
+                );
             },
-            ...new FilterSettings(data, (user) => (user.first_name !== null ? user.first_name : '')),
-            sorter: sorter.stringSorter((user) => user.first_name),
+            sorter: { compare: sorter.stringSorter(getIdentityDisplayName), multiple: 1 },
             defaultSortOrder: 'ascend',
+            sortDirections: ['ascend', 'descend', 'ascend'],
         },
         {
-            title: t('Email'),
-            dataIndex: 'email',
+            title: t('Identifier'),
+            key: 'email_or_external_id',
             ellipsis: { showTitle: false },
-            width: 4,
-            render: (email) => {
-                return <TableCellItem text={email} />;
+            render: (_, identity) => {
+                const text = getIdentitySecondaryLabel(identity);
+                return <TableCellItem text={text} tooltip={{ content: text }} />;
             },
-            ...new FilterSettings(data, (user) => (user.email !== null ? user.email : '')),
-            sorter: sorter.stringSorter((user) => user.email),
-            defaultSortOrder: 'ascend',
+            sorter: {
+                compare: sorter.stringSorter(getIdentitySecondaryLabel),
+                multiple: 3,
+            },
+        },
+        {
+            title: t('Type'),
+            key: 'type',
+            width: '15%',
+            render: (_, identity) => <TableCellItem text={getIdentityTypeLabel(identity, t)} />,
+            ...new FilterSettings(data, (identity) => getIdentityTypeLabel(identity, t)),
+            sorter: { compare: sorter.stringSorter((identity) => getIdentityTypeLabel(identity, t)), multiple: 4 },
         },
         {
             title: t('Global Role'),
             dataIndex: 'global_role',
             ellipsis: { showTitle: false },
-            width: 4,
-            render: (role: GlobalRoleAssignment | null, user: UsersGet) => {
-                let name = role?.role.name;
-                if (role?.role.prototype === Prototype.ADMIN) {
-                    name = everyone?.name;
-                }
+            width: '15%',
+            render: (_, identity) => {
+                const role = roleFor(identity);
                 if (canAssignRole) {
                     return (
                         <TableCellItem>
                             <RoleSelector
-                                everyone={everyone}
                                 role={role}
-                                onChange={(value: string) => onChange(user.id, value, role)}
+                                onChange={(value: string) => onChange(identity.id, value, role)}
                                 options={options}
+                                disabled={isSaving}
+                                disabledReason={
+                                    lockedReason(role?.role) ??
+                                    (role?.decision === DecisionStatus.Denied && !canDeleteRole
+                                        ? t(
+                                              'This role was previously rejected. You don’t have enough permission to modify it.',
+                                          )
+                                        : undefined)
+                                }
                             />
                         </TableCellItem>
                     );
                 }
-                return <TableCellItem text={name || everyone?.name} />;
+                return <TableCellItem text={role?.role.name || everyone?.name} />;
             },
         },
     ];
 
-    if (canAssignRole) {
+    if (canDeactivateUser || canReactivateUser) {
         columns.push({
-            title: t('Can become admin'),
-            dataIndex: 'can_become_admin',
-            ellipsis: { showTitle: false },
-            width: 2,
-            render: (_, user) => {
-                return (
-                    <Checkbox
-                        checked={user.can_become_admin}
-                        onChange={(e) => changeCheckbox(user.id, e.target.checked)}
-                    />
-                );
+            title: t('Actions'),
+            key: 'actions',
+            width: 130,
+            render: (_, identity) => {
+                if (identity.type !== 'user' || identity.id === currentUserId) return null;
+                const name = getIdentityDisplayName(identity);
+                if (identity.deactivated_at) {
+                    return canReactivateUser ? (
+                        <Popconfirm
+                            title={t('Reactivate {{name}}', { name })}
+                            description={t('{{name}} can sign in again with the roles they had before.', { name })}
+                            onConfirm={() => onReactivate(identity.id)}
+                            okText={t('Reactivate user')}
+                            cancelText={t('Cancel')}
+                            placement="leftTop"
+                        >
+                            <Button type="link" disabled={isSaving}>
+                                {t('Reactivate')}
+                            </Button>
+                        </Popconfirm>
+                    ) : null;
+                }
+                return canDeactivateUser ? (
+                    <Popconfirm
+                        title={t('Deactivate {{name}}', { name })}
+                        description={t(
+                            '{{name}} can no longer sign in. Their roles and history are kept, and you can reactivate them later.',
+                            { name },
+                        )}
+                        onConfirm={() => onDeactivate(identity.id)}
+                        okText={t('Deactivate user')}
+                        okButtonProps={{ danger: true }}
+                        cancelText={t('Cancel')}
+                        placement="leftTop"
+                    >
+                        <Button type="link" disabled={isSaving}>
+                            {t('Deactivate')}
+                        </Button>
+                    </Popconfirm>
+                ) : null;
             },
         });
     }

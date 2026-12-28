@@ -1,16 +1,24 @@
 from typing import Optional
 
 import typer
+from sqlalchemy import make_url
 from sqlalchemy_utils.functions import create_database, database_exists, drop_database
 
 from app.core.helpers.local import add_additional_env_vars
 
 add_additional_env_vars()
 
+from app.authorization.admin.recovery import recover_admin  # noqa: E402
 from app.core.logging import logger  # noqa: E402
-from app.database.database import engine, get_url  # noqa: E402
+from app.database.database import (  # noqa: E402
+    db_session,
+    engine,
+    get_password,
+    get_url,
+)
 from app.plugins.migrations import (  # noqa: E402
     check_latest_migration_core,
+    create_core_revision,
     migrate_all,
 )
 from app.plugins.registry import plugin_registry  # noqa: E402
@@ -43,6 +51,21 @@ def migrate():
         exit(1)
 
 
+@app.command()
+def revision(
+    message: str = typer.Argument(..., help="Description of the migration."),
+):
+    """
+    Create a new empty core migration script.
+    """
+    try:
+        path = create_core_revision(plugin_registry.discovered(), engine, message)
+        logger.info(f"Created migration {path}")
+    except Exception:
+        logger.exception("Could not create the migration")
+        exit(1)
+
+
 @app.command(name="check-latest-migration")
 def check_latest_migration_cmd():
     """
@@ -56,6 +79,22 @@ def check_latest_migration_cmd():
     except Exception:
         logger.exception("Migration check failed")
         exit(1)
+
+
+@app.command(name="recover-admin")
+def recover_admin_cmd(
+    email: str = typer.Argument(..., help="Email of the user to make admin."),
+):
+    """
+    Make a user admin for one hour. Only for recovering admin access when no
+    eligible user is left; repair who may become admin as that admin.
+    """
+    try:
+        with db_session() as db:
+            recover_admin(db, email)
+    except LookupError as error:
+        logger.error(str(error))
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -77,13 +116,14 @@ def init(
     Reinitialize the database from scratch.
     """
     if force:
-        if database_exists(get_url()):
-            logger.info(f"Deleting current database {get_url()}")
-            drop_database(get_url())
+        url = make_url(get_url()).set(password=get_password())
+        if database_exists(url):
+            logger.info(f"Deleting current database {url}")
+            drop_database(url)
         else:
             logger.info("Database does not exist, not deleting")
         logger.info("Initializing database")
-        create_database(get_url())
+        create_database(url)
         migrate()
 
         if seed_path:

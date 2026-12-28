@@ -1,15 +1,14 @@
-import { TeamOutlined } from '@ant-design/icons';
-import { Badge, Popover, type TableColumnsType, Tag } from 'antd';
+import { Badge, Popover, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
+import { GovernanceScore } from '@/components/governance/governance-score.component.tsx';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
+import { AppConfig } from '@/config/app-config.ts';
 import type {
     AbstractDataProductStatus,
-    DataProductType,
     Domain,
     GetDataProductsResponseItem,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { getDataProductTypeIcon } from '@/utils/data-product-type-icon.helper.ts';
 import { getBadgeStatus, getStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper.ts';
 import { Sorter } from '@/utils/table-sorter.helper.ts';
@@ -57,7 +56,7 @@ export const getDataProductTableColumns = ({
             },
             sorter: sorter.stringSorter((dp) => dp.name),
             defaultSortOrder: 'ascend',
-            width: '25%',
+            width: AppConfig.isGovernanceEnabled() ? '19%' : '25%',
         },
         {
             title: t('Domain'),
@@ -69,25 +68,6 @@ export const getDataProductTableColumns = ({
             sorter: sorter.stringSorter((dp) => dp.domain.name),
         },
         {
-            title: t('Type'),
-            dataIndex: 'type',
-            render: (type: DataProductType) => {
-                const icon = getDataProductTypeIcon(type.icon_key);
-                return <TableCellItem reactSVGComponent={icon} text={type.name} />;
-            },
-            ellipsis: true,
-            ...new FilterSettings(data, (dp) => dp.type.name),
-            sorter: sorter.stringSorter((dp) => dp.type.name),
-        },
-        {
-            title: t('Team'),
-            dataIndex: 'user_count',
-            render: (userCount: number) => {
-                return <TableCellItem icon={<TeamOutlined />} text={t('{{count}} members', { count: userCount })} />;
-            },
-            sorter: sorter.numberSorter((dp) => dp.user_count),
-        },
-        {
             title: t('Consumes'),
             dataIndex: 'input_port_count',
             render: (outputPortCount: number) => {
@@ -95,12 +75,17 @@ export const getDataProductTableColumns = ({
             },
             sorter: sorter.numberSorter((dp) => dp.input_port_count),
         },
-        {
-            title: t('Produces'),
-            dataIndex: 'technical_asset_count',
-            render: (technicalAssetCount: number) => {
-                return <TableCellItem text={t('{{count}} Technical Assets', { count: technicalAssetCount })} />;
-            },
-        },
+        ...(AppConfig.isGovernanceEnabled()
+            ? [
+                  {
+                      title: t('Governance Score'),
+                      key: 'governance',
+                      width: 140,
+                      render: (_: unknown, dataProduct: GetDataProductsResponseItem) => (
+                          <GovernanceScore dataProductId={dataProduct.id} />
+                      ),
+                  },
+              ]
+            : []),
     ];
 };
