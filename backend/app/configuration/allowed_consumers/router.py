@@ -9,6 +9,7 @@ from app.configuration.allowed_consumers.schema_response import (
     TechnicalAssetTypeAllowedConsumers,
 )
 from app.configuration.allowed_consumers.service import (
+    CONSUMERS_CUT_OFF_ERROR,
     TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR,
     AllowedConsumersService,
 )
@@ -24,7 +25,9 @@ router = APIRouter(
 
 @router.put(
     "/{technical_asset_type}",
-    responses=process_errors_as_route_responses([TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR]),
+    responses=process_errors_as_route_responses(
+        [TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR, CONSUMERS_CUT_OFF_ERROR]
+    ),
     dependencies=[
         Depends(
             Authorization.enforce(Action.GLOBAL__UPDATE_CONFIGURATION, EmptyResolver)

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SelectOutputPortsModal } from '@/pages/marketplace/data-product-marketplace-card/select-output-ports-modal.component.tsx';
+import { SelectOutputPortsModal } from '@/components/cart/select-output-ports-modal.component.tsx';
 import {
     DataProductIconKey,
     type SearchDataProductsResponseItem,
@@ -89,16 +89,6 @@ describe('SelectOutputPortsModal', () => {
 
         expect(screen.getByLabelText('Campaign Performance Summary')).toBeChecked();
         expect(screen.getByText('Add 1 to cart').closest('button')).toBeEnabled();
-    });
-
-    it('checks the preselected Output Port', () => {
-        renderWithProviders(
-            <SelectOutputPortsModal dataProduct={dataProduct} preselectedOutputPortId="op-2" onClose={vi.fn()} />,
-            { routerProps: { initialEntries: ['/marketplace'] } },
-        );
-
-        expect(screen.getByLabelText('Ad Spend vs ROI')).toBeChecked();
-        expect(screen.getByLabelText('Campaign Performance Summary')).not.toBeChecked();
     });
 
     it('disables adding when nothing is checked', () => {

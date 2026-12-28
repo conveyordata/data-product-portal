@@ -2,8 +2,12 @@ import { Flex, Space, Tag, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { EnvironmentsField } from '@/components/environments/environments-field.component.tsx';
+import { AllowedConsumersLabel } from '@/components/technical-assets/allowed-consumers-label/allowed-consumers-label.component.tsx';
 import type { GetDataProductResponse } from '@/store/api/services/generated/dataProductsApi.ts';
-import type { DataProductLifeCycle } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import type {
+    AllowedConsumers,
+    DataProductLifeCycle,
+} from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { createDataProductIdPath } from '@/types/navigation';
 import type { TagModel } from '@/types/tag';
 
@@ -14,9 +18,18 @@ type Props = {
     domain: string;
     tags: TagModel[];
     namespace: string;
+    allowedConsumers: AllowedConsumers;
 };
 
-export function OutputPortDescription({ lifecycle, description, data_product, domain, tags, namespace }: Props) {
+export function OutputPortDescription({
+    lifecycle,
+    description,
+    data_product,
+    domain,
+    tags,
+    namespace,
+    allowedConsumers,
+}: Props) {
     const { t } = useTranslation();
     const { token } = theme.useToken();
 
@@ -46,6 +59,8 @@ export function OutputPortDescription({ lifecycle, description, data_product, do
                     <Typography.Text strong>{t('Namespace')}</Typography.Text>
                     <Typography.Text>{namespace}</Typography.Text>
                 </Space>
+
+                <AllowedConsumersLabel allowedConsumers={allowedConsumers} asField />
             </Flex>
 
             <EnvironmentsField environments={data_product?.environments || []} />
