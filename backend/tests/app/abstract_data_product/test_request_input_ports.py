@@ -776,7 +776,7 @@ class TestConsumingRestrictedOutputPorts:
         assert error.value.status_code == 409
 
 
-class TestOtherConsumerAlsoConsumesRequester:
+class TestOutputPortLinkedToRequester:
     def _requester_and_wanted_port(self, visibility=DataProductVisibility.DISCOVERABLE):
         requester = DataProductFactory(visibility=visibility)
         wanted = OutputPortFactory()
@@ -822,3 +822,21 @@ class TestOtherConsumerAlsoConsumesRequester:
 
         assert ip.consuming_abstract_data_product_id == requester_id
         assert ip.active_grant is not None
+
+    def test_request_input_ports__own_output_port(self, session):
+        requester = DataProductFactory()
+        own_port = OutputPortFactory(data_product=requester)
+
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).request_input_ports(
+                requester.id,
+                [
+                    RequestInputPortsForAbstractDataProductRequestItem(
+                        output_port_id=own_port.id
+                    )
+                ],
+                "need access",
+                actor=UserFactory(),
+            )
+
+        assert error.value.status_code == 400
