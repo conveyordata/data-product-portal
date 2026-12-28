@@ -17326,12 +17326,26 @@
             "title": "Id"
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product_type": {
-            "$ref": "#/components/schemas/AbstractDataProductType"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductType"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "producing_data_product_id": {
             "type": "string",

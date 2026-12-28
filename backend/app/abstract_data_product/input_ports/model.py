@@ -19,7 +19,7 @@ from app.abstract_data_product.input_ports.enums import (
     RenewalStatus,
 )
 from app.configuration.access_durations.enums import AccessDurationType
-from app.core.webhooks.events import InputPortEvent, OutputPortEvent
+from app.core.webhooks.events import InputPortEvent
 from app.database.database import Base
 from app.database.event_mixin import EventTrackedMixin
 from app.shared.model import BaseORM, UTCDateTime, utc_today, utcnow
@@ -189,19 +189,16 @@ class InputPort(
             case InputPortRequestDecision.DENIED:
                 self._set_status(InputPortStatus.DENIED)
 
-    def to_event(self) -> InputPortEvent | OutputPortEvent:
-        if self.consuming_identity_id is not None:
-            return OutputPortEvent(
-                id=self.output_port_id,
-                data_product_id=self.output_port.data_product_id,
-            )
+    def to_event(self) -> InputPortEvent:
         consumer = self.consuming_abstract_data_product
-        if consumer is None:
+        if self.consuming_identity_id is None and consumer is None:
             raise ValueError(f"Input port {self.id} has no loaded consumer")
         return InputPortEvent(
             id=self.id,
-            consuming_abstract_data_product_id=consumer.id,
-            consuming_abstract_data_product_type=consumer.abstract_data_product_type,
+            consuming_abstract_data_product_id=consumer.id if consumer else None,
+            consuming_abstract_data_product_type=consumer.abstract_data_product_type
+            if consumer
+            else None,
             producing_data_product_id=self.output_port.data_product_id,
         )
 
