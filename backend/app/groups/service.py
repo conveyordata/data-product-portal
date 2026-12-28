@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.authorization.admin.eligibility import EligibilityCheck
 from app.authorization.sync import AuthorizationSync
-from app.database.database import UNFILTERED, ensure_exists
+from app.database.database import UNFILTERED
 from app.groups.model import Group, GroupMembership, ensure_group_exists
 from app.groups.schema_request import GroupCreate, GroupUpdate
 from app.groups.schema_response import (
@@ -114,10 +114,9 @@ class GroupService:
 
     def delete_group(self, group_id: UUID, *, actor: UserModel) -> None:
         grant = EligibilityCheck(self.db, actor.id).ensure_may_change_groups([group_id])
-        group = ensure_exists(
+        group = ensure_group_exists(
             group_id,
             self.db,
-            Group,
             options=[selectinload(Group.input_ports)],
             execution_options=UNFILTERED,
             populate_existing=True,
