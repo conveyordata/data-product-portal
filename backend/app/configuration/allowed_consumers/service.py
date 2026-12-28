@@ -3,7 +3,7 @@ from typing import Iterable, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectin_polymorphic
 
@@ -49,9 +49,6 @@ OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail="This Output Port can't be consumed by users and groups",
 )
-
-
-ALLOWED_CONSUMERS_LOCK = "allowed_consumers"
 
 
 CONSUMERS_CUT_OFF_MESSAGE = "This would cut off current consumers"
@@ -139,31 +136,14 @@ class AllowedConsumersService:
         ).all()
         return AllowedConsumers.strictest(self.get_allowed_consumers(types).values())
 
-    def _allowed_consumers_for_new_consumer(
-        self, output_port_id: UUID
-    ) -> AllowedConsumers:
-        self.db.execute(
-            select(
-                func.pg_advisory_xact_lock_shared(func.hashtext(ALLOWED_CONSUMERS_LOCK))
-            )
-        )
-        return self.get_output_port_allowed_consumers(output_port_id)
-
-    def lock_for_change(self) -> None:
-        self.db.execute(
-            select(func.pg_advisory_xact_lock(func.hashtext(ALLOWED_CONSUMERS_LOCK)))
-        )
-
     def ensure_allows_data_products(self, output_port_id: UUID) -> None:
-        if not self._allowed_consumers_for_new_consumer(
+        if not self.get_output_port_allowed_consumers(
             output_port_id
         ).allows_data_products:
             raise OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR
 
     def ensure_allows_identities(self, output_port_id: UUID) -> None:
-        if not self._allowed_consumers_for_new_consumer(
-            output_port_id
-        ).allows_identities:
+        if not self.get_output_port_allowed_consumers(output_port_id).allows_identities:
             raise OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR
 
     def _allowed_consumers_by_output_port_after_update(
@@ -258,7 +238,6 @@ class AllowedConsumersService:
             plugin.name for plugin in plugin_registry.enabled()
         }:
             raise TECHNICAL_ASSET_TYPE_NOT_FOUND_ERROR
-        self.lock_for_change()
         self.ensure_no_consumers_cut_off(
             self._allowed_consumers_by_output_port_after_update(
                 technical_asset_type, allowed_consumers

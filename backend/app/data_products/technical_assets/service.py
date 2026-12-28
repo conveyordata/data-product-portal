@@ -383,6 +383,7 @@ class TechnicalAssetService:
         if technical_asset.status != TechnicalAssetStatus.ACTIVE:
             raise TECHNICAL_ASSET_NOT_ACTIVE_ERROR
         ensure_technical_asset_allows_consumers(self.db, technical_asset)
+        ensure_link_cuts_off_no_consumers(self.db, technical_asset, output_port.id)
 
         if (
             technical_asset.access_modes
@@ -400,8 +401,6 @@ class TechnicalAssetService:
         except IntegrityError as error:
             raise TECHNICAL_ASSET_ALREADY_LINKED_ERROR from error
         DataProductService(self.db).recalculate_search(data_product_id)
-        AllowedConsumersService(self.db).lock_for_change()
-        ensure_link_cuts_off_no_consumers(self.db, technical_asset, output_port.id)
         return output_port_link
 
     def unlink_output_port_from_technical_asset(
