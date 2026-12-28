@@ -136,3 +136,4 @@ One icon per concept. The entity icons are the portal's own, drawn on a 24 grid 
 | My Requests           | `CarryOutOutlined`                                                                                          |
 | Pending Requests      | `InboxOutlined`                                                                                             |
 | Governance score      | `DashboardOutlined`                                                                                         |
+| External link         | `ExportOutlined`: use when clicking leaves the current page for an external link                            |
