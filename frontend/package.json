@@ -81,7 +81,7 @@
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@types/react-syntax-highlighter": "^15.5.13",
-        "@vitejs/plugin-react": "^6.3.1",
+        "@vitejs/plugin-react": "^6.4.0",
         "esbuild": "^0.28.2",
         "i18next-cli": "^1.99.2",
         "jsdom": "^31.3.0",
@@ -91,7 +91,7 @@
         "rollup-plugin-visualizer": "^7.3.0",
         "sass": "^1.109.0",
         "typescript": "^7.0.2",
-        "vite": "^8.4.4",
+        "vite": "^8.4.5",
         "vite-plugin-svgr": "^5.2.0",
         "vitest": "^5.1.2"
     },
