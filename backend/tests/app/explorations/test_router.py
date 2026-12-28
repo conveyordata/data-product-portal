@@ -205,6 +205,15 @@ class TestExplorationRouter:
         assert response.status_code == 200, response.text
         assert len(response.json()["input_port_ids"]) == 1
 
+    def test_request_input_ports_for_exploration__no_output_ports(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        exploration = ExplorationFactory(owner=user)
+        response = client.post(
+            f"{ROUTE}/{exploration.id}/input_ports",
+            json={"output_ports": [], "justification": "I am your king!"},
+        )
+        assert response.status_code == 422, response.text
+
     def test_request_input_ports_for_exploration_event(self, capture_events, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         exploration = ExplorationFactory(owner=user)

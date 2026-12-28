@@ -19600,6 +19600,7 @@
               "$ref": "#/components/schemas/RequestInputPortsForAbstractDataProductRequestItem"
             },
             "type": "array",
+            "minItems": 1,
             "title": "Output Ports"
           },
           "justification": {
@@ -19638,6 +19639,7 @@
               "$ref": "#/components/schemas/RequestInputPortsForAbstractDataProductRequestItem"
             },
             "type": "array",
+            "minItems": 1,
             "title": "Output Ports"
           },
           "justification": {
