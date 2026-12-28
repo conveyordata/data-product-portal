@@ -66,7 +66,6 @@ class InputPort(
         relationship(
             "AbstractDataProduct",
             back_populates="input_ports",
-            order_by="AbstractDataProduct.name",
             lazy="joined",
         )
     )
