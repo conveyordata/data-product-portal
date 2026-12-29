@@ -39,7 +39,9 @@ class DataProductUpdate(ORMModel):
 
 
 class RequestInputPortsForDataProductRequest(ORMModel):
-    output_ports: list[RequestInputPortsForAbstractDataProductRequestItem]
+    output_ports: Annotated[
+        list[RequestInputPortsForAbstractDataProductRequestItem], MinLen(1)
+    ]
     justification: str
 
 

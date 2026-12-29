@@ -187,7 +187,7 @@ class AbstractDataProductService:
 
     def _add_single_input_port(
         self,
-        adp: AbstractDataProduct,
+        consumer_id: UUID,
         output_port_id: UUID,
         justification: str,
         access_mode_id: Optional[UUID] = None,
@@ -200,13 +200,9 @@ class AbstractDataProductService:
             output_port_id,
             self.db,
             data_product_id=data_product_id,
-            options=[
-                selectinload(OutputPortModel.data_product_links)
-                .selectinload(InputPortModel.consuming_abstract_data_product)
-                .selectinload(AbstractDataProduct.input_ports),
-            ],
             populate_existing=True,
         )
+        adp = self._get_adp_with_input_ports(consumer_id)
         self._ensure_not_deleting(adp)
         self._ensure_not_deleting(output_port.data_product)
         existing = next(
@@ -350,10 +346,9 @@ class AbstractDataProductService:
         *,
         actor: User,
     ) -> list[InputPortModel]:
-        adp = self._get_adp_with_input_ports(id)
         input_ports = [
             self._add_single_input_port(
-                adp,
+                id,
                 requested.output_port_id,
                 justification,
                 access_mode_id=requested.access_mode_id,
@@ -375,7 +370,7 @@ class AbstractDataProductService:
         actor: User,
     ) -> InputPortModel:
         return self._add_single_input_port(
-            self._get_adp_with_input_ports(consumer_id),
+            consumer_id,
             output_port_id,
             justification,
             access_mode_id=access_mode_id,

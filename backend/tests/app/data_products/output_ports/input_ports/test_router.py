@@ -363,6 +363,24 @@ class TestInputPortsRouter:
         assert history_response.status_code == 200, history_response.text
         assert len(history_response.json()) == 1
 
+    def test_request_input_ports_for_data_product__no_output_ports(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__REQUEST_OUTPUT_PORT_ACCESS],
+        )
+        data_product = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
+
+        response = self.request_input_ports_for_data_product(
+            client, data_product.id, []
+        )
+        assert response.status_code == 422, response.text
+
     def test_request_data_product_multiple_link(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
