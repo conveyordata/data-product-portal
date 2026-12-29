@@ -28,8 +28,10 @@ import { dispatchMessage } from '@/utils/feedback.ts';
 
 type ConsumerKind = 'data_product' | 'exploration' | 'group' | 'user';
 
+type Consumer = { kind: ConsumerKind; id: string };
+
 type FormValues = {
-    consumers: string[];
+    consumers: Consumer[];
     justification: string;
     accessModeIds?: string[];
 };
@@ -43,10 +45,10 @@ type Props = {
 
 type Candidate = { id: string; name: string; description?: string; email?: string };
 
-function consumerFor(
-    value: string,
-): Pick<GrantOutputPortAccessRequest, 'consuming_abstract_data_product_id' | 'consuming_identity_id'> {
-    const [kind, id] = value.split(':') as [ConsumerKind, string];
+function consumerFor({
+    kind,
+    id,
+}: Consumer): Pick<GrantOutputPortAccessRequest, 'consuming_abstract_data_product_id' | 'consuming_identity_id'> {
     return kind === 'group' || kind === 'user'
         ? { consuming_identity_id: id }
         : { consuming_abstract_data_product_id: id };
@@ -82,7 +84,8 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
             label: disabledReason ? `${label} (${disabledReason})` : label,
             title: label,
             options: candidates.filter(notYet).map((candidate) => ({
-                value: `${kind}:${candidate.id}`,
+                value: candidate.id,
+                kind,
                 name: candidate.name,
                 search: [candidate.name, candidate.email].filter(Boolean).join(' '),
                 disabled: !!disabledReason,
@@ -153,12 +156,12 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
     const onFinish = async (values: FormValues) => {
         setIsGranting(true);
         const results = await Promise.allSettled(
-            values.consumers.map((value) =>
+            values.consumers.map((consumer) =>
                 grantOutputPortAccess({
                     dataProductId,
                     outputPortId,
                     grantOutputPortAccessRequest: {
-                        ...consumerFor(value),
+                        ...consumerFor(consumer),
                         justification: values.justification,
                         access_mode_id: values.accessModeIds?.[0],
                     },
@@ -211,6 +214,10 @@ export function GrantOutputPortAccessModal({ dataProductId, outputPortId, existi
                         'Pick one or more. Each consumer gets its own access; group members get access through the group.',
                     )}
                     rules={[{ required: true, message: t('Please select a consumer') }]}
+                    getValueProps={(consumers: Consumer[] = []) => ({ value: consumers.map(({ id }) => id) })}
+                    getValueFromEvent={(_, selected: { kind: ConsumerKind; value: string }[]) =>
+                        selected.map(({ kind, value }) => ({ kind, id: value }))
+                    }
                 >
                     <Select
                         mode="multiple"
