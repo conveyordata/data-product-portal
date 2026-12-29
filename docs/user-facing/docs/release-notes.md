@@ -6,32 +6,46 @@ sidebar_position: 200
 
 ## Unreleased
 
-### breaking changes
+### Significant changes
 
-- **[API/SDK/UI]**: Linking a Technical Asset to an Output Port of the same Data Product no longer needs approval. Anyone with the Link Technical Asset permission (`DATA_PRODUCT__REQUEST_TECHNICAL_ASSET_LINK`, formerly Request Technical Asset Link) links it at once. The `approve_link_request` and `deny_link_request` endpoints, their SDK and CLI functions, the Accept Technical Asset link permission (`OUTPUT_PORT__APPROVE_TECHNICAL_ASSET_LINK_REQUEST`) and the Remove Technical Asset link permission (`OUTPUT_PORT__REVOKE_TECHNICAL_ASSET_LINK`) are removed; the upgrade takes both permissions out of every role. Unlinking still needs Remove Access to Output Port (`DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS`) on the Data Product, as before; the Remove Technical Asset link permission only showed the button. The `add` response only carries `link_id`, links no longer have a `status`, and Technical Asset links no longer appear in pending actions or my requests. The upgrade deletes links that were still pending or denied, and keeps one link per Technical Asset and Output Port.
-- **[Plugins]**: Plugins no longer decide whether their Technical Asset type is shareable: `shareable` is removed from `PlatformMetadata`, and a plugin that still sets it is ignored. An admin now chooses it per type under **Settings → Access Policy → Consumer Access**. The upgrade sets the Parameter Store type to None (not shareable) and every other type to All, including a type from your own plugin that set `shareable=False`: set such a type to None under Consumer Access after upgrading. Types from plugins added later also start on All. See [Adding integrations](./developer-guide/adding-integrations.md).
-- **[API/SDK]**: `GET /api/v2/plugins` returns `allowed_consumers` (`none`, `data_products_and_explorations`, `identities` or `all`) for each plugin instead of `shareable`.
-- **[API/SDK]**: `GET .../input_ports` on an Output Port can now list users and groups: for them `consuming_abstract_data_product_id` and `consuming_abstract_data_product` are empty and `consuming_identity_id` and `consuming_identity` are set. Update the SDK or CLI before granting users or groups access, as older clients expect the Data Product fields. For the same reason `input_port.event` has empty `consuming_abstract_data_product_id` and `consuming_abstract_data_product_type` for a user or group; the SDK's `ReconcileEventHandler` then reconciles the producing Data Product, also when it reconciles consumers.
+#### Linking Technical Assets no longer needs approval ([#5197](https://github.com/conveyordata/data-product-portal/pull/5197))
 
-### features
+Anyone with the Link Technical Asset permission now links a Technical Asset to an Output Port of the same Data Product at once. The upgrade deletes links that were still pending or denied.
 
-- **[API/UI]**: Admins choose per Technical Asset type who may consume its Technical Assets: All, None, Users and groups, or Data Products and Explorations, under **Settings → Access Policy → Consumer Access** or with `PUT /api/v2/configuration/allowed_consumers/{technical_asset_type}`, which needs the Manage configuration permission. Technical Assets of a type set to None can't be linked to an Output Port. Who may consume an Output Port follows from its Technical Assets: only consumers every type allows, so combining a type for Data Products and Explorations with a type for Users and groups allows no one. The Output Port and Technical Asset pages show this as Allowed Consumers, and cards and Technical Asset lists show an Allowed Consumers tag unless everyone may consume. Requests, direct grants and renewals by Data Products and Explorations are refused with a 409 when the Output Port doesn't allow them, and so are linking a Technical Asset and changing a type's setting when that would cut off current or pending consumers; the error names up to five consumers you can see and counts the rest. `GET /api/v2/data_products/{id}/output_ports/{output_port_id}` returns `allowed_consumers`.
-- **[API/SDK]**: An Output Port owner can grant a user or group access to an Output Port that allows Users and groups, and revoke it: `POST .../input_ports/grant` and `.../revoke` take `consuming_identity_id` instead of the Data Product field, and need exactly one of the two. Machine users are refused; they consume through a Data Product. These grants are permanent, the Output Port's team is notified, and the history shows them. Linking a Technical Asset or changing a type's setting that would cut off users or groups is refused like it is for Data Products. Deleting a group removes its access.
-- **[Provisioning]**: Granting, revoking and removing access for a user or group sends `input_port.event`, so the producing Data Product is reconciled and finds the user or group among the Output Port's Input Ports. Make sure your provisioner gives users and groups access before anyone grants it: Portal records the grant whether or not the platform acts on it.
-- **[Marketplace]**: Shopping for data is easier: Marketplace cards list up to three Output Ports, each with its own **Add to cart** button, and the Data Product and Output Port pages have an **Add to cart** button too. After you add an Output Port, the cart in the top bar confirms it and links to checkout.
-- **[UI]**: Success colours across the portal, such as success buttons, tags, alerts and status badges, use a darker green, `#03753E`, harmonised with the primary colour so white text on it stays readable.
+- The `approve_link_request` and `deny_link_request` endpoints and their SDK and CLI functions are removed.
+- Links no longer have a `status`, and the `add` response only carries `link_id`.
+- The Accept Technical Asset link and Remove Technical Asset link permissions are removed from every role.
 
-### bugfixes
+#### Admins choose who may consume each Technical Asset type ([#5204](https://github.com/conveyordata/data-product-portal/pull/5204), [#5252](https://github.com/conveyordata/data-product-portal/pull/5252))
 
-- **[Deployment]**: Upgrading an existing database with Technical Assets no longer fails on a missing `users.deactivated_at` column while calculating Data Product search embeddings.
-- **[Plugins]**: Discovering the Conveyor plugin no longer fetches Conveyor's OIDC signing keys when portal OIDC is enabled, preventing an unrelated HTTP error from blocking startup and database migrations. Conveyor authentication uses `CONVEYOR_API_KEY` and `CONVEYOR_SECRET` independently of portal authentication.
-- **[MCP]**: Reading the `data-product://{id}` and `output-port://{id}` resources no longer fails. They no longer list an owner; use the `get_resource_roles` tool for that. The Output Port resource shows `*Redacted*` as the name of a Hidden Data Product you can't see.
-- **[SDK]**: `ReconcileManager` waits for the exponential backoff delay before retrying a failed reconcile, instead of retrying immediately. A long run of failures (1025 with the default settings) no longer stops the worker, so other resources keep reconciling. An event for a resource that is being reconciled now runs `default_delay` after it arrived, or as soon as the reconcile finishes if that is later, instead of always as soon as the reconcile finishes.
-- **[API]**: Posting or replacing a data quality summary in which two Technical Assets have the same name returns a 400 with "Duplicate technical asset names in the summary", instead of a 400 that showed the raw database error.
-- **[API/SDK]**: Requesting or granting access to an Output Port no longer returns a 500 when its consumers also consume from the requesting Data Product. Requesting your own Output Port returns a 400, and an empty `output_ports` a 422.
-- **[UI/Plugins]**: Text fields and checkboxes in the Technical Asset form are read-only when the plugin sets `disabled`, or, for text fields, when `use_namespace_when_not_source_aligned` fills them in. Before, only dropdowns and radio buttons were. All plugin fields, including dropdowns and radio buttons, are now also locked while the form is loading or the Technical Asset is being created.
-- **[UI]**: The access mode dropdown in the cart only lists the access modes of the Output Port. Before, it listed every access mode configured in the portal. If the cart holds an access mode that the Output Port does not have, you pick a valid one before you can submit.
-- **[API/SDK/CLI]**: Updating the access duration configuration with `days` or `alternative_days` below 1 returns a 422. Before, these values were accepted: a time-bound grant approved with a negative value was already expired, and one with zero expired at the end of the day. Values that are already stored are not changed: check them under **Settings → Access Policy → Access Durations**.
+Under **Settings → Access Policy → Consumer Access**, an admin sets each type to All, None, Users and groups, or Data Products and Explorations. An Output Port only allows consumers that all its Technical Assets allow, and Portal refuses requests, grants and renewals from others. This replaces the `shareable` setting of plugins.
+
+- The upgrade sets Parameter Store to None and every other type to All. If your own plugin set `shareable=False`, set its type to None after upgrading. See [Adding integrations](./developer-guide/adding-integrations.md).
+- `GET /api/v2/plugins` returns `allowed_consumers` instead of `shareable`.
+
+#### Output Port owners can grant users and groups access ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269))
+
+If an Output Port allows Users and groups, its owner can grant them permanent access through the API or SDK, by passing `consuming_identity_id` to the `grant` and `revoke` endpoints. Before anyone does this, update the SDK or CLI, as older clients expect every consumer to be a Data Product, and make sure your provisioner gives users and groups access.
+
+- `GET .../input_ports` on an Output Port and `input_port.event` leave the consuming Data Product fields empty for a user or group.
+- The `ReconcileEventHandler` in the SDK then reconciles the producing Data Product.
+
+### Features
+
+- **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))
+- **[UI]**: Use a darker green for success colours so white text on it stays readable ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210))
+
+### Bug fixes
+
+- **[Deployment]**: Fix the upgrade failing on a missing `users.deactivated_at` column in databases with Technical Assets ([#5202](https://github.com/conveyordata/data-product-portal/pull/5202))
+- **[Plugins]**: Fix the Conveyor plugin blocking startup and migrations when portal OIDC is enabled ([#5193](https://github.com/conveyordata/data-product-portal/pull/5193))
+- **[MCP]**: Fix reading the `data-product://{id}` and `output-port://{id}` resources ([#5267](https://github.com/conveyordata/data-product-portal/pull/5267))
+- **[SDK]**: Fix `ReconcileManager` ignoring the backoff delay and stopping after a long run of failures ([#5217](https://github.com/conveyordata/data-product-portal/pull/5217))
+- **[API]**: Return a clear error when a data quality summary has duplicate Technical Asset names ([#5150](https://github.com/conveyordata/data-product-portal/pull/5150))
+- **[API/SDK]**: Fix a 500 when requesting access to an Output Port whose consumers also consume from the requesting Data Product ([#5254](https://github.com/conveyordata/data-product-portal/pull/5254))
+- **[UI/Plugins]**: Make text fields and checkboxes in the Technical Asset form read-only when the plugin disables them ([#5257](https://github.com/conveyordata/data-product-portal/pull/5257))
+- **[UI]**: Only list the access modes of the Output Port in the cart ([#5215](https://github.com/conveyordata/data-product-portal/pull/5215))
+- **[API/SDK/CLI]**: Reject access durations below 1 day; check values you already stored under **Settings → Access Policy → Access Durations** ([#5200](https://github.com/conveyordata/data-product-portal/pull/5200))
 
 ## 0.9.0
 
