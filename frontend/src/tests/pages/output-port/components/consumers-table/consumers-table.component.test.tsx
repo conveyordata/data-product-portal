@@ -258,7 +258,7 @@ describe('ConsumersTable', () => {
 
         expect(await screen.findByText(name)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Revoke Access' }));
+        await user.click(await screen.findByRole('button', { name: 'Revoke Access' }));
         await user.click(await screen.findByRole('button', { name: 'Confirm' }));
 
         await waitFor(() => expect(revokeBody).toEqual({ consuming_identity_id: identity.id }));
