@@ -2,12 +2,10 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
 
 from app.configuration.environments.model import Environment
 from app.data_products.technical_assets.model import TechnicalAsset
-from app.shared.model import utcnow
 from app.technical_asset_configuration.base_schema import (
     EnvironmentConfigurationError,
     TechnicalAssetContext,
@@ -18,11 +16,6 @@ from portal_plugins.postgresql.schema import (
     PostgreSQLEnvironmentConfigurationSchema,
     PostgreSQLTechnicalAssetConfiguration,
 )
-
-
-@compiles(utcnow, "sqlite")
-def utcnow_sqlite(element, compiler, **kw):
-    return "CURRENT_TIMESTAMP"
 
 
 def metadata(acronym: str) -> dict:

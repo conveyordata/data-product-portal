@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from ..models.aws_glue_config import AWSGlueConfig
     from ..models.awss3_config import AWSS3Config
     from ..models.azure_blob_config import AzureBlobConfig
+    from ..models.big_query_config import BigQueryConfig
     from ..models.databricks_config import DatabricksConfig
     from ..models.environment import Environment
     from ..models.platform import Platform
@@ -27,8 +28,8 @@ T = TypeVar("T", bound="EnvironmentConfigsGetItem")
 class EnvironmentConfigsGetItem:
     """
     Attributes:
-        config (list[AWSGlueConfig | AWSS3Config | AzureBlobConfig | DatabricksConfig | PostgreSQLConfig |
-            RedshiftConfig | SnowflakeConfig]):
+        config (list[AWSGlueConfig | AWSS3Config | AzureBlobConfig | BigQueryConfig | DatabricksConfig |
+            PostgreSQLConfig | RedshiftConfig | SnowflakeConfig]):
         id (UUID):
         platform (Platform):
         environment (Environment):
@@ -39,6 +40,7 @@ class EnvironmentConfigsGetItem:
         AWSGlueConfig
         | AWSS3Config
         | AzureBlobConfig
+        | BigQueryConfig
         | DatabricksConfig
         | PostgreSQLConfig
         | RedshiftConfig
@@ -53,7 +55,8 @@ class EnvironmentConfigsGetItem:
     def to_dict(self) -> dict[str, Any]:
         from ..models.aws_glue_config import AWSGlueConfig  # noqa: PLC0415
         from ..models.awss3_config import AWSS3Config  # noqa: PLC0415
-        from ..models.databricks_config import DatabricksConfig  # noqa: PLC0415
+        from ..models.azure_blob_config import AzureBlobConfig  # noqa: PLC0415
+        from ..models.big_query_config import BigQueryConfig  # noqa: PLC0415
         from ..models.postgre_sql_config import PostgreSQLConfig  # noqa: PLC0415
         from ..models.redshift_config import RedshiftConfig  # noqa: PLC0415
         from ..models.snowflake_config import SnowflakeConfig  # noqa: PLC0415
@@ -65,13 +68,15 @@ class EnvironmentConfigsGetItem:
                 config_item = config_item_data.to_dict()
             elif isinstance(config_item_data, AWSGlueConfig):
                 config_item = config_item_data.to_dict()
-            elif isinstance(config_item_data, DatabricksConfig):
-                config_item = config_item_data.to_dict()
             elif isinstance(config_item_data, SnowflakeConfig):
                 config_item = config_item_data.to_dict()
             elif isinstance(config_item_data, RedshiftConfig):
                 config_item = config_item_data.to_dict()
             elif isinstance(config_item_data, PostgreSQLConfig):
+                config_item = config_item_data.to_dict()
+            elif isinstance(config_item_data, AzureBlobConfig):
+                config_item = config_item_data.to_dict()
+            elif isinstance(config_item_data, BigQueryConfig):
                 config_item = config_item_data.to_dict()
             else:
                 config_item = config_item_data.to_dict()
@@ -105,6 +110,7 @@ class EnvironmentConfigsGetItem:
         from ..models.aws_glue_config import AWSGlueConfig  # noqa: PLC0415
         from ..models.awss3_config import AWSS3Config  # noqa: PLC0415
         from ..models.azure_blob_config import AzureBlobConfig  # noqa: PLC0415
+        from ..models.big_query_config import BigQueryConfig  # noqa: PLC0415
         from ..models.databricks_config import DatabricksConfig  # noqa: PLC0415
         from ..models.environment import Environment  # noqa: PLC0415
         from ..models.platform import Platform  # noqa: PLC0415
@@ -124,6 +130,7 @@ class EnvironmentConfigsGetItem:
                 AWSGlueConfig
                 | AWSS3Config
                 | AzureBlobConfig
+                | BigQueryConfig
                 | DatabricksConfig
                 | PostgreSQLConfig
                 | RedshiftConfig
@@ -148,7 +155,7 @@ class EnvironmentConfigsGetItem:
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
-                    config_item_type_2 = DatabricksConfig.from_dict(data)
+                    config_item_type_2 = SnowflakeConfig.from_dict(data)
 
                     return config_item_type_2
                 except (TypeError, ValueError, AttributeError, KeyError):
@@ -156,7 +163,7 @@ class EnvironmentConfigsGetItem:
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
-                    config_item_type_3 = SnowflakeConfig.from_dict(data)
+                    config_item_type_3 = RedshiftConfig.from_dict(data)
 
                     return config_item_type_3
                 except (TypeError, ValueError, AttributeError, KeyError):
@@ -164,7 +171,7 @@ class EnvironmentConfigsGetItem:
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
-                    config_item_type_4 = RedshiftConfig.from_dict(data)
+                    config_item_type_4 = PostgreSQLConfig.from_dict(data)
 
                     return config_item_type_4
                 except (TypeError, ValueError, AttributeError, KeyError):
@@ -172,16 +179,24 @@ class EnvironmentConfigsGetItem:
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
-                    config_item_type_5 = PostgreSQLConfig.from_dict(data)
+                    config_item_type_5 = AzureBlobConfig.from_dict(data)
 
                     return config_item_type_5
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
+                try:
+                    if not isinstance(data, dict):
+                        raise TypeError()
+                    config_item_type_6 = BigQueryConfig.from_dict(data)
+
+                    return config_item_type_6
+                except (TypeError, ValueError, AttributeError, KeyError):
+                    pass
                 if not isinstance(data, dict):
                     raise TypeError()
-                config_item_type_6 = AzureBlobConfig.from_dict(data)
+                config_item_type_7 = DatabricksConfig.from_dict(data)
 
-                return config_item_type_6
+                return config_item_type_7
 
             config_item = _parse_config_item(config_item_data)
 

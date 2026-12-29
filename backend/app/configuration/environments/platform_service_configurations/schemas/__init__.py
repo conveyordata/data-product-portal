@@ -1,4 +1,5 @@
 from .azure_blob_schema import AzureBlobConfig
+from .bigquery_schema import BigQueryConfig
 from .databricks_schema import DatabricksConfig
 from .glue_schema import AWSGlueConfig
 from .redshift_schema import RedshiftConfig
@@ -9,5 +10,6 @@ __all__ = [
     "AWSS3Config",
     "DatabricksConfig",
     "AzureBlobConfig",
+    "BigQueryConfig",
     "RedshiftConfig",
 ]

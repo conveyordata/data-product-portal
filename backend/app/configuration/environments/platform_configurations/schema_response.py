@@ -7,6 +7,7 @@ from pydantic import field_validator
 from app.configuration.environments.platform_configurations.schemas import (
     AWSEnvironmentPlatformConfiguration,
     DatabricksEnvironmentPlatformConfiguration,
+    GCPEnvironmentPlatformConfiguration,
 )
 from app.configuration.environments.platform_configurations.schemas.azure_schema import (
     AzureEnvironmentPlatformConfiguration,
@@ -21,6 +22,7 @@ class EnvironmentPlatformConfigGet(ORMModel):
         AWSEnvironmentPlatformConfiguration,
         DatabricksEnvironmentPlatformConfiguration,
         AzureEnvironmentPlatformConfiguration,
+        GCPEnvironmentPlatformConfiguration,
     ]
 
     @field_validator("config", mode="before")

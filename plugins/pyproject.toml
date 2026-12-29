@@ -17,6 +17,7 @@ dependencies = [
 [project.entry-points."data_product_portal.plugins"]
 agno = "portal_plugins.agno.schema:AgnoPlugin"
 azure-blob = "portal_plugins.azure_blob.schema:AzureBlobTechnicalAssetConfiguration"
+bigquery = "portal_plugins.bigquery.schema:BigQueryTechnicalAssetConfiguration"
 conveyor = "portal_plugins.conveyor.schema:ConveyorPlugin"
 databricks = "portal_plugins.databricks.schema:DatabricksTechnicalAssetConfiguration"
 github = "portal_plugins.github.schema:GitHubPlugin"
@@ -44,6 +45,7 @@ plugins = ["pydantic.mypy"]
 module = [
     "portal_plugins.agno.schema",
     "portal_plugins.azure_blob.schema",
+    "portal_plugins.bigquery.schema",
     "portal_plugins.conveyor.schema",
     "portal_plugins.databricks.schema",
     "portal_plugins.github.schema",

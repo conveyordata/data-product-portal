@@ -261,6 +261,18 @@ INSERT INTO public.env_platform_configs (id, environment_id, platform_id, config
 ), '{"tenant_id": "{{ AZURE_TENANT_ID }}", "region": "{{ AZURE_REGION }}", "subscription_id": "{{ AZURE_SUBSCRIPTION_ID }}", "can_read_from": []}', timezone('utc'::text, current_timestamp
 ), NULL, NULL);
 
+INSERT INTO public.env_platform_configs (id, environment_id, platform_id, config, created_on, updated_on, deleted_at) VALUES ('3f6f0c52-8d0b-4c1e-9a55-6d1f0f3b7a11', '{{ returned_environment_id_dev }}'::uuid, (
+    SELECT p.id FROM public.platforms AS p
+    WHERE lower(p.name) = 'gcp'
+), '{"project_id": "sample-project-dev"}', timezone('utc'::text, current_timestamp
+), NULL, NULL);
+
+INSERT INTO public.env_platform_configs (id, environment_id, platform_id, config, created_on, updated_on, deleted_at) VALUES ('c2a9e7d4-15b8-4f6a-b0c3-7e4d2a9f8b22', '{{ returned_environment_id_prd }}'::uuid, (
+    SELECT p.id FROM public.platforms AS p
+    WHERE lower(p.name) = 'gcp'
+), '{"project_id": "sample-project-prd"}', timezone('utc'::text, current_timestamp
+), NULL, NULL);
+
 INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, config, created_on, updated_on, deleted_at) VALUES ('4b7e2c91-6d38-4f15-a2c7-8e9d1b3f5a60', '{{ returned_environment_id_dev }}'::uuid, (
     SELECT p.id FROM public.platforms AS p
     WHERE p.name = 'AWS'), (
@@ -370,6 +382,26 @@ VALUES ('3e74d2d7-b83c-5f0b-9c6f-2f3d4e5f6b7c', '{{ returned_environment_id_prd 
     SELECT id FROM public.platform_services
     WHERE lower(name) = 'redshift'
 ), '[{"identifier":"prd","database_name":"database-prd","bucket_identifier":"datalake","s3_path":"redshift/prd"}]', timezone('utc'::text, current_timestamp
+), NULL, NULL);
+
+INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, "config", created_on, updated_on, deleted_at)
+VALUES ('7f0a5a0e-3c1b-4a52-9d0e-51c1f3b6a801', '{{ returned_environment_id_dev }}'::uuid, (
+    SELECT platform_id FROM public.platform_services
+    WHERE lower(name) = 'bigquery'
+), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'bigquery'
+), '[{"identifier":"default","location":"EU"}]', timezone('utc'::text, current_timestamp
+), NULL, NULL);
+
+INSERT INTO public.env_platform_service_configs (id, environment_id, platform_id, service_id, "config", created_on, updated_on, deleted_at)
+VALUES ('b1d6c9f4-82e7-4b0d-a6f3-0c9e7d25e902', '{{ returned_environment_id_prd }}'::uuid, (
+    SELECT platform_id FROM public.platform_services
+    WHERE lower(name) = 'bigquery'
+), (
+    SELECT id FROM public.platform_services
+    WHERE lower(name) = 'bigquery'
+), '[{"identifier":"default","location":"EU"}]', timezone('utc'::text, current_timestamp
 ), NULL, NULL);
 
 -- DOMAINS
