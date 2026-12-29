@@ -201,12 +201,19 @@ Please find the relevant info in [Getting Started](docs/user-facing/docs/getting
 
 # Release Process
 
-Write the release notes under `## Unreleased` in the [Changelog](docs/user-facing/docs/release-notes.md) as changes land on main.
+Write the release notes under `## Unreleased` in the [Changelog](docs/user-facing/docs/release-notes.md) as changes land on main, in one of these sections:
 
-- On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, shows the release notes and asks you to confirm.
+- `### Significant changes`: breaking changes, changes that need action when upgrading, and headline features. Give each a `####` title and one short paragraph on what changes and what to do, with bullets for details if needed.
+- `### Features` and `### Bug fixes`: one line each, starting with the area it affects, such as `**[UI]**:` or `**[API/SDK]**:`, and without a period at the end.
+
+Leave out the PR link: `task release` adds it from the commit that last changed the line. Add the links yourself only when several PRs belong to one entry, or when you reword an entry of another PR.
+
+To release:
+
+- On an up-to-date main, run `task release -- patch` (or `minor`, `major`). It works out the next version from the last tag, adds the PR links, shows the release notes and asks you to confirm.
 - It opens one `release/x.y.z` PR that sets the version everywhere, moves the unreleased release notes under the new version and refreshes the docs snapshot (a new one for a minor or major release).
 - Merge the PR once CI is green, then push the tag with the command `task release` printed. It tags the release PR's merge commit and refuses to tag anything while the PR is not merged. The tag starts the release workflow, which runs the end-to-end tests and then publishes.
-- If main moves while the release PR is open, update the branch, move any new notes from `## Unreleased` under the new version and copy the docs again (`rsync -a --delete docs/user-facing/docs/ docs/user-facing/versioned_docs/version-x.y.x/`).
+- If main moves while the release PR is open, update the branch, move any new notes from `## Unreleased` under the new version, add their PR links and copy the docs again (`rsync -a --delete docs/user-facing/docs/ docs/user-facing/versioned_docs/version-x.y.x/`).
 - If the release workflow fails before publishing (in the end-to-end tests), delete the tag (`git push origin --delete vx.y.z && git tag -d vx.y.z`), fix main and tag again. Once something is published, the version is taken: release the fix as a new patch.
 
 # Contributing
