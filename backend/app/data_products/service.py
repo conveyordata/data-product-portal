@@ -190,7 +190,14 @@ class DataProductService(AbstractDataProductService):
     def _consumer_count(visible_output_port):
         return (
             select(
-                func.count(distinct(InputPortModel.consuming_abstract_data_product_id))
+                func.count(
+                    distinct(
+                        func.coalesce(
+                            InputPortModel.consuming_abstract_data_product_id,
+                            InputPortModel.consuming_identity_id,
+                        )
+                    )
+                )
             )
             .join(OutputPortModel, OutputPortModel.id == InputPortModel.output_port_id)
             .where(
