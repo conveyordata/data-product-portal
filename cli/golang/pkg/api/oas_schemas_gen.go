@@ -1124,16 +1124,38 @@ type BecomeAdminOKApplicationJSON jx.Raw
 
 func (*BecomeAdminOKApplicationJSON) becomeAdminRes() {}
 
-// Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/). Only the
-// `schema` section is extracted; all other fields are ignored.
+// Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/). Only v3
+// contracts are accepted. Only the `schema` section is extracted; all other fields are ignored.
 // Ref: #/components/schemas/BitolContractRequest
 type BitolContractRequest struct {
-	Schema []SchemaObjectRequest `json:"schema"`
+	ApiVersion string                `json:"apiVersion"`
+	Kind       string                `json:"kind"`
+	Schema     []SchemaObjectRequest `json:"schema"`
+}
+
+// GetApiVersion returns the value of ApiVersion.
+func (s *BitolContractRequest) GetApiVersion() string {
+	return s.ApiVersion
+}
+
+// GetKind returns the value of Kind.
+func (s *BitolContractRequest) GetKind() string {
+	return s.Kind
 }
 
 // GetSchema returns the value of Schema.
 func (s *BitolContractRequest) GetSchema() []SchemaObjectRequest {
 	return s.Schema
+}
+
+// SetApiVersion sets the value of ApiVersion.
+func (s *BitolContractRequest) SetApiVersion(val string) {
+	s.ApiVersion = val
+}
+
+// SetKind sets the value of Kind.
+func (s *BitolContractRequest) SetKind(val string) {
+	s.Kind = val
 }
 
 // SetSchema sets the value of Schema.

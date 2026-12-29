@@ -11756,6 +11756,16 @@
       },
       "BitolContractRequest": {
         "properties": {
+          "apiVersion": {
+            "type": "string",
+            "pattern": "^v3\\.",
+            "title": "Apiversion"
+          },
+          "kind": {
+            "type": "string",
+            "const": "DataContract",
+            "title": "Kind"
+          },
           "schema": {
             "items": {
               "$ref": "#/components/schemas/SchemaObjectRequest"
@@ -11766,8 +11776,12 @@
           }
         },
         "type": "object",
+        "required": [
+          "apiVersion",
+          "kind"
+        ],
         "title": "BitolContractRequest",
-        "description": "Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).\nOnly the `schema` section is extracted; all other fields are ignored."
+        "description": "Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).\nOnly v3 contracts are accepted. Only the `schema` section is extracted; all other fields are ignored."
       },
       "CancelInputPortForDataProductResponse": {
         "properties": {
