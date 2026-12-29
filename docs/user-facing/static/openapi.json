@@ -4262,11 +4262,20 @@
             }
           },
           "409": {
-            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "description": "Possible errors",
             "content": {
               "application/json": {
-                "example": {
-                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                "examples": {
+                  "this_output_port_can_t_be_consumed_by_data_products_and_explorations": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                    }
+                  },
+                  "this_output_port_can_t_be_consumed_by_users_and_groups": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by users and groups"
+                    }
+                  }
                 }
               }
             }
@@ -16776,9 +16785,28 @@
       "GrantOutputPortAccessRequest": {
         "properties": {
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "justification": {
             "type": "string",
@@ -16799,7 +16827,6 @@
         },
         "type": "object",
         "required": [
-          "consuming_abstract_data_product_id",
           "justification"
         ],
         "title": "GrantOutputPortAccessRequest"
@@ -17299,12 +17326,26 @@
             "title": "Id"
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product_type": {
-            "$ref": "#/components/schemas/AbstractDataProductType"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductType"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "producing_data_product_id": {
             "type": "string",
@@ -18680,21 +18721,55 @@
             ]
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product": {
-            "$ref": "#/components/schemas/AbstractDataProductInfo"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
+          },
+          "consuming_identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityGet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
           "status",
-          "current_request",
-          "consuming_abstract_data_product_id",
-          "consuming_abstract_data_product"
+          "current_request"
         ],
         "title": "OutputPortInputPort"
       },
@@ -19789,15 +19864,31 @@
       "RevokeOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           }
         },
         "type": "object",
-        "required": [
-          "consuming_data_product_id"
-        ],
         "title": "RevokeOutputPortAsInputPortRequest"
       },
       "Role": {
