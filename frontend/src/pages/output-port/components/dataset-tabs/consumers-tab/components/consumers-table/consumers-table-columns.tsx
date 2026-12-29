@@ -4,13 +4,14 @@ import AccessMode from '@/components/access-modes/access-mode.component.tsx';
 import EllipsisParagraph from '@/components/ellipsis-paragraph/ellipsis-paragraph.component.tsx';
 import { canRenewAccess, ExpiryDate, IsExpiringSoonTag, RenewalTag } from '@/components/input-port/access-status.tsx';
 import { ConsumerColumn } from '@/components/input-port/consumer-column.tsx';
-import { IdentityConsumerColumn } from '@/components/input-port/identity-consumer-column.tsx';
+import { TableCellAvatar } from '@/components/list/table-cell-avatar/table-cell-avatar.component.tsx';
 import {
     InputPortStatus,
     type OutputPortInputPort,
     RenewalStatus,
     type RevokeOutputPortAsInputPortRequest,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
+import { getIdentityDisplayName } from '@/utils/identity.ts';
 import { getInputPortStatusBadgeStatus, getInputPortStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper';
 import { Sorter } from '@/utils/table-sorter.helper';
@@ -63,7 +64,7 @@ export const getConsumerColumns = ({
                 },
             ) => {
                 if (consuming_identity) {
-                    return <IdentityConsumerColumn identity={consuming_identity} />;
+                    return <TableCellAvatar title={getIdentityDisplayName(consuming_identity)} />;
                 }
                 return (
                     consuming_abstract_data_product &&
