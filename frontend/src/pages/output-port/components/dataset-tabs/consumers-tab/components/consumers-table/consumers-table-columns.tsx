@@ -129,7 +129,6 @@ export const getConsumerColumns = ({
         },
         {
             title: t('Decision note'),
-            width: '21%',
             dataIndex: ['current_request', 'decision_note'],
             render: (_, { current_request }) => <EllipsisParagraph text={current_request.decision_note} rows={2} />,
         },
