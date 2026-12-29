@@ -209,6 +209,10 @@ func (s *SchemaObjectResponse) setDefaults() {
 // setDefaults set default value of fields.
 func (s *SchemaPropertyRequest) setDefaults() {
 	{
+		var defaultVal0 []string
+		s.Tags = defaultVal0
+	}
+	{
 		val := bool(false)
 		s.PrimaryKey.SetTo(val)
 	}
@@ -232,6 +236,10 @@ func (s *SchemaPropertyRequest) setDefaults() {
 
 // setDefaults set default value of fields.
 func (s *SchemaPropertyResponse) setDefaults() {
+	{
+		var defaultVal0 []string
+		s.Tags = defaultVal0
+	}
 	{
 		val := bool(false)
 		s.PrimaryKey.SetTo(val)

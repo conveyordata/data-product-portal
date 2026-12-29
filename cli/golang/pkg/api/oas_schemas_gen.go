@@ -16322,6 +16322,7 @@ type SchemaPropertyRequest struct {
 	LogicalType          OptNilString            `json:"logicalType"`
 	PhysicalType         OptNilString            `json:"physicalType"`
 	Description          OptNilString            `json:"description"`
+	Tags                 []string                `json:"tags"`
 	Examples             OptNilAnyArray          `json:"examples"`
 	PrimaryKey           OptBool                 `json:"primaryKey"`
 	PrimaryKeyPosition   OptNilInt               `json:"primaryKeyPosition"`
@@ -16355,6 +16356,11 @@ func (s *SchemaPropertyRequest) GetPhysicalType() OptNilString {
 // GetDescription returns the value of Description.
 func (s *SchemaPropertyRequest) GetDescription() OptNilString {
 	return s.Description
+}
+
+// GetTags returns the value of Tags.
+func (s *SchemaPropertyRequest) GetTags() []string {
+	return s.Tags
 }
 
 // GetExamples returns the value of Examples.
@@ -16422,6 +16428,11 @@ func (s *SchemaPropertyRequest) SetDescription(val OptNilString) {
 	s.Description = val
 }
 
+// SetTags sets the value of Tags.
+func (s *SchemaPropertyRequest) SetTags(val []string) {
+	s.Tags = val
+}
+
 // SetExamples sets the value of Examples.
 func (s *SchemaPropertyRequest) SetExamples(val OptNilAnyArray) {
 	s.Examples = val
@@ -16470,6 +16481,7 @@ type SchemaPropertyResponse struct {
 	LogicalType          OptNilString                      `json:"logical_type"`
 	PhysicalType         OptNilString                      `json:"physical_type"`
 	Description          OptNilString                      `json:"description"`
+	Tags                 []string                          `json:"tags"`
 	Examples             OptNilAnyArray                    `json:"examples"`
 	PrimaryKey           OptBool                           `json:"primary_key"`
 	PrimaryKeyPosition   OptNilInt                         `json:"primary_key_position"`
@@ -16509,6 +16521,11 @@ func (s *SchemaPropertyResponse) GetPhysicalType() OptNilString {
 // GetDescription returns the value of Description.
 func (s *SchemaPropertyResponse) GetDescription() OptNilString {
 	return s.Description
+}
+
+// GetTags returns the value of Tags.
+func (s *SchemaPropertyResponse) GetTags() []string {
+	return s.Tags
 }
 
 // GetExamples returns the value of Examples.
@@ -16584,6 +16601,11 @@ func (s *SchemaPropertyResponse) SetPhysicalType(val OptNilString) {
 // SetDescription sets the value of Description.
 func (s *SchemaPropertyResponse) SetDescription(val OptNilString) {
 	s.Description = val
+}
+
+// SetTags sets the value of Tags.
+func (s *SchemaPropertyResponse) SetTags(val []string) {
+	s.Tags = val
 }
 
 // SetExamples sets the value of Examples.

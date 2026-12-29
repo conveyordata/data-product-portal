@@ -72,6 +72,7 @@ schema:
         physicalType: varchar
         logicalType: string
         description: "The identifier of the patient"
+        tags: ["pii"]
         examples:
           - "ID-123456"
           - "ID-789456"

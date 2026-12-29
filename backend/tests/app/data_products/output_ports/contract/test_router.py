@@ -30,6 +30,7 @@ schema:
         logicalType: string
         physicalType: varchar
         required: true
+        unique: true
         primaryKey: true
         primaryKeyPosition: 1
         description: Unique identifier for the clinical trial
@@ -70,6 +71,7 @@ schema:
         partitioned: true
         partitionKeyPosition: 2
         description: Unique identifier for the patient
+        tags: ["pii", gdpr]
         examples:
           - M-12345
           - F-45678
@@ -121,11 +123,13 @@ class TestContractRouter:
         trial_id_prop = trial_master["properties"][0]
         assert trial_id_prop["name"] == "trial_id"
         assert trial_id_prop["business_name"] == "Trial Identifier"
+        assert trial_id_prop["unique"]
         assert trial_id_prop["primary_key"]
         assert trial_id_prop["primary_key_position"] == 1
         assert trial_id_prop["logical_type"] == "string"
         assert trial_id_prop["physical_type"] == "varchar"
         assert trial_id_prop["examples"] == ["CT-12345", "AX-45678"]
+        assert trial_id_prop["tags"] == []
         assert trial_id_prop["position"] == 0
         assert trial_id_prop["properties"] is None
 
@@ -154,6 +158,7 @@ class TestContractRouter:
         assert patient_id_prop["logical_type"] == "string"
         assert patient_id_prop["physical_type"] == "varchar"
         assert patient_id_prop["examples"] == ["M-12345", "F-45678"]
+        assert patient_id_prop["tags"] == ["pii", "gdpr"]
         assert patient_id_prop["position"] == 1
         assert patient_id_prop["properties"] is None
 
@@ -254,7 +259,11 @@ class TestContractRouter:
                             "logicalType": "object",
                             "physicalType": "struct",
                             "properties": [
-                                {"name": "street", "logicalType": "string"},
+                                {
+                                    "name": "street",
+                                    "logicalType": "string",
+                                    "tags": ["pii"],
+                                },
                                 {"name": "city", "logicalType": "string"},
                             ],
                         },
@@ -277,6 +286,7 @@ class TestContractRouter:
         assert len(address["properties"]) == 2
         nested_names = {p["name"] for p in address["properties"]}
         assert nested_names == {"street", "city"}
+        assert address["properties"][0]["tags"] == ["pii"]
 
     def test_post_contract_property_order_preserved(self, client, session):
         dataset = OutputPortFactory()

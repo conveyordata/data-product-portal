@@ -42443,6 +42443,16 @@ func (s *SchemaPropertyRequest) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Tags != nil {
+			e.FieldStart("tags")
+			e.ArrStart()
+			for _, elem := range s.Tags {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
 		if s.Examples.Set {
 			e.FieldStart("examples")
 			s.Examples.Encode(e)
@@ -42496,20 +42506,21 @@ func (s *SchemaPropertyRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfSchemaPropertyRequest = [13]string{
+var jsonFieldsNameOfSchemaPropertyRequest = [14]string{
 	0:  "name",
 	1:  "businessName",
 	2:  "logicalType",
 	3:  "physicalType",
 	4:  "description",
-	5:  "examples",
-	6:  "primaryKey",
-	7:  "primaryKeyPosition",
-	8:  "unique",
-	9:  "required",
-	10: "partitioned",
-	11: "partitionKeyPosition",
-	12: "properties",
+	5:  "tags",
+	6:  "examples",
+	7:  "primaryKey",
+	8:  "primaryKeyPosition",
+	9:  "unique",
+	10: "required",
+	11: "partitioned",
+	12: "partitionKeyPosition",
+	13: "properties",
 }
 
 // Decode decodes SchemaPropertyRequest from json.
@@ -42573,6 +42584,25 @@ func (s *SchemaPropertyRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"description\"")
+			}
+		case "tags":
+			if err := func() error {
+				s.Tags = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Tags = append(s.Tags, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"tags\"")
 			}
 		case "examples":
 			if err := func() error {
@@ -42760,6 +42790,16 @@ func (s *SchemaPropertyResponse) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Tags != nil {
+			e.FieldStart("tags")
+			e.ArrStart()
+			for _, elem := range s.Tags {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
 		if s.Examples.Set {
 			e.FieldStart("examples")
 			s.Examples.Encode(e)
@@ -42813,22 +42853,23 @@ func (s *SchemaPropertyResponse) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfSchemaPropertyResponse = [15]string{
+var jsonFieldsNameOfSchemaPropertyResponse = [16]string{
 	0:  "id",
 	1:  "name",
 	2:  "business_name",
 	3:  "logical_type",
 	4:  "physical_type",
 	5:  "description",
-	6:  "examples",
-	7:  "primary_key",
-	8:  "primary_key_position",
-	9:  "unique",
-	10: "required",
-	11: "partitioned",
-	12: "partition_key_position",
-	13: "position",
-	14: "properties",
+	6:  "tags",
+	7:  "examples",
+	8:  "primary_key",
+	9:  "primary_key_position",
+	10: "unique",
+	11: "required",
+	12: "partitioned",
+	13: "partition_key_position",
+	14: "position",
+	15: "properties",
 }
 
 // Decode decodes SchemaPropertyResponse from json.
@@ -42905,6 +42946,25 @@ func (s *SchemaPropertyResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"description\"")
 			}
+		case "tags":
+			if err := func() error {
+				s.Tags = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Tags = append(s.Tags, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"tags\"")
+			}
 		case "examples":
 			if err := func() error {
 				s.Examples.Reset()
@@ -42976,7 +43036,7 @@ func (s *SchemaPropertyResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"partition_key_position\"")
 			}
 		case "position":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Int()
 				s.Position = int(v)
@@ -43008,7 +43068,7 @@ func (s *SchemaPropertyResponse) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
 		0b00000011,
-		0b00100000,
+		0b01000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

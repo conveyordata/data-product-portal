@@ -11,6 +11,7 @@ class SchemaPropertyResponse(ORMModel):
     logical_type: Optional[str] = None
     physical_type: Optional[str] = None
     description: Optional[str] = None
+    tags: list[str] = []
     examples: Optional[list[Any]] = None
     primary_key: bool = False
     primary_key_position: Optional[int] = None
