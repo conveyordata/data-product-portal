@@ -1,0 +1,9 @@
+# For the "Check links in the Markdown for LLMs" step of .github/workflows/docs-workflow.yml, which runs it after the
+# build: links to the site are looked up in build/.
+offline = true
+root_dir = "build"
+index_files = ["index.html"]
+# Plain text that looks like a path (f.e. config.yaml or /docs) becomes a file:// link too: the step includes the
+# ones in build/, this excludes the rest.
+exclude = ['^file://']
+cache = false

@@ -27,3 +27,15 @@ jobs:
       - name: Build docs
         working-directory: docs/user-facing
         run: npm run build
+      - name: Test
+        working-directory: docs/user-facing
+        run: npm test
+      - name: Check links in the Markdown for LLMs
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          workingDirectory: docs/user-facing
+          args: >-
+            --config lychee-llms.toml
+            --remap '^https://docs\.dataproductportal\.com(/.*)?$ file://'"$PWD"'/build$1'
+            --include "^file://$PWD/build/"
+            'build/**/*.md' build/llms.txt build/llms-full.txt
