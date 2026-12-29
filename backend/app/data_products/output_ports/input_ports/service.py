@@ -23,6 +23,7 @@ from app.authorization.role_assignments.output_port.model import (
     DatasetRoleAssignment as DatasetRoleAssignmentModel,
 )
 from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.allowed_consumers.service import AllowedConsumersService
 from app.core.authz import Action, Authorization
 from app.core.logging.posthog_analytics import (
     PosthogAnalyticsClient,
@@ -41,6 +42,7 @@ from app.events.enums import EventEntityType, EventType
 from app.events.model import Event as EventModel
 from app.events.schema import CreateEvent
 from app.events.service import EventService
+from app.groups.model import Group
 from app.settings import settings
 from app.shared.model import utc_today
 from app.users.model import User as UserModel
@@ -60,10 +62,13 @@ class RedactedInputPort:
 
     @staticmethod
     def of(link: InputPortModel, requested_by_id: UUID) -> "RedactedInputPort":
+        consumer = link.consuming_abstract_data_product
+        if consumer is None:
+            raise ValueError(f"Input port {link.id} has no Data Product consumer")
         return RedactedInputPort(
             output_port_id=link.output_port_id,
-            consuming_abstract_data_product_id=link.consuming_abstract_data_product_id,
-            consuming_abstract_data_product_type=link.consuming_abstract_data_product.abstract_data_product_type,
+            consuming_abstract_data_product_id=consumer.id,
+            consuming_abstract_data_product_type=consumer.abstract_data_product_type,
             status=link.status,
             requested_by_id=requested_by_id,
         )
@@ -87,14 +92,21 @@ class InputPortService:
         self,
         data_product_id: UUID,
         output_port_id: UUID,
-        consuming_data_product_id: UUID,
+        consuming_data_product_id: Optional[UUID],
         execution_options: Optional[dict] = None,
+        *,
+        consuming_identity_id: Optional[UUID] = None,
     ) -> InputPortModel:
+        consumer_filter = (
+            InputPortModel.consuming_identity_id == consuming_identity_id
+            if consuming_identity_id is not None
+            else InputPortModel.consuming_abstract_data_product_id
+            == consuming_data_product_id
+        )
         current_link = self.db.scalar(
             select(InputPortModel)
             .where(
-                InputPortModel.consuming_abstract_data_product_id
-                == consuming_data_product_id,
+                consumer_filter,
                 InputPortModel.output_port_id == output_port_id,
             )
             .join(
@@ -164,6 +176,7 @@ class InputPortService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="There is no pending request",
             )
+        AllowedConsumersService(self.db).ensure_allows_data_products(output_port_id)
         self.approve_request(
             pending_request,
             now=datetime.now(timezone.utc),
@@ -173,6 +186,10 @@ class InputPortService:
         current_link.recompute_status()
 
         consuming_data_product = current_link.consuming_abstract_data_product
+        if consuming_data_product is None:
+            raise ValueError(
+                f"Input port {current_link.id} has no Data Product consumer"
+            )
 
         self.posthog.capture(
             distinct_id=actor.id,
@@ -236,21 +253,40 @@ class InputPortService:
             consuming_data_product_id,
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
-        targets = current_link.active_grants
+        self._revoke_active_grants(current_link, actor)
+        return RedactedInputPort.of(
+            current_link, current_link.latest_request.requested_by_id
+        )
+
+    def revoke_identity_access(
+        self,
+        *,
+        data_product_id: UUID,
+        output_port_id: UUID,
+        consuming_identity_id: UUID,
+        actor: UserModel,
+    ) -> None:
+        current_link = self.get_link(
+            data_product_id,
+            output_port_id,
+            None,
+            consuming_identity_id=consuming_identity_id,
+        )
+        self._revoke_active_grants(current_link, actor)
+
+    @staticmethod
+    def _revoke_active_grants(link: InputPortModel, actor: UserModel) -> None:
+        targets = link.active_grants
         if not targets:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="There is no active access to revoke",
             )
-
         revoked_at = datetime.now(timezone.utc)
         for target in targets:
             target.revoked_by = actor
             target.revoked_at = revoked_at
-        current_link.recompute_status()
-        return RedactedInputPort.of(
-            current_link, current_link.latest_request.requested_by_id
-        )
+        link.recompute_status()
 
     def remove_output_port_as_input_port(
         self,
@@ -276,8 +312,10 @@ class InputPortService:
         self, input_port: InputPortModel, system_actor_id: UUID
     ) -> bool:
         grant = input_port.active_grant
+        consumer = input_port.consuming_abstract_data_product
         if (
-            input_port.status != InputPortStatus.APPROVED
+            consumer is None
+            or input_port.status != InputPortStatus.APPROVED
             or grant is None
             or grant.valid_until is None
             or input_port.renewal_status == RenewalStatus.PENDING
@@ -306,15 +344,15 @@ class InputPortService:
                 name=EventType.INPUT_PORT_EXPIRING_SOON,
                 subject_id=input_port.output_port_id,
                 subject_type=EventEntityType.OUTPUT_PORT,
-                target_id=input_port.consuming_abstract_data_product_id,
+                target_id=consumer.id,
                 target_type=EventEntityType.for_consumer(
-                    input_port.consuming_abstract_data_product.abstract_data_product_type
+                    consumer.abstract_data_product_type
                 ),
                 actor_id=system_actor_id,
             )
         )
         NotificationService(self.db).create_consumer_notifications(
-            consumer_id=input_port.consuming_abstract_data_product_id,
+            consumer_id=consumer.id,
             event_id=event_id,
             extra_receiver_ids=[grant.requested_by_id],
         )
@@ -335,6 +373,9 @@ class InputPortService:
                 selectinload(OutputPortModel.data_product_links).selectinload(
                     InputPortModel.requests
                 ),
+                selectinload(OutputPortModel.data_product_links)
+                .selectinload(InputPortModel.consuming_identity)
+                .selectin_polymorphic([UserModel, Group]),
             ),
             execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True},
         )
@@ -343,14 +384,20 @@ class InputPortService:
 
         links = output_port.data_product_links
         seen = visible_ids(
-            self.db, (link.consuming_abstract_data_product_id for link in links)
+            self.db,
+            (
+                link.consuming_abstract_data_product_id
+                for link in links
+                if link.consuming_abstract_data_product_id is not None
+            ),
         )
         result = []
         for link in links:
             item = OutputPortInputPort.model_validate(link)
-            item.consuming_abstract_data_product.set_redacted(
-                link.consuming_abstract_data_product_id not in seen
-            )
+            if item.consuming_abstract_data_product is not None:
+                item.consuming_abstract_data_product.set_redacted(
+                    link.consuming_abstract_data_product_id not in seen
+                )
             result.append(item)
         return result
 
@@ -410,7 +457,10 @@ class InputPortService:
                 select(InputPortRequestModel)
                 .join(InputPortModel)
                 .join(InputPortModel.output_port)
-                .where(InputPortRequestModel.requested_by_id == user.id)
+                .where(
+                    InputPortRequestModel.requested_by_id == user.id,
+                    InputPortModel.consuming_abstract_data_product_id.is_not(None),
+                )
                 .options(
                     selectinload(InputPortRequestModel.input_port).selectinload(
                         InputPortModel.requests
@@ -446,7 +496,11 @@ class InputPortService:
         requests = list(requests)
         seen = visible_ids(
             self.db,
-            (r.input_port.consuming_abstract_data_product_id for r in requests),
+            (
+                r.input_port.consuming_abstract_data_product_id
+                for r in requests
+                if r.input_port.consuming_abstract_data_product_id is not None
+            ),
         )
         result = []
         for request in requests:

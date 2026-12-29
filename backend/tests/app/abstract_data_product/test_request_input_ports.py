@@ -32,6 +32,7 @@ from tests.factories import (
     RoleFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 from tests.session_util import as_user
@@ -666,3 +667,176 @@ class TestRevokeOverlappingGrants:
         assert len(link.requests) == 2
         assert all(request.revoked_at is not None for request in link.requests)
         assert all(request.revoked_by_id == actor.id for request in link.requests)
+
+
+def _output_port_allowed_consumers(allowed_consumers: str):
+    port = OutputPortFactory(access_function=OutputPortAccessFunction.RESTRICTED)
+    TechnicalAssetOutputPortAssociationFactory(output_port=port)
+    TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers=allowed_consumers)
+    return port
+
+
+class TestConsumingRestrictedOutputPorts:
+    @pytest.mark.parametrize("allowed_consumers", ["identities", "none"])
+    @pytest.mark.parametrize(
+        "consumer_factory", [DataProductFactory, ExplorationFactory]
+    )
+    def test_request_input_ports__refused_when_not_allowed_for_data_products(
+        self, session, allowed_consumers, consumer_factory
+    ):
+        consumer = consumer_factory()
+        port = _output_port_allowed_consumers(allowed_consumers)
+
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).request_input_ports(
+                consumer.id,
+                [
+                    RequestInputPortsForAbstractDataProductRequestItem(
+                        output_port_id=port.id
+                    )
+                ],
+                "need access",
+                actor=UserFactory(),
+            )
+
+        assert error.value.status_code == 409
+
+    def test_request_input_ports__allowed_when_allowed_for_data_products(self, session):
+        port = _output_port_allowed_consumers("data_products_and_explorations")
+
+        [ip] = AbstractDataProductService(session).request_input_ports(
+            DataProductFactory().id,
+            [
+                RequestInputPortsForAbstractDataProductRequestItem(
+                    output_port_id=port.id
+                )
+            ],
+            "need access",
+            actor=UserFactory(),
+        )
+
+        assert ip.status == InputPortStatus.PENDING
+
+    def test_grant_output_port_access__refused_when_not_allowed_for_data_products(
+        self, session
+    ):
+        port = _output_port_allowed_consumers("identities")
+
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).grant_output_port_access(
+                DataProductFactory().id,
+                port.data_product_id,
+                port.id,
+                "granted",
+                None,
+                actor=UserFactory(),
+            )
+
+        assert error.value.status_code == 409
+
+    def test_renew_input_port__refused_when_not_allowed_for_data_products(
+        self, session
+    ):
+        consumer = DataProductFactory()
+        port = _output_port_allowed_consumers("identities")
+        InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=port,
+            status=InputPortStatus.EXPIRED,
+            request__valid_until=date.today() - timedelta(days=1),
+        )
+
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).renew_input_port(
+                consumer.id, port.id, actor=UserFactory()
+            )
+
+        assert error.value.status_code == 409
+
+    def test_renew_output_port_as_input_port__refused_when_not_allowed_for_data_products(
+        self, session
+    ):
+        consumer = DataProductFactory()
+        port = _output_port_allowed_consumers("identities")
+        InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=port,
+            status=InputPortStatus.EXPIRED,
+            request__valid_until=date.today() - timedelta(days=1),
+        )
+
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).renew_output_port_as_input_port(
+                data_product_id=port.data_product_id,
+                output_port_id=port.id,
+                consuming_data_product_id=consumer.id,
+                actor=UserFactory(),
+            )
+
+        assert error.value.status_code == 409
+
+
+class TestOutputPortLinkedToRequester:
+    def _requester_and_wanted_port(self, visibility=DataProductVisibility.DISCOVERABLE):
+        requester = DataProductFactory(visibility=visibility)
+        wanted = OutputPortFactory()
+        other_consumer = DataProductFactory()
+        for port in (wanted, OutputPortFactory(data_product=requester)):
+            InputPortFactory(
+                consuming_abstract_data_product=other_consumer, output_port=port
+            )
+        return requester, wanted
+
+    def test_request_input_ports(self, session):
+        requester, wanted = self._requester_and_wanted_port()
+
+        [ip] = AbstractDataProductService(session).request_input_ports(
+            requester.id,
+            [
+                RequestInputPortsForAbstractDataProductRequestItem(
+                    output_port_id=wanted.id
+                )
+            ],
+            "need access",
+            actor=UserFactory(),
+        )
+
+        assert ip.output_port_id == wanted.id
+
+    @pytest.mark.parametrize("visibility", DataProductVisibility)
+    def test_grant_output_port_access(self, visibility, session):
+        requester, wanted = self._requester_and_wanted_port(visibility)
+        owner_id, requester_id = UserFactory().id, requester.id
+        producer_id, wanted_id = wanted.data_product_id, wanted.id
+        session.expunge_all()
+
+        with as_user(session, owner_id):
+            ip = AbstractDataProductService(session).grant_output_port_access(
+                requester_id,
+                producer_id,
+                wanted_id,
+                "granted",
+                None,
+                actor=session.get(User, owner_id),
+            )
+
+        assert ip.consuming_abstract_data_product_id == requester_id
+        assert ip.status == InputPortStatus.APPROVED
+
+    def test_request_input_ports__own_output_port(self, session):
+        requester = DataProductFactory()
+        own_port = OutputPortFactory(data_product=requester)
+
+        with pytest.raises(HTTPException) as error:
+            AbstractDataProductService(session).request_input_ports(
+                requester.id,
+                [
+                    RequestInputPortsForAbstractDataProductRequestItem(
+                        output_port_id=own_port.id
+                    )
+                ],
+                "need access",
+                actor=UserFactory(),
+            )
+
+        assert error.value.status_code == 400

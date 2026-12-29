@@ -2526,6 +2526,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2636,6 +2646,16 @@
               "application/json": {
                 "example": {
                   "detail": "Data Product id not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
                 }
               }
             }
@@ -4170,6 +4190,16 @@
               }
             }
           },
+          "409": {
+            "description": "This would cut off current consumers: Sales Forecast and 2 more",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This would cut off current consumers: Sales Forecast and 2 more"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4228,6 +4258,25 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "409": {
+            "description": "Possible errors",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "this_output_port_can_t_be_consumed_by_data_products_and_explorations": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                    }
+                  },
+                  "this_output_port_can_t_be_consumed_by_users_and_groups": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by users and groups"
+                    }
+                  }
+                }
               }
             }
           },
@@ -4467,6 +4516,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4694,6 +4753,11 @@
                   "technical_assets_of_this_type_allow_no_consumers_and_cannot_be_linked_to_an_output_port": {
                     "value": {
                       "detail": "Technical assets of this type allow no consumers and cannot be linked to an Output Port"
+                    }
+                  },
+                  "this_would_cut_off_current_consumers_sales_forecast_and_2_more": {
+                    "value": {
+                      "detail": "This would cut off current consumers: Sales Forecast and 2 more"
                     }
                   }
                 }
@@ -9127,6 +9191,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -9316,6 +9390,16 @@
               }
             }
           },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -9365,6 +9449,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RenewInputPortForExplorationResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
                 }
               }
             }
@@ -15801,6 +15895,9 @@
             },
             "type": "array",
             "title": "Technical Asset Links"
+          },
+          "allowed_consumers": {
+            "$ref": "#/components/schemas/AllowedConsumers"
           }
         },
         "type": "object",
@@ -15822,7 +15919,8 @@
           "about",
           "rolled_up_tags",
           "data_product_settings",
-          "technical_asset_links"
+          "technical_asset_links",
+          "allowed_consumers"
         ],
         "title": "GetOutputPortResponse"
       },
@@ -16687,9 +16785,28 @@
       "GrantOutputPortAccessRequest": {
         "properties": {
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "justification": {
             "type": "string",
@@ -16710,7 +16827,6 @@
         },
         "type": "object",
         "required": [
-          "consuming_abstract_data_product_id",
           "justification"
         ],
         "title": "GrantOutputPortAccessRequest"
@@ -17210,12 +17326,26 @@
             "title": "Id"
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product_type": {
-            "$ref": "#/components/schemas/AbstractDataProductType"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductType"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "producing_data_product_id": {
             "type": "string",
@@ -18591,21 +18721,55 @@
             ]
           },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product": {
-            "$ref": "#/components/schemas/AbstractDataProductInfo"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
+          },
+          "consuming_identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityGet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "id",
           "status",
-          "current_request",
-          "consuming_abstract_data_product_id",
-          "consuming_abstract_data_product"
+          "current_request"
         ],
         "title": "OutputPortInputPort"
       },
@@ -19511,6 +19675,7 @@
               "$ref": "#/components/schemas/RequestInputPortsForAbstractDataProductRequestItem"
             },
             "type": "array",
+            "minItems": 1,
             "title": "Output Ports"
           },
           "justification": {
@@ -19549,6 +19714,7 @@
               "$ref": "#/components/schemas/RequestInputPortsForAbstractDataProductRequestItem"
             },
             "type": "array",
+            "minItems": 1,
             "title": "Output Ports"
           },
           "justification": {
@@ -19698,15 +19864,31 @@
       "RevokeOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           }
         },
         "type": "object",
-        "required": [
-          "consuming_data_product_id"
-        ],
         "title": "RevokeOutputPortAsInputPortRequest"
       },
       "Role": {

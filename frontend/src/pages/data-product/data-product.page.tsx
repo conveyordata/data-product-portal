@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import dataProductOutlineIcon from '@/assets/icons/outline-icons/data-product-outline-icon.svg?react';
+import { DataProductCartButton } from '@/components/cart/data-product-cart-button.component.tsx';
 import { IdentityAccessOverview } from '@/components/data-access/identity-access-overview/identity-access-overview.component.tsx';
 import { DataProductVisibilityIcon } from '@/components/data-products/data-product-visibility-icon.tsx';
 import { DetailPageLayout } from '@/components/detail-page-layout/detail-page-layout.component.tsx';
@@ -89,17 +90,21 @@ export function DataProduct() {
             icon={<CustomSvgIconLoader iconComponent={dataProductOutlineIcon} />}
             title={dataProduct.name}
             titleExtra={<DataProductVisibilityIcon visibility={dataProduct.visibility} />}
-            edit={
+            editPath={
                 canEdit
-                    ? {
-                          path: getDynamicRoutePath(
-                              ApplicationPaths.DataProductEdit,
-                              DynamicPathParams.DataProductId,
-                              dataProductId,
-                          ),
-                          tooltip: t('Edit Data Product'),
-                      }
+                    ? getDynamicRoutePath(
+                          ApplicationPaths.DataProductEdit,
+                          DynamicPathParams.DataProductId,
+                          dataProductId,
+                      )
                     : undefined
+            }
+            actions={
+                <DataProductCartButton
+                    key={dataProduct.id}
+                    dataProductId={dataProduct.id}
+                    dataProductName={dataProduct.name}
+                />
             }
             sidebar={
                 <>

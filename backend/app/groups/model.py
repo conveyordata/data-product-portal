@@ -1,5 +1,4 @@
 import uuid
-from typing import Any, Sequence
 
 from sqlalchemy import UUID, CheckConstraint, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
@@ -67,7 +66,5 @@ class GroupMembership(Base, BaseORM):
     )
 
 
-def ensure_group_exists(
-    group_id: uuid.UUID, db: Session, options: Sequence[Any] = ()
-) -> Group:
-    return ensure_exists(group_id, db, Group, options=options)
+def ensure_group_exists(group_id: uuid.UUID, db: Session, **kwargs) -> Group:
+    return ensure_exists(group_id, db, Group, **kwargs)

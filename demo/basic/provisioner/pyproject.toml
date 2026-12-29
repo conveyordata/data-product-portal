@@ -30,7 +30,7 @@ python = "^3.13"
 data-product-portal-sdk = {path = "../../../sdk", develop = false}
 
 [tool.poetry.group.dev.dependencies]
-mypy = ">=1.0"
+mypy = ">=2.5.0"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

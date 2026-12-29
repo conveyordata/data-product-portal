@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from app.abstract_data_product.model import AbstractDataProduct
     from app.configuration.access_modes.model import AccessMode
     from app.data_products.output_ports.model import OutputPort
+    from app.identities.model import Identity
     from app.users.model import User
 
 
@@ -44,8 +45,11 @@ class InputPort(
         default=InputPortStatus.PENDING,
     )
 
-    consuming_abstract_data_product_id: Mapped[uuid.UUID] = mapped_column(
+    consuming_abstract_data_product_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         ForeignKey("abstract_data_products.id")
+    )
+    consuming_identity_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("identities.id")
     )
     output_port_id: Mapped[uuid.UUID] = mapped_column(
         "dataset_id", ForeignKey("datasets.id")
@@ -58,10 +62,16 @@ class InputPort(
         order_by="OutputPort.name",
         lazy="joined",
     )
-    consuming_abstract_data_product: Mapped["AbstractDataProduct"] = relationship(
-        "AbstractDataProduct",
+    consuming_abstract_data_product: Mapped[Optional["AbstractDataProduct"]] = (
+        relationship(
+            "AbstractDataProduct",
+            back_populates="input_ports",
+            lazy="joined",
+        )
+    )
+    consuming_identity: Mapped[Optional["Identity"]] = relationship(
+        "Identity",
         back_populates="input_ports",
-        order_by="AbstractDataProduct.name",
         lazy="joined",
     )
     requests: Mapped[list["InputPortRequest"]] = relationship(
@@ -179,10 +189,15 @@ class InputPort(
                 self._set_status(InputPortStatus.DENIED)
 
     def to_event(self) -> InputPortEvent:
+        consumer = self.consuming_abstract_data_product
+        if self.consuming_identity_id is None and consumer is None:
+            raise ValueError(f"Input port {self.id} has no loaded consumer")
         return InputPortEvent(
             id=self.id,
-            consuming_abstract_data_product_id=self.consuming_abstract_data_product_id,
-            consuming_abstract_data_product_type=self.consuming_abstract_data_product.abstract_data_product_type,
+            consuming_abstract_data_product_id=consumer.id if consumer else None,
+            consuming_abstract_data_product_type=consumer.abstract_data_product_type
+            if consumer
+            else None,
             producing_data_product_id=self.output_port.data_product_id,
         )
 

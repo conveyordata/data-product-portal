@@ -28,6 +28,9 @@ from app.authorization.role_assignments.output_port.service import (
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.access_durations.model import AccessDuration
 from app.configuration.access_durations.service import AccessDurationService
+from app.configuration.allowed_consumers.service import (
+    AllowedConsumersService,
+)
 from app.core.authz import Action
 from app.core.logging.posthog_analytics import (
     PosthogAnalyticsClient,
@@ -46,7 +49,9 @@ from app.database.database import (
     UNFILTERED,
 )
 from app.database.visibility import restrict_to_visible_input_ports
-from app.users.model import User
+from app.identities.model import ensure_identity_exists
+from app.identities.type import IdentityType
+from app.users.model import User, ensure_user_active
 
 
 class AbstractDataProductService:
@@ -77,6 +82,9 @@ class AbstractDataProductService:
             data_product_id,
         )
         return self.db.scalars(query).unique().all()
+
+    def _ensure_allowed_for_data_products(self, output_port: OutputPortModel) -> None:
+        AllowedConsumersService(self.db).ensure_allows_data_products(output_port.id)
 
     def _resolve_access_duration(
         self, adp: AbstractDataProduct, output_port: OutputPortModel
@@ -128,6 +136,7 @@ class AbstractDataProductService:
         *,
         actor: User,
     ) -> InputPortModel:
+        self._ensure_allowed_for_data_products(output_port)
         access_duration = self._resolve_access_duration(adp, output_port)
         request = InputPortRequestModel(
             justification=justification,
@@ -171,7 +180,7 @@ class AbstractDataProductService:
 
     def _add_single_input_port(
         self,
-        adp: AbstractDataProduct,
+        consumer_id: UUID,
         output_port_id: UUID,
         justification: str,
         access_mode_id: Optional[UUID] = None,
@@ -184,13 +193,9 @@ class AbstractDataProductService:
             output_port_id,
             self.db,
             data_product_id=data_product_id,
-            options=[
-                selectinload(OutputPortModel.data_product_links)
-                .selectinload(InputPortModel.consuming_abstract_data_product)
-                .selectinload(AbstractDataProduct.input_ports),
-            ],
             populate_existing=True,
         )
+        adp = self._get_adp_with_input_ports(consumer_id)
         self._ensure_not_deleting(adp)
         self._ensure_not_deleting(output_port.data_product)
         existing = next(
@@ -219,18 +224,7 @@ class AbstractDataProductService:
                 detail="Explorations cannot consume Invite only output ports",
             )
 
-        if output_port.access_modes and not access_mode_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Can not request access to this output port without specifying an access mode",
-            )
-        if access_mode_id and access_mode_id not in [
-            op.id for op in output_port.access_modes
-        ]:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="The specified access mode does not exist",
-            )
+        self._ensure_valid_access_mode(output_port, access_mode_id)
 
         input_port = existing or InputPortModel(
             output_port=output_port,
@@ -248,6 +242,87 @@ class AbstractDataProductService:
         )
         if not existing:
             adp.input_ports.append(input_port)
+        return input_port
+
+    @staticmethod
+    def _ensure_valid_access_mode(
+        output_port: OutputPortModel, access_mode_id: Optional[UUID]
+    ) -> None:
+        if output_port.access_modes and not access_mode_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Can not request access to this output port without specifying an access mode",
+            )
+        if access_mode_id and access_mode_id not in [
+            op.id for op in output_port.access_modes
+        ]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="The specified access mode does not exist",
+            )
+
+    def grant_output_port_access_to_identity(
+        self,
+        identity_id: UUID,
+        data_product_id: UUID,
+        output_port_id: UUID,
+        justification: str,
+        access_mode_id: Optional[UUID],
+        *,
+        actor: User,
+    ) -> InputPortModel:
+        output_port = ensure_output_port_exists(
+            output_port_id,
+            self.db,
+            data_product_id=data_product_id,
+            options=[selectinload(OutputPortModel.data_product)],
+            execution_options=UNFILTERED,
+            populate_existing=True,
+        )
+        self._ensure_not_deleting(output_port.data_product)
+        identity = ensure_identity_exists(identity_id, self.db)
+        if identity.type == IdentityType.MACHINE_USER:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Machine users consume through a Data Product",
+            )
+        if identity.type == IdentityType.USER:
+            ensure_user_active(identity.id, self.db)
+        AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
+        existing = self.db.scalar(
+            select(InputPortModel)
+            .where(
+                InputPortModel.output_port_id == output_port.id,
+                InputPortModel.consuming_identity_id == identity.id,
+            )
+            .options(selectinload(InputPortModel.requests))
+        )
+        if existing and (existing.active_grant or existing.pending_request):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{identity.type} {identity.id} already has access to Output Port {output_port.id}",
+            )
+        self._ensure_valid_access_mode(output_port, access_mode_id)
+
+        input_port = existing or InputPortModel(
+            output_port=output_port, consuming_identity=identity
+        )
+        request = InputPortRequestModel(
+            justification=justification,
+            requested_by=actor,
+            requested_on=datetime.now(tz=timezone.utc),
+            access_duration_type=AccessDurationType.PERMANENT,
+            input_port=input_port,
+            access_mode_id=access_mode_id,
+        )
+        self.db.add_all([input_port, request])
+        self.db.flush()
+        InputPortService(self.db).approve_request(
+            request,
+            now=datetime.now(tz=timezone.utc),
+            decided_by=actor,
+            decision_note="Access granted directly by output port owner",
+        )
         return input_port
 
     def _renew_single_input_port(
@@ -334,10 +409,9 @@ class AbstractDataProductService:
         *,
         actor: User,
     ) -> list[InputPortModel]:
-        adp = self._get_adp_with_input_ports(id)
         input_ports = [
             self._add_single_input_port(
-                adp,
+                id,
                 requested.output_port_id,
                 justification,
                 access_mode_id=requested.access_mode_id,
@@ -357,9 +431,9 @@ class AbstractDataProductService:
         access_mode_id: Optional[UUID],
         *,
         actor: User,
-    ) -> InputPortModel:
-        return self._add_single_input_port(
-            self._get_adp_with_input_ports(consumer_id),
+    ) -> RedactedInputPort:
+        input_port = self._add_single_input_port(
+            consumer_id,
             output_port_id,
             justification,
             access_mode_id=access_mode_id,
@@ -367,6 +441,7 @@ class AbstractDataProductService:
             direct_grant=True,
             actor=actor,
         )
+        return RedactedInputPort.of(input_port, actor.id)
 
     def renew_input_port(
         self,
@@ -409,6 +484,7 @@ class AbstractDataProductService:
                 detail="This input port already has permanent access; there is nothing to renew",
             )
 
+        self._ensure_allowed_for_data_products(current_link.output_port)
         previous_request = current_link.latest_request
         access_duration = self._resolve_access_duration(
             current_link.consuming_abstract_data_product, current_link.output_port

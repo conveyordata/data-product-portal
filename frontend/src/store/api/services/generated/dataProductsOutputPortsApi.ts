@@ -729,6 +729,7 @@ export type GetOutputPortResponse = {
   rolled_up_tags: Tag[];
   data_product_settings: OutputPortSettingValue[];
   technical_asset_links: TechnicalAssetLink[];
+  allowed_consumers: AllowedConsumers;
 };
 export type UpdateOutputPortResponse = {
   id: string;
@@ -917,6 +918,12 @@ export enum TechnicalAssetStatus {
 export enum TechnicalMapping {
   Default = "default",
   Custom = "custom",
+}
+export enum AllowedConsumers {
+  None = "none",
+  DataProductsAndExplorations = "data_products_and_explorations",
+  Identities = "identities",
+  All = "all",
 }
 export enum EventEntityType {
   DataProduct = "data_product",

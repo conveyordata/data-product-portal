@@ -9,10 +9,10 @@ import { acceptRequest, rejectRequest } from '@/components/pending-access-reques
 import { ReviewRequestModal } from '@/components/pending-access-requests-modal/review-request-modal.tsx';
 import { DEFAULT_TABLE_PAGINATION } from '@/constants/table.constants.ts';
 import { useTablePagination } from '@/hooks/use-table-pagination.tsx';
+import type { DataProductInputPort } from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useGetExpiringSoonThresholdQuery } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import {
-    type OutputPortInputPort,
     useRenewOutputPortAsInputPortMutation,
     useRevokeOutputPortAsInputPortMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
@@ -26,7 +26,7 @@ import { getConsumerColumns } from './consumers-table-columns.tsx';
 type Props = {
     dataProductId: string;
     outputPortId: string;
-    dataProducts: OutputPortInputPort[];
+    dataProducts: DataProductInputPort[];
     showAccessMode: boolean;
     query: EmptyStateQuery;
     filter?: EmptyStateFilter;
@@ -73,7 +73,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
         initialPagination: DEFAULT_TABLE_PAGINATION,
     });
 
-    const onChange: TableProps<OutputPortInputPort>['onChange'] = (pagination) => {
+    const onChange: TableProps<DataProductInputPort>['onChange'] = (pagination) => {
         handlePaginationChange(pagination);
     };
 
@@ -129,7 +129,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
         [outputPortId, dataProductId, renewOutputPortAsInputPort, t],
     );
 
-    const columns: TableColumnsType<OutputPortInputPort> = useMemo(() => {
+    const columns: TableColumnsType<DataProductInputPort> = useMemo(() => {
         return getConsumerColumns({
             t,
             outputPortId,
@@ -165,7 +165,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
 
     return (
         <>
-            <ListTable<OutputPortInputPort>
+            <ListTable<DataProductInputPort>
                 query={query}
                 dataSource={dataProducts}
                 columns={columns}

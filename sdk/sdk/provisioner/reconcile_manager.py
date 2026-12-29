@@ -287,16 +287,19 @@ class ReconcileEventHandler(AbstractEventHandler):
                     ResourceType.DATA_PRODUCT, data.producing_data_product_id
                 )
             case InputPortReconcilerTarget.CONSUMER:
+                consumer_id = data.consuming_abstract_data_product_id
+                if consumer_id is None:
+                    return await self._enqueue(
+                        ResourceType.DATA_PRODUCT, data.producing_data_product_id
+                    )
                 match data.consuming_abstract_data_product_type:
                     case AbstractDataProductType.EXPLORATIONS:
                         return await self._enqueue(
-                            ResourceType.EXPLORATION,
-                            data.consuming_abstract_data_product_id,
+                            ResourceType.EXPLORATION, consumer_id
                         )
                     case AbstractDataProductType.DATA_PRODUCTS:
                         return await self._enqueue(
-                            ResourceType.DATA_PRODUCT,
-                            data.consuming_abstract_data_product_id,
+                            ResourceType.DATA_PRODUCT, consumer_id
                         )
         return {"status": "ignored", "reason": "Input port has no reconcile target"}
 

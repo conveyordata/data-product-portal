@@ -16,7 +16,8 @@ description: Review philosophy for GitHub Copilot code review comments - high-co
 
 ## Project Conventions
 Don't flag these, they are deliberate:
-- Breaking changes ship in 0.x patch releases and are listed under breaking changes in the release notes.
+- Breaking changes ship in 0.x patch releases and are listed under significant changes in the release notes.
+- New release note entries have no PR link; `task release` adds it.
 - Plugin discovery fails fast on a broken plugin, and the plugin registry `get()` resolves plugins that are not enabled.
 
 ## PR Checklist
