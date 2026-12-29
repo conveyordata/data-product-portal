@@ -230,8 +230,8 @@ def create_output_port(
             actor_id=authenticated_user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=output_port.id, event_id=event_id
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=output_port.id, event_id=event_id
     )
     return CreateOutputPortResponse(id=output_port.id)
 
@@ -269,8 +269,8 @@ def remove_output_port(
             target_type=EventEntityType.DATA_PRODUCT,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=dataset.id, event_id=event_id
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=dataset.id, event_id=event_id
     )
 
 

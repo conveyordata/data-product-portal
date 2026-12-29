@@ -124,8 +124,8 @@ def _grant_to_data_product(
         ),
     )
     notification_service = NotificationService(db)
-    notification_service.create_dataset_notifications(
-        dataset_id=output_port_id, event_id=event_id
+    notification_service.create_output_port_notifications(
+        output_port_id=output_port_id, event_id=event_id
     )
     notification_service.create_consumer_notifications(
         consumer_id=input_port.consuming_abstract_data_product_id, event_id=event_id
@@ -150,7 +150,7 @@ def _record_identity_event(
         ),
     )
     NotificationService(db).create_identity_consumer_notifications(
-        dataset_id=output_port_id, identity_id=identity_id, event_id=event_id
+        output_port_id=output_port_id, identity_id=identity_id, event_id=event_id
     )
 
 
@@ -218,8 +218,8 @@ def approve_output_port_as_input_port(
             actor_id=authenticated_user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=approved_input_port.output_port_id,
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=approved_input_port.output_port_id,
         event_id=event_id,
         extra_receiver_ids=[approved_input_port.requested_by_id],
     )
@@ -264,8 +264,8 @@ def deny_output_port_as_input_port(
             actor_id=authenticated_user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=input_port.output_port_id,
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=input_port.output_port_id,
         event_id=event_id,
         extra_receiver_ids=[input_port.requested_by_id],
     )
@@ -310,8 +310,8 @@ def renew_output_port_as_input_port(
             actor_id=authenticated_user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=input_port.output_port_id,
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=input_port.output_port_id,
         event_id=event_id,
         extra_receiver_ids=[input_port.requested_by_id],
     )
@@ -388,8 +388,8 @@ def _revoke_from_data_product(
         ),
     )
     notification_service = NotificationService(db)
-    notification_service.create_dataset_notifications(
-        dataset_id=input_port.output_port_id,
+    notification_service.create_output_port_notifications(
+        output_port_id=input_port.output_port_id,
         event_id=event_id,
         extra_receiver_ids=[input_port.requested_by_id],
     )
@@ -436,8 +436,8 @@ def remove_output_port_as_input_port(
     )
     if input_port.status == InputPortStatus.APPROVED:
         notification_service = NotificationService(db)
-        notification_service.create_dataset_notifications(
-            dataset_id=input_port.output_port_id,
+        notification_service.create_output_port_notifications(
+            output_port_id=input_port.output_port_id,
             event_id=event_id,
             extra_receiver_ids=[input_port.requested_by_id],
         )

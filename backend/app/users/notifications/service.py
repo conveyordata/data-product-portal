@@ -91,16 +91,16 @@ class NotificationService:
         )
         self.db.flush()
 
-    def create_dataset_notifications(
+    def create_output_port_notifications(
         self,
         *,
-        dataset_id: UUID,
+        output_port_id: UUID,
         event_id: UUID,
         extra_receiver_ids: Sequence[UUID] = (),
     ) -> None:
         assignments = self.db.scalars(
             select(DatasetRoleAssignment).where(
-                DatasetRoleAssignment.output_port_id == dataset_id,
+                DatasetRoleAssignment.output_port_id == output_port_id,
                 DatasetRoleAssignment.decision == DecisionStatus.APPROVED,
             )
         ).all()
@@ -115,10 +115,10 @@ class NotificationService:
         self._notify(receivers, event_id)
 
     def create_identity_consumer_notifications(
-        self, *, dataset_id: UUID, identity_id: UUID, event_id: UUID
+        self, *, output_port_id: UUID, identity_id: UUID, event_id: UUID
     ) -> None:
         self.create_output_port_notifications(
-            dataset_id=dataset_id,
+            output_port_id=output_port_id,
             event_id=event_id,
             extra_receiver_ids=list(self._identity_user_ids([identity_id])),
         )
