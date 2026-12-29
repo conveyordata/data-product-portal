@@ -821,7 +821,7 @@ class TestOutputPortLinkedToRequester:
             )
 
         assert ip.consuming_abstract_data_product_id == requester_id
-        assert ip.active_grant is not None
+        assert ip.status == InputPortStatus.APPROVED
 
     def test_request_input_ports__own_output_port(self, session):
         requester = DataProductFactory()
