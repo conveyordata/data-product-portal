@@ -542,6 +542,29 @@ async def test_event_handler_enqueues_input_port_target_consumer():
     assert reconciler.calls == [data_product_id]
 
 
+async def test_event_handler_enqueues_producer_for_input_port_without_consumer():
+    reconciler = RecordingReconciler()
+    manager = ReconcileManager(
+        {ResourceType.DATA_PRODUCT: reconciler}, default_delay=0.0, num_workers=1
+    )
+    manager.start()
+    handler = ReconcileEventHandler(
+        manager, input_port_reconcile_target=InputPortReconcilerTarget.CONSUMER
+    )
+    data_product_id = uuid.uuid4()
+    payload = _envelope_input_port(
+        "input_port.event", producing_data_product_id=data_product_id
+    )
+    payload["data"]["consuming_abstract_data_product_id"] = None
+    payload["data"]["consuming_abstract_data_product_type"] = None
+
+    await handler.dispatch_routing(_build_request(payload))
+
+    await _drain(reconciler, expected=1)
+    await manager.stop()
+    assert reconciler.calls == [data_product_id]
+
+
 async def test_event_handler_ignores_unregistered_resource_type():
     # Only an exploration reconciler is registered; data product events are ignored.
     reconciler = RecordingReconciler()

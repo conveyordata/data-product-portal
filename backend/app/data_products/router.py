@@ -13,9 +13,6 @@ from sqlalchemy.orm import Session
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
-from app.abstract_data_product.service import (
-    OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
-)
 from app.authorization.role_assignments.data_product.schema import (
     UpdateDataProductRoleAssignment,
 )
@@ -25,6 +22,9 @@ from app.authorization.role_assignments.data_product.service import (
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Prototype, Scope
 from app.authorization.roles.service import RoleService
+from app.configuration.allowed_consumers.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
+)
 from app.configuration.data_product_settings.service import DataProductSettingService
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization, DataProductResolver

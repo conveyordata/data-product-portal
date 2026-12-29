@@ -54,7 +54,10 @@ export function AnnouncementsTab({ outputPortId, dataProductId }: Props) {
         { outputPortId, dataProductId },
         { skip: !canPost },
     );
-    const consumerCount = inputPorts.filter(({ status }) => status === InputPortStatus.Approved).length;
+    const consumerCount = inputPorts.filter(
+        ({ status, consuming_abstract_data_product_id }) =>
+            status === InputPortStatus.Approved && consuming_abstract_data_product_id,
+    ).length;
     const filteredAnnouncements = useMemo(() => {
         const search = cleanupForSearching(searchTerm);
         return announcements.filter(({ title, message }) =>

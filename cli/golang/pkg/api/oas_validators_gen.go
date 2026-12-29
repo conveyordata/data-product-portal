@@ -5868,13 +5868,38 @@ func (s *OutputPortInputPort) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.ConsumingAbstractDataProduct.Validate(); err != nil {
-			return err
+		if value, ok := s.ConsumingAbstractDataProduct.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "consuming_abstract_data_product",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.ConsumingIdentity.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "consuming_identity",
 			Error: err,
 		})
 	}
@@ -6359,6 +6384,14 @@ func (s *RequestInputPortsForDataProductRequest) Validate() error {
 		if s.OutputPorts == nil {
 			return errors.New("nil is invalid value")
 		}
+		if err := (validate.Array{
+			MinLength:    1,
+			MinLengthSet: true,
+			MaxLength:    0,
+			MaxLengthSet: false,
+		}).ValidateLength(len(s.OutputPorts)); err != nil {
+			return errors.Wrap(err, "array")
+		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
@@ -6404,6 +6437,14 @@ func (s *RequestInputPortsForExplorationRequest) Validate() error {
 	if err := func() error {
 		if s.OutputPorts == nil {
 			return errors.New("nil is invalid value")
+		}
+		if err := (validate.Array{
+			MinLength:    1,
+			MinLengthSet: true,
+			MaxLength:    0,
+			MaxLengthSet: false,
+		}).ValidateLength(len(s.OutputPorts)); err != nil {
+			return errors.Wrap(err, "array")
 		}
 		return nil
 	}(); err != nil {

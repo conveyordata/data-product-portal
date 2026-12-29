@@ -1,6 +1,6 @@
 import {
     CompassOutlined,
-    FileSearchOutlined,
+    ExportOutlined,
     HomeOutlined,
     ProductOutlined,
     SettingOutlined,
@@ -96,7 +96,7 @@ export const Sidebar = () => {
                     {t('Documentation')}
                 </a>
             ),
-            icon: <FileSearchOutlined />,
+            icon: <ExportOutlined />,
             key: ApplicationPaths.Documentation,
         },
     ];
