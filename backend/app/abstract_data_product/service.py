@@ -149,21 +149,15 @@ class AbstractDataProductService:
         )
         self.db.add(request)
         self.db.flush()
-        approval = (
-            (actor, "Access granted directly by output port owner")
-            if direct_grant
-            else self._auto_approval(output_port, actor)
-        )
-        if approval:
-            decided_by, decision_note = approval
+        if direct_grant:
             InputPortService(self.db).approve_request(
                 request,
                 now=datetime.now(tz=timezone.utc),
-                decided_by=decided_by,
-                decision_note=decision_note,
+                decided_by=actor,
+                decision_note="Access granted directly by output port owner",
             )
         else:
-            request.decision = InputPortRequestDecision.PENDING
+            self._auto_approve_if_allowed(request, actor)
         input_port.recompute_status()
 
         if request.decision == InputPortRequestDecision.APPROVED:
@@ -179,24 +173,32 @@ class AbstractDataProductService:
             )
         return input_port
 
-    def _auto_approval(
-        self, output_port: OutputPortModel, actor: User
-    ) -> Optional[tuple[Optional[User], str]]:
-        if output_port.access_function == OutputPortAccessFunction.UNRESTRICTED:
-            return None, "Auto approved for unrestricted output port"
+    def _auto_approve_if_allowed(
+        self, request: InputPortRequestModel, actor: User
+    ) -> None:
+        output_port = request.input_port.output_port
         context = OutputPortResolver.context(self.db, output_port.id)
-        if Authorization(self.db).has_role_access(
+        decided_by: Optional[User]
+        if output_port.access_function == OutputPortAccessFunction.UNRESTRICTED:
+            decided_by = None
+            decision_note = "Auto approved for unrestricted output port"
+        elif Authorization(self.db).allows(
             sub=str(actor.id),
             dom=context.domain_id,
             obj=context.object_id,
             parent=context.parent_id,
             act=Action.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST,
         ):
-            return (
-                actor,
-                "Auto approved because the requester can approve requests for this Output Port",
-            )
-        return None
+            decided_by = actor
+            decision_note = "Auto approved because the requester can approve requests for this Output Port"
+        else:
+            return
+        InputPortService(self.db).approve_request(
+            request,
+            now=datetime.now(tz=timezone.utc),
+            decided_by=decided_by,
+            decision_note=decision_note,
+        )
 
     def _add_single_input_port(
         self,

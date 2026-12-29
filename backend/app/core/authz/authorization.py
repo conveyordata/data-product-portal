@@ -37,7 +37,7 @@ class Authorization:
     def any_of(cls, *rules: "Enforcement") -> "Enforcement":
         return _AnyOf(rules)
 
-    def has_role_access(
+    def allows(
         self,
         *,
         sub: str,
@@ -59,7 +59,7 @@ class Authorization:
         act: AuthorizationAction,
         parent: str = "*",
     ) -> bool:
-        if self.has_role_access(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
+        if self.allows(sub=sub, dom=dom, obj=obj, act=act, parent=parent):
             return True
         try:
             user_id = UUID(sub)
