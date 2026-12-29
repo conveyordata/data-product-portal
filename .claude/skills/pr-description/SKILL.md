@@ -1,26 +1,26 @@
 ---
 name: pr-description
-description: Writes pull request descriptions focused on the big picture - what changes functionally, why, whether it is reversible, a visual of the change, and UI screenshots. Use when creating a PR, writing a PR description, or summarizing a branch for reviewers.
+description: Writes pull request descriptions focused on the big picture - why the change is needed, what users notice, whether it is reversible, a visual of the change, and UI screenshots. Use when creating a PR, writing a PR description, or summarizing a branch for reviewers.
 ---
 
 # PR description
 
-Describe the change for a reviewer who has not seen the code. Stay at the big picture: no file-by-file or line-level walkthroughs, the diff already shows those.
+Explain to a reviewer who has not seen the code why the change is needed. The diff already shows what changed, so leave out file-by-file and line-level walkthroughs.
 
 ## Gather
 
 1. Find the base: `gh pr view --json baseRefName` if the PR exists, otherwise the parent branch of a stacked branch, otherwise `main`. Then `git log <base>..HEAD` and `git diff <base>...HEAD --stat` to see what the branch does.
 2. Read the diff only as far as needed to understand the functional change.
-3. Look for a linked issue or the notion page provided, you can ask the user for that or ADR (`docs/adr/`) for the context.
+3. Look for a linked issue or the notion page provided, you can ask the user for that or ADR (`docs/adr/`) for the context. If none of them says why the change is needed, ask the user; don't guess a reason.
 
 ## Structure
 
 ```markdown
-## What changes
-<What a user, operator or integrator notices after merge. 2-5 bullets, in the domain language from GLOSSARY.md.>
-
 ## Why
-<One or two sentences. Link the issue or ADR if there is one.>
+<The problem, and why this approach: the choices a reviewer would question, with their reasons. Link the issue or ADR if there is one.>
+
+## What users notice
+<Only what a user, operator or integrator notices after merge. 1-3 bullets, in the domain language from GLOSSARY.md.>
 
 ## One-way or two-way door
 <Two-way door: easy to revert (UI, behaviour behind existing APIs).
@@ -37,7 +37,7 @@ State which, and for a one-way door say what makes it hard to reverse.>
 <Copy the items from .github/PULL_REQUEST_TEMPLATE.md.>
 ```
 
-Drop a section only when it truly has nothing to say (Screenshots for a backend-only PR). Keep the whole description short enough to read in a minute.
+Drop a section only when it truly has nothing to say (What users notice for a refactor, Screenshots for a backend-only PR). Keep the whole description short enough to read in a minute.
 
 ## Visual
 
