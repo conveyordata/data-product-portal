@@ -378,7 +378,7 @@ class OutputPortService:
                 new_tags = self._fetch_tags(v)
                 current_output_port.tags = new_tags
             else:
-                setattr(current_output_port, k, v) if v else None
+                setattr(current_output_port, k, v)
         self.db.flush()
         if access_function_changed:
             AuthorizationSync(self.db).invalidate(current_output_port)

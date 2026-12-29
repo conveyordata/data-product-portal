@@ -5183,7 +5183,7 @@ func (s *CreateOutputPortRequest) Encode(e *jx.Encoder) {
 func (s *CreateOutputPortRequest) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
-		e.Str(s.Name)
+		s.Name.Encode(e)
 	}
 	{
 		e.FieldStart("namespace")
@@ -5260,9 +5260,7 @@ func (s *CreateOutputPortRequest) Decode(d *jx.Decoder) error {
 		case "name":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
+				if err := s.Name.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -6875,7 +6873,7 @@ func (s *DataProductCreate) Encode(e *jx.Encoder) {
 func (s *DataProductCreate) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
-		e.Str(s.Name)
+		s.Name.Encode(e)
 	}
 	{
 		e.FieldStart("namespace")
@@ -6969,9 +6967,7 @@ func (s *DataProductCreate) Decode(d *jx.Decoder) error {
 		case "name":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
+				if err := s.Name.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -10575,7 +10571,7 @@ func (s *DataProductUpdate) Encode(e *jx.Encoder) {
 func (s *DataProductUpdate) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
-		e.Str(s.Name)
+		s.Name.Encode(e)
 	}
 	{
 		e.FieldStart("namespace")
@@ -10648,9 +10644,7 @@ func (s *DataProductUpdate) Decode(d *jx.Decoder) error {
 		case "name":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
+				if err := s.Name.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -35254,7 +35248,7 @@ func (s *OutputPortUpdate) Encode(e *jx.Encoder) {
 func (s *OutputPortUpdate) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
-		e.Str(s.Name)
+		s.Name.Encode(e)
 	}
 	{
 		e.FieldStart("namespace")
@@ -35322,9 +35316,7 @@ func (s *OutputPortUpdate) Decode(d *jx.Decoder) error {
 		case "name":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
+				if err := s.Name.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -44465,7 +44457,7 @@ func (s *TechnicalAssetUpdate) Encode(e *jx.Encoder) {
 func (s *TechnicalAssetUpdate) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("name")
-		e.Str(s.Name)
+		s.Name.Encode(e)
 	}
 	{
 		e.FieldStart("description")
@@ -44499,9 +44491,7 @@ func (s *TechnicalAssetUpdate) Decode(d *jx.Decoder) error {
 		case "name":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
+				if err := s.Name.Decode(d); err != nil {
 					return err
 				}
 				return nil

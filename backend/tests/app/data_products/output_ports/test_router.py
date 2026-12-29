@@ -35,6 +35,7 @@ from tests.factories import (
     ExplorationFactory,
     GlobalRoleAssignmentFactory,
     InputPortFactory,
+    LifecycleFactory,
     OutputPortAccessTypeFactory,
     OutputPortFactory,
     RoleFactory,
@@ -335,6 +336,76 @@ class TestOutputPortRouter:
 
         assert updated_dataset.status_code == 200
         assert updated_dataset.json()["id"] == str(ds.id)
+
+    def test_update_output_port__clears_fields(
+        self, client, session, seed_time_bound_access_durations
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
+        )
+        ds = OutputPortFactory(
+            description="old", about="old", lifecycle=LifecycleFactory()
+        )
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=ds.id
+        )
+
+        update_payload = {
+            "name": "new_name",
+            "namespace": "new_namespace",
+            "description": "",
+            "tag_ids": [],
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
+            "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "about": None,
+            "lifecycle_id": None,
+        }
+
+        response = self.update_output_port(
+            client, ds.data_product.id, ds.id, update_payload
+        )
+
+        assert response.status_code == 200, response.text
+        session.refresh(ds)
+        assert ds.description == ""
+        assert ds.about is None
+        assert ds.lifecycle_id is None
+
+    @pytest.mark.parametrize(
+        ("field", "status_code"), [("name", 422), ("namespace", 400)]
+    )
+    def test_update_output_port__rejects_empty(
+        self, client, seed_time_bound_access_durations, field, status_code
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
+        )
+        ds = OutputPortFactory()
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=ds.id
+        )
+
+        update_payload = {
+            "name": "new_name",
+            "namespace": "new_namespace",
+            "description": "new_description",
+            "tag_ids": [],
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
+            "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            field: "",
+        }
+
+        response = self.update_output_port(
+            client, ds.data_product.id, ds.id, update_payload
+        )
+
+        assert response.status_code == status_code, response.text
 
     def test_update_output_port__access_type(
         self, client, session, seed_time_bound_access_durations
