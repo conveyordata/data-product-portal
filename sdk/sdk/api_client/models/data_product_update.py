@@ -20,7 +20,6 @@ class DataProductUpdate:
         namespace (str):
         description (str):
         type_id (UUID):
-        lifecycle_id (UUID):
         about (None | str | Unset):
         tag_ids (list[UUID] | Unset):
         environment_ids (list[UUID] | None | Unset):
@@ -32,7 +31,6 @@ class DataProductUpdate:
     namespace: str
     description: str
     type_id: UUID
-    lifecycle_id: UUID
     about: None | str | Unset = UNSET
     tag_ids: list[UUID] | Unset = UNSET
     environment_ids: list[UUID] | None | Unset = UNSET
@@ -47,8 +45,6 @@ class DataProductUpdate:
         description = self.description
 
         type_id = str(self.type_id)
-
-        lifecycle_id = str(self.lifecycle_id)
 
         about: None | str | Unset
         if isinstance(self.about, Unset):
@@ -91,7 +87,6 @@ class DataProductUpdate:
                 "namespace": namespace,
                 "description": description,
                 "type_id": type_id,
-                "lifecycle_id": lifecycle_id,
             }
         )
         if about is not UNSET:
@@ -115,8 +110,6 @@ class DataProductUpdate:
         description = d.pop("description")
 
         type_id = UUID(d.pop("type_id"))
-
-        lifecycle_id = UUID(d.pop("lifecycle_id"))
 
         def _parse_about(data: object) -> None | str | Unset:
             if data is None:
@@ -180,7 +173,6 @@ class DataProductUpdate:
             namespace=namespace,
             description=description,
             type_id=type_id,
-            lifecycle_id=lifecycle_id,
             about=about,
             tag_ids=tag_ids,
             environment_ids=environment_ids,

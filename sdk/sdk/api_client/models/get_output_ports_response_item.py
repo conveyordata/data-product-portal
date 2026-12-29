@@ -14,7 +14,6 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.access_mode import AccessMode
-    from ..models.data_product_life_cycle import DataProductLifeCycle
     from ..models.domain import Domain
     from ..models.output_port_access_type import OutputPortAccessType
     from ..models.tag import Tag
@@ -39,7 +38,6 @@ class GetOutputPortsResponseItem:
         data_product_id (UUID):
         tags (list[Tag]):
         domain (Domain):
-        lifecycle (DataProductLifeCycle | None):
         access_modes (list[AccessMode]):
         abstract_data_product_count (int):
         technical_assets_count (int):
@@ -59,7 +57,6 @@ class GetOutputPortsResponseItem:
     data_product_id: UUID
     tags: list[Tag]
     domain: Domain
-    lifecycle: DataProductLifeCycle | None
     access_modes: list[AccessMode]
     abstract_data_product_count: int
     technical_assets_count: int
@@ -68,10 +65,6 @@ class GetOutputPortsResponseItem:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.data_product_life_cycle import (
-            DataProductLifeCycle,  # noqa: PLC0415
-        )
-
         id = str(self.id)
 
         namespace = self.namespace
@@ -99,12 +92,6 @@ class GetOutputPortsResponseItem:
             tags.append(tags_item)
 
         domain = self.domain.to_dict()
-
-        lifecycle: dict[str, Any] | None
-        if isinstance(self.lifecycle, DataProductLifeCycle):
-            lifecycle = self.lifecycle.to_dict()
-        else:
-            lifecycle = self.lifecycle
 
         access_modes = []
         for access_modes_item_data in self.access_modes:
@@ -141,7 +128,6 @@ class GetOutputPortsResponseItem:
                 "data_product_id": data_product_id,
                 "tags": tags,
                 "domain": domain,
-                "lifecycle": lifecycle,
                 "access_modes": access_modes,
                 "abstract_data_product_count": abstract_data_product_count,
                 "technical_assets_count": technical_assets_count,
@@ -156,9 +142,6 @@ class GetOutputPortsResponseItem:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.access_mode import AccessMode  # noqa: PLC0415
-        from ..models.data_product_life_cycle import (
-            DataProductLifeCycle,  # noqa: PLC0415
-        )
         from ..models.domain import Domain  # noqa: PLC0415
         from ..models.output_port_access_type import (
             OutputPortAccessType,  # noqa: PLC0415
@@ -203,21 +186,6 @@ class GetOutputPortsResponseItem:
             tags.append(tags_item)
 
         domain = Domain.from_dict(d.pop("domain"))
-
-        def _parse_lifecycle(data: object) -> DataProductLifeCycle | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                lifecycle_type_0 = DataProductLifeCycle.from_dict(data)
-
-                return lifecycle_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(DataProductLifeCycle | None, data)
-
-        lifecycle = _parse_lifecycle(d.pop("lifecycle"))
 
         access_modes = []
         _access_modes = d.pop("access_modes")
@@ -266,7 +234,6 @@ class GetOutputPortsResponseItem:
             data_product_id=data_product_id,
             tags=tags,
             domain=domain,
-            lifecycle=lifecycle,
             access_modes=access_modes,
             abstract_data_product_count=abstract_data_product_count,
             technical_assets_count=technical_assets_count,

@@ -13,7 +13,6 @@ export const mockDataProducts: SearchDataProductsResponseItem[] = [
         tags: [],
         domain: { id: 'dom-1', name: 'Customer Insights', namespace: 'ci', description: '' },
         type: { id: 'type-1', name: 'Analytics', description: '', icon_key: DataProductIconKey.Analytics },
-        lifecycle: null,
         output_ports: [{ id: 'op-1', name: 'Ad Spend vs ROI', description: 'Spend per campaign', access_modes: [] }],
         consumer_count: 2,
     },

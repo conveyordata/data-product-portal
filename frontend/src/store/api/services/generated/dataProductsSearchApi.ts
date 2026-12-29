@@ -39,13 +39,6 @@ export type DataProductType = {
   description: string;
   icon_key: DataProductIconKey;
 };
-export type DataProductLifeCycle = {
-  id: string;
-  name: string;
-  value: number;
-  color: string;
-  is_default: boolean;
-};
 export type AccessMode = {
   id: string;
   name: string;
@@ -64,7 +57,6 @@ export type SearchDataProductsResponseItem = {
   tags: Tag[];
   domain: Domain;
   type: DataProductType;
-  lifecycle: DataProductLifeCycle | null;
   output_ports: SearchDataProductsOutputPort[];
   consumer_count: number;
 };

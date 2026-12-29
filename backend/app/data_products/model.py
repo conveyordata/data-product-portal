@@ -43,7 +43,6 @@ from app.database.event_mixin import EventTrackedMixin
 from app.shared.model import UTCDateTime, utcnow
 
 if TYPE_CHECKING:
-    from app.configuration.data_product_lifecycles.model import DataProductLifecycle
     from app.configuration.data_product_settings.model import DataProductSettingValue
     from app.data_products.output_ports.model import (
         OutputPort,
@@ -80,14 +79,8 @@ class DataProduct(
     consumer_count: Mapped[int] = query_expression()
 
     type_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_product_types.id"))
-    lifecycle_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("data_product_lifecycles.id", ondelete="SET NULL")
-    )
 
     type: Mapped[DataProductType] = relationship(
-        back_populates="data_products", lazy="joined"
-    )
-    lifecycle: Mapped["DataProductLifecycle"] = relationship(
         back_populates="data_products", lazy="joined"
     )
     assignments: Mapped[list["DataProductRoleAssignment"]] = relationship(

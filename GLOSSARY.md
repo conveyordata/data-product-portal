@@ -132,7 +132,6 @@ One icon per concept. The entity icons are the portal's own, drawn on a 24 grid 
 | Access Mode           | `SafetyCertificateOutlined`                                                                                 |
 | Access duration       | `ClockCircleOutlined`                                                                                       |
 | Pending access        | `HourglassOutlined`                                                                                         |
-| Lifecycle             | `SyncOutlined`                                                                                              |
 | My Requests           | `CarryOutOutlined`                                                                                          |
 | Pending Requests      | `InboxOutlined`                                                                                             |
 | Governance score      | `DashboardOutlined`                                                                                         |

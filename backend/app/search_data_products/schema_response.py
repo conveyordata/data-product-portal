@@ -1,10 +1,9 @@
-from typing import Optional, Sequence
+from typing import Sequence
 from uuid import UUID
 
 from pydantic import AliasChoices, Field
 
 from app.configuration.access_modes.schema_response import AccessMode
-from app.configuration.data_product_lifecycles.schema import DataProductLifeCycle
 from app.configuration.data_product_types.schema import DataProductType
 from app.configuration.domains.schema import Domain
 from app.configuration.tags.schema import Tag
@@ -25,7 +24,6 @@ class SearchDataProductsResponseItem(ORMModel):
     tags: list[Tag]
     domain: Domain
     type: DataProductType
-    lifecycle: Optional[DataProductLifeCycle]
     output_ports: Sequence[SearchDataProductsOutputPort] = Field(
         validation_alias=AliasChoices("output_ports", "datasets")
     )

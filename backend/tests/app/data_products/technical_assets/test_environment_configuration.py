@@ -160,7 +160,6 @@ def put_environments(client, data_product, *environments):
             "namespace": data_product.namespace,
             "tag_ids": [],
             "type_id": str(data_product.type_id),
-            "lifecycle_id": str(data_product.lifecycle_id),
             "domain_id": str(data_product.domain_id),
             "environment_ids": [str(e.id) for e in environments],
         },

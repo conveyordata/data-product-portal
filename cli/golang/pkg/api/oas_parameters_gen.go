@@ -494,11 +494,6 @@ type RemoveDataProductFinalizerParams struct {
 	Finalizer string
 }
 
-// RemoveDataProductLifecycleParams is parameters of remove_data_product_lifecycle operation.
-type RemoveDataProductLifecycleParams struct {
-	ID uuid.UUID
-}
-
 // RemoveDataProductSettingParams is parameters of remove_data_product_setting operation.
 type RemoveDataProductSettingParams struct {
 	ID uuid.UUID
@@ -715,11 +710,6 @@ type UpdateDataProductAboutParams struct {
 
 // UpdateDataProductDomainParams is parameters of update_data_product_domain operation.
 type UpdateDataProductDomainParams struct {
-	ID uuid.UUID
-}
-
-// UpdateDataProductLifecycleParams is parameters of update_data_product_lifecycle operation.
-type UpdateDataProductLifecycleParams struct {
 	ID uuid.UUID
 }
 

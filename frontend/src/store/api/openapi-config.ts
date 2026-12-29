@@ -9,7 +9,6 @@ const services = [
     { name: 'Users - Notifications', file: 'usersNotifications' },
     { name: 'Groups', file: 'groups' },
     { name: 'Machine Users', file: 'machineUsers' },
-    { name: 'Configuration - Data Product lifecycles', file: 'configurationDataProductLifecycles' },
     { name: 'Configuration - Data Product settings', file: 'configurationDataProductSettings' },
     { name: 'Configuration - Data Product types', file: 'configurationDataProductTypes' },
     { name: 'Configuration - Output Port access types', file: 'configurationOutputPortAccessTypes' },

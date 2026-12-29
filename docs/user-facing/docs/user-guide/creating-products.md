@@ -18,7 +18,7 @@ If you do not know what a Data Product is, take a look at the page describing [D
    - **Namespace**: This generated field must be unique within your portal installation. It can not be changed after creation.
    - **Description**
    - **Product Owner** (typically your email address)
-   - **Metadata**: Select the correct type, domain and status for your new data product.
+   - **Metadata**: Select the correct type and domain for your new data product.
 4. **Submit the Product**: Once you’ve completed the form, click **Create**.
 
 ![Creating a Data Product](./img/create-data-product.png)
@@ -30,7 +30,7 @@ If the **Data Product** is created successfully, you will navigate automatically
 We strongly encourage you to write a proper *About* page as this is the first encounter users will have with your **Data Product**.
 Interesting things to include here are SLA's, contract specifications and an overview of the data one can expect.
 
-On this page you can find all of the information regarding your **Data Product**. This includes the current team, status, domain and type.
+On this page you can find all of the information regarding your **Data Product**. This includes the current team, domain and type.
 
 You can also interact with the various enabled **tools and integrations**.
 
@@ -79,7 +79,6 @@ For more information about output ports, take a look at the concept page describ
    - **Name**
    - **Owners**
    - **Domain**
-   - **Status**: Identifying the lifecycle stage of this output port.
    - **Access Type**: Identifying who can see and request access to this Output Port (see [Access Types](#access-types) below).
    - **Description**
 4. **Submit**: Once your Output Port is configured, click **Create**.

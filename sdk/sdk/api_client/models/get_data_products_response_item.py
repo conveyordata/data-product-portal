@@ -12,7 +12,6 @@ from ..models.data_product_visibility import DataProductVisibility
 
 if TYPE_CHECKING:
     from ..models.data_product_environment import DataProductEnvironment
-    from ..models.data_product_life_cycle import DataProductLifeCycle
     from ..models.data_product_type import DataProductType
     from ..models.domain import Domain
     from ..models.tag import Tag
@@ -35,7 +34,6 @@ class GetDataProductsResponseItem:
         usage (None | str):
         domain (Domain):
         type_ (DataProductType):
-        lifecycle (DataProductLifeCycle | None):
         visibility (DataProductVisibility):
         environments (list[DataProductEnvironment]):
         user_count (int):
@@ -53,7 +51,6 @@ class GetDataProductsResponseItem:
     usage: None | str
     domain: Domain
     type_: DataProductType
-    lifecycle: DataProductLifeCycle | None
     visibility: DataProductVisibility
     environments: list[DataProductEnvironment]
     user_count: int
@@ -62,10 +59,6 @@ class GetDataProductsResponseItem:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.data_product_life_cycle import (
-            DataProductLifeCycle,  # noqa: PLC0415
-        )
-
         id = str(self.id)
 
         name = self.name
@@ -89,12 +82,6 @@ class GetDataProductsResponseItem:
         domain = self.domain.to_dict()
 
         type_ = self.type_.to_dict()
-
-        lifecycle: dict[str, Any] | None
-        if isinstance(self.lifecycle, DataProductLifeCycle):
-            lifecycle = self.lifecycle.to_dict()
-        else:
-            lifecycle = self.lifecycle
 
         visibility = self.visibility.value
 
@@ -123,7 +110,6 @@ class GetDataProductsResponseItem:
                 "usage": usage,
                 "domain": domain,
                 "type": type_,
-                "lifecycle": lifecycle,
                 "visibility": visibility,
                 "environments": environments,
                 "user_count": user_count,
@@ -138,9 +124,6 @@ class GetDataProductsResponseItem:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.data_product_environment import (
             DataProductEnvironment,  # noqa: PLC0415
-        )
-        from ..models.data_product_life_cycle import (
-            DataProductLifeCycle,  # noqa: PLC0415
         )
         from ..models.data_product_type import DataProductType  # noqa: PLC0415
         from ..models.domain import Domain  # noqa: PLC0415
@@ -177,21 +160,6 @@ class GetDataProductsResponseItem:
 
         type_ = DataProductType.from_dict(d.pop("type"))
 
-        def _parse_lifecycle(data: object) -> DataProductLifeCycle | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                lifecycle_type_0 = DataProductLifeCycle.from_dict(data)
-
-                return lifecycle_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(DataProductLifeCycle | None, data)
-
-        lifecycle = _parse_lifecycle(d.pop("lifecycle"))
-
         visibility = DataProductVisibility(d.pop("visibility"))
 
         environments = []
@@ -218,7 +186,6 @@ class GetDataProductsResponseItem:
             usage=usage,
             domain=domain,
             type_=type_,
-            lifecycle=lifecycle,
             visibility=visibility,
             environments=environments,
             user_count=user_count,

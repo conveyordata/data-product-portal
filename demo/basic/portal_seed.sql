@@ -56,10 +56,6 @@ declare
     sales_erp_orders_dq_id uuid;
     logistics_wms_shipments_dq_id uuid;
 
-    -- LIFECYLE
-    draft uuid;
-    ready uuid;
-
     -- OUTPUT PORT ACCESS_TYPES
     restricted_access_type_id uuid;
 
@@ -84,11 +80,6 @@ begin
     TRUNCATE TABLE public.dataset_query_stats_daily CASCADE;
     TRUNCATE TABLE public.output_port_schema_objects CASCADE;
     TRUNCATE TABLE public.output_port_data_quality_summaries CASCADE;
-    TRUNCATE TABLE public.data_product_lifecycles CASCADE;
-
-    -- DATA PRODUCT LIFECYLCE
-    INSERT INTO data_product_lifecycles (id, name, "value", color, is_default, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Draft', 0, 'grey', true, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO draft;
-    INSERT INTO data_product_lifecycles (id, name, "value", color, is_default, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Ready', 1, 'green', false, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO ready;
 
     SELECT id INTO restricted_access_type_id FROM public.output_port_access_types WHERE name = 'Restricted';
 
@@ -157,7 +148,7 @@ begin
 
     -- DATA PRODUCTS
     INSERT INTO public.abstract_data_products (id, "name", namespace, description, domain_id, abstract_data_product_type, status, finalizers, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Sales CRM Customers', 'sales-crm-customers', 'Provides a clean, trusted view of customer account information, sourced directly from our CRM.', sales_id, 'data_products', 'active', '{}', timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO sales_crm_customers_dp_id;
-    INSERT INTO public.data_products (id, about, type_id, lifecycle_id) VALUES (sales_crm_customers_dp_id, '<h3>Value Proposition</h3>
+    INSERT INTO public.data_products (id, about, type_id) VALUES (sales_crm_customers_dp_id, '<h3>Value Proposition</h3>
 <p>This data product establishes a single source of truth for customer identities. By unifying fragmented CRM records, it enables consistent personalization, improved customer relationship management, and highly targeted marketing efforts across all business units.<br></p>
 
 <h3>User Consumption Mode</h3>
@@ -172,10 +163,10 @@ begin
 
 <h3>Terms of Use</h3>
 <p><strong>Usage:</strong> Approved for all internal analytics, marketing automation, and customer support workflows.</p>
-<p><strong>Limitations:</strong> Not authorized for external regulatory reporting. Handing of PII must strictly adhere to the corporate GDPR compliance framework.</p>', source_aligned_type_id, ready);
+<p><strong>Limitations:</strong> Not authorized for external regulatory reporting. Handing of PII must strictly adhere to the corporate GDPR compliance framework.</p>', source_aligned_type_id);
 
     INSERT INTO public.abstract_data_products (id, "name", namespace, description, domain_id, abstract_data_product_type, status, finalizers, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Sales ERP Orders', 'sales-erp-orders', 'Provides real-time order data from our ERP system.', sales_id, 'data_products', 'active', '{}', timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO sales_erp_orders_dp_id;
-    INSERT INTO public.data_products (id, about, type_id, lifecycle_id) VALUES (sales_erp_orders_dp_id, '<h3>Value Proposition</h3>
+    INSERT INTO public.data_products (id, about, type_id) VALUES (sales_erp_orders_dp_id, '<h3>Value Proposition</h3>
 <p>Provides immediate visibility into sales transactions as they happen. This real-time feed empowers leadership with instant revenue recognition and allows supply chain teams to react quickly to shifting demand patterns.<br></p>
 
 <h3>User Consumption Mode</h3>
@@ -190,10 +181,10 @@ begin
 
 <h3>Terms of Use</h3>
 <p><strong>Usage:</strong> Approved for internal financial planning, operational monitoring, and sales performance tracking.</p>
-<p><strong>Limitations:</strong> This is a real-time feed and may include pending transactions. It is not the master record for audited financial statements. Historical corrections can occur within a 24-hour window.</p>', source_aligned_type_id, ready);
+<p><strong>Limitations:</strong> This is a real-time feed and may include pending transactions. It is not the master record for audited financial statements. Historical corrections can occur within a 24-hour window.</p>', source_aligned_type_id);
 
     INSERT INTO public.abstract_data_products (id, "name", namespace, description, domain_id, abstract_data_product_type, status, finalizers, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'Logistics WMS Shipments', 'logistics-wms-shipments', 'Tracks order shipment and delivery status from the warehouse.', logistics_id, 'data_products', 'active', '{}', timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO logistics_wms_shipments_dp_id;
-    INSERT INTO public.data_products (id, about, type_id, lifecycle_id) VALUES (logistics_wms_shipments_dp_id, '<h3>Value Proposition</h3>
+    INSERT INTO public.data_products (id, about, type_id) VALUES (logistics_wms_shipments_dp_id, '<h3>Value Proposition</h3>
 <p>Optimizes the "last mile" of the supply chain by providing granular, end-to-end tracking of every package. It reduces operational overhead by automating status updates and proactively identifying potential delivery delays.<br></p>
 
 <h3>User Consumption Mode</h3>
@@ -208,7 +199,7 @@ begin
 
 <h3>Terms of Use</h3>
 <p><strong>Usage:</strong> Approved for logistics optimization, carrier management, and customer service inquiry resolution.</p>
-<p><strong>Limitations:</strong> Data accuracy is dependent on third-party carrier scan events. Not suitable as sole evidence in legal delivery disputes without secondary carrier documentation.</p>', source_aligned_type_id, ready);
+<p><strong>Limitations:</strong> Data accuracy is dependent on third-party carrier scan events. Not suitable as sole evidence in legal delivery disputes without secondary carrier documentation.</p>', source_aligned_type_id);
 
     INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), sales_crm_customers_dp_id, john_id, 'e43b6f7a-e776-49b2-9b51-117d8644d971', 'APPROVED', john_id, timezone('utc'::text, CURRENT_TIMESTAMP), john_id, timezone('utc'::text, CURRENT_TIMESTAMP), timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
     INSERT INTO public.role_assignments_data_product (id, data_product_id, identity_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), sales_erp_orders_dp_id, john_id, 'e43b6f7a-e776-49b2-9b51-117d8644d971', 'APPROVED', john_id, timezone('utc'::text, CURRENT_TIMESTAMP), john_id, timezone('utc'::text, CURRENT_TIMESTAMP), timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL);
@@ -233,9 +224,9 @@ begin
     INSERT INTO public.data_outputs (id, namespace, name, description, status, platform_id, service_id, owner_id, configuration, configuration_id, created_on, updated_on, deleted_at, "technical_mapping") VALUES (gen_random_uuid(), 'logistics-wms-shipments', 'Logistics WMS Shipments', 'Shipment and delivery status', 'ACTIVE', postgresql_id, postgresql_service_id, logistics_wms_shipments_dp_id, NULL, logistics_wms_shipments_do_config_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL, 'default') returning id INTO logistics_wms_shipments_do_id;
 
     -- DATASETS
-    INSERT INTO public.datasets (id, namespace, data_product_id, "name", description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at, lifecycle_id) VALUES (gen_random_uuid(), 'customers', sales_crm_customers_dp_id, 'Customers', 'Customer account information from the CRM', '<p><strong>Version:</strong> 1.0.0 &nbsp;|&nbsp; <strong>Freshness:</strong> Daily (Morning sync)</p><p>This dataset contains curated customer information from the Sales CRM, providing a single source of truth for customer identity and contact details.</p><br><h3>How to Use</h3><p>Use this dataset to enrich sales data with customer demographic information or for marketing campaign targeting. Join with the <code>Orders</code> dataset on <code>customer_id</code>.</p>', 'ACTIVE', 'RESTRICTED', restricted_access_type_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL, ready) returning id INTO sales_crm_customers_ds_id;
-    INSERT INTO public.datasets (id, namespace, data_product_id, "name", description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at, lifecycle_id) VALUES (gen_random_uuid(), 'orders', sales_erp_orders_dp_id, 'Orders', 'Order data from the ERP system', '<p><strong>Version:</strong> 1.1.0 &nbsp;|&nbsp; <strong>Freshness:</strong> Real-time (near real-time via ERP hooks)</p><p>Provides detailed transaction history for all sales orders processed through the ERP system.</p><br><h3>How to Use</h3><p>This dataset is the primary source for revenue analysis and order volume tracking. It can be joined with <code>Customers</code> for customer-level insights or <code>Shipments</code> for fulfillment tracking.</p>', 'ACTIVE', 'RESTRICTED', restricted_access_type_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL, ready) returning id INTO sales_erp_orders_ds_id;
-    INSERT INTO public.datasets (id, namespace, data_product_id, "name", description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at, lifecycle_id) VALUES (gen_random_uuid(), 'shipments', logistics_wms_shipments_dp_id, 'Shipments', 'Shipment and delivery status from the WMS', '<p><strong>Version:</strong> 1.0.2 &nbsp;|&nbsp; <strong>Freshness:</strong> Hourly updates</p><p>Tracks the fulfillment lifecycle of orders, from warehouse dispatch to final delivery status.</p><br><h3>How to Use</h3><p>Utilize this data to monitor delivery times, identify shipping bottlenecks, and calculate order fulfillment rates. Join with <code>Orders</code> on <code>order_ref</code>.</p>', 'ACTIVE', 'RESTRICTED', restricted_access_type_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL, ready) returning id INTO logistics_wms_shipments_ds_id;
+    INSERT INTO public.datasets (id, namespace, data_product_id, "name", description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'customers', sales_crm_customers_dp_id, 'Customers', 'Customer account information from the CRM', '<p><strong>Version:</strong> 1.0.0 &nbsp;|&nbsp; <strong>Freshness:</strong> Daily (Morning sync)</p><p>This dataset contains curated customer information from the Sales CRM, providing a single source of truth for customer identity and contact details.</p><br><h3>How to Use</h3><p>Use this dataset to enrich sales data with customer demographic information or for marketing campaign targeting. Join with the <code>Orders</code> dataset on <code>customer_id</code>.</p>', 'ACTIVE', 'RESTRICTED', restricted_access_type_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO sales_crm_customers_ds_id;
+    INSERT INTO public.datasets (id, namespace, data_product_id, "name", description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'orders', sales_erp_orders_dp_id, 'Orders', 'Order data from the ERP system', '<p><strong>Version:</strong> 1.1.0 &nbsp;|&nbsp; <strong>Freshness:</strong> Real-time (near real-time via ERP hooks)</p><p>Provides detailed transaction history for all sales orders processed through the ERP system.</p><br><h3>How to Use</h3><p>This dataset is the primary source for revenue analysis and order volume tracking. It can be joined with <code>Customers</code> for customer-level insights or <code>Shipments</code> for fulfillment tracking.</p>', 'ACTIVE', 'RESTRICTED', restricted_access_type_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO sales_erp_orders_ds_id;
+    INSERT INTO public.datasets (id, namespace, data_product_id, "name", description, about, status, access_function, access_type_id, created_on, updated_on, deleted_at) VALUES (gen_random_uuid(), 'shipments', logistics_wms_shipments_dp_id, 'Shipments', 'Shipment and delivery status from the WMS', '<p><strong>Version:</strong> 1.0.2 &nbsp;|&nbsp; <strong>Freshness:</strong> Hourly updates</p><p>Tracks the fulfillment lifecycle of orders, from warehouse dispatch to final delivery status.</p><br><h3>How to Use</h3><p>Utilize this data to monitor delivery times, identify shipping bottlenecks, and calculate order fulfillment rates. Join with <code>Orders</code> on <code>order_ref</code>.</p>', 'ACTIVE', 'RESTRICTED', restricted_access_type_id, timezone('utc'::text, CURRENT_TIMESTAMP), NULL, NULL) returning id INTO logistics_wms_shipments_ds_id;
 
     UPDATE public.datasets SET
         data_product_access_duration_type = (SELECT access_duration_type FROM public.access_durations WHERE abstract_data_product_type = 'data_products' AND is_default),

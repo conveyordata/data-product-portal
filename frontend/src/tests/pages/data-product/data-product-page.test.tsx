@@ -167,7 +167,6 @@ describe('DataProduct Page', () => {
             expect(screen.getByText('Sales Analytics')).toBeInTheDocument();
         });
         expect(screen.getByText('Analytics data product for sales team')).toBeInTheDocument();
-        expect(screen.getByText('Draft')).toBeInTheDocument();
         expect(screen.getByText('Sales-domain')).toBeInTheDocument();
         expect(screen.getByText('Reporting')).toBeInTheDocument();
         expect(screen.getByText('analytics-tag')).toBeInTheDocument();

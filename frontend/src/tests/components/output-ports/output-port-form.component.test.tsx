@@ -11,7 +11,6 @@ import {
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { mockAccessDurationsGet, mockTimeBoundAccessEnabled } from '@/tests/mocks/configurationAccessDurations.ts';
-import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
 import { mockOutputPortAccessTypes } from '@/tests/mocks/configurationOutputPortAccessTypes.ts';
 import { mockDataProductHttp } from '@/tests/mocks/dataProducts.ts';
 import { mockGroup, mockMachineUser } from '@/tests/mocks/identities.ts';
@@ -31,7 +30,6 @@ describe('OutputPortForm', () => {
         allowAllAuth();
         mockAccessDurationsGet();
         mockTimeBoundAccessEnabled();
-        mockDataProductLifecycles();
         mockOutputPortAccessTypes();
         mockUsersHttp(mockUsers);
         mockGetTags();
@@ -66,7 +64,6 @@ describe('OutputPortForm', () => {
                 icon_key: DataProductIconKey.Reporting,
             },
             finalizers: [],
-            lifecycle: { id: 'lc-1', name: 'Draft', value: 1, color: 'green', is_default: true },
         });
 
         renderWithProviders(<OutputPortForm mode="create" dataProductId="dp-hidden" />, {

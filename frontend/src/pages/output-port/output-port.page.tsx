@@ -122,7 +122,6 @@ export function OutputPort() {
             }
         >
             <OutputPortDescription
-                lifecycle={outputPort.lifecycle}
                 allowedConsumers={outputPort.allowed_consumers}
                 data_product={data_product}
                 description={outputPort.description}

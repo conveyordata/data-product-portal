@@ -20,7 +20,6 @@ class DataProductUpdate(ORMModel):
     type_id: UUID
     about: Optional[str] = None
     tag_ids: list[UUID] = []
-    lifecycle_id: UUID
     environment_ids: Annotated[list[UUID], MinLen(1)] | None = None
     domain_id: UUID | None = Field(
         default=None,

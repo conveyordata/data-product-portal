@@ -62,7 +62,7 @@ def register_detail_tools(mcp) -> None:
     mcp.tool(
         description="""
     Get full details of a single data product by its UUID, including its description,
-    domain, lifecycle status, owners, output ports, and technical assets.
+    domain, owners, output ports, and technical assets.
     Use after search_data_products to drill into a data product.
 
     Args:

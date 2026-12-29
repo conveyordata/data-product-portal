@@ -11,9 +11,6 @@ from app.configuration.access_modes.router import (
 from app.configuration.allowed_consumers.router import (
     router as allowed_consumers,
 )
-from app.configuration.data_product_lifecycles.router import (
-    router as data_product_lifecycle,
-)
 from app.configuration.data_product_settings.router import (
     router as data_product_setting,
 )
@@ -62,7 +59,6 @@ router.include_router(dataset)
 router.include_router(data_product)
 router.include_router(governance)
 router.include_router(data_product_type)
-router.include_router(data_product_lifecycle)
 router.include_router(output_port_access_type)
 router.include_router(data_product_setting)
 router.include_router(access_modes)

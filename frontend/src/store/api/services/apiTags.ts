@@ -242,19 +242,6 @@ api.enhanceEndpoints({
             },
         },
 
-        getDataProductsLifecycles: {
-            providesTags: [{ type: TagTypes.DataProductLifecycle, id: STATIC_TAG_ID.LIST }],
-        },
-        createDataProductLifecycle: {
-            invalidatesTags: [{ type: TagTypes.DataProductLifecycle, id: STATIC_TAG_ID.LIST }],
-        },
-        removeDataProductLifecycle: {
-            invalidatesTags: [{ type: TagTypes.DataProductLifecycle, id: STATIC_TAG_ID.LIST }],
-        },
-        updateDataProductLifecycle: {
-            invalidatesTags: [{ type: TagTypes.DataProductLifecycle, id: STATIC_TAG_ID.LIST }],
-        },
-
         getOutputPortAccessTypes: {
             providesTags: [{ type: TagTypes.OutputPortAccessType, id: STATIC_TAG_ID.LIST }],
         },

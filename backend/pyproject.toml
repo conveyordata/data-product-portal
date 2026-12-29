@@ -98,7 +98,6 @@ module = [
     "app.configuration.access_durations.service",
     "app.configuration.access_modes.model",
     "app.configuration.access_modes.service",
-    "app.configuration.data_product_lifecycles.service",
     "app.configuration.data_product_settings.service",
     "app.configuration.domains.router",
     "app.configuration.domains.service",

@@ -11,7 +11,6 @@ import { ResourceNameValidityType } from '@/store/api/services/generated/resourc
 import { selectAccessModeForOutputPortInCart } from '@/store/features/cart/cart-slice.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
 import { mockAccessModes, mockAccessModesHttp } from '@/tests/mocks/configurationAccessModes.ts';
-import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
 import { mockGetDataProductTypes } from '@/tests/mocks/configurationDataProductTypes.ts';
 import { mockGetDomains } from '@/tests/mocks/configurationDomains.ts';
 import { mockGetEnvironments } from '@/tests/mocks/configurationEnvironments.ts';
@@ -227,9 +226,6 @@ describe('Cart', () => {
             await user.click(screen.getByRole('combobox', { name: /type/i }));
             await user.click(await screen.findByText('Reporting'));
 
-            await user.click(screen.getByRole('combobox', { name: /status/i }));
-            await user.click(await screen.findByText('Draft'));
-
             await user.type(screen.getByRole('textbox', { name: /description/i }), description);
 
             const justificationTextArea = await screen.findByPlaceholderText(
@@ -251,7 +247,6 @@ describe('Cart', () => {
             mockResourceNamesSanitize();
             mockResourceNamesValidate();
             mockGetDataProductTypes();
-            mockDataProductLifecycles();
             mockGetDomains();
 
             const createdDataProductId = 'new-dp-id';
@@ -287,7 +282,6 @@ describe('Cart', () => {
             mockResourceNamesSanitize('');
             mockResourceNamesValidate();
             mockGetDataProductTypes();
-            mockDataProductLifecycles();
             mockGetDomains();
 
             renderWithProviders(<Cart />, {
@@ -317,7 +311,6 @@ describe('Cart', () => {
             mockResourceNamesSanitize(undefined, 300);
             mockResourceNamesValidate();
             mockGetDataProductTypes();
-            mockDataProductLifecycles();
             mockGetDomains();
 
             renderWithProviders(<Cart />, {
@@ -350,7 +343,6 @@ describe('Cart', () => {
             mockResourceNamesSanitize();
             mockResourceNamesValidate();
             mockGetDataProductTypes();
-            mockDataProductLifecycles();
             mockGetDomains();
 
             const createHandler = vi.fn(() => HttpResponse.json({ id: 'new-hidden-dp-id' }));

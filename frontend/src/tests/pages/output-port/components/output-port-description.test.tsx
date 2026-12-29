@@ -7,7 +7,6 @@ import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 function renderDescription(dataProduct?: GetDataProductResponse) {
     renderWithProviders(
         <OutputPortDescription
-            lifecycle={null}
             description=""
             data_product={dataProduct}
             domain="Finance"

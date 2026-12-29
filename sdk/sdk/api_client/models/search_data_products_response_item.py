@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar
 from uuid import UUID
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
-    from ..models.data_product_life_cycle import DataProductLifeCycle
     from ..models.data_product_type import DataProductType
     from ..models.domain import Domain
     from ..models.search_data_products_output_port import SearchDataProductsOutputPort
@@ -28,7 +27,6 @@ class SearchDataProductsResponseItem:
         tags (list[Tag]):
         domain (Domain):
         type_ (DataProductType):
-        lifecycle (DataProductLifeCycle | None):
         output_ports (list[SearchDataProductsOutputPort]):
         consumer_count (int):
     """
@@ -39,16 +37,11 @@ class SearchDataProductsResponseItem:
     tags: list[Tag]
     domain: Domain
     type_: DataProductType
-    lifecycle: DataProductLifeCycle | None
     output_ports: list[SearchDataProductsOutputPort]
     consumer_count: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.data_product_life_cycle import (
-            DataProductLifeCycle,  # noqa: PLC0415
-        )
-
         id = str(self.id)
 
         name = self.name
@@ -63,12 +56,6 @@ class SearchDataProductsResponseItem:
         domain = self.domain.to_dict()
 
         type_ = self.type_.to_dict()
-
-        lifecycle: dict[str, Any] | None
-        if isinstance(self.lifecycle, DataProductLifeCycle):
-            lifecycle = self.lifecycle.to_dict()
-        else:
-            lifecycle = self.lifecycle
 
         output_ports = []
         for output_ports_item_data in self.output_ports:
@@ -87,7 +74,6 @@ class SearchDataProductsResponseItem:
                 "tags": tags,
                 "domain": domain,
                 "type": type_,
-                "lifecycle": lifecycle,
                 "output_ports": output_ports,
                 "consumer_count": consumer_count,
             }
@@ -97,9 +83,6 @@ class SearchDataProductsResponseItem:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.data_product_life_cycle import (
-            DataProductLifeCycle,  # noqa: PLC0415
-        )
         from ..models.data_product_type import DataProductType  # noqa: PLC0415
         from ..models.domain import Domain  # noqa: PLC0415
         from ..models.search_data_products_output_port import (
@@ -125,21 +108,6 @@ class SearchDataProductsResponseItem:
 
         type_ = DataProductType.from_dict(d.pop("type"))
 
-        def _parse_lifecycle(data: object) -> DataProductLifeCycle | None:
-            if data is None:
-                return data
-            try:
-                if not isinstance(data, dict):
-                    raise TypeError()
-                lifecycle_type_0 = DataProductLifeCycle.from_dict(data)
-
-                return lifecycle_type_0
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(DataProductLifeCycle | None, data)
-
-        lifecycle = _parse_lifecycle(d.pop("lifecycle"))
-
         output_ports = []
         _output_ports = d.pop("output_ports")
         for output_ports_item_data in _output_ports:
@@ -158,7 +126,6 @@ class SearchDataProductsResponseItem:
             tags=tags,
             domain=domain,
             type_=type_,
-            lifecycle=lifecycle,
             output_ports=output_ports,
             consumer_count=consumer_count,
         )

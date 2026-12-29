@@ -5,7 +5,7 @@ kind: DataProduct
 # Core metadata
 id: clinical-trial-performance
 name: Clinical Trial Performance
-status: active #will be mapped on lifecycle in Portal
+status: active
 domain: clinical
 version: latest #not required
 

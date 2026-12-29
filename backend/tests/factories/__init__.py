@@ -30,7 +30,6 @@ from .governance_run import GovernanceRunFactory
 from .group import GroupFactory, GroupMembershipFactory
 from .input_port import InputPortFactory
 from .input_port_request import InputPortRequestFactory
-from .lifecycle import LifecycleFactory
 from .machine_user import MachineUserFactory
 from .notification import NotificationFactory
 from .output_port import OutputPortFactory
@@ -114,7 +113,6 @@ factories = [
     GovernanceOutputPortObservationFactory,
     GovernanceResourceReferenceFactory,
     GovernanceRunFactory,
-    LifecycleFactory,
     PlatformFactory,
     PlatformServiceFactory,
     PlatformServiceConfigFactory,

@@ -53,7 +53,6 @@ from app.database.event_mixin import EventTrackedMixin
 from app.shared.model import BaseORM
 
 if TYPE_CHECKING:
-    from app.configuration.data_product_lifecycles.model import DataProductLifecycle
     from app.configuration.data_product_settings.model import DataProductSettingValue
     from app.data_products.model import (
         DataProduct,
@@ -106,9 +105,6 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
     )
     usage: Mapped[str | None] = mapped_column(String, nullable=True)
 
-    lifecycle_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("data_product_lifecycles.id", ondelete="SET NULL")
-    )
     data_product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_products.id"))
     access_type_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), nullable=False, index=True
@@ -148,9 +144,6 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
         cascade="all, delete-orphan",
         order_by="DataProductSettingValue.output_port_id",
         lazy="raise",
-    )
-    lifecycle: Mapped["DataProductLifecycle"] = relationship(
-        back_populates="datasets", lazy="joined"
     )
     access_type: Mapped[OutputPortAccessType] = relationship(lazy="joined")
     data_product: Mapped["DataProduct"] = relationship(

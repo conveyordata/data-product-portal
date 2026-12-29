@@ -29,7 +29,6 @@ function dataProduct(output_ports: SearchDataProductsOutputPort[]): SearchDataPr
         tags: [],
         domain: { id: 'dom-1', name: 'Customer Insights', namespace: 'ci', description: '' },
         type: { id: 'type-1', name: 'Analytics', description: '', icon_key: DataProductIconKey.Analytics },
-        lifecycle: null,
         output_ports,
         consumer_count: 2,
     };

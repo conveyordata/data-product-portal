@@ -9,7 +9,6 @@ import { PosthogEvents } from '@/constants/posthog.constants.ts';
 import { NewDataProductForm } from '@/pages/cart/components/new-data-product-form.tsx';
 import { DataProductVisibility, type GetDataProductResponse } from '@/store/api/services/generated/dataProductsApi.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
-import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
 import { mockGetDataProductTypes } from '@/tests/mocks/configurationDataProductTypes.ts';
 import { mock_domains, mockGetDomains } from '@/tests/mocks/configurationDomains.ts';
 import { mockEnvironments, mockGetEnvironments } from '@/tests/mocks/configurationEnvironments.ts';
@@ -76,8 +75,6 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Environment test product');
     await user.click(screen.getByRole('combobox', { name: 'Type' }));
     await user.click(await screen.findByText('Reporting'));
-    await user.click(screen.getByRole('combobox', { name: 'Status' }));
-    await user.click(await screen.findByText('Draft'));
     await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'A product with saved environments.');
 }
 
@@ -88,7 +85,6 @@ describe('DataProductForm', () => {
         mockGetEnvironments();
         mockGetDomains(mock_domains);
         mockGetDataProductTypes();
-        mockDataProductLifecycles();
         mockIdentitiesHttp();
         mockGetTags();
         mockGetResourceNamesConstraints();

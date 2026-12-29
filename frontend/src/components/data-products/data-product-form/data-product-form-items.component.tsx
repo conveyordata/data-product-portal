@@ -8,7 +8,6 @@ import { NoCreatableDomainAlert } from '@/components/domains/no-creatable-domain
 import { ResourceNameFormItem } from '@/components/resource-name/resource-name-form-item.tsx';
 import { MAX_DESCRIPTION_INPUT_LENGTH } from '@/constants/form.constants.ts';
 import { useAllowedDomainSelection, useDomainsAllowing } from '@/hooks/use-domains-allowing.ts';
-import { useGetDataProductsLifecyclesQuery } from '@/store/api/services/generated/configurationDataProductLifecyclesApi.ts';
 import { useGetDataProductsTypesQuery } from '@/store/api/services/generated/configurationDataProductTypesApi.ts';
 import { useGetEnvironmentsQuery } from '@/store/api/services/generated/configurationEnvironmentsApi.ts';
 import { useGetTagsQuery } from '@/store/api/services/generated/configurationTagsApi.ts';
@@ -51,7 +50,6 @@ export const DataProductFormItems = <T extends DataProductCreate>({
     const form = formT as unknown as FormInstance<DataProductCreate>;
     const { t } = useTranslation();
 
-    const { data: lifecycles = undefined, isFetching: isFetchingLifecycles } = useGetDataProductsLifecyclesQuery();
     const { domains: allowedDomains, isFetching: isFetchingDomains } = useDomainsAllowing(
         AuthorizationAction.DOMAIN__CREATE_DATA_PRODUCT,
     );
@@ -80,8 +78,7 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                 isFetchingUsers ||
                 isFetchingDataProductTypes ||
                 isFetchingDomains ||
-                isFetchingEnvironments ||
-                isFetchingLifecycles) ??
+                isFetchingEnvironments) ??
                 true,
         );
     }, [
@@ -90,7 +87,6 @@ export const DataProductFormItems = <T extends DataProductCreate>({
         isFetchingDataProductTypes,
         isFetchingDomains,
         isFetchingEnvironments,
-        isFetchingLifecycles,
         setAreFormItemsLoading,
     ]);
 
@@ -253,28 +249,6 @@ export const DataProductFormItems = <T extends DataProductCreate>({
                     showSearch={{ filterOption: selectFilterOptionByLabelAndValue }}
                     options={dataProductTypeSelectOptions}
                     popupRender={(menu) => <div data-cy="data-product-type-options">{menu}</div>}
-                />
-            </Form.Item>
-            <Form.Item<DataProductCreate>
-                name="lifecycle_id"
-                label={t('Status')}
-                rules={[
-                    {
-                        required: true,
-                        message: t('Please select the status of the Data Product'),
-                    },
-                ]}
-            >
-                <Select
-                    data-cy="data-product-lifecycle"
-                    loading={isFetchingLifecycles}
-                    options={lifecycles?.data_product_life_cycles.map((lifecycle) => ({
-                        value: lifecycle.id,
-                        label: lifecycle.name,
-                    }))}
-                    showSearch={{ filterOption: selectFilterOptionByLabelAndValue }}
-                    allowClear
-                    popupRender={(menu) => <div data-cy="data-product-lifecycle-options">{menu}</div>}
                 />
             </Form.Item>
             <Form.Item<DataProductCreate>

@@ -375,7 +375,6 @@ export type DataProductCreate = {
   type_id: string;
   about?: string | null;
   tag_ids?: string[];
-  lifecycle_id: string;
   environment_ids?: string[] | null;
   domain_id: string;
   visibility?: DataProductVisibility;
@@ -397,13 +396,6 @@ export type DataProductType = {
   name: string;
   description: string;
   icon_key: DataProductIconKey;
-};
-export type DataProductLifeCycle = {
-  id: string;
-  name: string;
-  value: number;
-  color: string;
-  is_default: boolean;
 };
 export type EnvironmentGetItem = {
   id: string;
@@ -430,7 +422,6 @@ export type GetDataProductsResponseItem = {
   usage: string | null;
   domain: Domain;
   type: DataProductType;
-  lifecycle: DataProductLifeCycle | null;
   visibility: DataProductVisibility;
   environments: DataProductEnvironment[];
   user_count: number;
@@ -458,7 +449,6 @@ export type DataProductUpdate = {
   type_id: string;
   about?: string | null;
   tag_ids?: string[];
-  lifecycle_id: string;
   environment_ids?: string[] | null;
   /** DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the current Domain. */
   domain_id?: string | null;
@@ -474,7 +464,6 @@ export type GetDataProductResponse = {
   usage: string | null;
   domain: Domain;
   type: DataProductType;
-  lifecycle: DataProductLifeCycle | null;
   visibility: DataProductVisibility;
   environments: DataProductEnvironment[];
   about: string | null;

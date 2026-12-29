@@ -1,4 +1,4 @@
-import { Badge, Popover, type TableColumnsType, Tag } from 'antd';
+import { Badge, Popover, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { InputPortOutlined } from '@/components/icons';
 import { TableCellItem } from '@/components/list/table-cell-item/table-cell-item.component.tsx';
@@ -65,19 +65,6 @@ export const getOutputPortTableColumns = ({
             ...new FilterSettings(data, (op) => op.data_product_name),
             sorter: sorter.stringSorter((op) => op.data_product_name),
             width: '15%',
-        },
-        {
-            title: t('Status'),
-            dataIndex: 'lifecycle',
-            render: (lifecycle) => {
-                if (lifecycle !== null) {
-                    return <Tag color={lifecycle.color || 'default'}>{lifecycle.name}</Tag>;
-                }
-                return;
-            },
-            ...new FilterSettings(data, (op) => (op.lifecycle !== null ? op.lifecycle.name : '')),
-            sorter: sorter.stringSorter((op) => (op.lifecycle !== null ? op.lifecycle.name : '')),
-            width: '10%',
         },
         {
             title: t('Consumers'),

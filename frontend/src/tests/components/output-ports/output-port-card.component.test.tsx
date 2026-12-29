@@ -42,7 +42,6 @@ const dataset: GetOutputPortResponse = {
         namespace: 'sales',
         description: 'Sales domain',
     },
-    lifecycle: null,
     access_modes: [],
     about: null,
     rolled_up_tags: [],

@@ -33,7 +33,6 @@ from tests.factories import (
     GroupFactory,
     GroupMembershipFactory,
     InputPortFactory,
-    LifecycleFactory,
     MachineUserFactory,
     OutputPortFactory,
     PlatformFactory,
@@ -67,7 +66,6 @@ def user_with_create_data_product_rights():
 @pytest.fixture
 def payload() -> dict[str, Any]:
     domain = DomainFactory()
-    lifecycle = LifecycleFactory()
     data_product_type = DataProductTypeFactory()
     user = UserFactory()
     tag = TagFactory()
@@ -79,7 +77,6 @@ def payload() -> dict[str, Any]:
         "tag_ids": [str(tag.id)],
         "type_id": str(data_product_type.id),
         "owners": [str(user.id)],
-        "lifecycle_id": str(lifecycle.id),
         "domain_id": str(domain.id),
         "environment_ids": [str(environment.id)],
     }

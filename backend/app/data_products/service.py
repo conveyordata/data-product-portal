@@ -23,9 +23,6 @@ from app.authorization.role_assignments.data_product.service import (
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Prototype
 from app.authorization.sync import AuthorizationSync
-from app.configuration.data_product_lifecycles.model import (
-    DataProductLifecycle as DataProductLifeCycleModel,
-)
 from app.configuration.data_product_settings.model import DataProductSettingValue
 from app.configuration.domains.service import DomainService
 from app.configuration.environments.model import Environment as EnvironmentModel
@@ -120,18 +117,10 @@ class DataProductService(AbstractDataProductService):
                 selectinload(DataProductModel.environments),
             )
         )
-        default_lifecycle = self.db.scalar(
-            select(DataProductLifeCycleModel).filter(
-                DataProductLifeCycleModel.is_default
-            )
-        )
         if not data_product:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Data Product not found"
             )
-
-        if not data_product.lifecycle:
-            data_product.lifecycle = default_lifecycle
         return data_product
 
     def get_data_products(
@@ -152,7 +141,7 @@ class DataProductService(AbstractDataProductService):
             case _:
                 assert_never(assignment_filter)
         query = query.order_by(asc(DataProductModel.name))
-        return self._with_default_lifecycle(self.db.scalars(query).unique().all())
+        return self.db.scalars(query).unique().all()
 
     def search_data_products(
         self, query: Optional[str], limit: int
@@ -184,7 +173,7 @@ class DataProductService(AbstractDataProductService):
             .limit(limit)
             .execution_options(**{SKIP_OUTPUT_PORT_ACCESS_FUNCTION_FILTER: True})
         )
-        return self._with_default_lifecycle(self.db.scalars(stmt).unique().all())
+        return self.db.scalars(stmt).unique().all()
 
     @staticmethod
     def _consumer_count(visible_output_port):
@@ -200,19 +189,6 @@ class DataProductService(AbstractDataProductService):
             )
             .scalar_subquery()
         )
-
-    def _with_default_lifecycle(
-        self, dps: Sequence[DataProductModel]
-    ) -> Sequence[DataProductModel]:
-        default_lifecycle = self.db.scalar(
-            select(DataProductLifeCycleModel).filter(
-                DataProductLifeCycleModel.is_default
-            )
-        )
-        for dp in dps:
-            if not dp.lifecycle and default_lifecycle:
-                dp.lifecycle = default_lifecycle
-        return dps
 
     def get_owners(self, id: UUID) -> Sequence[User]:
         data_product = ensure_data_product_exists(

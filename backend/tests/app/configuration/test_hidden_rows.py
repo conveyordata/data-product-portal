@@ -24,7 +24,6 @@ from tests.factories import (
     DataProductTypeFactory,
     DomainFactory,
     GlobalRoleAssignmentFactory,
-    LifecycleFactory,
     OutputPortAccessTypeFactory,
     OutputPortFactory,
     RoleFactory,
@@ -86,13 +85,6 @@ def _access_type(hidden: Hidden) -> dict:
     return {"id": hidden.output_port.access_type_id}
 
 
-def _lifecycle(hidden: Hidden) -> dict:
-    lifecycle = LifecycleFactory()
-    hidden.data_product.lifecycle = lifecycle
-    hidden.output_port.lifecycle = lifecycle
-    return {"id": lifecycle.id}
-
-
 def _setting(hidden: Hidden) -> dict:
     setting = DataProductSettingFactory()
     DataProductSettingValueFactory(
@@ -138,19 +130,6 @@ def _moved(attribute: str) -> Callable[[Session, Hidden, dict], None]:
     return check
 
 
-def _lifecycle_cleared(session: Session, hidden: Hidden, params: dict) -> None:
-    data_product = session.get(
-        DataProduct, hidden.data_product.id, execution_options=UNFILTERED
-    )
-    output_port = session.get(
-        OutputPort, hidden.output_port.id, execution_options=UNFILTERED
-    )
-    assert data_product is not None
-    assert data_product.lifecycle_id is None
-    assert output_port is not None
-    assert output_port.lifecycle_id is None
-
-
 def _domain_kept(session: Session, hidden: Hidden, params: dict) -> None:
     assert session.get(Domain, params["id"], execution_options=UNFILTERED)
 
@@ -188,20 +167,6 @@ CASES = [
             "access_function": OutputPortAccessFunction.UNRESTRICTED.value,
         },
         check=_access_type_still_invite_only,
-    ),
-    Case(
-        "DELETE",
-        "/data_product_lifecycles/{id}",
-        _lifecycle,
-        200,
-        check=_lifecycle_cleared,
-    ),
-    Case(
-        "PUT",
-        "/data_product_lifecycles/{id}",
-        _lifecycle,
-        200,
-        body={"value": 1, "name": "renamed", "color": "red"},
     ),
     Case("DELETE", "/data_product_settings/{id}", _setting, 200),
     Case(

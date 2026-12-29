@@ -75,7 +75,6 @@ export function DataProduct() {
 
     const description = (
         <DataProductDescription
-            lifecycle={dataProduct.lifecycle}
             type={dataProduct.type.name}
             description={dataProduct.description}
             domain={dataProduct.domain.name}

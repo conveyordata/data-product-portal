@@ -28,7 +28,6 @@ describe('Read-only inherited environments', () => {
             <DataProductDescription
                 key="data-product"
                 {...common}
-                lifecycle={null}
                 type="Reporting"
                 domain="Finance"
                 environments={product.environments}
@@ -39,7 +38,6 @@ describe('Read-only inherited environments', () => {
             <OutputPortDescription
                 key="output-port"
                 {...common}
-                lifecycle={null}
                 domain="Finance"
                 data_product={product}
                 allowedConsumers={AllowedConsumers.All}

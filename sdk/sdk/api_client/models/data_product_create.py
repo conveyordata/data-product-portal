@@ -27,7 +27,6 @@ class DataProductCreate:
         namespace (str):
         description (str):
         type_id (UUID):
-        lifecycle_id (UUID):
         domain_id (UUID):
         owners (list[UUID]):
         about (None | str | Unset):
@@ -41,7 +40,6 @@ class DataProductCreate:
     namespace: str
     description: str
     type_id: UUID
-    lifecycle_id: UUID
     domain_id: UUID
     owners: list[UUID]
     about: None | str | Unset = UNSET
@@ -63,8 +61,6 @@ class DataProductCreate:
         description = self.description
 
         type_id = str(self.type_id)
-
-        lifecycle_id = str(self.lifecycle_id)
 
         domain_id = str(self.domain_id)
 
@@ -118,7 +114,6 @@ class DataProductCreate:
                 "namespace": namespace,
                 "description": description,
                 "type_id": type_id,
-                "lifecycle_id": lifecycle_id,
                 "domain_id": domain_id,
                 "owners": owners,
             }
@@ -150,8 +145,6 @@ class DataProductCreate:
         description = d.pop("description")
 
         type_id = UUID(d.pop("type_id"))
-
-        lifecycle_id = UUID(d.pop("lifecycle_id"))
 
         domain_id = UUID(d.pop("domain_id"))
 
@@ -235,7 +228,6 @@ class DataProductCreate:
             namespace=namespace,
             description=description,
             type_id=type_id,
-            lifecycle_id=lifecycle_id,
             domain_id=domain_id,
             owners=owners,
             about=about,

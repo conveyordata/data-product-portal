@@ -16,8 +16,6 @@ describe('Create Output port', () => {
         cy.get('[data-cy="namespace"]').should('not.have.value', '', { timeout: 10000 });
         cy.wait('@validateNamespace', { timeout: 10000 });
 
-        cy.selectAntOption('output-port-lifecycle', 'Draft');
-
         // Scope to the dropdown because access type names also appear on the page behind the modal.
         cy.selectAntOption('output-port-access-type', 'Unrestricted');
         cy.get('[data-cy="output-port-access-type"]').should('contain.text', 'Unrestricted');

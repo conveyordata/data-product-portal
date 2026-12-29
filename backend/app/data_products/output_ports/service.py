@@ -31,9 +31,6 @@ from app.configuration.access_durations.service import AccessDurationService
 from app.configuration.allowed_consumers.service import (
     AllowedConsumersService,
 )
-from app.configuration.data_product_lifecycles.model import (
-    DataProductLifecycle as DataProductLifeCycleModel,
-)
 from app.configuration.output_port_access_types.model import (
     OutputPortAccessType as OutputPortAccessTypeModel,
 )
@@ -212,13 +209,6 @@ class OutputPortService:
             self.db
         ).get_output_port_allowed_consumers(output_port.id)
 
-        if not output_port.lifecycle:
-            default_lifecycle = self.db.scalar(
-                select(DataProductLifeCycleModel).where(
-                    DataProductLifeCycleModel.is_default
-                )
-            )
-            output_port.lifecycle = default_lifecycle
         return output_port
 
     def list_output_ports(
