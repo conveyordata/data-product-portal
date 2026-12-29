@@ -31,7 +31,20 @@ if git rev-parse -q --verify "refs/heads/release/$version" >/dev/null || git ls-
 fi
 
 notes_file=docs/user-facing/docs/release-notes.md
-notes=$(awk '/^## / { if (p) exit; if ($0 == "## Unreleased") { p=1; next } } p && NF' "$notes_file")
+# Link each unreleased entry without a PR link to the PR that last changed its line
+linked_notes=$(git blame --line-porcelain "$notes_file" | awk -v url=https://github.com/conveyordata/data-product-portal/pull/ '
+  /^summary / { pr = match($0, /\(#[0-9]+\)$/) ? substr($0, RSTART + 2, RLENGTH - 3) : ""; next }
+  !/^\t/ { next }
+  { line = substr($0, 2) }
+  line ~ /^## / { unreleased = (line == "## Unreleased") }
+  line ~ /^###? / { titled = 0 }
+  line ~ /^#### / { titled = 1 }
+  unreleased && (line ~ /^#### / || (line ~ /^- / && !titled)) && line !~ /\/pull\/[0-9]+/ {
+    if (pr) line = line " ([#" pr "](" url pr "))"
+    else print "No PR found for: " line > "/dev/stderr"
+  }
+  { print line }')
+notes=$(awk '/^## / { if (p) exit; if ($0 == "## Unreleased") { p=1; next } } p && NF' <<< "$linked_notes")
 [ -n "$notes" ] || { echo "No notes found under an exact '## Unreleased' heading in $notes_file."; exit 1; }
 
 echo "Releasing $version with these notes:"
@@ -52,6 +65,7 @@ perl -pi -e "s/\"data-product-portal>=[^\"]*\"/\"data-product-portal>=$version\"
 (cd backend && poetry lock)
 task openapi-spec:generate
 
+printf '%s\n' "$linked_notes" > "$notes_file"
 perl -pi -e "s/^## Unreleased\$/## Unreleased\n\n## $version/" "$notes_file"
 
 docs_version="$major.$minor.x"

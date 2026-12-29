@@ -40,6 +40,7 @@ from tests.factories import (
     RoleFactory,
     TechnicalAssetFactory,
     TechnicalAssetOutputPortAssociationFactory,
+    TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
 
@@ -362,6 +363,24 @@ class TestInputPortsRouter:
         history_response = self.get_data_product_history(client, data_product.id)
         assert history_response.status_code == 200, history_response.text
         assert len(history_response.json()) == 1
+
+    def test_request_input_ports_for_data_product__no_output_ports(self, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__REQUEST_OUTPUT_PORT_ACCESS],
+        )
+        data_product = DataProductFactory()
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
+
+        response = self.request_input_ports_for_data_product(
+            client, data_product.id, []
+        )
+        assert response.status_code == 422, response.text
 
     def test_request_data_product_multiple_link(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
@@ -692,6 +711,23 @@ class TestInputPortsRouter:
             link.consuming_abstract_data_product.id,
         )
         assert response.status_code == 200, response.text
+
+    def test_approve_output_port_as_input_port__refused_once_data_products_are_not_allowed(
+        self, client
+    ):
+        link = self.create_link_with_status()
+        TechnicalAssetOutputPortAssociationFactory(output_port=link.output_port)
+        TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers="identities")
+
+        response = self.approve_output_port_as_input_port(
+            client,
+            link.output_port.data_product.id,
+            link.output_port.id,
+            link.consuming_abstract_data_product.id,
+        )
+
+        assert response.status_code == 409, response.text
+        assert link.status == DecisionStatus.PENDING
 
     def test_approve_output_port_as_input_port__hidden_consumer(self, client):
         link = self.create_link_with_status(
