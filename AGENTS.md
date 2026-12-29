@@ -24,6 +24,7 @@ It consists of a 3-tier web architecture.
 
 *   **Task Runner**: `Taskfile.yml` holds release automation and the development tasks (setup, tests, coverage, database, load test). Run `task --list` to see them.
 *   **Pre-commit**: Stage your change and run `scripts/precommit.sh` rather than invoking Ruff, mypy, or Biome directly. It sets up the backend environment (also in a worktree without its own venv), reruns the hooks until the generators (OpenAPI client, SDK, CLI, translations) stop changing files, and stages what they write. Commit only once it exits 0. To check files without staging (e.g. other edits are unstaged), run `scripts/precommit.sh --files <repo-relative paths>`. Code must pass pre-commit hooks (Ruff, mypy, Biome, gitleaks, OpenAPI spec check, Markdown table alignment).
+*   **Commits and PRs**: Explain why the change is needed, not what changed; see the [Pull Request Process](CONTRIBUTING.md#pull-request-process).
 *   **ADRs**: When adding major features or making architectural changes, consider if a new ADR (`docs/adr/`) is needed validate with user. Don't duplicate documentation — reference an existing doc instead of repeating its content.
 *   **Agent Skills**: Issue tracker and domain docs for skills are configured in `docs/agents/`.
 *   **User DOCS**: When development is done, discuss ONCE with the user that the documentation (`docs/user-facing/docs/`) including AGENTS.md files is complete and consistent.

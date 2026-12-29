@@ -1,6 +1,6 @@
 """Typed Pydantic models for each v2 webhook event payload."""
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Optional
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -60,8 +60,8 @@ class DataProductEnvironmentAddedEvent(V2Event):
 
 class InputPortEvent(V2Event):
     id: UUID
-    consuming_abstract_data_product_id: UUID
-    consuming_abstract_data_product_type: AbstractDataProductType
+    consuming_abstract_data_product_id: Optional[UUID]
+    consuming_abstract_data_product_type: Optional[AbstractDataProductType]
     producing_data_product_id: UUID
 
     @classmethod

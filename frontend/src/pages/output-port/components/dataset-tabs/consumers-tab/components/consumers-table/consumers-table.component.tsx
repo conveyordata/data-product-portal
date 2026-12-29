@@ -1,8 +1,8 @@
+import { TeamOutlined } from '@ant-design/icons';
 import type { TableColumnsType, TableProps } from 'antd';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EmptyStateFilter, EmptyStateQuery } from '@/components/empty-state/empty-state.component.tsx';
-import { DataProductOutlined } from '@/components/icons';
 import { DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS } from '@/components/input-port/access-status.tsx';
 import { ListTable } from '@/components/list-table/list-table.component.tsx';
 import { acceptRequest, rejectRequest } from '@/components/pending-access-requests-modal/request-handlers.ts';
@@ -13,6 +13,7 @@ import { useCheckAccessQuery } from '@/store/api/services/generated/authorizatio
 import { useGetExpiringSoonThresholdQuery } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import {
     type OutputPortInputPort,
+    type RevokeOutputPortAsInputPortRequest,
     useRenewOutputPortAsInputPortMutation,
     useRevokeOutputPortAsInputPortMutation,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
@@ -78,18 +79,16 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
     };
 
     const handleRevokeInputPort = useCallback(
-        async (consumingDataProductName: string, consumingDataProductId: string) => {
+        async (consumerName: string, revokeOutputPortAsInputPortRequest: RevokeOutputPortAsInputPortRequest) => {
             try {
                 await revokeOutputPortAsInputPort({
                     outputPortId: outputPortId,
                     dataProductId,
-                    revokeOutputPortAsInputPortRequest: {
-                        consuming_data_product_id: consumingDataProductId,
-                    },
+                    revokeOutputPortAsInputPortRequest,
                 }).unwrap();
                 dispatchMessage({
                     content: t('Access to Output Port has been revoked for {{name}}', {
-                        name: consumingDataProductName,
+                        name: consumerName,
                     }),
                     type: 'success',
                 });
@@ -169,11 +168,13 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
                 query={query}
                 dataSource={dataProducts}
                 columns={columns}
-                subject={t('Consuming Data Products')}
+                subject={t('Consumers')}
                 emptyState={{
-                    icon: <DataProductOutlined />,
-                    title: t('No Consuming Data Products yet'),
-                    description: t('Data Products that are granted access to this Output Port appear here.'),
+                    icon: <TeamOutlined />,
+                    title: t('No consumers yet'),
+                    description: t(
+                        'Data Products, Explorations, People and Groups that are granted access to this Output Port appear here.',
+                    ),
                 }}
                 onChange={onChange}
                 filter={filter}
@@ -183,7 +184,7 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
                     placement: ['topEnd'],
                     size: 'small',
                     showTotal: (total, range) =>
-                        t('Showing {{range0}}-{{range1}} of {{count}} Data Products', {
+                        t('Showing {{range0}}-{{range1}} of {{count}} consumers', {
                             range0: range[0],
                             range1: range[1],
                             count: total,

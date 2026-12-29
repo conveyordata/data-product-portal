@@ -195,7 +195,12 @@ describe('ConsumersTable', () => {
         const withoutMode = consumer(InputPortStatus.Approved, null, null);
         const other = consumer(InputPortStatus.Approved, null, null);
         other.id = 'input-port-2';
-        other.consuming_abstract_data_product = { ...other.consuming_abstract_data_product, name: 'Other Product' };
+        other.consuming_abstract_data_product = {
+            name: 'Other Product',
+            namespace: 'other-product',
+            abstract_data_product_type: AbstractDataProductType.DataProducts,
+            is_redacted: false,
+        };
         if (visible) {
             other.current_request.access_mode = { id: 'mode-1', name: 'Basic', description: '' };
         }
@@ -216,5 +221,46 @@ describe('ConsumersTable', () => {
         } else {
             expect(screen.queryByText('Access mode')).not.toBeInTheDocument();
         }
+    });
+
+    it.each([
+        [
+            'group',
+            {
+                id: 'group-1',
+                external_id: 'account-managers',
+                display_name: 'Account managers',
+                type: 'group' as const,
+            },
+            'Account managers',
+        ],
+        [
+            'user',
+            { ...requester, id: 'user-2', email: 'jane@example.com', first_name: 'Jane', type: 'user' as const },
+            'Jane Doe',
+        ],
+    ])('lists a %s consumer and revokes it as an identity', async (_, identity, name) => {
+        let revokeBody: unknown;
+        server.use(
+            http.post('*/api/v2/data_products/dp-1/output_ports/op-1/input_ports/revoke', async ({ request }) => {
+                revokeBody = await request.json();
+                return HttpResponse.json(null);
+            }),
+        );
+        const user = userEvent.setup();
+        const link = consumer(InputPortStatus.Approved, null, null);
+        link.consuming_abstract_data_product_id = null;
+        link.consuming_abstract_data_product = null;
+        link.consuming_identity_id = identity.id;
+        link.consuming_identity = identity;
+        link.current_request.access_duration_type = AccessDurationType.Permanent;
+        renderTable(link);
+
+        expect(await screen.findByText(name)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
+        await user.click(await screen.findByRole('button', { name: 'Revoke Access' }));
+        await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+        await waitFor(() => expect(revokeBody).toEqual({ consuming_identity_id: identity.id }));
     });
 });

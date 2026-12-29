@@ -1352,8 +1352,9 @@ class TestDataProductsRouter:
         ]
 
     def test_get_data_product_input_ports(self, client: TestClient):
-        link = InputPortFactory()
-        response = self.get_input_ports(client, link.consuming_abstract_data_product.id)
+        data_product = DataProductFactory()
+        InputPortFactory(consuming_abstract_data_product=data_product)
+        response = self.get_input_ports(client, data_product.id)
         assert response.status_code == 200, f"Response failed with: {response.text}"
         assert len(response.json()["input_ports"]) == 1
 

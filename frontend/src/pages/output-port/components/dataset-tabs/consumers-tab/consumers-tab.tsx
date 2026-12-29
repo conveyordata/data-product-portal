@@ -14,18 +14,16 @@ import {
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 import { ConsumersTable } from './components/consumers-table/consumers-table.component';
 import { GrantOutputPortAccessModal } from './components/grant-output-port-access-modal.tsx';
+import { consumerId, consumerName } from './consumer.ts';
 
 type Props = {
     outputPortId: string;
     dataProductId: string;
 };
 
-function filterDataProducts(dataProductLinks: OutputPortInputPort[], searchTerm: string) {
-    return (
-        dataProductLinks.filter((item) =>
-            item?.consuming_abstract_data_product.name?.toLowerCase()?.includes(searchTerm?.toLowerCase()),
-        ) ?? []
-    );
+function filterConsumers(inputPorts: OutputPortInputPort[], searchTerm: string) {
+    const search = searchTerm.toLowerCase();
+    return inputPorts.filter((inputPort) => consumerName(inputPort).toLowerCase().includes(search));
 }
 
 export function hasAccessOrPendingRequest({ status, renewal_status, current_request }: OutputPortInputPort) {
@@ -52,7 +50,7 @@ export function ConsumersTab({ outputPortId, dataProductId }: Props) {
         action: AuthorizationAction.OUTPUT_PORT__APPROVE_DATAPRODUCT_ACCESS_REQUEST,
     });
     const filteredDataProducts = useMemo(() => {
-        return filterDataProducts(inputPorts, searchTerm);
+        return filterConsumers(inputPorts, searchTerm);
     }, [inputPorts, searchTerm]);
 
     return (
@@ -88,9 +86,7 @@ export function ConsumersTab({ outputPortId, dataProductId }: Props) {
                 <GrantOutputPortAccessModal
                     dataProductId={dataProductId}
                     outputPortId={outputPortId}
-                    existingConsumerIds={inputPorts
-                        .filter(hasAccessOrPendingRequest)
-                        .map(({ consuming_abstract_data_product_id }) => consuming_abstract_data_product_id)}
+                    existingConsumerIds={inputPorts.filter(hasAccessOrPendingRequest).map(consumerId)}
                     onClose={() => setIsGrantModalOpen(false)}
                 />
             )}
