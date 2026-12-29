@@ -54,10 +54,7 @@ export function AnnouncementsTab({ outputPortId, dataProductId }: Props) {
         { outputPortId, dataProductId },
         { skip: !canPost },
     );
-    const consumerCount = inputPorts.filter(
-        ({ status, consuming_abstract_data_product_id }) =>
-            status === InputPortStatus.Approved && consuming_abstract_data_product_id,
-    ).length;
+    const consumerCount = inputPorts.filter(({ status }) => status === InputPortStatus.Approved).length;
     const filteredAnnouncements = useMemo(() => {
         const search = cleanupForSearching(searchTerm);
         return announcements.filter(({ title, message }) =>
@@ -151,12 +148,12 @@ export function AnnouncementsTab({ outputPortId, dataProductId }: Props) {
                                 t={t}
                                 i18nKey="AnnouncementsEmptyProducer"
                                 count={consumerCount}
-                                defaults="Post one to tell every Consuming Data Product about an issue, a change they need to make, planned maintenance or a new version. <link>{{count}} consumers</link> use this Output Port today."
+                                defaults="Post one to tell every consumer about an issue, a change they need to make, planned maintenance or a new version. <link>{{count}} consumers</link> use this Output Port today."
                                 components={{ link: <Link to={{ search: `?tab=${TabKeys.Consumers}` }} /> }}
                             />
                         ) : (
                             t(
-                                "The team that owns this Output Port hasn't posted any updates. When they do, Consuming Data Products get a notification.",
+                                "The team that owns this Output Port hasn't posted any updates. When they do, consumers get a notification.",
                             )
                         )
                     }

@@ -23,12 +23,13 @@ Under **Settings → Access Policy → Consumer Access**, an admin sets each typ
 - The upgrade sets Parameter Store to None and every other type to All. If your own plugin set `shareable=False`, set its type to None after upgrading. See [Adding integrations](./developer-guide/adding-integrations.md).
 - `GET /api/v2/plugins` returns `allowed_consumers` instead of `shareable`.
 
-#### Output Port owners can grant users and groups access ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269), [#5270](https://github.com/conveyordata/data-product-portal/pull/5270))
+#### Output Port owners can grant users and groups access ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269), [#5270](https://github.com/conveyordata/data-product-portal/pull/5270), [#5274](https://github.com/conveyordata/data-product-portal/pull/5274))
 
 If an Output Port allows Users and groups, its owner can grant them permanent access with **Add consumer** on the Consumers tab, or through the API or SDK by passing `consuming_identity_id` to the `grant` and `revoke` endpoints. Before anyone does this, update the SDK or CLI, as older clients expect every consumer to be a Data Product, and make sure your provisioner gives users and groups access.
 
 - `GET .../input_ports` on an Output Port and `input_port.event` leave the consuming Data Product fields empty for a user or group.
 - The `ReconcileEventHandler` in the SDK then reconciles the producing Data Product.
+- The user or the group's members are notified when they get or lose access, and get the Output Port's announcements.
 
 ### Features
 
