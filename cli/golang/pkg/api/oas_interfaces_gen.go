@@ -329,6 +329,10 @@ type GetInputPortsForOutputPortRes interface {
 	getInputPortsForOutputPortRes()
 }
 
+type GetInputPortsForUserRes interface {
+	getInputPortsForUserRes()
+}
+
 type GetJwtTokenRes interface {
 	getJwtTokenRes()
 }
@@ -635,6 +639,10 @@ type RequestInputPortsForDataProductRes interface {
 
 type RequestInputPortsForExplorationRes interface {
 	requestInputPortsForExplorationRes()
+}
+
+type RequestInputPortsForUserRes interface {
+	requestInputPortsForUserRes()
 }
 
 type RequestOutputPortRoleAssignmentRes interface {

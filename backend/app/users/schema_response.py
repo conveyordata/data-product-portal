@@ -3,7 +3,10 @@ from uuid import UUID
 
 from pydantic import EmailStr
 
-from app.abstract_data_product.input_ports.enums import RenewalStatus
+from app.abstract_data_product.input_ports.enums import (
+    InputPortConsumerType,
+    RenewalStatus,
+)
 from app.abstract_data_product.schema_response import AbstractDataProductInfo
 from app.authorization.role_assignments.data_product.schema import (
     DataProductRoleAssignmentResponse,
@@ -13,6 +16,7 @@ from app.authorization.role_assignments.global_.schema import (
 )
 from app.data_products.output_ports.input_ports.schema import InputPortRequestBase
 from app.data_products.output_ports.schema import OutputPort
+from app.identities.schema import IdentityGet
 from app.shared.schema import ApiDateTime, ORMModel
 from app.users.enums import RequestTypes
 
@@ -51,8 +55,11 @@ class DataProductRoleAssignmentRequest(DataProductRoleAssignmentResponse):
 
 class UserInputPort(ORMModel):
     id: UUID
-    consuming_abstract_data_product_id: UUID
-    consuming_abstract_data_product: AbstractDataProductInfo
+    consumer_type: InputPortConsumerType
+    consuming_abstract_data_product_id: Optional[UUID] = None
+    consuming_abstract_data_product: Optional[AbstractDataProductInfo] = None
+    consuming_identity_id: Optional[UUID] = None
+    consuming_identity: Optional[IdentityGet] = None
     output_port_id: UUID
     output_port: OutputPort
     renewal_status: Optional[RenewalStatus] = None

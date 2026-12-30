@@ -81,6 +81,7 @@ class GetOutputPortsResponseItem(BaseOutputPortGet):
     technical_assets_count: int
     data_product_name: str
     data_quality_status: Optional[DataQualityStatus] = None
+    allowed_consumers: AllowedConsumers
 
 
 class GetOutputPortsResponse(ORMModel):

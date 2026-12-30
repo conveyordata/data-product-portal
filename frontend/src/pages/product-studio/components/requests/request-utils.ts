@@ -1,4 +1,5 @@
 import type { User } from '@/store/api/services/generated/authorizationRoleAssignmentsApi.ts';
+import type { UserInputPort } from '@/store/api/services/generated/usersApi.ts';
 import type { Request } from '@/types/request-types/request-types.tsx';
 import { RequestType_DataProductRoleAssignment, RequestType_InputPort } from '@/types/request-types/request-types.tsx';
 import type { DecisionStatus, InputPortRequestDecision } from '@/types/roles';
@@ -16,10 +17,16 @@ export interface TableRow {
     revokedAt: string | null;
 }
 
+export function getConsumerName({ consuming_identity, consuming_abstract_data_product }: UserInputPort): string {
+    return consuming_identity
+        ? getIdentityDisplayName(consuming_identity)
+        : (consuming_abstract_data_product?.name ?? '');
+}
+
 export function getRequestDescription(action: Request): string {
     switch (action.request_type) {
         case RequestType_InputPort:
-            return `${action.input_port.consuming_abstract_data_product.name} requests read access to ${action.input_port.output_port.name}`;
+            return `${getConsumerName(action.input_port)} requests read access to ${action.input_port.output_port.name}`;
         case RequestType_DataProductRoleAssignment: {
             const identityName = getIdentityDisplayName(action.identity);
             const roleName = action.role?.name || 'role';

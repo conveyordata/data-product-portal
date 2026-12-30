@@ -12,13 +12,29 @@ def _exactly_one_consumer(data_product_id: Optional[UUID], identity_id: Optional
 
 
 class ApproveOutputPortAsInputPortRequest(ORMModel):
-    consuming_data_product_id: UUID
+    consuming_data_product_id: Optional[UUID] = None
+    consuming_identity_id: Optional[UUID] = None
     decision_note: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _one_consumer(self) -> Self:
+        _exactly_one_consumer(
+            self.consuming_data_product_id, self.consuming_identity_id
+        )
+        return self
 
 
 class DenyOutputPortAsInputPortRequest(ORMModel):
-    consuming_data_product_id: UUID
+    consuming_data_product_id: Optional[UUID] = None
+    consuming_identity_id: Optional[UUID] = None
     decision_note: str
+
+    @model_validator(mode="after")
+    def _one_consumer(self) -> Self:
+        _exactly_one_consumer(
+            self.consuming_data_product_id, self.consuming_identity_id
+        )
+        return self
 
 
 class RenewOutputPortAsInputPortRequest(ORMModel):

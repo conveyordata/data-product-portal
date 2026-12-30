@@ -240,7 +240,13 @@ class OutputPortService:
             undefer(OutputPortModel.abstract_data_product_count),
             undefer(OutputPortModel.technical_assets_count),
         )
-        return self.db.scalars(stmt).unique().all()
+        output_ports = self.db.scalars(stmt).unique().all()
+        allowed_consumers = AllowedConsumersService(
+            self.db
+        ).get_allowed_consumers_by_output_port([port.id for port in output_ports])
+        for output_port in output_ports:
+            output_port.allowed_consumers = allowed_consumers[output_port.id]
+        return output_ports
 
     def _fetch_tags(self, tag_ids: Iterable[UUID] = ()) -> list[TagModel]:
         tags = []

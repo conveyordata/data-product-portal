@@ -1,8 +1,15 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
+from app.abstract_data_product.service import (
+    INVITE_ONLY_ERROR,
+    AbstractDataProductService,
+)
+from app.configuration.allowed_consumers.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
+)
 from app.core.auth.auth import (
     USER_DEACTIVATED_ERROR,
     AuthenticatedUser,
@@ -12,13 +19,23 @@ from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.core.errors.router_responses import process_errors_as_route_responses
 from app.database.deps import DbSession
+from app.events.enums import EventEntityType, EventType
+from app.events.schema import CreateEvent
+from app.events.service import EventService
 from app.groups.schema_response import GroupsGetResponse
 from app.identities.schema_request import (
     IdentityBatchCreateRequest,
     IdentityBatchDeleteRequest,
+    RequestInputPortsForIdentityRequest,
 )
-from app.identities.schema_response import IdentityBatchCreateResponse
+from app.identities.schema_response import (
+    GetInputPortsForIdentityResponse,
+    IdentityBatchCreateResponse,
+    IdentityInputPort,
+    RequestInputPortsForIdentityResponse,
+)
 from app.users.model import User as UserModel
+from app.users.model import ensure_user_exists
 from app.users.schema import User
 from app.users.schema_request import UserCreate
 from app.users.schema_response import (
@@ -179,3 +196,75 @@ def remove_user(id: UUID, db: DbSession, authenticated_user: AuthenticatedUser) 
 )
 def reactivate_user(id: UUID, db: DbSession) -> None:
     UserService(db).reactivate_user(id)
+
+
+@router.get(
+    "/{id}/input_ports",
+    responses={
+        404: {
+            "description": "User not found",
+            "content": {"application/json": {"example": {"detail": "User not found"}}},
+        }
+    },
+)
+def get_input_ports_for_user(
+    id: UUID, db: DbSession
+) -> GetInputPortsForIdentityResponse:
+    ensure_user_exists(id, db)
+    return GetInputPortsForIdentityResponse(
+        input_ports=[
+            IdentityInputPort.model_validate(input_port)
+            for input_port in AbstractDataProductService(
+                db
+            ).get_input_ports_for_identity(id)
+        ]
+    )
+
+
+@router.post(
+    "/{id}/input_ports",
+    responses=process_errors_as_route_responses(
+        [
+            INVITE_ONLY_ERROR,
+            HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Output Port not found"
+            ),
+            OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
+        ]
+    ),
+)
+def request_input_ports_for_user(
+    id: UUID,
+    body: RequestInputPortsForIdentityRequest,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
+) -> RequestInputPortsForIdentityResponse:
+    service = AbstractDataProductService(db)
+    input_ports = service.request_input_ports_for_identity(
+        ensure_user_exists(id, db),
+        body.output_ports,
+        body.justification,
+        actor=authenticated_user,
+    )
+    EventService(db).create_events(
+        [
+            CreateEvent(
+                name=EventType.DATA_PRODUCT_DATASET_LINK_REQUESTED
+                if input_port.pending_request
+                else EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                subject_id=input_port.output_port_id,
+                subject_type=EventEntityType.OUTPUT_PORT,
+                target_id=input_port.consuming_identity_id,
+                target_type=EventEntityType.IDENTITY,
+                actor_id=authenticated_user.id,
+            )
+            for input_port in input_ports
+        ]
+    )
+    service.send_input_port_requested_emails_to_output_port_owners(
+        input_ports, background_tasks, authenticated_user
+    )
+    return RequestInputPortsForIdentityResponse(
+        input_port_ids=[input_port.id for input_port in input_ports]
+    )

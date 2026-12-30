@@ -466,6 +466,7 @@ export type GetOutputPortsResponseItem = {
   technical_assets_count: number;
   data_product_name: string;
   data_quality_status?: DataQualityStatus | null;
+  allowed_consumers: AllowedConsumers;
 };
 export type GetOutputPortsResponse = {
   output_ports: GetOutputPortsResponseItem[];
@@ -890,6 +891,12 @@ export enum DataQualityStatus {
   Error = "error",
   Unknown = "unknown",
 }
+export enum AllowedConsumers {
+  None = "none",
+  DataProductsAndExplorations = "data_products_and_explorations",
+  Identities = "identities",
+  All = "all",
+}
 export enum AssignmentFilter {
   All = "all",
   OnlyAssigned = "only_assigned",
@@ -921,12 +928,6 @@ export enum TechnicalAssetStatus {
 export enum TechnicalMapping {
   Default = "default",
   Custom = "custom",
-}
-export enum AllowedConsumers {
-  None = "none",
-  DataProductsAndExplorations = "data_products_and_explorations",
-  Identities = "identities",
-  All = "all",
 }
 export enum EventEntityType {
   DataProduct = "data_product",

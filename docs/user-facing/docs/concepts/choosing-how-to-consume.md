@@ -42,12 +42,11 @@ When the work turns into something others will use, create a Data Product for it
 
 ## Identity: You Read the End Result
 
-This option exists only when your organisation has turned on access for identities.
-
-Request an Output Port for yourself, for another user or for a Group when you want to read or use something that is already built, such as a dashboard, an app or an AI agent.
+Request an Output Port for yourself when you want to read or use something that is already built, such as a dashboard, an app or an AI agent: choose **I want access for myself** in the cart.
+The Output Port's owner can also grant access to a user or a Group directly.
 Identity access is the end of the chain: you take the information out of it, but you don't build anything new on it or share the data further.
 If you do, consume through an Exploration or a Data Product.
-Each user or Group gives its own business justification, and the Output Port's [Access Type](./output-ports#access-management) decides whether the owner approves the request.
+The Output Port's [Access Type](./output-ports#access-management) decides whether the owner approves your request. If you can approve requests for the Output Port yourself, yours is approved immediately. You can't request an Invite only Output Port for yourself: only its owner can grant you access.
 A Group gets access as a Group: who belongs to it is managed in your identity provider, not in Portal.
 
 The Technical Assets in an Output Port decide whether identities can request it.

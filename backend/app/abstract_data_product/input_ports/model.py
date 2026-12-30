@@ -14,6 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.abstract_data_product.input_ports.enums import (
+    InputPortConsumerType,
     InputPortRequestDecision,
     InputPortStatus,
     RenewalStatus,
@@ -82,6 +83,12 @@ class InputPort(
         passive_deletes=True,
         lazy="raise",
     )
+
+    @property
+    def consumer_type(self) -> InputPortConsumerType:
+        if self.consuming_identity_id is not None:
+            return InputPortConsumerType.IDENTITY
+        return InputPortConsumerType.ABSTRACT_DATA_PRODUCT
 
     @property
     def current_request(self) -> "InputPortRequest":
@@ -190,7 +197,10 @@ class InputPort(
 
     def to_event(self) -> InputPortEvent:
         consumer = self.consuming_abstract_data_product
-        if self.consuming_identity_id is None and consumer is None:
+        if (
+            self.consumer_type == InputPortConsumerType.ABSTRACT_DATA_PRODUCT
+            and consumer is None
+        ):
             raise ValueError(f"Input port {self.id} has no loaded consumer")
         return InputPortEvent(
             id=self.id,

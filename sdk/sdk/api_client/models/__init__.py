@@ -201,6 +201,7 @@ from .get_event_history_response_item import GetEventHistoryResponseItem
 from .get_exploration_input_ports_response import GetExplorationInputPortsResponse
 from .get_exploration_response import GetExplorationResponse
 from .get_explorations_response import GetExplorationsResponse
+from .get_input_ports_for_identity_response import GetInputPortsForIdentityResponse
 from .get_input_ports_for_output_port_response import GetInputPortsForOutputPortResponse
 from .get_output_port_access_durations_response import (
     GetOutputPortAccessDurationsResponse,
@@ -271,8 +272,10 @@ from .identity_batch_create_request_user_create_user_create import (
 )
 from .identity_batch_create_response import IdentityBatchCreateResponse
 from .identity_batch_delete_request import IdentityBatchDeleteRequest
+from .identity_input_port import IdentityInputPort
 from .identity_type import IdentityType
 from .ingest_output_port_contract_yaml_body import IngestOutputPortContractYamlBody
+from .input_port_consumer_type import InputPortConsumerType
 from .input_port_event import InputPortEvent
 from .input_port_request import InputPortRequest
 from .input_port_request_base import InputPortRequestBase
@@ -405,6 +408,12 @@ from .request_input_ports_for_exploration_request import (
 )
 from .request_input_ports_for_exploration_response import (
     RequestInputPortsForExplorationResponse,
+)
+from .request_input_ports_for_identity_request import (
+    RequestInputPortsForIdentityRequest,
+)
+from .request_input_ports_for_identity_response import (
+    RequestInputPortsForIdentityResponse,
 )
 from .request_output_port_role_assignment import RequestOutputPortRoleAssignment
 from .resource_name_length_limits import ResourceNameLengthLimits
@@ -653,6 +662,7 @@ __all__ = (
     "GetExplorationInputPortsResponse",
     "GetExplorationResponse",
     "GetExplorationsResponse",
+    "GetInputPortsForIdentityResponse",
     "GetInputPortsForOutputPortResponse",
     "GetOutputPortAccessDurationsResponse",
     "GetOutputPortResponse",
@@ -701,8 +711,10 @@ __all__ = (
     "IdentityBatchCreateRequestUserCreateUserCreate",
     "IdentityBatchCreateResponse",
     "IdentityBatchDeleteRequest",
+    "IdentityInputPort",
     "IdentityType",
     "IngestOutputPortContractYamlBody",
+    "InputPortConsumerType",
     "InputPortEvent",
     "InputPortRequest",
     "InputPortRequestBase",
@@ -792,6 +804,8 @@ __all__ = (
     "RequestInputPortsForDataProductResponse",
     "RequestInputPortsForExplorationRequest",
     "RequestInputPortsForExplorationResponse",
+    "RequestInputPortsForIdentityRequest",
+    "RequestInputPortsForIdentityResponse",
     "RequestOutputPortRoleAssignment",
     "ResourceNameLengthLimits",
     "ResourceNameModel",

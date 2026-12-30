@@ -3125,6 +3125,46 @@ func (s *GetExplorationsResponse) Validate() error {
 	return nil
 }
 
+func (s *GetInputPortsForIdentityResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if s.InputPorts == nil {
+			return errors.New("nil is invalid value")
+		}
+		var failures []validate.FieldError
+		for i, elem := range s.InputPorts {
+			if err := func() error {
+				if err := elem.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				failures = append(failures, validate.FieldError{
+					Name:  fmt.Sprintf("[%d]", i),
+					Error: err,
+				})
+			}
+		}
+		if len(failures) > 0 {
+			return &validate.Error{Fields: failures}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "input_ports",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s *GetInputPortsForOutputPortResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -3493,6 +3533,17 @@ func (s *GetOutputPortsResponseItem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "data_quality_status",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.AllowedConsumers.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "allowed_consumers",
 			Error: err,
 		})
 	}
@@ -4968,6 +5019,58 @@ func (s IdentityGet) Validate() error {
 	}
 }
 
+func (s *IdentityInputPort) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Status.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "status",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.CurrentRequest.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "current_request",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.RenewalStatus.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "renewal_status",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s IdentityType) Validate() error {
 	switch s {
 	case "user":
@@ -4975,6 +5078,17 @@ func (s IdentityType) Validate() error {
 	case "group":
 		return nil
 	case "machine_user":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s InputPortConsumerType) Validate() error {
+	switch s {
+	case "identity":
+		return nil
+	case "abstract_data_product":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -5924,6 +6038,17 @@ func (s *OutputPortInputPort) Validate() error {
 		})
 	}
 	if err := func() error {
+		if err := s.ConsumerType.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "consumer_type",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if value, ok := s.ConsumingAbstractDataProduct.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
@@ -6527,6 +6652,60 @@ func (s *RequestInputPortsForExplorationRequest) Validate() error {
 }
 
 func (s *RequestInputPortsForExplorationResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if s.InputPortIds == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "input_port_ids",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s *RequestInputPortsForIdentityRequest) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if s.OutputPorts == nil {
+			return errors.New("nil is invalid value")
+		}
+		if err := (validate.Array{
+			MinLength:    1,
+			MinLengthSet: true,
+			MaxLength:    0,
+			MaxLengthSet: false,
+		}).ValidateLength(len(s.OutputPorts)); err != nil {
+			return errors.Wrap(err, "array")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "output_ports",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s *RequestInputPortsForIdentityResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}

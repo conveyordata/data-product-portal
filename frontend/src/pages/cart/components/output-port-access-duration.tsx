@@ -15,13 +15,17 @@ type Props = {
 };
 
 export function OutputPortAccessDuration({ outputPort, dataProductTypeChoice }: Props) {
-    const { data: accessDurations, isLoading } = useGetOutputPortAccessDurationsQuery({
-        id: outputPort.id,
-        dataProductId: outputPort.data_product_id,
-    });
+    const forIdentity = dataProductTypeChoice === DataProductChoiceOptions.identity;
+    const { data: accessDurations, isLoading } = useGetOutputPortAccessDurationsQuery(
+        { id: outputPort.id, dataProductId: outputPort.data_product_id },
+        { skip: forIdentity },
+    );
     const { t } = useTranslation();
 
     const { label } = useMemo(() => {
+        if (forIdentity) {
+            return { label: t('Permanent access') };
+        }
         if (!accessDurations) {
             return { label: '', isPermanent: true };
         }
@@ -38,7 +42,7 @@ export function OutputPortAccessDuration({ outputPort, dataProductTypeChoice }: 
                   }),
             isPermanent,
         };
-    }, [accessDurations, dataProductTypeChoice, t]);
+    }, [accessDurations, dataProductTypeChoice, forIdentity, t]);
 
     if (isLoading) {
         return <LoadingSpinner />;

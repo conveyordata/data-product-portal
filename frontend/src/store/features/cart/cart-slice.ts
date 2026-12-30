@@ -3,6 +3,7 @@ import { createSelector, createSlice, type PayloadAction } from '@reduxjs/toolki
 export enum DataProductChoiceOptions {
     exploration = 'EXPLORATION',
     data_product = 'DATA_PRODUCT',
+    identity = 'IDENTITY',
 }
 
 export enum ExistingOrNew {

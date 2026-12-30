@@ -5,6 +5,7 @@ import { ConsumersTab } from '@/pages/output-port/components/dataset-tabs/consum
 import {
     AbstractDataProductType,
     AccessDurationType,
+    InputPortConsumerType,
     InputPortRequestDecision,
     InputPortStatus,
     type OutputPortInputPort,
@@ -41,6 +42,7 @@ function consumer(
         id: 'input-port-1',
         status,
         renewal_status: renewalStatus,
+        consumer_type: InputPortConsumerType.AbstractDataProduct,
         consuming_abstract_data_product_id: 'consumer-1',
         consuming_abstract_data_product: {
             name: 'Consumer Product',
@@ -249,6 +251,7 @@ describe('ConsumersTable', () => {
         );
         const user = userEvent.setup();
         const link = consumer(InputPortStatus.Approved, null, null);
+        link.consumer_type = InputPortConsumerType.Identity;
         link.consuming_abstract_data_product_id = null;
         link.consuming_abstract_data_product = null;
         link.consuming_identity_id = identity.id;
