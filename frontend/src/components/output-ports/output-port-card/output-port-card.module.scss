@@ -22,13 +22,13 @@
 
     &.dropZone {
         border: 2px dashed transparent;
-        background-color: rgba(24, 144, 255, 0.02);
+        background-color: color-mix(in srgb, globals.$primary-color 2%, transparent);
     }
 
     &.dragOver {
-        border: 2px dashed #1890ff !important;
-        background-color: rgba(24, 144, 255, 0.1);
-        box-shadow: 0 4px 12px rgba(24, 144, 255, 0.2);
+        border: 2px dashed globals.$primary-color !important;
+        background-color: var(--ant-color-primary-bg);
+        box-shadow: 0 4px 12px color-mix(in srgb, globals.$primary-color 20%, transparent);
 
         // Remove transform to prevent overflow issues
         &::before {
@@ -38,15 +38,15 @@
             left: -2px;
             right: -2px;
             bottom: -2px;
-            border: 2px dashed #1890ff;
+            border: 2px dashed globals.$primary-color;
             border-radius: 8px;
             pointer-events: none;
         }
     }
 
     &.invalidDrop {
-        border: 2px dashed #ff4d4f !important;
-        background-color: rgba(255, 77, 79, 0.1);
+        border: 2px dashed globals.$error-color !important;
+        background-color: var(--ant-color-error-bg);
         cursor: not-allowed;
 
         &::before {
@@ -56,7 +56,7 @@
             left: -2px;
             right: -2px;
             bottom: -2px;
-            border: 2px dashed #ff4d4f;
+            border: 2px dashed globals.$error-color;
             border-radius: 8px;
             pointer-events: none;
         }
