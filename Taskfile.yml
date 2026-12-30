@@ -83,6 +83,15 @@ tasks:
       - npm install
       - npm test run
 
+  theme:preview:
+    desc: "Open a page that compares the theme with main, or with another ref, e.g. task theme:preview -- HEAD"
+    dir: frontend
+    env:
+      THEME_BASE: "{{.CLI_ARGS}}"
+    cmds:
+      - npx vite build --config theme-preview/vite.config.ts
+      - npx open-cli theme-preview/dist/index.html
+
   test:helm:
     desc: "Validate the Helm chart (lint + dry-run template rendering)"
     cmds:

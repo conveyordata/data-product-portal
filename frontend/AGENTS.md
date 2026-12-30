@@ -18,6 +18,7 @@ Extends the root [AGENTS.md](../AGENTS.md) — read that first.
 -   **Localization**: Use `i18next` for all user-facing strings. No hardcoded text. The pre-commit hook extracts new keys into `public/locales/`.
 -   **Code Quality**: Run `scripts/precommit.sh` before committing, never run biome or tsc directly
 -   **Visual check**: For any change a user can see, load the `portal-design` skill before building, and look at the result with the `screenshot` skill (`--compare main`) before handing it over.
+-   **Theme changes**: Run `task theme:preview` after changing `src/theme/antd-theme.ts`. It builds `theme-preview/dist/index.html`, which shows common components in the theme of `main` and yours, and lists texts below a contrast of 4.5. Add a component to `theme-preview/examples.tsx` when it's missing.
 -   **Docs screenshots**: When you change a page listed in [docs/user-facing/screenshots.md](../docs/user-facing/screenshots.md), take its screenshot again as described there and replace the image.
 -   **Testing**: Run `task test:frontend` (or `npm test run`). Tests live in `frontend/src/tests/`.
 -   **Quality**: When comparing values, if it is an ENUM always use that, avoid comparing against plain strings or number except if it is only used once and it is a default constant.

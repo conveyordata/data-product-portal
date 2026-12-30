@@ -1,5 +1,6 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "tags": ["-lintignore"],
+    "vite": { "config": ["vite.config.ts", "theme-preview/vite.config.ts"] },
     "ignore": ["src/store/api/services/generated/**"]
 }
