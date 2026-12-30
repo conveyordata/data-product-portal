@@ -1,9 +1,17 @@
 import type { api } from '@/store/api/services/generated/completeServiceApi.ts';
-import { TagTypes } from '@/store/api/services/tag-types.ts';
+import { STATIC_TAG_ID, TagTypes } from '@/store/api/services/tag-types.ts';
+import { requestForIdentityTags } from '@/store/api/services/tags/requestTags.ts';
 
 type EndpointDefinitions = Parameters<typeof api.enhanceEndpoints>[0]['endpoints'];
 
 export const identitiesTags = {
+    getInputPortsForGroup: {
+        providesTags: [{ type: TagTypes.MyRequests, id: STATIC_TAG_ID.LIST }],
+    },
+    requestInputPortsForGroup: {
+        invalidatesTags: (_, __, { requestInputPortsForIdentityRequest: { output_ports } }) =>
+            requestForIdentityTags(output_ports),
+    },
     getGroups: {
         providesTags: [TagTypes.Group],
     },

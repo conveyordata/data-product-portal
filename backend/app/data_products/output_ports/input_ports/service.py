@@ -210,7 +210,7 @@ class InputPortService:
         consuming_identity_id: UUID,
         actor: UserModel,
         decision_note: Optional[str] = None,
-    ) -> None:
+    ) -> UUID:
         current_link = self.get_link(
             data_product_id,
             output_port_id,
@@ -227,6 +227,7 @@ class InputPortService:
             decided_by=actor,
             decision_note=decision_note,
         )
+        return pending_request.requested_by_id
 
     def deny_output_port_as_input_port(
         self,
@@ -259,7 +260,7 @@ class InputPortService:
         consuming_identity_id: UUID,
         actor: UserModel,
         decision_note: str,
-    ) -> None:
+    ) -> UUID:
         current_link = self.get_link(
             data_product_id,
             output_port_id,
@@ -268,6 +269,7 @@ class InputPortService:
             consuming_identity_id=consuming_identity_id,
         )
         self._deny_pending_request(current_link, actor, decision_note)
+        return current_link.latest_request.requested_by_id
 
     @staticmethod
     def _deny_pending_request(
@@ -504,13 +506,7 @@ class InputPortService:
                 select(InputPortRequestModel)
                 .join(InputPortModel)
                 .join(InputPortModel.output_port)
-                .where(
-                    InputPortRequestModel.requested_by_id == user.id,
-                    or_(
-                        InputPortModel.consuming_abstract_data_product_id.is_not(None),
-                        InputPortModel.consuming_identity_id == user.id,
-                    ),
-                )
+                .where(InputPortRequestModel.requested_by_id == user.id)
                 .options(*self._request_options())
                 .order_by(asc(InputPortRequestModel.requested_on))
             )

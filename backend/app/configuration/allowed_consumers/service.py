@@ -24,8 +24,8 @@ from app.data_products.technical_assets.model import (
 from app.database.database import UNFILTERED
 from app.database.deps import DbSession
 from app.groups.model import Group
+from app.identities.helpers import get_identity_display_name
 from app.identities.model import Identity
-from app.identities.service import get_identity_display_name
 from app.plugins.registry import plugin_registry
 from app.shared.model import utcnow
 from app.technical_asset_configuration.base_model import TechnicalAssetConfiguration

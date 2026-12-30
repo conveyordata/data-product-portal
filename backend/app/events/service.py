@@ -15,8 +15,8 @@ from app.events.model import Event as EventModel
 from app.events.schema import CreateEvent
 from app.explorations.model import Exploration
 from app.groups.model import Group
+from app.identities.helpers import get_identity_display_name
 from app.identities.model import Identity
-from app.identities.service import get_identity_display_name
 from app.machine_users.model import MachineUser
 from app.users.model import User
 

@@ -36,7 +36,7 @@ from app.database.deps import DbSession
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
-from app.identities.service import get_identity_display_name
+from app.identities.helpers import get_identity_display_name
 from app.users.notifications.service import NotificationService
 
 router = APIRouter(prefix="/v2/authz/role_assignments/data_product")

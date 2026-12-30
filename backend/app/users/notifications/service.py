@@ -96,7 +96,7 @@ class NotificationService:
         *,
         output_port_id: UUID,
         event_id: UUID,
-        extra_receiver_ids: Sequence[UUID] = (),
+        extra_receiver_ids: Iterable[UUID] = (),
     ) -> None:
         assignments = self.db.scalars(
             select(DatasetRoleAssignment).where(
@@ -112,16 +112,7 @@ class NotificationService:
             )
         )
 
-        self._notify(receivers, event_id)
-
-    def create_identity_consumer_notifications(
-        self, *, output_port_id: UUID, identity_id: UUID, event_id: UUID
-    ) -> None:
-        self.create_output_port_notifications(
-            output_port_id=output_port_id,
-            event_id=event_id,
-            extra_receiver_ids=list(self._identity_user_ids([identity_id])),
-        )
+        self.notify(receivers, event_id)
 
     def create_data_product_notifications(
         self,
@@ -145,7 +136,7 @@ class NotificationService:
         )
         receivers = self._data_product_member_ids([data_product_id]) | extra_user_ids
 
-        self._notify(receivers, event_id)
+        self.notify(receivers, event_id)
 
     def create_consumer_notifications(
         self,
@@ -158,7 +149,7 @@ class NotificationService:
             select(Exploration.owner_id).where(Exploration.id == consumer_id)
         )
         if exploration_owner_id:
-            self._notify({exploration_owner_id, *extra_receiver_ids}, event_id)
+            self.notify({exploration_owner_id, *extra_receiver_ids}, event_id)
         else:
             self.create_data_product_notifications(
                 data_product_id=consumer_id,
@@ -210,9 +201,9 @@ class NotificationService:
         receivers = (
             {owner_id for _, owner_id in explorations}
             | self._data_product_member_ids(consuming_data_product_ids)
-            | self._identity_user_ids(identity_ids)
+            | self.get_identity_user_ids(identity_ids)
         )
-        self._notify(receivers - producing_team, event_id)
+        self.notify(receivers - producing_team, event_id)
 
     def remove_announcement_notifications(self, announcement_id: UUID) -> None:
         self.db.execute(
@@ -227,7 +218,7 @@ class NotificationService:
         )
         self.db.flush()
 
-    def _notify(self, receivers: set[UUID], event_id: UUID) -> None:
+    def notify(self, receivers: set[UUID], event_id: UUID) -> None:
         self.db.flush()
         event = self.db.get(EventModel, event_id)
         already_notified: set[UUID] = set(
@@ -247,7 +238,7 @@ class NotificationService:
         for receiver in active_receivers - already_notified - {event.actor_id}:
             self.db.add(NotificationModel(user_id=receiver, event_id=event_id))
 
-    def _identity_user_ids(self, identity_ids: Iterable[UUID]) -> set[UUID]:
+    def get_identity_user_ids(self, identity_ids: Iterable[UUID]) -> set[UUID]:
         users = select(UserModel.id).where(UserModel.id.in_(identity_ids))
         group_members = (
             select(UserModel.id)

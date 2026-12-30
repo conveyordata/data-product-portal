@@ -7,11 +7,11 @@ from sqlalchemy import asc, select
 from sqlalchemy.orm import Session
 
 from app.authorization.sync import AuthorizationSync
+from app.identities.helpers import validate_batch_create_items
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
 )
-from app.identities.service import validate_batch_create_items
 from app.machine_users.model import MachineUser, ensure_machine_user_exists
 from app.machine_users.schema_request import MachineUserCreate, MachineUserUpdate
 from app.machine_users.schema_response import (

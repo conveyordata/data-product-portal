@@ -18,7 +18,6 @@ from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.mcp.search import get_consuming_products
 from app.settings import settings
-from app.users.model import User
 from app.users.notifications.model import Notification
 from tests.factories import (
     AdminElevationFactory,
@@ -88,12 +87,12 @@ def restrict(output_port, allowed_consumers: AllowedConsumers) -> None:
     TechnicalAssetTypeAllowedConsumersFactory(allowed_consumers=allowed_consumers)
 
 
-def pending_request_for(output_port, user: User) -> InputPort:
+def pending_request_for(output_port, identity, requested_by=None) -> InputPort:
     return InputPortFactory(
         output_port=output_port,
         consuming_abstract_data_product=None,
-        consuming_identity=user,
-        request__requested_by=user,
+        consuming_identity=identity,
+        request__requested_by=requested_by or identity,
         status=InputPortStatus.PENDING,
     )
 
@@ -331,6 +330,20 @@ class TestGrantToIdentity:
         assert response.status_code == 200, response.text
         assert session.scalars(select(Notification.user_id)).all() == []
 
+    @pytest.mark.parametrize("factory", [UserFactory, GroupFactory])
+    def test_get_user_requests__shows_grants_to_identities(self, client, factory):
+        output_port = OutputPortFactory()
+        approver(output_port)
+        identity = factory()
+        grant(client, output_port, {"consuming_identity_id": str(identity.id)})
+
+        response = client.get("/api/v2/users/current/my_requests")
+
+        assert response.status_code == 200, response.text
+        [request] = response.json()["my_requests"]
+        assert request["decision"] == "approved"
+        assert request["input_port"]["consuming_identity_id"] == str(identity.id)
+
 
 class TestRevokeFromIdentity:
     def test_revoke_output_port_as_input_port__revokes_identity(
@@ -532,16 +545,6 @@ class TestDeleteGroupWithAccess:
 
 
 class TestSurfacesWithoutIdentities:
-    def test_get_user_requests__leaves_out_grants_to_identities(self, client):
-        output_port = OutputPortFactory()
-        approver(output_port)
-        grant(client, output_port, {"consuming_identity_id": str(UserFactory().id)})
-
-        response = client.get("/api/v2/users/current/my_requests")
-
-        assert response.status_code == 200, response.text
-        assert response.json()["my_requests"] == []
-
     def test_get_output_port_graph_data__leaves_out_identities(self, client):
         output_port = OutputPortFactory()
         approver(output_port)
@@ -697,6 +700,45 @@ class TestDecideOnIdentityRequest:
         assert input_port.current_request.decision_note == "Use the report"
         assert notified(session, EventType.DATA_PRODUCT_DATASET_LINK_DENIED) == {
             lisa.id
+        }
+
+    def test_approve_output_port_as_input_port__notifies_requester_and_group_members(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        co_owner, requester, member = UserFactory.create_batch(3)
+        approver(output_port, co_owner)
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=member)
+        pending_request_for(output_port, group, requested_by=requester)
+
+        response = decide(client, "approve", output_port, group)
+
+        assert response.status_code == 200, response.text
+        assert notified(session, EventType.DATA_PRODUCT_DATASET_LINK_APPROVED) == {
+            co_owner.id,
+            requester.id,
+            member.id,
+        }
+
+    def test_deny_output_port_as_input_port__notifies_requester_not_group_members(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        co_owner, requester, member = UserFactory.create_batch(3)
+        approver(output_port, co_owner)
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=member)
+        pending_request_for(output_port, group, requested_by=requester)
+
+        response = decide(client, "deny", output_port, group)
+
+        assert response.status_code == 200, response.text
+        assert notified(session, EventType.DATA_PRODUCT_DATASET_LINK_DENIED) == {
+            co_owner.id,
+            requester.id,
         }
 
     @pytest.mark.parametrize("decision", ["approve", "deny"])

@@ -325,6 +325,10 @@ type GetGroupsRes interface {
 	getGroupsRes()
 }
 
+type GetInputPortsForGroupRes interface {
+	getInputPortsForGroupRes()
+}
+
 type GetInputPortsForOutputPortRes interface {
 	getInputPortsForOutputPortRes()
 }
@@ -639,6 +643,10 @@ type RequestInputPortsForDataProductRes interface {
 
 type RequestInputPortsForExplorationRes interface {
 	requestInputPortsForExplorationRes()
+}
+
+type RequestInputPortsForGroupRes interface {
+	requestInputPortsForGroupRes()
 }
 
 type RequestInputPortsForUserRes interface {

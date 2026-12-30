@@ -6210,6 +6210,10 @@ type GetGroupNotFoundApplicationJSON jx.Raw
 
 func (*GetGroupNotFoundApplicationJSON) getGroupRes() {}
 
+type GetInputPortsForGroupNotFoundApplicationJSON jx.Raw
+
+func (*GetInputPortsForGroupNotFoundApplicationJSON) getInputPortsForGroupRes() {}
+
 // Ref: #/components/schemas/GetInputPortsForIdentityResponse
 type GetInputPortsForIdentityResponse struct {
 	InputPorts []IdentityInputPort `json:"input_ports"`
@@ -6225,7 +6229,8 @@ func (s *GetInputPortsForIdentityResponse) SetInputPorts(val []IdentityInputPort
 	s.InputPorts = val
 }
 
-func (*GetInputPortsForIdentityResponse) getInputPortsForUserRes() {}
+func (*GetInputPortsForIdentityResponse) getInputPortsForGroupRes() {}
+func (*GetInputPortsForIdentityResponse) getInputPortsForUserRes()  {}
 
 // Ref: #/components/schemas/GetInputPortsForOutputPortResponse
 type GetInputPortsForOutputPortResponse struct {
@@ -8280,6 +8285,7 @@ func (*HTTPValidationError) getGovernanceRes()                                  
 func (*HTTPValidationError) getGroupMembersRes()                                   {}
 func (*HTTPValidationError) getGroupRes()                                          {}
 func (*HTTPValidationError) getGroupsRes()                                         {}
+func (*HTTPValidationError) getInputPortsForGroupRes()                             {}
 func (*HTTPValidationError) getInputPortsForOutputPortRes()                        {}
 func (*HTTPValidationError) getInputPortsForUserRes()                              {}
 func (*HTTPValidationError) getJwtTokenRes()                                       {}
@@ -8359,6 +8365,7 @@ func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()                
 func (*HTTPValidationError) requestDataProductRoleAssignmentRes()                  {}
 func (*HTTPValidationError) requestInputPortsForDataProductRes()                   {}
 func (*HTTPValidationError) requestInputPortsForExplorationRes()                   {}
+func (*HTTPValidationError) requestInputPortsForGroupRes()                         {}
 func (*HTTPValidationError) requestInputPortsForUserRes()                          {}
 func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()                   {}
 func (*HTTPValidationError) revokeAdminRes()                                       {}
@@ -15710,6 +15717,18 @@ func (s *RequestInputPortsForExplorationResponse) SetInputPortIds(val []uuid.UUI
 
 func (*RequestInputPortsForExplorationResponse) requestInputPortsForExplorationRes() {}
 
+type RequestInputPortsForGroupBadRequestApplicationJSON jx.Raw
+
+func (*RequestInputPortsForGroupBadRequestApplicationJSON) requestInputPortsForGroupRes() {}
+
+type RequestInputPortsForGroupConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForGroupConflictApplicationJSON) requestInputPortsForGroupRes() {}
+
+type RequestInputPortsForGroupNotFoundApplicationJSON jx.Raw
+
+func (*RequestInputPortsForGroupNotFoundApplicationJSON) requestInputPortsForGroupRes() {}
+
 // Ref: #/components/schemas/RequestInputPortsForIdentityRequest
 type RequestInputPortsForIdentityRequest struct {
 	OutputPorts   []RequestInputPortsForAbstractDataProductRequestItem `json:"output_ports"`
@@ -15751,7 +15770,8 @@ func (s *RequestInputPortsForIdentityResponse) SetInputPortIds(val []uuid.UUID) 
 	s.InputPortIds = val
 }
 
-func (*RequestInputPortsForIdentityResponse) requestInputPortsForUserRes() {}
+func (*RequestInputPortsForIdentityResponse) requestInputPortsForGroupRes() {}
+func (*RequestInputPortsForIdentityResponse) requestInputPortsForUserRes()  {}
 
 type RequestInputPortsForUserBadRequestApplicationJSON jx.Raw
 

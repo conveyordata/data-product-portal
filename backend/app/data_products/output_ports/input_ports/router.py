@@ -1,3 +1,4 @@
+from typing import Iterable
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -31,6 +32,7 @@ from app.database.deps import DbSession
 from app.events.enums import EventEntityType, EventType
 from app.events.schema import CreateEvent
 from app.events.service import EventService
+from app.identities.service import IdentityService
 from app.users.notifications.service import NotificationService
 
 router = APIRouter(
@@ -66,7 +68,7 @@ def grant_output_port_access(
 ) -> None:
     match body:
         case GrantOutputPortAccessRequest(consuming_identity_id=UUID() as identity_id):
-            AbstractDataProductService(db).grant_output_port_access_to_identity(
+            IdentityService(db).grant_output_port_access(
                 identity_id=identity_id,
                 data_product_id=data_product_id,
                 output_port_id=output_port_id,
@@ -80,6 +82,7 @@ def grant_output_port_access(
                 output_port_id,
                 identity_id,
                 authenticated_user.id,
+                NotificationService(db).get_identity_user_ids([identity_id]),
             )
         case GrantOutputPortAccessRequest(
             consuming_abstract_data_product_id=UUID() as consumer_id
@@ -121,6 +124,7 @@ def _record_identity_event(
     output_port_id: UUID,
     identity_id: UUID,
     actor_id: UUID,
+    receiver_ids: Iterable[UUID],
 ) -> None:
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -132,8 +136,10 @@ def _record_identity_event(
             actor_id=actor_id,
         ),
     )
-    NotificationService(db).create_identity_consumer_notifications(
-        output_port_id=output_port_id, identity_id=identity_id, event_id=event_id
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=output_port_id,
+        event_id=event_id,
+        extra_receiver_ids=receiver_ids,
     )
 
 
@@ -185,7 +191,7 @@ def approve_output_port_as_input_port(
         case ApproveOutputPortAsInputPortRequest(
             consuming_identity_id=UUID() as identity_id
         ):
-            InputPortService(db).approve_identity_request(
+            requested_by_id = InputPortService(db).approve_identity_request(
                 data_product_id=data_product_id,
                 output_port_id=output_port_id,
                 consuming_identity_id=identity_id,
@@ -198,6 +204,10 @@ def approve_output_port_as_input_port(
                 output_port_id,
                 identity_id,
                 authenticated_user.id,
+                [
+                    requested_by_id,
+                    *NotificationService(db).get_identity_user_ids([identity_id]),
+                ],
             )
         case ApproveOutputPortAsInputPortRequest(
             consuming_data_product_id=UUID() as consumer_id
@@ -254,7 +264,7 @@ def deny_output_port_as_input_port(
         case DenyOutputPortAsInputPortRequest(
             consuming_identity_id=UUID() as identity_id
         ):
-            InputPortService(db).deny_identity_request(
+            requested_by_id = InputPortService(db).deny_identity_request(
                 data_product_id=data_product_id,
                 output_port_id=output_port_id,
                 consuming_identity_id=identity_id,
@@ -267,6 +277,7 @@ def deny_output_port_as_input_port(
                 output_port_id,
                 identity_id,
                 authenticated_user.id,
+                [requested_by_id, identity_id],
             )
         case DenyOutputPortAsInputPortRequest(
             consuming_data_product_id=UUID() as consumer_id
@@ -379,6 +390,7 @@ def revoke_output_port_as_input_port(
                 output_port_id,
                 identity_id,
                 authenticated_user.id,
+                NotificationService(db).get_identity_user_ids([identity_id]),
             )
         case RevokeOutputPortAsInputPortRequest(
             consuming_data_product_id=UUID() as consumer_id

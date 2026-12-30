@@ -1,4 +1,4 @@
-import { HttpResponse, http } from 'msw';
+import { delay, HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cart from '@/pages/cart/cart.page.tsx';
 import {
@@ -7,28 +7,34 @@ import {
     OutputPortAccessFunction,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { InputPortStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
-import type { RequestInputPortsForIdentityRequest } from '@/store/api/services/generated/usersApi.ts';
 import { DataProductChoiceOptions } from '@/store/features/cart/cart-slice.ts';
+import { mockGroup, mockIdentitiesHttp } from '@/tests/mocks/identities.ts';
 import { mockGetOutputPorts, mockOutputPorts } from '@/tests/mocks/outputPorts.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { mockUsers } from '@/tests/mocks/users.ts';
 import { act, renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
 
-const FOR_MYSELF = 'I want access for myself';
+const FOR_IDENTITIES = 'I want access for myself or others';
 const EXPLORE = 'I want to explore this data';
 const BUILD = 'I want to build Data Products';
 const SUBMIT = 'Submit access requests';
 const JUSTIFICATION = 'Explain why you need access to these Output Ports';
-const ALREADY_REQUESTED = /You already have access to/;
+const ALREADY_REQUESTED = /The selected user or group already has access to/;
 
 type CartItem = {
     id: string;
     allowed?: AllowedConsumers;
     accessFunction?: OutputPortAccessFunction;
     myAccess?: InputPortStatus;
+    groupAccess?: InputPortStatus;
 };
 
-const renderCart = (items: CartItem[], savedChoice: DataProductChoiceOptions | null = null) => {
+const renderCart = (
+    items: CartItem[],
+    savedChoice: DataProductChoiceOptions | null = null,
+    currentUser = mockUsers[0],
+) => {
+    mockIdentitiesHttp();
     mockGetOutputPorts(
         items.map(
             ({
@@ -45,40 +51,46 @@ const renderCart = (items: CartItem[], savedChoice: DataProductChoiceOptions | n
         ),
     );
     const submitted = vi.fn();
+    const lookedUp = vi.fn();
     server.use(
-        http.get(`*/api/v2/users/${mockUsers[0].id}/input_ports`, () =>
-            HttpResponse.json({
-                input_ports: items
-                    .filter(({ myAccess }) => myAccess)
-                    .map(({ id, myAccess }) => ({
-                        output_port_id: id,
-                        status: myAccess,
-                        current_request: { decision: myAccess },
-                    })),
-            }),
-        ),
-        http.post(`*/api/v2/users/${mockUsers[0].id}/input_ports`, async ({ request }) => {
-            const body = (await request.json()) as RequestInputPortsForIdentityRequest;
-            submitted(body);
+        http.get('*/api/v2/:kind/:id/input_ports', ({ params }) => {
+            lookedUp(`${params.kind}/${params.id}`);
+            const accessOf = ({ id, myAccess, groupAccess }: CartItem) => {
+                if (params.id === mockGroup.id) return groupAccess;
+                if (params.id === mockUsers[0].id) return myAccess;
+                return id === 'free' ? undefined : InputPortStatus.Approved;
+            };
             return HttpResponse.json({
-                input_port_ids: body.output_ports.map(({ output_port_id }) => output_port_id),
+                input_ports: items
+                    .map((item) => ({ output_port_id: item.id, status: accessOf(item) }))
+                    .filter(({ status }) => status)
+                    .map((inputPort) => ({ ...inputPort, current_request: { decision: inputPort.status } })),
             });
         }),
+        http.post('*/api/v2/:kind/:id/input_ports', async ({ params, request }) => {
+            submitted(`${params.kind}/${params.id}`, await request.json());
+            return HttpResponse.json({ input_port_ids: ['input-port-1'] });
+        }),
     );
-    const { rerender } = renderWithProviders(<Cart />, {
+    const { rerender, unmount } = renderWithProviders(<Cart />, {
         routerProps: { initialEntries: ['/cart'] },
         preloadedState: {
             cart: { DatasetIds: items.map(({ id }) => id), dataProductTypeChoice: savedChoice },
         },
-        currentUser: mockUsers[0],
+        currentUser,
     });
-    return { submitted, rerender };
+    return { submitted, lookedUp, rerender, unmount };
 };
 
 const tile = async (title: string) => (await screen.findByText(title)).closest('.ant-card');
+const selected = (name: string) => screen.getByTitle(name);
+const pick = async (user: ReturnType<typeof userEvent.setup>, search: string, name: string) => {
+    await user.type(screen.getByLabelText('Who needs access?'), search);
+    await user.click(await screen.findByText(name, { selector: '.ant-select-item-option .ant-typography' }));
+};
 const submitButton = async () => (await screen.findByText(SUBMIT)).closest('button');
 
-describe('Cart for yourself', () => {
+describe('Cart for yourself or others', () => {
     beforeEach(() => localStorage.clear());
     afterEach(() => localStorage.clear());
 
@@ -86,18 +98,83 @@ describe('Cart for yourself', () => {
         const user = userEvent.setup();
         const { submitted } = renderCart([{ id: 'a' }, { id: 'b' }]);
 
-        await user.click(await screen.findByText(FOR_MYSELF));
+        await user.click(await screen.findByText(FOR_IDENTITIES));
         await user.type(await screen.findByPlaceholderText(JUSTIFICATION), 'Quarterly forecast');
         await waitFor(async () => expect(await submitButton()).toBeEnabled());
         await user.click(await screen.findByText(SUBMIT));
 
         await waitFor(() =>
-            expect(submitted).toHaveBeenCalledWith({
+            expect(submitted).toHaveBeenCalledWith(`users/${mockUsers[0].id}`, {
                 output_ports: [{ output_port_id: 'a' }, { output_port_id: 'b' }],
                 justification: 'Quarterly forecast',
             }),
         );
         expect(await screen.findByText(/Your cart is empty/)).toBeInTheDocument();
+    });
+
+    it.each([
+        { search: 'bob@example.com', name: 'Bob Jones', path: `users/${mockUsers[1].id}` },
+        { search: 'finance', name: 'Finance Team', path: `groups/${mockGroup.id}` },
+    ])('requests access for $name instead of yourself', async ({ search, name, path }) => {
+        const user = userEvent.setup();
+        const { submitted } = renderCart([{ id: 'free' }]);
+        await user.click(await screen.findByText(FOR_IDENTITIES));
+
+        await pick(user, search, name);
+        await user.type(await screen.findByPlaceholderText(JUSTIFICATION), 'Quarterly forecast');
+        await waitFor(async () => expect(await submitButton()).toBeEnabled());
+        await user.click(await screen.findByText(SUBMIT));
+
+        await waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
+        expect(submitted).toHaveBeenCalledWith(path, {
+            output_ports: [{ output_port_id: 'free' }],
+            justification: 'Quarterly forecast',
+        });
+        expect(await screen.findByText(/Your cart is empty/)).toBeInTheDocument();
+    });
+
+    it('checks existing access of the selected group instead of your own', async () => {
+        const user = userEvent.setup();
+        renderCart([
+            { id: 'a', myAccess: InputPortStatus.Approved },
+            { id: 'b', groupAccess: InputPortStatus.Pending },
+        ]);
+        await user.click(await screen.findByText(FOR_IDENTITIES));
+        expect(await screen.findByText(ALREADY_REQUESTED)).toBeInTheDocument();
+
+        await pick(user, 'finance', 'Finance Team');
+        await user.click(await screen.findByText('Remove from cart'));
+
+        await waitFor(async () => expect(await submitButton()).toBeEnabled());
+        expect(screen.getByText('Port a')).toBeInTheDocument();
+        expect(screen.queryByText('Port b')).not.toBeInTheDocument();
+    });
+
+    it('keeps who you picked when returning to the cart, but not for another user', async () => {
+        const user = userEvent.setup();
+        const { rerender, unmount } = renderCart([{ id: 'a' }], DataProductChoiceOptions.identity);
+        await screen.findByPlaceholderText(JUSTIFICATION);
+        await pick(user, 'finance', 'Finance Team');
+
+        rerender(<div />);
+        rerender(<Cart />);
+        await waitFor(() => expect(selected('Finance Team')).toBeInTheDocument());
+        unmount();
+
+        const reloaded = renderCart([{ id: 'a' }], DataProductChoiceOptions.identity);
+        server.use(
+            http.get('*/api/v2/groups', async () => {
+                await delay(200);
+                return HttpResponse.json({ groups: [mockGroup] });
+            }),
+        );
+        await waitFor(() => expect(reloaded.lookedUp).toHaveBeenCalledWith(`groups/${mockGroup.id}`));
+        expect(reloaded.lookedUp).not.toHaveBeenCalledWith(`users/${mockGroup.id}`);
+        reloaded.unmount();
+
+        renderCart([{ id: 'a' }], DataProductChoiceOptions.identity, mockUsers[1]);
+        await waitFor(() => expect(selected('Bob Jones')).toBeInTheDocument());
+        expect(screen.queryByTitle('Finance Team')).not.toBeInTheDocument();
     });
 
     it('keeps the cart when the API refuses the request', async () => {
@@ -111,7 +188,7 @@ describe('Cart for yourself', () => {
             }),
         );
 
-        await user.click(await screen.findByText(FOR_MYSELF));
+        await user.click(await screen.findByText(FOR_IDENTITIES));
         await user.type(await screen.findByPlaceholderText(JUSTIFICATION), 'Quarterly forecast');
         await waitFor(async () => expect(await submitButton()).toBeEnabled());
         await user.click(await screen.findByText(SUBMIT));
@@ -136,7 +213,7 @@ describe('Cart for yourself', () => {
                 return HttpResponse.json({ input_port_ids: ['ip-1'] });
             }),
         );
-        await user.click(await screen.findByText(FOR_MYSELF));
+        await user.click(await screen.findByText(FOR_IDENTITIES));
         await user.type(await screen.findByPlaceholderText(JUSTIFICATION), 'Quarterly forecast');
         await waitFor(async () => expect(await submitButton()).toBeEnabled());
         await user.click(await screen.findByText(SUBMIT));
@@ -154,7 +231,7 @@ describe('Cart for yourself', () => {
         const user = userEvent.setup();
         renderCart([{ id: 'a' }]);
 
-        await user.click(await screen.findByText(FOR_MYSELF));
+        await user.click(await screen.findByText(FOR_IDENTITIES));
 
         expect(await screen.findByText('Permanent access')).toBeInTheDocument();
         expect(screen.queryByText(/Create a new/)).not.toBeInTheDocument();
@@ -163,17 +240,17 @@ describe('Cart for yourself', () => {
     it.each([
         { allowed: AllowedConsumers.All, greyedOut: [] },
         { allowed: AllowedConsumers.Identities, greyedOut: [EXPLORE, BUILD] },
-        { allowed: AllowedConsumers.DataProductsAndExplorations, greyedOut: [FOR_MYSELF] },
+        { allowed: AllowedConsumers.DataProductsAndExplorations, greyedOut: [FOR_IDENTITIES] },
     ])('keeps the tiles in the same place when the cart allows $allowed', async ({ allowed, greyedOut }) => {
         renderCart([{ id: 'a', allowed }]);
 
         for (const title of greyedOut) {
             await waitFor(async () => expect(await tile(title)).toHaveAttribute('aria-disabled', 'true'));
         }
-        await screen.findByText(FOR_MYSELF);
+        await screen.findByText(FOR_IDENTITIES);
         expect(
             screen.getAllByText(/^I want (to explore|to build|access)/).map(({ textContent }) => textContent),
-        ).toEqual([EXPLORE, BUILD, FOR_MYSELF]);
+        ).toEqual([EXPLORE, BUILD, FOR_IDENTITIES]);
     });
 
     it('preselects the tile when the cart only allows users and groups', async () => {
@@ -197,8 +274,8 @@ describe('Cart for yourself', () => {
     ])('greys the tile out for one Output Port and explains it on hover: $reason', async ({ item, reason }) => {
         const user = userEvent.setup();
         renderCart([item, { id: 'b' }]);
-        await waitFor(async () => expect(await tile(FOR_MYSELF)).toHaveAttribute('aria-disabled', 'true'));
-        const title = screen.getByText(FOR_MYSELF);
+        await waitFor(async () => expect(await tile(FOR_IDENTITIES)).toHaveAttribute('aria-disabled', 'true'));
+        const title = screen.getByText(FOR_IDENTITIES);
 
         expect(title.className).toBe(screen.getByText(EXPLORE).className);
         expect(screen.getByText('Use it directly, for example to open a dashboard or app')).toBeInTheDocument();
@@ -247,7 +324,7 @@ describe('Cart for yourself', () => {
 
         expect(await screen.findByText(/don't allow Data Products and Explorations: Port a\./)).toBeInTheDocument();
         expect(screen.getByText(/don't allow users and groups: Port b\./)).toBeInTheDocument();
-        for (const title of [EXPLORE, BUILD, FOR_MYSELF]) {
+        for (const title of [EXPLORE, BUILD, FOR_IDENTITIES]) {
             expect(await tile(title)).toHaveAttribute('aria-disabled', 'true');
         }
     });
@@ -270,7 +347,7 @@ describe('Cart for yourself', () => {
             const user = userEvent.setup();
             renderCart([{ id: 'a', myAccess }, { id: 'b' }]);
 
-            await user.click(await screen.findByText(FOR_MYSELF));
+            await user.click(await screen.findByText(FOR_IDENTITIES));
 
             const alert = within((await screen.findByText(ALREADY_REQUESTED)).closest('[role="alert"]') as HTMLElement);
             expect(await submitButton()).toBeDisabled();
@@ -288,7 +365,7 @@ describe('Cart for yourself', () => {
         const user = userEvent.setup();
         renderCart([{ id: 'a', myAccess: InputPortStatus.Denied }]);
 
-        await user.click(await screen.findByText(FOR_MYSELF));
+        await user.click(await screen.findByText(FOR_IDENTITIES));
 
         await waitFor(async () => expect(await submitButton()).toBeEnabled());
         expect(screen.queryByText(ALREADY_REQUESTED)).not.toBeInTheDocument();
@@ -298,7 +375,7 @@ describe('Cart for yourself', () => {
         const user = userEvent.setup();
         const item: CartItem = { id: 'a', myAccess: InputPortStatus.Pending };
         const { rerender } = renderCart([item]);
-        await user.click(await screen.findByText(FOR_MYSELF));
+        await user.click(await screen.findByText(FOR_IDENTITIES));
         await screen.findByText(ALREADY_REQUESTED);
 
         rerender(<div />);

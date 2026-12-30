@@ -52,6 +52,25 @@ describe('getNotificationDisplayName', () => {
             'Orders Output Port Output Port access for the Customer 360 Data Product is expiring soon',
         );
     });
+
+    it('tells for whom access was requested', () => {
+        const { container } = renderWithProviders(
+            <div>
+                {getNotificationDisplayName(
+                    t,
+                    EventType.DATA_PRODUCT_DATASET_LINK_REQUESTED,
+                    EventEntityType.OutputPort,
+                    'Orders',
+                    EventEntityType.Identity,
+                    'Jane Doe',
+                    <span />,
+                    <span />,
+                )}
+            </div>,
+        );
+
+        expect(container).toHaveTextContent('Orders Output Port access has been requested for Jane Doe');
+    });
 });
 
 describe('getEventTypeDisplayName', () => {

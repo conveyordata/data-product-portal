@@ -251,6 +251,11 @@ type GetGroupMembersParams struct {
 	ID uuid.UUID
 }
 
+// GetInputPortsForGroupParams is parameters of get_input_ports_for_group operation.
+type GetInputPortsForGroupParams struct {
+	ID uuid.UUID
+}
+
 // GetInputPortsForOutputPortParams is parameters of get_input_ports_for_output_port operation.
 type GetInputPortsForOutputPortParams struct {
 	DataProductID uuid.UUID
@@ -639,6 +644,11 @@ type RequestInputPortsForDataProductParams struct {
 
 // RequestInputPortsForExplorationParams is parameters of request_input_ports_for_exploration operation.
 type RequestInputPortsForExplorationParams struct {
+	ID uuid.UUID
+}
+
+// RequestInputPortsForGroupParams is parameters of request_input_ports_for_group operation.
+type RequestInputPortsForGroupParams struct {
 	ID uuid.UUID
 }
 
