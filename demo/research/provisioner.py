@@ -30,6 +30,10 @@ def get(path: str) -> list[dict]:
     return next(iter(fetch(path).json().values()))
 
 
+def dataset_of(product: dict) -> str:
+    return product["namespace"].replace("-", "_")
+
+
 def approved_readers() -> dict[str, set[str]]:
     readers = {}
     for product in get("data_products"):
@@ -45,8 +49,9 @@ def approved_readers() -> dict[str, set[str]]:
             }
             for link in fetch(path).json()["technical_asset_links"]:
                 table = link["technical_asset"]["configuration"]
-                name = f"{table['dataset']}.{table['table']}"
-                readers.setdefault(name, set()).update(approved)
+                if table["dataset"] == dataset_of(product):
+                    name = f"{table['dataset']}.{table['table']}"
+                    readers.setdefault(name, set()).update(approved)
     return readers
 
 
@@ -81,6 +86,7 @@ def table_owners() -> dict[str, str]:
         ]
         for product in get("data_products")
         for asset in get(f"data_products/{product['id']}/technical_assets")
+        if asset["configuration"]["dataset"] == dataset_of(product)
     }
 
 

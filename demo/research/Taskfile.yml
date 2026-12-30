@@ -34,6 +34,7 @@ tasks:
         COMPOSE_PROFILES=gcp
         task reset
       - bq rm -r -f --dataset {{.GCP_PROJECT_ID}}:project_budget_check
+      - docker compose --profile gcp up -d --force-recreate --no-deps rstudio
 
   setup-gcp:
     desc: Create the made-up tables and the accounts of the two products that read them, once per project

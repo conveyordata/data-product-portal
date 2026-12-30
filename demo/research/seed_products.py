@@ -31,6 +31,8 @@ def ids(path: str, key: str = "name") -> dict[str, str]:
 
 def data_model(tables: list[dict]) -> dict:
     return {
+        "apiVersion": "v3.1.0",
+        "kind": "DataContract",
         "schema": [
             {
                 "name": table["name"],
@@ -49,7 +51,7 @@ def data_model(tables: list[dict]) -> dict:
                 ],
             }
             for table in tables
-        ]
+        ],
     }
 
 
