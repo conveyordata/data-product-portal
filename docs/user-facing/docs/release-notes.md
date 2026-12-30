@@ -64,6 +64,7 @@ In the cart, **I want access for myself or others** requests permanent access fo
 - **[API/UI]**: Email the people who can approve when access is requested or renewed for an existing Exploration ([#5287](https://github.com/conveyordata/data-product-portal/pull/5287))
 - **[API/SDK/CLI]**: Clear a field when an update sends it empty, and reject an empty `name` when updating a Data Product, Output Port or Technical Asset
 - **[API]**: Move Output Ports hidden from the user to the new default when an access duration type is removed; to repair ones already stuck on a removed type, tick **Alternative allowed** under **Settings → Access Policy → Access Durations** and untick it after a few seconds ([#5328](https://github.com/conveyordata/data-product-portal/pull/5328))
+- **[API/UI]**: Let admins delete any Exploration, so one whose owner is deactivated can be removed
 
 ## 0.9.0
 

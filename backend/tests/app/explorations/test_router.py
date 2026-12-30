@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
 import faker
@@ -451,6 +451,28 @@ class TestExplorationRouter:
         )
         GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
         response = client.delete(f"{ROUTE}/{exploration.id}")
+        assert response.status_code == 403, response.text
+
+    def test_delete_exploration__admin_deletes_exploration_of_deactivated_owner(
+        self, client, admin
+    ):
+        owner = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        exploration_id = ExplorationFactory(owner=owner).id
+        response = client.delete(f"{ROUTE}/{exploration_id}")
+        assert response.status_code == 200, response.text
+        assert client.get(f"{ROUTE}/{exploration_id}").status_code == 404
+
+    def test_delete_exploration__admin_gets_404_for_unknown_exploration(
+        self, client, admin
+    ):
+        response = client.delete(f"{ROUTE}/{uuid.uuid4()}")
+        assert response.status_code == 404, response.text
+
+    def test_remove_input_port_for_exploration__admin_who_is_not_owner_returns_403(
+        self, client, admin
+    ):
+        exploration = ExplorationFactory(owner=UserFactory())
+        response = client.delete(f"{ROUTE}/{exploration.id}/input_ports/{uuid.uuid4()}")
         assert response.status_code == 403, response.text
 
     def test_delete_exploration_with_finalizers_returns_202(

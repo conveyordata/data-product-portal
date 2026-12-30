@@ -7,6 +7,7 @@ from sqlalchemy import asc, select
 from sqlalchemy.orm import joinedload
 
 from app.abstract_data_product.service import AbstractDataProductService
+from app.authorization.admin.elevations import AdminElevations
 from app.configuration.domains.service import DomainService
 from app.database.deps import DbSession
 from app.resource_names.validator import NamespaceValidator
@@ -63,6 +64,13 @@ class ExplorationService(AbstractDataProductService):
                 detail="You are not the owner of this exploration",
             )
         return exploration
+
+    def ensure_can_delete(self, id: UUID, authenticated_user: User) -> None:
+        # An admin must be able to clean up after an owner who can't sign in anymore
+        if AdminElevations(self.db).is_admin(authenticated_user.id):
+            self.get_exploration(id, authenticated_user)
+        else:
+            self.ensure_owner(id, authenticated_user)
 
     def remove_exploration(self, id: UUID) -> ExplorationModel:
         exploration = self.db.get(ExplorationModel, id)

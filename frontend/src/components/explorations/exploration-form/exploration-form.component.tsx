@@ -9,12 +9,14 @@ import { ExplorationFormItems } from '@/components/explorations/exploration-form
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { FORM_GRID_WRAPPER_COLS } from '@/constants/form.constants.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     type Exploration,
     useGetExplorationQuery,
     useRemoveExplorationMutation,
 } from '@/store/api/services/generated/explorationsApi.ts';
 import { ApplicationPaths, createExplorationIdPath } from '@/types/navigation.ts';
+import { isElevated } from '@/utils/admin.helper.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
 type Props = {
@@ -25,6 +27,7 @@ export function ExplorationForm({ explorationId }: Props) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
+    const { data: admin } = useGetAdminElevationQuery();
 
     const [deleteExploration, { isLoading: isDeleting, isSuccess: isDeleted }] = useRemoveExplorationMutation();
     const { data: currentExploration, isLoading } = useGetExplorationQuery(explorationId ?? '', {
@@ -47,7 +50,7 @@ export function ExplorationForm({ explorationId }: Props) {
         ]);
     }, [t, setBreadcrumbs, currentExploration]);
 
-    const canDelete = currentExploration?.owner.id === currentUser?.id;
+    const canDelete = isElevated(admin) || currentExploration?.owner.id === currentUser?.id;
 
     const [form] = Form.useForm<Exploration>();
 
