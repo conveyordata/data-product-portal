@@ -4,9 +4,9 @@ import { getScoreBracket, ScoreBracket } from '@/utils/governance-score.helper.t
 export function useScoreColor() {
     const { token } = theme.useToken();
     const colors = {
-        [ScoreBracket.Low]: { stroke: token.colorError, tag: 'error' },
-        [ScoreBracket.Middle]: { stroke: token.orange6, tag: 'orange' },
-        [ScoreBracket.High]: { stroke: token.colorSuccess, tag: 'success' },
+        [ScoreBracket.Low]: { stroke: token.colorError, text: token.colorError, tag: 'error' },
+        [ScoreBracket.Middle]: { stroke: token.volcano6, text: token.colorWarning, tag: 'warning' },
+        [ScoreBracket.High]: { stroke: token.colorSuccess, text: token.colorSuccess, tag: 'success' },
     };
     return (score: number) => colors[getScoreBracket(score)];
 }
