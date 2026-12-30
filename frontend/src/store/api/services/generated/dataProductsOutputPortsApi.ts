@@ -660,8 +660,9 @@ export type GetDataProductOutputPortsResponse = {
 export type CreateOutputPortResponse = {
   id: string;
 };
+export type AppSharedSchemaNonEmptyStr3 = string;
 export type CreateOutputPortRequest = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   namespace: string;
   description: string;
   access_type_id: string;
@@ -737,7 +738,7 @@ export type UpdateOutputPortResponse = {
   id: string;
 };
 export type OutputPortUpdate = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   namespace: string;
   description: string;
   access_type_id: string;

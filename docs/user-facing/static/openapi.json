@@ -12642,8 +12642,7 @@
       "CreateOutputPortRequest": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -12984,8 +12983,7 @@
       "DataProductCreate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -13971,8 +13969,7 @@
       "DataProductUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -19161,8 +19158,7 @@
       "OutputPortUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -20794,8 +20790,7 @@
       "TechnicalAssetUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "description": {
             "type": "string",

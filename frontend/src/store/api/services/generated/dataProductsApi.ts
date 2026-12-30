@@ -360,6 +360,7 @@ export type ValidationError = {
 export type HttpValidationError = {
   detail?: ValidationError[];
 };
+export type AppSharedSchemaNonEmptyStr3 = string;
 export type RequestInputPortsForAbstractDataProductRequestItem = {
   output_port_id: string;
   access_mode_id?: string | null;
@@ -369,7 +370,7 @@ export type RequestInputPortsForDataProductRequest = {
   justification: string;
 };
 export type DataProductCreate = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   namespace: string;
   description: string;
   type_id: string;
@@ -452,7 +453,7 @@ export type InvalidEnvironmentConfigurationResponse = {
   detail: string | EnvironmentFieldError[];
 };
 export type DataProductUpdate = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   namespace: string;
   description: string;
   type_id: string;

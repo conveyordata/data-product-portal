@@ -304,7 +304,7 @@ class DataProductService(AbstractDataProductService):
                 new_tags = self._get_tags(v)
                 current_data_product.tags = new_tags
             else:
-                setattr(current_data_product, k, v) if v else None
+                setattr(current_data_product, k, v)
         if data_product.environment_ids is not None:
             self._set_environments(current_data_product, data_product.environment_ids)
         self.db.flush()

@@ -5,11 +5,11 @@ from annotated_types import MinLen
 
 from app.configuration.access_durations.enums import AccessDurationType
 from app.data_products.output_ports.status import OutputPortStatus
-from app.shared.schema import ORMModel
+from app.shared.schema import NonEmptyStr, ORMModel
 
 
 class OutputPortUpdate(ORMModel):
-    name: str
+    name: NonEmptyStr
     namespace: str
     description: str
     access_type_id: UUID

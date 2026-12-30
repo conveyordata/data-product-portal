@@ -833,6 +833,17 @@ func (s *CreateOutputPortRequest) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
+		if err := s.Name.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "name",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if err := s.DataProductAccessDurationType.Validate(); err != nil {
 			return err
 		}
@@ -1022,6 +1033,17 @@ func (s *DataProductCreate) Validate() error {
 	}
 
 	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Name.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "name",
+			Error: err,
+		})
+	}
 	if err := func() error {
 		if value, ok := s.EnvironmentIds.Get(); ok {
 			if err := func() error {
@@ -1687,6 +1709,17 @@ func (s *DataProductUpdate) Validate() error {
 	}
 
 	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Name.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "name",
+			Error: err,
+		})
+	}
 	if err := func() error {
 		if value, ok := s.EnvironmentIds.Get(); ok {
 			if err := func() error {
@@ -6213,6 +6246,17 @@ func (s *OutputPortUpdate) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
+		if err := s.Name.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "name",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if err := s.DataProductAccessDurationType.Validate(); err != nil {
 			return err
 		}
@@ -7105,6 +7149,17 @@ func (s *TechnicalAssetUpdate) Validate() error {
 	}
 
 	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Name.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "name",
+			Error: err,
+		})
+	}
 	if err := func() error {
 		if s.TagIds == nil {
 			return errors.New("nil is invalid value")

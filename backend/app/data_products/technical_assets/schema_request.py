@@ -6,7 +6,7 @@ from pydantic import Field, model_validator
 
 from app.data_products.technical_assets.enums import TechnicalMapping
 from app.data_products.technical_assets.status import TechnicalAssetStatus
-from app.shared.schema import ORMModel
+from app.shared.schema import NonEmptyStr, ORMModel
 from app.technical_asset_configuration.schema_union import DataOutputConfiguration
 
 
@@ -73,7 +73,7 @@ class DataOutputCreate(CreateTechnicalAssetRequest):
 
 
 class TechnicalAssetUpdate(ORMModel):
-    name: str
+    name: NonEmptyStr
     description: str
     tag_ids: list[UUID]
 
