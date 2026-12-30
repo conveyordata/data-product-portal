@@ -55,8 +55,9 @@ const datamindedThemeConfig: ThemeConfig = {
         },
         Table: {
             // Tints of the primary colour. antd's grey for a hovered row is barely visible, and the sorted column gets a
-            // lighter tint of the same colour.
-            rowHoverBg: primaryTint(0.14),
+            // lighter tint of the same colour. On a darker row, grey text is not readable. Orange text is not readable on
+            // this one either, so warnings in a table have an orange icon and black text.
+            rowHoverBg: primaryTint(0.12),
             bodySortBg: primaryTint(0.04),
             headerSortActiveBg: primaryTint(0.1),
         },
