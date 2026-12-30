@@ -1,17 +1,15 @@
 import { UserAddOutlined } from '@ant-design/icons';
 import { Button, Flex, Input, Tooltip } from 'antd';
-import { isBefore, parseISO, startOfToday } from 'date-fns';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { searchFilter } from '@/components/empty-state/empty-state.component.tsx';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
-    InputPortStatus,
     type OutputPortInputPort,
-    RenewalStatus,
     useGetInputPortsForOutputPortQuery,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
+import { hasAccessOrPendingRequest } from '@/utils/input-port.helper.ts';
 import { ConsumersTable } from './components/consumers-table/consumers-table.component';
 import { GrantOutputPortAccessModal } from './components/grant-output-port-access-modal.tsx';
 import { consumerId, consumerName } from './consumer.ts';
@@ -24,16 +22,6 @@ type Props = {
 function filterConsumers(inputPorts: OutputPortInputPort[], searchTerm: string) {
     const search = searchTerm.toLowerCase();
     return inputPorts.filter((inputPort) => consumerName(inputPort).toLowerCase().includes(search));
-}
-
-export function hasAccessOrPendingRequest({ status, renewal_status, current_request }: OutputPortInputPort) {
-    const { valid_until: validUntil } = current_request;
-    const isExpired = validUntil !== null && isBefore(parseISO(validUntil), startOfToday());
-    return (
-        (status === InputPortStatus.Approved && !isExpired) ||
-        status === InputPortStatus.Pending ||
-        renewal_status === RenewalStatus.Pending
-    );
 }
 
 export function ConsumersTab({ outputPortId, dataProductId }: Props) {

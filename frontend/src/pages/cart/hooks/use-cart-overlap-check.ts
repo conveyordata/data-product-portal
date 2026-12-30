@@ -4,6 +4,7 @@ import { useGetDataProductInputPortsQuery } from '@/store/api/services/generated
 import { useGetDataProductOutputPortsQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { useGetExplorationInputPortsQuery } from '@/store/api/services/generated/explorationsApi.ts';
 import { selectCartOutputPortIds } from '@/store/features/cart/cart-slice.ts';
+import { hasAccessOrPendingRequest } from '@/utils/input-port.helper.ts';
 
 export type CartOverlapCheckResult = {
     overlappingOutputPortIds: string[];
@@ -19,30 +20,28 @@ export function useCartOverlapCheck({
 }): CartOverlapCheckResult {
     const cartDatasetIds = useSelector(selectCartOutputPortIds);
 
-    const { data: { output_ports: selectedDataProductOutputPorts = [] } = {} } = useGetDataProductOutputPortsQuery(
+    const { currentData: { output_ports: selectedDataProductOutputPorts = [] } = {} } =
+        useGetDataProductOutputPortsQuery(selectedDataProductId ?? '', { skip: !selectedDataProductId });
+
+    const { currentData: { input_ports: dataProductInputPorts = [] } = {} } = useGetDataProductInputPortsQuery(
         selectedDataProductId ?? '',
-        { skip: !selectedDataProductId },
+        { skip: !selectedDataProductId, refetchOnMountOrArgChange: true },
     );
 
-    const { data: { input_ports: dataProductInputPorts = [] } = {} } = useGetDataProductInputPortsQuery(
-        selectedDataProductId ?? '',
-        { skip: !selectedDataProductId },
-    );
-
-    const { data: { input_ports: explorationInputPorts = [] } = {} } = useGetExplorationInputPortsQuery(
+    const { currentData: { input_ports: explorationInputPorts = [] } = {} } = useGetExplorationInputPortsQuery(
         selectedExplorationId ?? '',
-        { skip: !selectedExplorationId },
+        { skip: !selectedExplorationId, refetchOnMountOrArgChange: true },
     );
 
     const overlappingDataProductOutputPortIds = useMemo(() => {
         return dataProductInputPorts
-            .filter((link) => cartDatasetIds.includes(link.output_port_id))
+            .filter((link) => cartDatasetIds.includes(link.output_port_id) && hasAccessOrPendingRequest(link))
             .map((link) => link.output_port_id);
     }, [cartDatasetIds, dataProductInputPorts]);
 
     const overlappingExplorationOutputPortIds = useMemo(() => {
         return explorationInputPorts
-            .filter((link) => cartDatasetIds.includes(link.output_port_id))
+            .filter((link) => cartDatasetIds.includes(link.output_port_id) && hasAccessOrPendingRequest(link))
             .map((link) => link.output_port_id);
     }, [cartDatasetIds, explorationInputPorts]);
 

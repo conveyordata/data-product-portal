@@ -7,6 +7,11 @@ import {
     AccessDurationType,
     type GetOutputPortAccessDurationsResponse,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import {
+    InputPortRequestDecision,
+    InputPortStatus,
+    RenewalStatus,
+} from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { ResourceNameValidityType } from '@/store/api/services/generated/resourceNamesApi.ts';
 import { selectAccessModeForOutputPortInCart } from '@/store/features/cart/cart-slice.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
@@ -156,11 +161,7 @@ describe('Cart', () => {
             await user.click(selectDataProduct1);
 
             await waitFor(() => {
-                expect(
-                    screen.getByText(
-                        /Output Ports in the cart, for which the selected Data Product already has access/,
-                    ),
-                ).toBeInTheDocument();
+                expect(screen.getByText(/The selected Data Product already has access to/)).toBeInTheDocument();
             });
         });
 
@@ -188,10 +189,43 @@ describe('Cart', () => {
             await user.click(selectDataProduct1);
 
             await waitFor(() => {
-                expect(
-                    screen.getByText(/Output Ports, that are part of your selected Data Product/),
-                ).toBeInTheDocument();
+                expect(screen.getByText(/part of the selected Data Product/)).toBeInTheDocument();
             });
+        });
+
+        it('hides the Output Ports of the previous Data Product while the next one loads', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            const [first, second] = mockDataProducts;
+            mockGetOutputPorts();
+            mockDataProductsHttp();
+            mockDataProductInputPorts(first.id, []);
+            mockDataProductInputPorts(second.id, []);
+            mockDataProductOutputPorts(first.id);
+            const secondRequested = vi.fn();
+            server.use(
+                http.get(`*/api/v2/data_products/${second.id}/output_ports`, () => {
+                    secondRequested();
+                    return new Promise<never>(() => undefined);
+                }),
+            );
+            renderWithProviders(<Cart />, {
+                routerProps: { initialEntries: ['/cart'] },
+                preloadedState: { cart: { DatasetIds: ['op-1'] } },
+                currentUser: mockUsers[0],
+            });
+            await selectDataProducts(user);
+            await selectExistingDataProducts(user);
+            await user.click(await screen.findByText(first.name));
+            expect(await screen.findByText(/part of the selected Data Product/)).toBeInTheDocument();
+
+            await user.click(screen.getByRole('combobox'));
+            await user.click(await screen.findByText(second.name));
+
+            await waitFor(() => expect(secondRequested).toHaveBeenCalled());
+            await waitFor(() =>
+                expect(screen.queryByText(/part of the selected Data Product/)).not.toBeInTheDocument(),
+            );
         });
     });
 
@@ -581,9 +615,7 @@ describe('Cart', () => {
             await user.click(selectExploration1);
 
             await waitFor(() => {
-                expect(
-                    screen.getByText(/Output Ports in the cart, for which the selected Exploration already has access/),
-                ).toBeInTheDocument();
+                expect(screen.getByText(/The selected Exploration already has access to/)).toBeInTheDocument();
             });
         });
 
@@ -611,21 +643,109 @@ describe('Cart', () => {
             await user.click(selectExploration1);
 
             await waitFor(() => {
-                expect(
-                    screen.getByText(/Output Ports in the cart, for which the selected Exploration already has access/),
-                ).toBeInTheDocument();
+                expect(screen.getByText(/The selected Exploration already has access to/)).toBeInTheDocument();
             });
 
             await createNewExploration(user);
 
             await waitFor(() => {
-                expect(
-                    screen.queryByText(
-                        /Output Ports in the cart, for which the selected Exploration already has access/,
-                    ),
-                ).toBeNull();
+                expect(screen.queryByText(/The selected Exploration already has access to/)).toBeNull();
             });
         });
+    });
+
+    describe.each([
+        {
+            kind: 'Data Product',
+            choice: 'I want to build Data Products',
+            name: mockDataProducts[0].name,
+            url: `*/api/v2/data_products/${mockDataProducts[0].id}/input_ports`,
+        },
+        {
+            kind: 'Exploration',
+            choice: 'I want to explore this data',
+            name: mockExplorations[0].name,
+            url: `*/api/v2/explorations/${mockExplorations[0].id}/input_ports`,
+        },
+    ])('Cart with Output Ports an existing $kind already has', ({ kind, choice, name, url }) => {
+        const openCart = async (
+            inputPort: { status: InputPortStatus; renewal_status?: RenewalStatus },
+            validUntil?: string,
+            decision = InputPortRequestDecision.Approved,
+        ) => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            mockGetOutputPorts([
+                { ...mockOutputPorts[0], id: 'op-1', name: 'Port 1', access_modes: mockAccessModes },
+                { ...mockOutputPorts[0], id: 'op-2', name: 'Port 2', access_modes: [] },
+            ]);
+            mockDataProductsHttp();
+            mockExplorationsHttp();
+            mockDataProductOutputPorts(mockDataProducts[0].id, []);
+            server.use(
+                http.get(url, () =>
+                    HttpResponse.json({
+                        input_ports: [
+                            {
+                                output_port_id: 'op-1',
+                                current_request: { decision, valid_until: validUntil },
+                                ...inputPort,
+                            },
+                        ],
+                    }),
+                ),
+            );
+            renderWithProviders(<Cart />, {
+                routerProps: { initialEntries: ['/cart'] },
+                preloadedState: { cart: { DatasetIds: ['op-1', 'op-2'] } },
+                currentUser: mockUsers[0],
+            });
+            await user.click(await screen.findByText(choice));
+            await user.click(await screen.findByText(`Select an existing ${kind}`));
+            await user.click(await screen.findByText(name));
+            return { user };
+        };
+        const overlap = new RegExp(`The selected ${kind} already has access to`);
+        const submitButton = () => screen.getByText('Submit access requests').closest('button');
+
+        it.each([
+            { status: InputPortStatus.Approved },
+            { status: InputPortStatus.Pending },
+            { status: InputPortStatus.Expired, renewal_status: RenewalStatus.Pending },
+        ])('blocks submit until it is removed from the cart: $status $renewal_status', async (inputPort) => {
+            const { user } = await openCart(inputPort);
+            expect(await screen.findByText(overlap)).toBeInTheDocument();
+            expect(submitButton()).toBeDisabled();
+
+            await user.click(screen.getByText('Remove from cart'));
+
+            await waitFor(() => expect(submitButton()).toBeEnabled());
+            expect(screen.queryByText(overlap)).not.toBeInTheDocument();
+            expect(screen.queryByText('Port 1')).not.toBeInTheDocument();
+            expect(screen.getByText('Port 2')).toBeInTheDocument();
+        });
+
+        it.each([
+            [InputPortStatus.Denied, undefined, InputPortRequestDecision.Denied],
+            [InputPortStatus.Expired, '2000-01-01', InputPortRequestDecision.Approved],
+            [InputPortStatus.Approved, '2000-01-01', InputPortRequestDecision.Approved],
+            [InputPortStatus.Approved, undefined, InputPortRequestDecision.Denied],
+            [InputPortStatus.Revoked, undefined, InputPortRequestDecision.Approved],
+            [InputPortStatus.Cancelled, undefined, InputPortRequestDecision.Cancelled],
+        ])(
+            'allows requesting again an Output Port with %s access until %s, last %s',
+            async (status, validUntil, decision) => {
+                const { user } = await openCart({ status }, validUntil, decision);
+                await waitFor(() => expect(submitButton()).toBeDisabled());
+
+                await user.click(await screen.findByText('Port 1'));
+                await user.click(await screen.findByText('Select access mode'));
+                await user.click(await screen.findByText('Read Only'));
+
+                await waitFor(() => expect(submitButton()).toBeEnabled());
+                expect(screen.queryByText(overlap)).not.toBeInTheDocument();
+            },
+        );
     });
 
     describe('Cart should persist selection choices across navigation', () => {

@@ -250,14 +250,11 @@ class AbstractDataProductService:
             (link for link in adp.input_ports if link.output_port_id == output_port.id),
             None,
         )
-        if existing:
-            if direct_grant:
-                self.db.refresh(existing, ["requests"])
-            if not direct_grant or existing.active_grant or existing.pending_request:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Input port connection to Output Port ({output_port_id}) already exists in {adp.abstract_data_product_type} {adp.id}",
-                )
+        if existing and (existing.active_grant or existing.pending_request):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{adp.abstract_data_product_type} {adp.id} already has access to, or an open request for, Output Port {output_port_id}",
+            )
         if output_port.data_product_id == adp.id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -290,6 +287,7 @@ class AbstractDataProductService:
         )
         if not existing:
             adp.input_ports.append(input_port)
+        self.db.flush()
         return input_port
 
     @staticmethod
@@ -527,7 +525,7 @@ class AbstractDataProductService:
         *,
         actor: User,
     ) -> list[InputPortModel]:
-        input_ports = [
+        return [
             self._add_single_input_port(
                 id,
                 requested.output_port_id,
@@ -537,8 +535,6 @@ class AbstractDataProductService:
             )
             for requested in output_ports_requested
         ]
-        self.db.flush()
-        return input_ports
 
     def grant_output_port_access(
         self,

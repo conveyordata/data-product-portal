@@ -179,7 +179,7 @@ class TestRequestInputPortsDuration:
 
     @pytest.mark.parametrize(
         "status",
-        [DecisionStatus.PENDING, DecisionStatus.APPROVED, DecisionStatus.DENIED],
+        [DecisionStatus.PENDING, DecisionStatus.APPROVED],
     )
     def test_request_input_ports__fails_when_link_already_exists(self, status, session):
         actor = UserFactory()
