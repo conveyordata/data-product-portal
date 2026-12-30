@@ -12,14 +12,14 @@ import { DataProductChoiceOptions } from '@/store/features/cart/cart-slice.ts';
 import { mockGetOutputPorts, mockOutputPorts } from '@/tests/mocks/outputPorts.ts';
 import { server } from '@/tests/mocks/server.ts';
 import { mockUsers } from '@/tests/mocks/users.ts';
-import { act, renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
+import { act, renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
 
 const FOR_MYSELF = 'I want access for myself';
 const EXPLORE = 'I want to explore this data';
 const BUILD = 'I want to build Data Products';
 const SUBMIT = 'Submit access requests';
 const JUSTIFICATION = 'Explain why you need access to these Output Ports';
-const ALREADY_REQUESTED = /for which you already have access/;
+const ALREADY_REQUESTED = /You already have access to/;
 
 type CartItem = {
     id: string;
@@ -50,7 +50,11 @@ const renderCart = (items: CartItem[], savedChoice: DataProductChoiceOptions | n
             HttpResponse.json({
                 input_ports: items
                     .filter(({ myAccess }) => myAccess)
-                    .map(({ id, myAccess }) => ({ output_port_id: id, status: myAccess })),
+                    .map(({ id, myAccess }) => ({
+                        output_port_id: id,
+                        status: myAccess,
+                        current_request: { decision: myAccess },
+                    })),
             }),
         ),
         http.post(`*/api/v2/users/${mockUsers[0].id}/input_ports`, async ({ request }) => {
@@ -268,10 +272,12 @@ describe('Cart for yourself', () => {
 
             await user.click(await screen.findByText(FOR_MYSELF));
 
-            expect(await screen.findByText(ALREADY_REQUESTED)).toBeInTheDocument();
+            const alert = within((await screen.findByText(ALREADY_REQUESTED)).closest('[role="alert"]') as HTMLElement);
             expect(await submitButton()).toBeDisabled();
+            expect(alert.getByText('Port a')).toBeInTheDocument();
+            expect(alert.queryByText('Port b')).not.toBeInTheDocument();
 
-            await user.click(screen.getAllByRole('button', { name: 'delete' })[0]);
+            await user.click(screen.getByText('Remove from cart'));
 
             await waitFor(async () => expect(await submitButton()).toBeEnabled());
             expect(screen.queryByText(ALREADY_REQUESTED)).not.toBeInTheDocument();

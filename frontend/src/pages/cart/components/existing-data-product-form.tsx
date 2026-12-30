@@ -69,8 +69,9 @@ export const ExistingDataProductForm = ({ setSelectedDataProductId, cartOutputPo
         if (overlappingOutputPortIds.length > 0) {
             submitFormIssues.push({
                 key: 'overlappingOutputPortId',
+                outputPortIds: overlappingOutputPortIds,
                 value: t(
-                    'There are currently {{count}} Output Ports in the cart, for which the selected Data Product already has access, or has an access request. Please remove them from the cart before proceeding.',
+                    'The selected Data Product already has access to these Output Ports, or an open request for them:',
                     {
                         count: overlappingOutputPortIds.length,
                     },
@@ -80,12 +81,10 @@ export const ExistingDataProductForm = ({ setSelectedDataProductId, cartOutputPo
         if (selectedProductOutputPortsInCartIds.length > 0) {
             submitFormIssues.push({
                 key: 'selectedProductOutputPortsInCart',
-                value: t(
-                    'There are currently {{count}} Output Ports, that are part of your selected Data Product. Please remove them from the cart before proceeding.',
-                    {
-                        count: selectedProductOutputPortsInCartIds.length,
-                    },
-                ),
+                outputPortIds: selectedProductOutputPortsInCartIds,
+                value: t('These Output Ports are part of the selected Data Product:', {
+                    count: selectedProductOutputPortsInCartIds.length,
+                }),
             });
         }
 

@@ -45,6 +45,7 @@ In the cart, **I want access for myself** requests permanent access for you, wit
 - **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))
 - **[UI]**: Use a darker green for success colours so white text on it stays readable ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210))
 - **[UI]**: Use darker colours for warnings, errors, secondary text and placeholders so they are easier to read ([#5336](https://github.com/conveyordata/data-product-portal/pull/5336))
+- **[API/SDK/UI]**: Request access again for a Data Product or Exploration after it was denied, cancelled, revoked or has expired, and remove Output Ports it already has access to from the cart in one click ([#5325](https://github.com/conveyordata/data-product-portal/pull/5325))
 - **[API/UI]**: Approve your own access request or renewal at once when your role lets you approve requests for the Output Port ([#5285](https://github.com/conveyordata/data-product-portal/pull/5285))
 - **[Docs]**: Read the documentation as Markdown in AI assistants through `https://docs.dataproductportal.com/llms.txt`, see [using the documentation with AI assistants](intro.md#-using-the-documentation-with-ai-assistants)
 
