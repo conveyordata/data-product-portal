@@ -11,6 +11,7 @@ import (
 
 var regexMap = map[string]ogenregex.Regexp{
 	"^(?:[^/\\s][^/]*)?[^/\\s.](?:[^/]*[^/\\s])?$": ogenregex.MustCompile("^(?:[^/\\s][^/]*)?[^/\\s.](?:[^/]*[^/\\s])?$"),
+	"^v3\\.": ogenregex.MustCompile("^v3\\."),
 }
 
 type (

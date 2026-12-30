@@ -13,12 +13,16 @@ import '@/store/api/services/apiTags.ts';
 import authSlice, { setCredentials } from '@/store/api/services/auth-slice.ts';
 import { api as generatedApiSlice } from '@/store/api/services/generated/completeServiceApi.ts';
 import type { User } from '@/store/api/services/generated/usersApi.ts';
-import cartSlice, { addOutputPortToCart } from '@/store/features/cart/cart-slice.ts';
+import cartSlice, {
+    addOutputPortToCart,
+    type DataProductChoiceOptions,
+    setCartExplorationChoices,
+} from '@/store/features/cart/cart-slice.ts';
 import wizardSlice from '@/store/features/wizard/wizard-slice.ts';
 import i18n from './i18n';
 
 type TestStorePreloadedState = {
-    cart?: { DatasetIds: string[]; accessModeId?: string };
+    cart?: { DatasetIds: string[]; accessModeId?: string; dataProductTypeChoice?: DataProductChoiceOptions | null };
 };
 
 export function createTestStore() {
@@ -54,6 +58,14 @@ export function renderWithProviders(ui: ReactElement, options?: RenderWithProvid
                 addOutputPortToCart({ outputPortId: datasetId, accessModeId: preloadedState.cart.accessModeId }),
             );
         }
+    }
+    if (preloadedState?.cart?.dataProductTypeChoice) {
+        store.dispatch(
+            setCartExplorationChoices({
+                dataProductTypeChoice: preloadedState.cart.dataProductTypeChoice,
+                existingOrNewChoice: null,
+            }),
+        );
     }
 
     // biome-ignore lint/correctness/noComponentHookFactories: closes over a per-test store, see https://redux.js.org/usage/writing-tests#setting-up-a-reusable-test-render-function

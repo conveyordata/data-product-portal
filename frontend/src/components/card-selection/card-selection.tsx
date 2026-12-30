@@ -1,4 +1,4 @@
-import { Card, Flex } from 'antd';
+import { Card, Flex, Tooltip, theme } from 'antd';
 import type * as React from 'react';
 import { cloneElement } from 'react';
 import styles from './card-selection.module.scss';
@@ -9,6 +9,7 @@ type CardSelectionOption<T> = {
     icon?: React.JSX.Element;
     value: T;
     dataCy?: string;
+    disabledReason?: string;
 };
 
 type Props<T> = {
@@ -19,33 +20,44 @@ type Props<T> = {
 };
 
 export const CardSelection = <T,>({ options, onChange, value, style }: Props<T>) => {
+    const { token } = theme.useToken();
     return (
-        <Flex gap="medium" style={style}>
+        <Flex gap="medium" wrap style={style}>
             {options.map((option) => (
-                <Card
-                    key={option.value as string}
-                    style={{ flex: 1 }}
-                    hoverable
-                    onClick={() => onChange?.(option.value)}
-                    className={value === option.value ? styles.selectedCard : ''}
-                >
-                    <Card.Meta
-                        avatar={
-                            option.icon
-                                ? cloneElement(option.icon, {
-                                      className: [
-                                          option.icon.props.className,
-                                          value === option.value ? styles.selectedCardIcon : styles.selectableCardIcon,
-                                      ]
-                                          .filter(Boolean)
-                                          .join(' '),
-                                  })
-                                : undefined
-                        }
-                        title={option.title}
-                        description={option.description}
-                    />
-                </Card>
+                <Tooltip key={option.value as string} title={option.disabledReason}>
+                    <Card
+                        style={{
+                            flex: 1,
+                            ...(option.disabledReason && {
+                                backgroundColor: token.colorBgContainerDisabled,
+                                cursor: 'not-allowed',
+                            }),
+                        }}
+                        hoverable={!option.disabledReason}
+                        aria-disabled={!!option.disabledReason}
+                        onClick={option.disabledReason ? undefined : () => onChange?.(option.value)}
+                        className={value === option.value ? styles.selectedCard : ''}
+                    >
+                        <Card.Meta
+                            avatar={
+                                option.icon
+                                    ? cloneElement(option.icon, {
+                                          className: [
+                                              option.icon.props.className,
+                                              value === option.value
+                                                  ? styles.selectedCardIcon
+                                                  : styles.selectableCardIcon,
+                                          ]
+                                              .filter(Boolean)
+                                              .join(' '),
+                                      })
+                                    : undefined
+                            }
+                            title={option.title}
+                            description={option.description}
+                        />
+                    </Card>
+                </Tooltip>
             ))}
         </Flex>
     );

@@ -116,11 +116,11 @@ We follow a "Review Then Commit" workflow. All contributions are made via Pull R
 1.  **Fork the Repository:** Create a fork of the `data-product-portal` repository to your own GitHub account.
 2.  **Create a Branch:** Create a new branch from `main` for your changes. Please use a descriptive branch name (e.g., `feature/new-auth-module` or `fix/login-bug-123`).
 3.  **Develop Locally:** Make your changes, ensuring you follow the project's coding style. Make sure to add or update tests as appropriate.
-4.  **Commit Your Changes:** Use clear and descriptive commit messages. Reference the issue number in your commit messages (e.g., `feat: Add OAuth2 support (#123)`).
+4.  **Commit Your Changes:** Use a clear, descriptive title and explain in the body why the change is needed, not what changed: the diff already shows that. Reference the issue number in your commit messages (e.g., `feat: Add OAuth2 support (#123)`).
 5.  **Run Tests:** Before submitting a PR, ensure that the full test suite passes locally.
 6.  **Submit a Pull Request:** Push your branch to your fork and open a draft pull request against the `main` branch of the original repository.
     * In the PR description, link to the issue you are resolving (e.g., "Closes #123").
-    * Provide a clear summary of the changes you have made.
+    * Explain why the change is needed and why you chose this approach. Mention what changed only where the diff doesn't make it clear, such as the effect on users.
     * Copilot reviews the draft when it opens. Address its comments and re-request a review until it has nothing useful left, up to 3 rounds. Then mark the PR ready for review; the committer judges any Copilot comments still open.
 7.  **Address Feedback:** A project committer will review your PR. They may ask for changes or provide suggestions. Please address the feedback and push your changes to the same branch.
 8.  **Merging:** Once the PR is approved by a committer and all automated checks have passed, it will be merged into the `main` branch.

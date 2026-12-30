@@ -15,6 +15,7 @@ from app.authorization.role_assignments.enums import AssignmentFilter, DecisionS
 from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
 from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.data_quality.enums import DataQualityStatus
@@ -35,6 +36,7 @@ from tests.factories import (
     ExplorationFactory,
     GlobalRoleAssignmentFactory,
     InputPortFactory,
+    LifecycleFactory,
     OutputPortAccessTypeFactory,
     OutputPortFactory,
     RoleFactory,
@@ -44,7 +46,7 @@ from tests.factories import (
     TechnicalAssetTypeAllowedConsumersFactory,
     UserFactory,
 )
-from tests.session_util import holds
+from tests.session_util import holds, recorded_selects
 from tests.webhook_util import assert_event_in_queue
 
 ENDPOINT = "/api/v2/data_products/{}/output_ports"
@@ -335,6 +337,76 @@ class TestOutputPortRouter:
 
         assert updated_dataset.status_code == 200
         assert updated_dataset.json()["id"] == str(ds.id)
+
+    def test_update_output_port__clears_fields(
+        self, client, session, seed_time_bound_access_durations
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
+        )
+        ds = OutputPortFactory(
+            description="old", about="old", lifecycle=LifecycleFactory()
+        )
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=ds.id
+        )
+
+        update_payload = {
+            "name": "new_name",
+            "namespace": "new_namespace",
+            "description": "",
+            "tag_ids": [],
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
+            "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "about": None,
+            "lifecycle_id": None,
+        }
+
+        response = self.update_output_port(
+            client, ds.data_product.id, ds.id, update_payload
+        )
+
+        assert response.status_code == 200, response.text
+        session.refresh(ds)
+        assert ds.description == ""
+        assert ds.about is None
+        assert ds.lifecycle_id is None
+
+    @pytest.mark.parametrize(
+        ("field", "status_code"), [("name", 422), ("namespace", 400)]
+    )
+    def test_update_output_port__rejects_empty(
+        self, client, seed_time_bound_access_durations, field, status_code
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATASET,
+            permissions=[AuthorizationAction.OUTPUT_PORT__UPDATE_PROPERTIES],
+        )
+        ds = OutputPortFactory()
+        DatasetRoleAssignmentFactory(
+            user_id=user.id, role_id=role.id, output_port_id=ds.id
+        )
+
+        update_payload = {
+            "name": "new_name",
+            "namespace": "new_namespace",
+            "description": "new_description",
+            "tag_ids": [],
+            "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
+            "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            field: "",
+        }
+
+        response = self.update_output_port(
+            client, ds.data_product.id, ds.id, update_payload
+        )
+
+        assert response.status_code == status_code, response.text
 
     def test_update_output_port__access_type(
         self, client, session, seed_time_bound_access_durations
@@ -1359,6 +1431,54 @@ class TestGetOutputPorts:
         assert item["data_product_name"] == output_port.data_product.name
         assert item["technical_assets_count"] == 1
         assert item["abstract_data_product_count"] == 1
+
+    def test_get_output_ports__strictest_allowed_consumers(self, client):
+        unlinked = OutputPortFactory()
+        identities_only = OutputPortFactory()
+        TechnicalAssetOutputPortAssociationFactory(output_port=identities_only)
+        nobody = OutputPortFactory()
+        TechnicalAssetOutputPortAssociationFactory(output_port=nobody)
+        TechnicalAssetOutputPortAssociationFactory(
+            output_port=nobody,
+            technical_asset=TechnicalAssetFactory(
+                configuration=SizingTechnicalAssetConfigurationFactory(),
+                owner=nobody.data_product,
+            ),
+        )
+        TechnicalAssetTypeAllowedConsumersFactory(
+            allowed_consumers=AllowedConsumers.IDENTITIES
+        )
+        TechnicalAssetTypeAllowedConsumersFactory(
+            technical_asset_type="SizingTechnicalAssetConfiguration",
+            allowed_consumers=AllowedConsumers.DATA_PRODUCTS_AND_EXPLORATIONS,
+        )
+
+        response = client.get(self.ENDPOINT)
+
+        assert response.status_code == 200, response.text
+        assert {
+            port["id"]: port["allowed_consumers"]
+            for port in response.json()["output_ports"]
+        } == {
+            str(unlinked.id): "all",
+            str(identities_only.id): "identities",
+            str(nobody.id): "none",
+        }
+
+    def test_get_output_ports__query_count_is_constant(self, client, session):
+        def count_queries() -> int:
+            session.expire_all()
+            with recorded_selects() as queries:
+                assert client.get(self.ENDPOINT).status_code == 200
+            return len(queries)
+
+        TechnicalAssetOutputPortAssociationFactory()
+        count_queries()
+        baseline = count_queries()
+        for _ in range(4):
+            TechnicalAssetOutputPortAssociationFactory()
+
+        assert count_queries() == baseline
 
     @pytest.mark.parametrize("data_quality_status", [None, *DataQualityStatus])
     def test_get_output_ports__data_quality_status(self, client, data_quality_status):

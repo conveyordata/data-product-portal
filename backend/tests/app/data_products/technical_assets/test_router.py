@@ -419,6 +419,47 @@ class TestTechnicalAssetsRouter:
         assert response.status_code == 200, response.text
         assert response.json()["id"] == str(technical_asset.id)
 
+    def test_update_technical_asset__clears_description(self, client: TestClient):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__UPDATE_TECHNICAL_ASSET],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
+        )
+        technical_asset = TechnicalAssetFactory(owner=data_product, description="old")
+        response = self.update_technical_asset(
+            client,
+            {"name": "update", "description": "", "tag_ids": []},
+            data_product.id,
+            technical_asset.id,
+        )
+        assert response.status_code == 200, response.text
+
+        response = self.get_technical_asset(client, data_product.id, technical_asset.id)
+        assert response.json()["description"] == ""
+
+    def test_update_technical_asset__rejects_empty_name(self, client: TestClient):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__UPDATE_TECHNICAL_ASSET],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
+        )
+        technical_asset = TechnicalAssetFactory(owner=data_product)
+        response = self.update_technical_asset(
+            client,
+            {"name": "", "description": "update", "tag_ids": []},
+            data_product.id,
+            technical_asset.id,
+        )
+        assert response.status_code == 422, response.text
+
     def test_update_data_product_no_member(self, client: TestClient):
         technical_asset = TechnicalAssetFactory()
         response = self.update_technical_asset(

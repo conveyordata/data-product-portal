@@ -921,13 +921,19 @@ func (*ApproveOutputPortAsInputPortOKApplicationJSON) approveOutputPortAsInputPo
 
 // Ref: #/components/schemas/ApproveOutputPortAsInputPortRequest
 type ApproveOutputPortAsInputPortRequest struct {
-	ConsumingDataProductID uuid.UUID    `json:"consuming_data_product_id"`
+	ConsumingDataProductID OptNilUUID   `json:"consuming_data_product_id"`
+	ConsumingIdentityID    OptNilUUID   `json:"consuming_identity_id"`
 	DecisionNote           OptNilString `json:"decision_note"`
 }
 
 // GetConsumingDataProductID returns the value of ConsumingDataProductID.
-func (s *ApproveOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+func (s *ApproveOutputPortAsInputPortRequest) GetConsumingDataProductID() OptNilUUID {
 	return s.ConsumingDataProductID
+}
+
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *ApproveOutputPortAsInputPortRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
 }
 
 // GetDecisionNote returns the value of DecisionNote.
@@ -936,8 +942,13 @@ func (s *ApproveOutputPortAsInputPortRequest) GetDecisionNote() OptNilString {
 }
 
 // SetConsumingDataProductID sets the value of ConsumingDataProductID.
-func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+func (s *ApproveOutputPortAsInputPortRequest) SetConsumingDataProductID(val OptNilUUID) {
 	s.ConsumingDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *ApproveOutputPortAsInputPortRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // SetDecisionNote sets the value of DecisionNote.
@@ -1124,16 +1135,38 @@ type BecomeAdminOKApplicationJSON jx.Raw
 
 func (*BecomeAdminOKApplicationJSON) becomeAdminRes() {}
 
-// Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/). Only the
-// `schema` section is extracted; all other fields are ignored.
+// Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/). Only v3
+// contracts are accepted. Only the `schema` section is extracted; all other fields are ignored.
 // Ref: #/components/schemas/BitolContractRequest
 type BitolContractRequest struct {
-	Schema []SchemaObjectRequest `json:"schema"`
+	ApiVersion string                `json:"apiVersion"`
+	Kind       string                `json:"kind"`
+	Schema     []SchemaObjectRequest `json:"schema"`
+}
+
+// GetApiVersion returns the value of ApiVersion.
+func (s *BitolContractRequest) GetApiVersion() string {
+	return s.ApiVersion
+}
+
+// GetKind returns the value of Kind.
+func (s *BitolContractRequest) GetKind() string {
+	return s.Kind
 }
 
 // GetSchema returns the value of Schema.
 func (s *BitolContractRequest) GetSchema() []SchemaObjectRequest {
 	return s.Schema
+}
+
+// SetApiVersion sets the value of ApiVersion.
+func (s *BitolContractRequest) SetApiVersion(val string) {
+	s.ApiVersion = val
+}
+
+// SetKind sets the value of Kind.
+func (s *BitolContractRequest) SetKind(val string) {
+	s.Kind = val
 }
 
 // SetSchema sets the value of Schema.
@@ -1706,20 +1739,20 @@ func (*CreateOutputPortNotFoundApplicationJSON) createOutputPortRes() {}
 
 // Ref: #/components/schemas/CreateOutputPortRequest
 type CreateOutputPortRequest struct {
-	Name                          string             `json:"name"`
-	Namespace                     string             `json:"namespace"`
-	Description                   string             `json:"description"`
-	AccessTypeID                  uuid.UUID          `json:"access_type_id"`
-	DataProductAccessDurationType AccessDurationType `json:"data_product_access_duration_type"`
-	ExplorationAccessDurationType AccessDurationType `json:"exploration_access_duration_type"`
-	About                         OptNilString       `json:"about"`
-	LifecycleID                   OptNilUUID         `json:"lifecycle_id"`
-	TagIds                        []uuid.UUID        `json:"tag_ids"`
-	Owners                        []uuid.UUID        `json:"owners"`
+	Name                          AppSharedSchemaNonEmptyStr3 `json:"name"`
+	Namespace                     string                      `json:"namespace"`
+	Description                   string                      `json:"description"`
+	AccessTypeID                  uuid.UUID                   `json:"access_type_id"`
+	DataProductAccessDurationType AccessDurationType          `json:"data_product_access_duration_type"`
+	ExplorationAccessDurationType AccessDurationType          `json:"exploration_access_duration_type"`
+	About                         OptNilString                `json:"about"`
+	LifecycleID                   OptNilUUID                  `json:"lifecycle_id"`
+	TagIds                        []uuid.UUID                 `json:"tag_ids"`
+	Owners                        []uuid.UUID                 `json:"owners"`
 }
 
 // GetName returns the value of Name.
-func (s *CreateOutputPortRequest) GetName() string {
+func (s *CreateOutputPortRequest) GetName() AppSharedSchemaNonEmptyStr3 {
 	return s.Name
 }
 
@@ -1769,7 +1802,7 @@ func (s *CreateOutputPortRequest) GetOwners() []uuid.UUID {
 }
 
 // SetName sets the value of Name.
-func (s *CreateOutputPortRequest) SetName(val string) {
+func (s *CreateOutputPortRequest) SetName(val AppSharedSchemaNonEmptyStr3) {
 	s.Name = val
 }
 
@@ -2231,7 +2264,7 @@ func (s *DataProductAboutUpdate) SetAbout(val string) {
 
 // Ref: #/components/schemas/DataProductCreate
 type DataProductCreate struct {
-	Name           string                                       `json:"name"`
+	Name           AppSharedSchemaNonEmptyStr3                  `json:"name"`
 	Namespace      string                                       `json:"namespace"`
 	Description    string                                       `json:"description"`
 	TypeID         uuid.UUID                                    `json:"type_id"`
@@ -2246,7 +2279,7 @@ type DataProductCreate struct {
 }
 
 // GetName returns the value of Name.
-func (s *DataProductCreate) GetName() string {
+func (s *DataProductCreate) GetName() AppSharedSchemaNonEmptyStr3 {
 	return s.Name
 }
 
@@ -2306,7 +2339,7 @@ func (s *DataProductCreate) GetInputPorts() OptNilRequestInputPortsForDataProduc
 }
 
 // SetName sets the value of Name.
-func (s *DataProductCreate) SetName(val string) {
+func (s *DataProductCreate) SetName(val AppSharedSchemaNonEmptyStr3) {
 	s.Name = val
 }
 
@@ -3666,14 +3699,14 @@ func (s *DataProductTypesGetItem) SetDataProductCount(val int) {
 
 // Ref: #/components/schemas/DataProductUpdate
 type DataProductUpdate struct {
-	Name           string          `json:"name"`
-	Namespace      string          `json:"namespace"`
-	Description    string          `json:"description"`
-	TypeID         uuid.UUID       `json:"type_id"`
-	About          OptNilString    `json:"about"`
-	TagIds         []uuid.UUID     `json:"tag_ids"`
-	LifecycleID    uuid.UUID       `json:"lifecycle_id"`
-	EnvironmentIds OptNilUUIDArray `json:"environment_ids"`
+	Name           AppSharedSchemaNonEmptyStr3 `json:"name"`
+	Namespace      string                      `json:"namespace"`
+	Description    string                      `json:"description"`
+	TypeID         uuid.UUID                   `json:"type_id"`
+	About          OptNilString                `json:"about"`
+	TagIds         []uuid.UUID                 `json:"tag_ids"`
+	LifecycleID    uuid.UUID                   `json:"lifecycle_id"`
+	EnvironmentIds OptNilUUIDArray             `json:"environment_ids"`
 	// DEPRECATED: Use 'PUT /api/v2/data_products/{id}/domain' instead. Rejected when it differs from the
 	// current Domain.
 	//
@@ -3682,7 +3715,7 @@ type DataProductUpdate struct {
 }
 
 // GetName returns the value of Name.
-func (s *DataProductUpdate) GetName() string {
+func (s *DataProductUpdate) GetName() AppSharedSchemaNonEmptyStr3 {
 	return s.Name
 }
 
@@ -3727,7 +3760,7 @@ func (s *DataProductUpdate) GetDomainID() OptNilUUID {
 }
 
 // SetName sets the value of Name.
-func (s *DataProductUpdate) SetName(val string) {
+func (s *DataProductUpdate) SetName(val AppSharedSchemaNonEmptyStr3) {
 	s.Name = val
 }
 
@@ -4158,13 +4191,19 @@ func (*DenyOutputPortAsInputPortOKApplicationJSON) denyOutputPortAsInputPortRes(
 
 // Ref: #/components/schemas/DenyOutputPortAsInputPortRequest
 type DenyOutputPortAsInputPortRequest struct {
-	ConsumingDataProductID uuid.UUID `json:"consuming_data_product_id"`
-	DecisionNote           string    `json:"decision_note"`
+	ConsumingDataProductID OptNilUUID `json:"consuming_data_product_id"`
+	ConsumingIdentityID    OptNilUUID `json:"consuming_identity_id"`
+	DecisionNote           string     `json:"decision_note"`
 }
 
 // GetConsumingDataProductID returns the value of ConsumingDataProductID.
-func (s *DenyOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+func (s *DenyOutputPortAsInputPortRequest) GetConsumingDataProductID() OptNilUUID {
 	return s.ConsumingDataProductID
+}
+
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *DenyOutputPortAsInputPortRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
 }
 
 // GetDecisionNote returns the value of DecisionNote.
@@ -4173,8 +4212,13 @@ func (s *DenyOutputPortAsInputPortRequest) GetDecisionNote() string {
 }
 
 // SetConsumingDataProductID sets the value of ConsumingDataProductID.
-func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+func (s *DenyOutputPortAsInputPortRequest) SetConsumingDataProductID(val OptNilUUID) {
 	s.ConsumingDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *DenyOutputPortAsInputPortRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // SetDecisionNote sets the value of DecisionNote.
@@ -6166,6 +6210,23 @@ type GetGroupNotFoundApplicationJSON jx.Raw
 
 func (*GetGroupNotFoundApplicationJSON) getGroupRes() {}
 
+// Ref: #/components/schemas/GetInputPortsForIdentityResponse
+type GetInputPortsForIdentityResponse struct {
+	InputPorts []IdentityInputPort `json:"input_ports"`
+}
+
+// GetInputPorts returns the value of InputPorts.
+func (s *GetInputPortsForIdentityResponse) GetInputPorts() []IdentityInputPort {
+	return s.InputPorts
+}
+
+// SetInputPorts sets the value of InputPorts.
+func (s *GetInputPortsForIdentityResponse) SetInputPorts(val []IdentityInputPort) {
+	s.InputPorts = val
+}
+
+func (*GetInputPortsForIdentityResponse) getInputPortsForUserRes() {}
+
 // Ref: #/components/schemas/GetInputPortsForOutputPortResponse
 type GetInputPortsForOutputPortResponse struct {
 	InputPorts []OutputPortInputPort `json:"input_ports"`
@@ -6182,6 +6243,10 @@ func (s *GetInputPortsForOutputPortResponse) SetInputPorts(val []OutputPortInput
 }
 
 func (*GetInputPortsForOutputPortResponse) getInputPortsForOutputPortRes() {}
+
+type GetInputPortsForUserNotFoundApplicationJSON jx.Raw
+
+func (*GetInputPortsForUserNotFoundApplicationJSON) getInputPortsForUserRes() {}
 
 type GetMachineUserNotFoundApplicationJSON jx.Raw
 
@@ -6482,6 +6547,7 @@ type GetOutputPortsResponseItem struct {
 	TechnicalAssetsCount          int                     `json:"technical_assets_count"`
 	DataProductName               string                  `json:"data_product_name"`
 	DataQualityStatus             OptNilDataQualityStatus `json:"data_quality_status"`
+	AllowedConsumers              AllowedConsumers        `json:"allowed_consumers"`
 }
 
 // GetID returns the value of ID.
@@ -6574,6 +6640,11 @@ func (s *GetOutputPortsResponseItem) GetDataQualityStatus() OptNilDataQualitySta
 	return s.DataQualityStatus
 }
 
+// GetAllowedConsumers returns the value of AllowedConsumers.
+func (s *GetOutputPortsResponseItem) GetAllowedConsumers() AllowedConsumers {
+	return s.AllowedConsumers
+}
+
 // SetID sets the value of ID.
 func (s *GetOutputPortsResponseItem) SetID(val uuid.UUID) {
 	s.ID = val
@@ -6662,6 +6733,11 @@ func (s *GetOutputPortsResponseItem) SetDataProductName(val string) {
 // SetDataQualityStatus sets the value of DataQualityStatus.
 func (s *GetOutputPortsResponseItem) SetDataQualityStatus(val OptNilDataQualityStatus) {
 	s.DataQualityStatus = val
+}
+
+// SetAllowedConsumers sets the value of AllowedConsumers.
+func (s *GetOutputPortsResponseItem) SetAllowedConsumers(val AllowedConsumers) {
+	s.AllowedConsumers = val
 }
 
 type GetPlatformServiceConfigNotFoundApplicationJSON jx.Raw
@@ -8205,6 +8281,7 @@ func (*HTTPValidationError) getGroupMembersRes()                                
 func (*HTTPValidationError) getGroupRes()                                          {}
 func (*HTTPValidationError) getGroupsRes()                                         {}
 func (*HTTPValidationError) getInputPortsForOutputPortRes()                        {}
+func (*HTTPValidationError) getInputPortsForUserRes()                              {}
 func (*HTTPValidationError) getJwtTokenRes()                                       {}
 func (*HTTPValidationError) getLatestDataQualitySummaryForOutputPortRes()          {}
 func (*HTTPValidationError) getMachineUserRes()                                    {}
@@ -8282,6 +8359,7 @@ func (*HTTPValidationError) replaceOutputPortCuratedQueriesRes()                
 func (*HTTPValidationError) requestDataProductRoleAssignmentRes()                  {}
 func (*HTTPValidationError) requestInputPortsForDataProductRes()                   {}
 func (*HTTPValidationError) requestInputPortsForExplorationRes()                   {}
+func (*HTTPValidationError) requestInputPortsForUserRes()                          {}
 func (*HTTPValidationError) requestOutputPortRoleAssignmentRes()                   {}
 func (*HTTPValidationError) revokeAdminRes()                                       {}
 func (*HTTPValidationError) revokeInputPortForDataProductRes()                     {}
@@ -8627,6 +8705,65 @@ func NewMachineUserIdentityIdentityGet(v MachineUserIdentity) IdentityGet {
 	return s
 }
 
+// Ref: #/components/schemas/IdentityInputPort
+type IdentityInputPort struct {
+	ID             uuid.UUID            `json:"id"`
+	Status         InputPortStatus      `json:"status"`
+	CurrentRequest InputPortRequestBase `json:"current_request"`
+	RenewalStatus  OptNilRenewalStatus  `json:"renewal_status"`
+	OutputPortID   uuid.UUID            `json:"output_port_id"`
+}
+
+// GetID returns the value of ID.
+func (s *IdentityInputPort) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetStatus returns the value of Status.
+func (s *IdentityInputPort) GetStatus() InputPortStatus {
+	return s.Status
+}
+
+// GetCurrentRequest returns the value of CurrentRequest.
+func (s *IdentityInputPort) GetCurrentRequest() InputPortRequestBase {
+	return s.CurrentRequest
+}
+
+// GetRenewalStatus returns the value of RenewalStatus.
+func (s *IdentityInputPort) GetRenewalStatus() OptNilRenewalStatus {
+	return s.RenewalStatus
+}
+
+// GetOutputPortID returns the value of OutputPortID.
+func (s *IdentityInputPort) GetOutputPortID() uuid.UUID {
+	return s.OutputPortID
+}
+
+// SetID sets the value of ID.
+func (s *IdentityInputPort) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetStatus sets the value of Status.
+func (s *IdentityInputPort) SetStatus(val InputPortStatus) {
+	s.Status = val
+}
+
+// SetCurrentRequest sets the value of CurrentRequest.
+func (s *IdentityInputPort) SetCurrentRequest(val InputPortRequestBase) {
+	s.CurrentRequest = val
+}
+
+// SetRenewalStatus sets the value of RenewalStatus.
+func (s *IdentityInputPort) SetRenewalStatus(val OptNilRenewalStatus) {
+	s.RenewalStatus = val
+}
+
+// SetOutputPortID sets the value of OutputPortID.
+func (s *IdentityInputPort) SetOutputPortID(val uuid.UUID) {
+	s.OutputPortID = val
+}
+
 // Ref: #/components/schemas/IdentityType
 type IdentityType string
 
@@ -8696,6 +8833,48 @@ func (s *IngestOutputPortContractYamlReq) GetFile() ht.MultipartFile {
 // SetFile sets the value of File.
 func (s *IngestOutputPortContractYamlReq) SetFile(val ht.MultipartFile) {
 	s.File = val
+}
+
+// Ref: #/components/schemas/InputPortConsumerType
+type InputPortConsumerType string
+
+const (
+	InputPortConsumerTypeIdentity            InputPortConsumerType = "identity"
+	InputPortConsumerTypeAbstractDataProduct InputPortConsumerType = "abstract_data_product"
+)
+
+// AllValues returns all InputPortConsumerType values.
+func (InputPortConsumerType) AllValues() []InputPortConsumerType {
+	return []InputPortConsumerType{
+		InputPortConsumerTypeIdentity,
+		InputPortConsumerTypeAbstractDataProduct,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s InputPortConsumerType) MarshalText() ([]byte, error) {
+	switch s {
+	case InputPortConsumerTypeIdentity:
+		return []byte(s), nil
+	case InputPortConsumerTypeAbstractDataProduct:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *InputPortConsumerType) UnmarshalText(data []byte) error {
+	switch InputPortConsumerType(data) {
+	case InputPortConsumerTypeIdentity:
+		*s = InputPortConsumerTypeIdentity
+		return nil
+	case InputPortConsumerTypeAbstractDataProduct:
+		*s = InputPortConsumerTypeAbstractDataProduct
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
 }
 
 // Ref: #/components/schemas/InputPortRequestBase
@@ -13954,6 +14133,7 @@ type OutputPortInputPort struct {
 	Status                         InputPortStatus               `json:"status"`
 	CurrentRequest                 InputPortRequestBase          `json:"current_request"`
 	RenewalStatus                  OptNilRenewalStatus           `json:"renewal_status"`
+	ConsumerType                   InputPortConsumerType         `json:"consumer_type"`
 	ConsumingAbstractDataProductID OptNilUUID                    `json:"consuming_abstract_data_product_id"`
 	ConsumingAbstractDataProduct   OptNilAbstractDataProductInfo `json:"consuming_abstract_data_product"`
 	ConsumingIdentityID            OptNilUUID                    `json:"consuming_identity_id"`
@@ -13978,6 +14158,11 @@ func (s *OutputPortInputPort) GetCurrentRequest() InputPortRequestBase {
 // GetRenewalStatus returns the value of RenewalStatus.
 func (s *OutputPortInputPort) GetRenewalStatus() OptNilRenewalStatus {
 	return s.RenewalStatus
+}
+
+// GetConsumerType returns the value of ConsumerType.
+func (s *OutputPortInputPort) GetConsumerType() InputPortConsumerType {
+	return s.ConsumerType
 }
 
 // GetConsumingAbstractDataProductID returns the value of ConsumingAbstractDataProductID.
@@ -14018,6 +14203,11 @@ func (s *OutputPortInputPort) SetCurrentRequest(val InputPortRequestBase) {
 // SetRenewalStatus sets the value of RenewalStatus.
 func (s *OutputPortInputPort) SetRenewalStatus(val OptNilRenewalStatus) {
 	s.RenewalStatus = val
+}
+
+// SetConsumerType sets the value of ConsumerType.
+func (s *OutputPortInputPort) SetConsumerType(val InputPortConsumerType) {
+	s.ConsumerType = val
 }
 
 // SetConsumingAbstractDataProductID sets the value of ConsumingAbstractDataProductID.
@@ -14485,19 +14675,19 @@ func (s *OutputPortStatusUpdate) SetStatus(val OutputPortStatus) {
 
 // Ref: #/components/schemas/OutputPortUpdate
 type OutputPortUpdate struct {
-	Name                          string             `json:"name"`
-	Namespace                     string             `json:"namespace"`
-	Description                   string             `json:"description"`
-	AccessTypeID                  uuid.UUID          `json:"access_type_id"`
-	DataProductAccessDurationType AccessDurationType `json:"data_product_access_duration_type"`
-	ExplorationAccessDurationType AccessDurationType `json:"exploration_access_duration_type"`
-	About                         OptNilString       `json:"about"`
-	LifecycleID                   OptNilUUID         `json:"lifecycle_id"`
-	TagIds                        []uuid.UUID        `json:"tag_ids"`
+	Name                          AppSharedSchemaNonEmptyStr3 `json:"name"`
+	Namespace                     string                      `json:"namespace"`
+	Description                   string                      `json:"description"`
+	AccessTypeID                  uuid.UUID                   `json:"access_type_id"`
+	DataProductAccessDurationType AccessDurationType          `json:"data_product_access_duration_type"`
+	ExplorationAccessDurationType AccessDurationType          `json:"exploration_access_duration_type"`
+	About                         OptNilString                `json:"about"`
+	LifecycleID                   OptNilUUID                  `json:"lifecycle_id"`
+	TagIds                        []uuid.UUID                 `json:"tag_ids"`
 }
 
 // GetName returns the value of Name.
-func (s *OutputPortUpdate) GetName() string {
+func (s *OutputPortUpdate) GetName() AppSharedSchemaNonEmptyStr3 {
 	return s.Name
 }
 
@@ -14542,7 +14732,7 @@ func (s *OutputPortUpdate) GetTagIds() []uuid.UUID {
 }
 
 // SetName sets the value of Name.
-func (s *OutputPortUpdate) SetName(val string) {
+func (s *OutputPortUpdate) SetName(val AppSharedSchemaNonEmptyStr3) {
 	s.Name = val
 }
 
@@ -15519,6 +15709,61 @@ func (s *RequestInputPortsForExplorationResponse) SetInputPortIds(val []uuid.UUI
 }
 
 func (*RequestInputPortsForExplorationResponse) requestInputPortsForExplorationRes() {}
+
+// Ref: #/components/schemas/RequestInputPortsForIdentityRequest
+type RequestInputPortsForIdentityRequest struct {
+	OutputPorts   []RequestInputPortsForAbstractDataProductRequestItem `json:"output_ports"`
+	Justification string                                               `json:"justification"`
+}
+
+// GetOutputPorts returns the value of OutputPorts.
+func (s *RequestInputPortsForIdentityRequest) GetOutputPorts() []RequestInputPortsForAbstractDataProductRequestItem {
+	return s.OutputPorts
+}
+
+// GetJustification returns the value of Justification.
+func (s *RequestInputPortsForIdentityRequest) GetJustification() string {
+	return s.Justification
+}
+
+// SetOutputPorts sets the value of OutputPorts.
+func (s *RequestInputPortsForIdentityRequest) SetOutputPorts(val []RequestInputPortsForAbstractDataProductRequestItem) {
+	s.OutputPorts = val
+}
+
+// SetJustification sets the value of Justification.
+func (s *RequestInputPortsForIdentityRequest) SetJustification(val string) {
+	s.Justification = val
+}
+
+// Ref: #/components/schemas/RequestInputPortsForIdentityResponse
+type RequestInputPortsForIdentityResponse struct {
+	InputPortIds []uuid.UUID `json:"input_port_ids"`
+}
+
+// GetInputPortIds returns the value of InputPortIds.
+func (s *RequestInputPortsForIdentityResponse) GetInputPortIds() []uuid.UUID {
+	return s.InputPortIds
+}
+
+// SetInputPortIds sets the value of InputPortIds.
+func (s *RequestInputPortsForIdentityResponse) SetInputPortIds(val []uuid.UUID) {
+	s.InputPortIds = val
+}
+
+func (*RequestInputPortsForIdentityResponse) requestInputPortsForUserRes() {}
+
+type RequestInputPortsForUserBadRequestApplicationJSON jx.Raw
+
+func (*RequestInputPortsForUserBadRequestApplicationJSON) requestInputPortsForUserRes() {}
+
+type RequestInputPortsForUserConflictApplicationJSON jx.Raw
+
+func (*RequestInputPortsForUserConflictApplicationJSON) requestInputPortsForUserRes() {}
+
+type RequestInputPortsForUserNotFoundApplicationJSON jx.Raw
+
+func (*RequestInputPortsForUserNotFoundApplicationJSON) requestInputPortsForUserRes() {}
 
 // Ref: #/components/schemas/RequestOutputPortRoleAssignment
 type RequestOutputPortRoleAssignment struct {
@@ -17159,13 +17404,13 @@ func (*TechnicalAssetTypeAllowedConsumers) updateAllowedConsumersRes() {}
 
 // Ref: #/components/schemas/TechnicalAssetUpdate
 type TechnicalAssetUpdate struct {
-	Name        string      `json:"name"`
-	Description string      `json:"description"`
-	TagIds      []uuid.UUID `json:"tag_ids"`
+	Name        AppSharedSchemaNonEmptyStr3 `json:"name"`
+	Description string                      `json:"description"`
+	TagIds      []uuid.UUID                 `json:"tag_ids"`
 }
 
 // GetName returns the value of Name.
-func (s *TechnicalAssetUpdate) GetName() string {
+func (s *TechnicalAssetUpdate) GetName() AppSharedSchemaNonEmptyStr3 {
 	return s.Name
 }
 
@@ -17180,7 +17425,7 @@ func (s *TechnicalAssetUpdate) GetTagIds() []uuid.UUID {
 }
 
 // SetName sets the value of Name.
-func (s *TechnicalAssetUpdate) SetName(val string) {
+func (s *TechnicalAssetUpdate) SetName(val AppSharedSchemaNonEmptyStr3) {
 	s.Name = val
 }
 

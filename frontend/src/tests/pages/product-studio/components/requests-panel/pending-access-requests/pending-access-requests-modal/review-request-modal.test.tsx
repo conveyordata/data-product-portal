@@ -14,6 +14,7 @@ const mockInputPortAction: InputPortRequest = {
     requested_on: '2024-03-15T10:00:00Z',
     input_port: {
         id: 'input-port-1',
+        consumer_type: 'abstract_data_product',
         consuming_abstract_data_product_id: 'adp-1',
         output_port_id: 'op-1',
         output_port: {

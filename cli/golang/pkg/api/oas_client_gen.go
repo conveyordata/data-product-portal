@@ -522,6 +522,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/data_products/{data_product_id}/output_ports/{output_port_id}/input_ports/
 	GetInputPortsForOutputPort(ctx context.Context, params GetInputPortsForOutputPortParams) (GetInputPortsForOutputPortRes, error)
+	// GetInputPortsForUser invokes get_input_ports_for_user operation.
+	//
+	// Get Input Ports For User.
+	//
+	// GET /api/v2/users/{id}/input_ports
+	GetInputPortsForUser(ctx context.Context, params GetInputPortsForUserParams) (GetInputPortsForUserRes, error)
 	// GetJwtToken invokes get_jwt_token operation.
 	//
 	// Get Jwt Token.
@@ -996,6 +1002,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/explorations/{id}/input_ports
 	RequestInputPortsForExploration(ctx context.Context, request *RequestInputPortsForExplorationRequest, params RequestInputPortsForExplorationParams) (RequestInputPortsForExplorationRes, error)
+	// RequestInputPortsForUser invokes request_input_ports_for_user operation.
+	//
+	// Request Input Ports For User.
+	//
+	// POST /api/v2/users/{id}/input_ports
+	RequestInputPortsForUser(ctx context.Context, request *RequestInputPortsForIdentityRequest, params RequestInputPortsForUserParams) (RequestInputPortsForUserRes, error)
 	// RequestOutputPortRoleAssignment invokes request_output_port_role_assignment operation.
 	//
 	// Request Output Port Role Assignment.
@@ -6110,6 +6122,68 @@ func (c *Client) sendGetInputPortsForOutputPort(ctx context.Context, params GetI
 	}()
 
 	result, err := decodeGetInputPortsForOutputPortResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetInputPortsForUser invokes get_input_ports_for_user operation.
+//
+// Get Input Ports For User.
+//
+// GET /api/v2/users/{id}/input_ports
+func (c *Client) GetInputPortsForUser(ctx context.Context, params GetInputPortsForUserParams) (GetInputPortsForUserRes, error) {
+	res, err := c.sendGetInputPortsForUser(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetInputPortsForUser(ctx context.Context, params GetInputPortsForUserParams) (res GetInputPortsForUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/users/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/input_ports"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetInputPortsForUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -11707,6 +11781,71 @@ func (c *Client) sendRequestInputPortsForExploration(ctx context.Context, reques
 	}()
 
 	result, err := decodeRequestInputPortsForExplorationResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RequestInputPortsForUser invokes request_input_ports_for_user operation.
+//
+// Request Input Ports For User.
+//
+// POST /api/v2/users/{id}/input_ports
+func (c *Client) RequestInputPortsForUser(ctx context.Context, request *RequestInputPortsForIdentityRequest, params RequestInputPortsForUserParams) (RequestInputPortsForUserRes, error) {
+	res, err := c.sendRequestInputPortsForUser(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendRequestInputPortsForUser(ctx context.Context, request *RequestInputPortsForIdentityRequest, params RequestInputPortsForUserParams) (res RequestInputPortsForUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/users/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/input_ports"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRequestInputPortsForUserRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeRequestInputPortsForUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

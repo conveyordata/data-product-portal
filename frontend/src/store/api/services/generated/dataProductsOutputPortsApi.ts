@@ -466,6 +466,7 @@ export type GetOutputPortsResponseItem = {
   technical_assets_count: number;
   data_product_name: string;
   data_quality_status?: DataQualityStatus | null;
+  allowed_consumers: AllowedConsumers;
 };
 export type GetOutputPortsResponse = {
   output_ports: GetOutputPortsResponseItem[];
@@ -608,6 +609,8 @@ export type SchemaObjectRequest = {
   properties?: SchemaPropertyRequest[];
 };
 export type BitolContractRequest = {
+  apiVersion: string;
+  kind: "DataContract";
   schema?: SchemaObjectRequest[];
 };
 export type User = {
@@ -658,8 +661,9 @@ export type GetDataProductOutputPortsResponse = {
 export type CreateOutputPortResponse = {
   id: string;
 };
+export type AppSharedSchemaNonEmptyStr3 = string;
 export type CreateOutputPortRequest = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   namespace: string;
   description: string;
   access_type_id: string;
@@ -735,7 +739,7 @@ export type UpdateOutputPortResponse = {
   id: string;
 };
 export type OutputPortUpdate = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   namespace: string;
   description: string;
   access_type_id: string;
@@ -887,6 +891,12 @@ export enum DataQualityStatus {
   Error = "error",
   Unknown = "unknown",
 }
+export enum AllowedConsumers {
+  None = "none",
+  DataProductsAndExplorations = "data_products_and_explorations",
+  Identities = "identities",
+  All = "all",
+}
 export enum AssignmentFilter {
   All = "all",
   OnlyAssigned = "only_assigned",
@@ -918,12 +928,6 @@ export enum TechnicalAssetStatus {
 export enum TechnicalMapping {
   Default = "default",
   Custom = "custom",
-}
-export enum AllowedConsumers {
-  None = "none",
-  DataProductsAndExplorations = "data_products_and_explorations",
-  Identities = "identities",
-  All = "all",
 }
 export enum EventEntityType {
   DataProduct = "data_product",

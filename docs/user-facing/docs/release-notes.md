@@ -1,5 +1,6 @@
 ---
 sidebar_position: 200
+description: What changed in each release of the Data Product Portal.
 ---
 
 # Release Notes
@@ -23,17 +24,29 @@ Under **Settings → Access Policy → Consumer Access**, an admin sets each typ
 - The upgrade sets Parameter Store to None and every other type to All. If your own plugin set `shareable=False`, set its type to None after upgrading. See [Adding integrations](./developer-guide/adding-integrations.md).
 - `GET /api/v2/plugins` returns `allowed_consumers` instead of `shareable`.
 
-#### Output Port owners can grant users and groups access ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269))
+#### Output Port owners can grant users and groups access ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269), [#5270](https://github.com/conveyordata/data-product-portal/pull/5270), [#5274](https://github.com/conveyordata/data-product-portal/pull/5274))
 
-If an Output Port allows Users and groups, its owner can grant them permanent access through the API or SDK, by passing `consuming_identity_id` to the `grant` and `revoke` endpoints. Before anyone does this, update the SDK or CLI, as older clients expect every consumer to be a Data Product, and make sure your provisioner gives users and groups access.
+If an Output Port allows Users and groups, its owner can grant them permanent access with **Add consumer** on the Consumers tab, or through the API or SDK by passing `consuming_identity_id` to the `grant` and `revoke` endpoints. Before anyone does this, update the SDK or CLI, as older clients expect every consumer to be a Data Product, and make sure your provisioner gives users and groups access.
 
 - `GET .../input_ports` on an Output Port and `input_port.event` leave the consuming Data Product fields empty for a user or group.
 - The `ReconcileEventHandler` in the SDK then reconciles the producing Data Product.
+- The user or the group's members are notified when they get or lose access, and get the Output Port's announcements.
+
+#### People can request access for themselves ([#5284](https://github.com/conveyordata/data-product-portal/pull/5284))
+
+In the cart, **I want access for myself** requests permanent access for you, without a Data Product or Exploration. It's greyed out when an Output Port in the cart doesn't allow it. Through the API, use `POST /api/v2/users/{id}/input_ports`.
+
+- `GET /api/v2/users/current/pending_actions` and `GET /api/v2/users/current/my_requests` can return requests for a user, which leave the consuming Data Product fields empty. Update the SDK or CLI together with Portal.
+- `POST .../input_ports/approve` and `.../deny` take either `consuming_data_product_id` or `consuming_identity_id`.
+- `input_port.event` is also sent when access for a user is requested or denied, so your provisioner must check the status of the Input Port before it gives access.
 
 ### Features
 
 - **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))
 - **[UI]**: Use a darker green for success colours so white text on it stays readable ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210))
+- **[UI]**: Use darker colours for warnings, errors, secondary text and placeholders so they are easier to read ([#5336](https://github.com/conveyordata/data-product-portal/pull/5336))
+- **[API/UI]**: Approve your own access request or renewal at once when your role lets you approve requests for the Output Port ([#5285](https://github.com/conveyordata/data-product-portal/pull/5285))
+- **[Docs]**: Read the documentation as Markdown in AI assistants through `https://docs.dataproductportal.com/llms.txt`, see [using the documentation with AI assistants](intro.md#-using-the-documentation-with-ai-assistants)
 
 ### Bug fixes
 
@@ -47,6 +60,7 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 - **[UI]**: Only list the access modes of the Output Port in the cart ([#5215](https://github.com/conveyordata/data-product-portal/pull/5215))
 - **[API/SDK/CLI]**: Reject access durations below 1 day; check values you already stored under **Settings → Access Policy → Access Durations** ([#5200](https://github.com/conveyordata/data-product-portal/pull/5200))
 - **[API/UI]**: Email the people who can approve when access is requested or renewed for an existing Exploration ([#5287](https://github.com/conveyordata/data-product-portal/pull/5287))
+- **[API/SDK/CLI]**: Clear a field when an update sends it empty, and reject an empty `name` when updating a Data Product, Output Port or Technical Asset
 
 ## 0.9.0
 

@@ -61,8 +61,8 @@ def delete_output_port_role_assignment(
             actor_id=authenticated_user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=assignment.output_port_id,
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=assignment.output_port_id,
         event_id=event_id,
         extra_receiver_ids=(
             [requester] if (requester := assignment.requested_by_id) is not None else []
@@ -222,8 +222,8 @@ def decide_output_port_role_assignment(
             actor_id=user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=assignment.output_port_id,
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=assignment.output_port_id,
         event_id=event_id,
         extra_receiver_ids=(
             [assignment.requested_by_id]
@@ -266,8 +266,8 @@ def modify_output_port_role_assignment(
             actor_id=user.id,
         ),
     )
-    NotificationService(db).create_dataset_notifications(
-        dataset_id=assignment.output_port_id,
+    NotificationService(db).create_output_port_notifications(
+        output_port_id=assignment.output_port_id,
         event_id=event_id,
         extra_receiver_ids=(
             [requester] if (requester := assignment.requested_by_id) is not None else []

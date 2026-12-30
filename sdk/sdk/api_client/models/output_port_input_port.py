@@ -7,6 +7,7 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.input_port_consumer_type import InputPortConsumerType
 from ..models.input_port_status import InputPortStatus
 from ..models.renewal_status import RenewalStatus
 from ..types import UNSET, Unset
@@ -29,6 +30,7 @@ class OutputPortInputPort:
         id (UUID):
         status (InputPortStatus):
         current_request (InputPortRequestBase):
+        consumer_type (InputPortConsumerType):
         renewal_status (None | RenewalStatus | Unset):
         consuming_abstract_data_product_id (None | Unset | UUID):
         consuming_abstract_data_product (AbstractDataProductInfo | None | Unset):
@@ -39,6 +41,7 @@ class OutputPortInputPort:
     id: UUID
     status: InputPortStatus
     current_request: InputPortRequestBase
+    consumer_type: InputPortConsumerType
     renewal_status: None | RenewalStatus | Unset = UNSET
     consuming_abstract_data_product_id: None | Unset | UUID = UNSET
     consuming_abstract_data_product: AbstractDataProductInfo | None | Unset = UNSET
@@ -61,6 +64,8 @@ class OutputPortInputPort:
         status = self.status.value
 
         current_request = self.current_request.to_dict()
+
+        consumer_type = self.consumer_type.value
 
         renewal_status: None | str | Unset
         if isinstance(self.renewal_status, Unset):
@@ -117,6 +122,7 @@ class OutputPortInputPort:
                 "id": id,
                 "status": status,
                 "current_request": current_request,
+                "consumer_type": consumer_type,
             }
         )
         if renewal_status is not UNSET:
@@ -154,6 +160,8 @@ class OutputPortInputPort:
         status = InputPortStatus(d.pop("status"))
 
         current_request = InputPortRequestBase.from_dict(d.pop("current_request"))
+
+        consumer_type = InputPortConsumerType(d.pop("consumer_type"))
 
         def _parse_renewal_status(data: object) -> None | RenewalStatus | Unset:
             if data is None:
@@ -280,6 +288,7 @@ class OutputPortInputPort:
             id=id,
             status=status,
             current_request=current_request,
+            consumer_type=consumer_type,
             renewal_status=renewal_status,
             consuming_abstract_data_product_id=consuming_abstract_data_product_id,
             consuming_abstract_data_product=consuming_abstract_data_product,

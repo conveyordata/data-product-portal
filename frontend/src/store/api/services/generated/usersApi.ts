@@ -89,6 +89,22 @@ const injectedRtkApi = api.injectEndpoints({
         method: "POST",
       }),
     }),
+    getInputPortsForUser: build.query<
+      GetInputPortsForUserApiResponse,
+      GetInputPortsForUserApiArg
+    >({
+      query: (queryArg) => ({ url: `/api/v2/users/${queryArg}/input_ports` }),
+    }),
+    requestInputPortsForUser: build.mutation<
+      RequestInputPortsForUserApiResponse,
+      RequestInputPortsForUserApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/users/${queryArg.id}/input_ports`,
+        method: "POST",
+        body: queryArg.requestInputPortsForIdentityRequest,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -129,6 +145,15 @@ export type RemoveUserApiArg = string;
 export type ReactivateUserApiResponse =
   /** status 200 Successful Response */ any;
 export type ReactivateUserApiArg = string;
+export type GetInputPortsForUserApiResponse =
+  /** status 200 Successful Response */ GetInputPortsForIdentityResponse;
+export type GetInputPortsForUserApiArg = string;
+export type RequestInputPortsForUserApiResponse =
+  /** status 200 Successful Response */ RequestInputPortsForIdentityResponse;
+export type RequestInputPortsForUserApiArg = {
+  id: string;
+  requestInputPortsForIdentityRequest: RequestInputPortsForIdentityRequest;
+};
 export type GroupIdentity = {
   id: string;
   external_id: string;
@@ -310,6 +335,7 @@ export type AccessMode = {
   name: string;
   description: string;
 };
+export type InputPortConsumerType = "identity" | "abstract_data_product";
 export type AbstractDataProductType =
   "unknown" | "data_products" | "explorations";
 export type AbstractDataProductInfo = {
@@ -361,8 +387,11 @@ export type InputPortRequestBase = {
 };
 export type UserInputPort = {
   id: string;
-  consuming_abstract_data_product_id: string;
-  consuming_abstract_data_product: AbstractDataProductInfo;
+  consumer_type: InputPortConsumerType;
+  consuming_abstract_data_product_id?: string | null;
+  consuming_abstract_data_product?: AbstractDataProductInfo | null;
+  consuming_identity_id?: string | null;
+  consuming_identity?: IdentityGet | null;
   output_port_id: string;
   output_port: OutputPort;
   renewal_status?: RenewalStatus | null;
@@ -429,6 +458,29 @@ export type MyRequestsResponse = {
 export type PendingActionResponse = {
   pending_actions: (InputPortRequest | DataProductRoleAssignmentRequest)[];
 };
+export type InputPortStatus =
+  "pending" | "approved" | "denied" | "expired" | "revoked" | "cancelled";
+export type IdentityInputPort = {
+  id: string;
+  status: InputPortStatus;
+  current_request: InputPortRequestBase;
+  renewal_status?: RenewalStatus | null;
+  output_port_id: string;
+};
+export type GetInputPortsForIdentityResponse = {
+  input_ports: IdentityInputPort[];
+};
+export type RequestInputPortsForIdentityResponse = {
+  input_port_ids: string[];
+};
+export type RequestInputPortsForAbstractDataProductRequestItem = {
+  output_port_id: string;
+  access_mode_id?: string | null;
+};
+export type RequestInputPortsForIdentityRequest = {
+  output_ports: RequestInputPortsForAbstractDataProductRequestItem[];
+  justification: string;
+};
 export const {
   useGetUsersQuery,
   useLazyGetUsersQuery,
@@ -448,4 +500,7 @@ export const {
   useLazyGetUserGroupsQuery,
   useRemoveUserMutation,
   useReactivateUserMutation,
+  useGetInputPortsForUserQuery,
+  useLazyGetInputPortsForUserQuery,
+  useRequestInputPortsForUserMutation,
 } = injectedRtkApi;

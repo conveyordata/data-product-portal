@@ -39,7 +39,7 @@ export function CheckResult({ check }: { check: GovernanceCheckResponse }) {
     }
     const percent = Math.round(check.earned_fraction * 100);
     return (
-        <Typography.Text strong style={{ color: scoreColor(percent).stroke }}>
+        <Typography.Text strong style={{ color: scoreColor(percent).text }}>
             {t('{{percent}}% passed', { percent })}
         </Typography.Text>
     );

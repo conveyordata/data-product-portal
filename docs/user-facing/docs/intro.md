@@ -27,6 +27,14 @@ Whether you're a data engineer, product owner, or business analyst, this portal 
 
 ---
 
+## 🤖 Using the documentation with AI assistants
+
+The documentation of the latest release is also published as Markdown for LLMs and AI coding assistants.
+Point your assistant at `https://docs.dataproductportal.com/llms.txt`: following the [llms.txt](https://llmstxt.org/) convention, it lists every page with a short description and a link to the page as Markdown.
+`https://docs.dataproductportal.com/llms-full.txt` holds all pages in a single file, to download and search through.
+
+---
+
 ## 📦 Open Source & Contributions
 
 This project is developed by [Dataminded](https://dataminded.com) and is fully open-source.

@@ -1,5 +1,5 @@
 from collections import defaultdict
-from typing import Iterable, cast
+from typing import Collection, Iterable, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -128,13 +128,31 @@ class AllowedConsumersService:
     def get_output_port_allowed_consumers(
         self, output_port_id: UUID
     ) -> AllowedConsumers:
-        types = self.db.scalars(
+        return self.get_allowed_consumers_by_output_port([output_port_id])[
+            output_port_id
+        ]
+
+    def get_allowed_consumers_by_output_port(
+        self, output_port_ids: Collection[UUID]
+    ) -> dict[UUID, AllowedConsumers]:
+        links = self.db.execute(
             self._linked_types().where(
-                TechnicalAssetOutputPortAssociation.output_port_id == output_port_id
+                TechnicalAssetOutputPortAssociation.output_port_id.in_(output_port_ids)
             ),
             execution_options=UNFILTERED,
         ).all()
-        return AllowedConsumers.strictest(self.get_allowed_consumers(types).values())
+        allowed_consumers_by_type = self.get_allowed_consumers(
+            {link.configuration_type for link in links}
+        )
+        types: dict[UUID, list[str]] = defaultdict(list)
+        for link in links:
+            types[link.output_port_id].append(link.configuration_type)
+        return {
+            output_port_id: AllowedConsumers.strictest(
+                [allowed_consumers_by_type[type_] for type_ in types[output_port_id]]
+            )
+            for output_port_id in output_port_ids
+        }
 
     def ensure_allows_data_products(self, output_port_id: UUID) -> None:
         if not self.get_output_port_allowed_consumers(

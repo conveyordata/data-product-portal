@@ -388,8 +388,9 @@ export type GetTechnicalAssetResponse = {
 export type UpdateTechnicalAssetResponse = {
   id: string;
 };
+export type AppSharedSchemaNonEmptyStr3 = string;
 export type TechnicalAssetUpdate = {
-  name: string;
+  name: AppSharedSchemaNonEmptyStr3;
   description: string;
   tag_ids: string[];
 };

@@ -7215,6 +7215,140 @@
         }
       }
     },
+    "/api/v2/users/{id}/input_ports": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get Input Ports For User",
+        "operationId": "get_input_ports_for_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInputPortsForIdentityResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "User not found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Request Input Ports For User",
+        "operationId": "request_input_ports_for_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInputPortsForIdentityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestInputPortsForIdentityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Only the owner can grant access to an Invite only Output Port",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Only the owner can grant access to an Invite only Output Port"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Output Port not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Output Port not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by users and groups",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by users and groups"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/authz/roles": {
       "post": {
         "tags": [
@@ -11617,9 +11751,28 @@
       "ApproveOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "decision_note": {
             "anyOf": [
@@ -11634,9 +11787,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "consuming_data_product_id"
-        ],
         "title": "ApproveOutputPortAsInputPortRequest"
       },
       "AssignmentFilter": {
@@ -11765,6 +11915,16 @@
       },
       "BitolContractRequest": {
         "properties": {
+          "apiVersion": {
+            "type": "string",
+            "pattern": "^v3\\.",
+            "title": "Apiversion"
+          },
+          "kind": {
+            "type": "string",
+            "const": "DataContract",
+            "title": "Kind"
+          },
           "schema": {
             "items": {
               "$ref": "#/components/schemas/SchemaObjectRequest"
@@ -11775,8 +11935,12 @@
           }
         },
         "type": "object",
+        "required": [
+          "apiVersion",
+          "kind"
+        ],
         "title": "BitolContractRequest",
-        "description": "Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).\nOnly the `schema` section is extracted; all other fields are ignored."
+        "description": "Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).\nOnly v3 contracts are accepted. Only the `schema` section is extracted; all other fields are ignored."
       },
       "CancelInputPortForDataProductResponse": {
         "properties": {
@@ -12628,8 +12792,7 @@
       "CreateOutputPortRequest": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -12970,8 +13133,7 @@
       "DataProductCreate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -13957,8 +14119,7 @@
       "DataProductUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -14255,9 +14416,28 @@
       "DenyOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           },
           "decision_note": {
             "type": "string",
@@ -14266,7 +14446,6 @@
         },
         "type": "object",
         "required": [
-          "consuming_data_product_id",
           "decision_note"
         ],
         "title": "DenyOutputPortAsInputPortRequest"
@@ -15751,6 +15930,22 @@
         ],
         "title": "GetExplorationsResponse"
       },
+      "GetInputPortsForIdentityResponse": {
+        "properties": {
+          "input_ports": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityInputPort"
+            },
+            "type": "array",
+            "title": "Input Ports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_ports"
+        ],
+        "title": "GetInputPortsForIdentityResponse"
+      },
       "GetInputPortsForOutputPortResponse": {
         "properties": {
           "input_ports": {
@@ -16035,6 +16230,9 @@
                 "type": "null"
               }
             ]
+          },
+          "allowed_consumers": {
+            "$ref": "#/components/schemas/AllowedConsumers"
           }
         },
         "type": "object",
@@ -16055,7 +16253,8 @@
           "access_modes",
           "abstract_data_product_count",
           "technical_assets_count",
-          "data_product_name"
+          "data_product_name",
+          "allowed_consumers"
         ],
         "title": "GetOutputPortsResponseItem"
       },
@@ -17309,6 +17508,44 @@
         },
         "title": "IdentityGet"
       },
+      "IdentityInputPort": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InputPortStatus"
+          },
+          "current_request": {
+            "$ref": "#/components/schemas/InputPortRequestBase"
+          },
+          "renewal_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewalStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "output_port_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Port Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "current_request",
+          "output_port_id"
+        ],
+        "title": "IdentityInputPort"
+      },
       "IdentityType": {
         "type": "string",
         "enum": [
@@ -17317,6 +17554,14 @@
           "machine_user"
         ],
         "title": "IdentityType"
+      },
+      "InputPortConsumerType": {
+        "type": "string",
+        "enum": [
+          "identity",
+          "abstract_data_product"
+        ],
+        "title": "InputPortConsumerType"
       },
       "InputPortEvent": {
         "properties": {
@@ -18720,6 +18965,9 @@
               }
             ]
           },
+          "consumer_type": {
+            "$ref": "#/components/schemas/InputPortConsumerType"
+          },
           "consuming_abstract_data_product_id": {
             "anyOf": [
               {
@@ -18769,7 +19017,8 @@
         "required": [
           "id",
           "status",
-          "current_request"
+          "current_request",
+          "consumer_type"
         ],
         "title": "OutputPortInputPort"
       },
@@ -19147,8 +19396,7 @@
       "OutputPortUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "namespace": {
             "type": "string",
@@ -19745,6 +19993,45 @@
           "input_port_ids"
         ],
         "title": "RequestInputPortsForExplorationResponse"
+      },
+      "RequestInputPortsForIdentityRequest": {
+        "properties": {
+          "output_ports": {
+            "items": {
+              "$ref": "#/components/schemas/RequestInputPortsForAbstractDataProductRequestItem"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Output Ports"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "output_ports",
+          "justification"
+        ],
+        "title": "RequestInputPortsForIdentityRequest"
+      },
+      "RequestInputPortsForIdentityResponse": {
+        "properties": {
+          "input_port_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Input Port Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_port_ids"
+        ],
+        "title": "RequestInputPortsForIdentityResponse"
       },
       "RequestOutputPortRoleAssignment": {
         "properties": {
@@ -20780,8 +21067,7 @@
       "TechnicalAssetUpdate": {
         "properties": {
           "name": {
-            "type": "string",
-            "title": "Name"
+            "$ref": "#/components/schemas/app__shared__schema__NonEmptyStr__3"
           },
           "description": {
             "type": "string",
@@ -21639,13 +21925,52 @@
             "format": "uuid",
             "title": "Id"
           },
+          "consumer_type": {
+            "$ref": "#/components/schemas/InputPortConsumerType"
+          },
           "consuming_abstract_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Abstract Data Product Id"
           },
           "consuming_abstract_data_product": {
-            "$ref": "#/components/schemas/AbstractDataProductInfo"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbstractDataProductInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
+          },
+          "consuming_identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityGet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "output_port_id": {
             "type": "string",
@@ -21672,8 +21997,7 @@
         "type": "object",
         "required": [
           "id",
-          "consuming_abstract_data_product_id",
-          "consuming_abstract_data_product",
+          "consumer_type",
           "output_port_id",
           "output_port",
           "current_request"
