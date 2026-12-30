@@ -10,11 +10,11 @@ from app.abstract_data_product.schema_request import (
 )
 from app.data_products.model import DataProductVisibility
 from app.data_products.status import AbstractDataProductStatus
-from app.shared.schema import ORMModel
+from app.shared.schema import NonEmptyStr, ORMModel
 
 
 class DataProductUpdate(ORMModel):
-    name: str
+    name: NonEmptyStr
     namespace: str
     description: str
     type_id: UUID

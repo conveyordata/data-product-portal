@@ -500,6 +500,67 @@ class TestDataProductsRouter:
         assert response.status_code == 200
         assert response.json()["id"] == str(data_product.id)
 
+    def test_update_data_product__clears_fields(self, payload, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory(description="old", about="old")
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__UPDATE_PROPERTIES],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
+        payload["description"] = ""
+        payload["about"] = None
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 200, response.text
+
+        updated = self.get_data_product(client, data_product.id).json()
+        assert updated["description"] == ""
+        assert updated["about"] is None
+
+    def test_update_data_product__keeps_omitted_fields(self, payload, client):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory(about="old")
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__UPDATE_PROPERTIES],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
+        payload.pop("about", None)
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == 200, response.text
+
+        updated = self.get_data_product(client, data_product.id).json()
+        assert updated["about"] == "old"
+
+    @pytest.mark.parametrize(
+        ("field", "status_code"), [("name", 422), ("namespace", 400)]
+    )
+    def test_update_data_product__rejects_empty(
+        self, payload, client, field, status_code
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__UPDATE_PROPERTIES],
+        )
+        DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+        )
+        payload[field] = ""
+        response = self.update_data_product(client, payload, data_product.id)
+        assert response.status_code == status_code, response.text
+
     def test_create_data_product__deleting_domain(
         self, payload, client, user_with_create_data_product_rights
     ):

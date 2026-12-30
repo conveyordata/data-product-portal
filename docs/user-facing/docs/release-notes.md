@@ -1,5 +1,6 @@
 ---
 sidebar_position: 200
+description: What changed in each release of the Data Product Portal.
 ---
 
 # Release Notes
@@ -35,6 +36,9 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 
 - **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))
 - **[UI]**: Use a darker green for success colours so white text on it stays readable ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210))
+- **[UI]**: Use darker colours for warnings, errors, secondary text and placeholders so they are easier to read ([#5336](https://github.com/conveyordata/data-product-portal/pull/5336))
+- **[API/UI]**: Approve your own access request or renewal at once when your role lets you approve requests for the Output Port ([#5285](https://github.com/conveyordata/data-product-portal/pull/5285))
+- **[Docs]**: Read the documentation as Markdown in AI assistants through `https://docs.dataproductportal.com/llms.txt`, see [using the documentation with AI assistants](intro.md#-using-the-documentation-with-ai-assistants)
 
 ### Bug fixes
 
@@ -47,7 +51,8 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 - **[UI/Plugins]**: Make text fields and checkboxes in the Technical Asset form read-only when the plugin disables them ([#5257](https://github.com/conveyordata/data-product-portal/pull/5257))
 - **[UI]**: Only list the access modes of the Output Port in the cart ([#5215](https://github.com/conveyordata/data-product-portal/pull/5215))
 - **[API/SDK/CLI]**: Reject access durations below 1 day; check values you already stored under **Settings → Access Policy → Access Durations** ([#5200](https://github.com/conveyordata/data-product-portal/pull/5200))
-- **[API]**: Move Output Ports hidden from the user to the new default when an access duration type is removed; save the configuration again to move ones that kept a removed type
+- **[API/SDK/CLI]**: Clear a field when an update sends it empty, and reject an empty `name` when updating a Data Product, Output Port or Technical Asset
+- **[API]**: Move Output Ports hidden from the user to the new default when an access duration type is removed; to repair ones that already kept a removed type, change a number of days under **Settings → Access Policy → Access Durations**, wait a few seconds for it to save, and change it back. If only permanent access is configured, tick **Time-bound allowed** instead and untick it after it saved ([#5328](https://github.com/conveyordata/data-product-portal/pull/5328))
 
 ## 0.9.0
 

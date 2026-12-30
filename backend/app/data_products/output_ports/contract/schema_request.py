@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -49,9 +49,11 @@ class SchemaObjectRequest(BaseModel):
 class BitolContractRequest(BaseModel):
     """
     Accepts a BitOL data contract (https://bitol-io.github.io/open-data-contract-standard/).
-    Only the `schema` section is extracted; all other fields are ignored.
+    Only v3 contracts are accepted. Only the `schema` section is extracted; all other fields are ignored.
     """
 
     model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
 
+    api_version: str = Field(alias="apiVersion", pattern=r"^v3\.")
+    kind: Literal["DataContract"]
     schema_objects: list[SchemaObjectRequest] = Field(default=[], alias="schema")
