@@ -35,6 +35,7 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 
 - **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))
 - **[UI]**: Use a darker green for success colours so white text on it stays readable ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210))
+- **[API/UI]**: Approve your own access request or renewal at once when your role lets you approve requests for the Output Port ([#5285](https://github.com/conveyordata/data-product-portal/pull/5285))
 
 ### Bug fixes
 
