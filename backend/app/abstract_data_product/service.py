@@ -597,8 +597,10 @@ class AbstractDataProductService:
         actor: User,
     ):
         for input_port in input_ports:
+            request = input_port.pending_request
             if (
-                input_port.output_port.access_function
+                request is not None
+                and input_port.output_port.access_function
                 != OutputPortAccessFunction.UNRESTRICTED
             ):
                 approvers = OutputPortRoleAssignmentService(
@@ -617,6 +619,7 @@ class AbstractDataProductService:
                             approvers=[
                                 deepcopy(approver) for approver in other_approvers
                             ],
+                            justification=request.justification,
                         )
                     )
 

@@ -1,63 +1,57 @@
 import smtplib
-from email.mime.text import MIMEText
-from typing import Sequence
+from collections.abc import Mapping, Sequence
+from email.message import EmailMessage
 
-import emailgen
-
+from app.core.helpers.templates import render_html_template
 from app.core.logging import logger
 from app.settings import settings
 from app.users.schema import User
 
-# For most simple use cases, this should be all you need to define.
-generator = emailgen.Generator(
-    product={
-        "name": f"The {settings.PORTAL_NAME} Team",
-        "link": settings.HOST,
-        "logo": f"{settings.HOST.strip('/')}/favicon.svg",
-        "copyright": f"Copyright &copy;, {settings.CORPORATION}. All rights reserved.",
-        "trouble": "If you're having trouble viewing this"
-        "email in your email, view it <a href=",  # ">here</a>."
-    }
-)
+
+def _message(
+    recipient: User, *, title: str, details: Mapping[str, str], url: str, reason: str
+) -> EmailMessage:
+    message = EmailMessage()
+    message["Subject"] = " ".join(title.split())
+    message["From"] = settings.FROM_MAIL_ADDRESS
+    message["To"] = recipient.email
+    facts = "\n".join(f"{label}: {value}" for label, value in details.items())
+    message.set_content(f"{title}\n\n{facts}\n\nReview request: {url}\n\n{reason}\n")
+    message.add_alternative(
+        render_html_template(
+            "request_email.html",
+            {
+                "portal_name": settings.PORTAL_NAME,
+                "title": title,
+                "details": details,
+                "url": url,
+                "reason": reason,
+                "button_color": settings.EMAIL_BUTTON_COLOR,
+                "outro": settings.EMAIL_OUTRO,
+            },
+        ),
+        subtype="html",
+    )
+    return message
 
 
 def send_mail(
-    recipients: Sequence[User], action: emailgen.Table, url: str, subject: str
-):
+    recipients: Sequence[User],
+    *,
+    title: str,
+    details: Mapping[str, str],
+    url: str,
+    reason: str,
+) -> None:
     try:
         for recipient in recipients:
-            email = emailgen.Email(f"{recipient.first_name}")
-            email.greeting = "Hi"
-            email.add_intro(
-                "You have a pending request in the <b>Data Product Portal</b>. "
-                "Please review it at your earliest convenience."
+            message = _message(
+                recipient, title=title, details=details, url=url, reason=reason
             )
-            email.add_table(action)
-            email.add_action(
-                "Click below to take action:",
-                emailgen.Button("Go to Portal", url, color=settings.EMAIL_BUTTON_COLOR),
-            )
-            email.add_outros(
-                "If you have questions or need assistance, "
-                "feel free to reach out — we're here to help!"
-            )
-
-            if settings.EMAIL_OUTRO:
-                email.add_outros(settings.EMAIL_OUTRO)
-
-            html_output = generator.html(email)
-
-            msg = MIMEText(html_output, _subtype="html")
-            msg["Subject"] = subject
-            msg["From"] = settings.FROM_MAIL_ADDRESS
-            msg["To"] = recipient.email
             with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
                 if not settings.SMTP_NO_LOGIN and settings.SMTP_HOST != "localhost":
                     server.starttls()
                     server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-                server.sendmail(
-                    settings.FROM_MAIL_ADDRESS, recipient.email, msg.as_string()
-                )
-                server.quit()
+                server.send_message(message)
     except Exception as e:
         logger.error(f"Failed to send email: {e}")

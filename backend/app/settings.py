@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     FROM_MAIL_ADDRESS: str = "noreply@dataproductportal.com"
     CORPORATION: str = "Dataminded"
-    EMAIL_BUTTON_COLOR: str = "#3B9672"
+    EMAIL_BUTTON_COLOR: str = "#543EDC"
     EMAIL_OUTRO: str = "Made with ❤️ by Dataminded."
 
     # Authorizer

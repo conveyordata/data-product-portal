@@ -1,8 +1,6 @@
 import functools
 from typing import Callable, Sequence
 
-import emailgen
-
 from app.abstract_data_product.model import AbstractDataProduct
 from app.core.email.send_mail import send_mail
 from app.data_products.output_ports.model import OutputPort
@@ -16,33 +14,21 @@ def send_dataset_link_email(
     *,
     requester: User,
     approvers: Sequence[User],
-) -> Callable[[None], None]:
-    url = (
-        settings.HOST.strip("/") + "/datasets/" + str(output_port.id) + "#data-product"
-    )
-    action = emailgen.Table(
-        ["Data Product", "Request", "Dataset", "Owned By", "Requested By"]
-    )
-    action.add_row(
-        [
-            data_product.name,
-            "Access to consume data from ",
-            output_port.name,
-            ", ".join(
-                [
-                    f"{approver.first_name} {approver.last_name}"
-                    for approver in approvers
-                ]
-            ),
-            f"{requester.first_name} {requester.last_name}",
-        ]
-    )
-
+    justification: str,
+) -> Callable[[], None]:
+    requester_name = f"{requester.first_name} {requester.last_name}"
     return functools.partial(
         send_mail,
         recipients=approvers,
-        action=action,
-        url=url,
-        subject=f"Action Required: {data_product.name} wants"
-        f" to consume data from {output_port.name}",
+        title=f"{requester_name} requests access to {output_port.name}",
+        details={
+            "Output Port": output_port.name,
+            "For": data_product.name,
+            "Reason": justification,
+        },
+        url=(
+            f"{settings.HOST.rstrip('/')}/marketplace/{output_port.data_product_id}"
+            f"/datasets/{output_port.id}?tab=consumers"
+        ),
+        reason=f"You get this email because you can approve requests for {output_port.name}.",
     )

@@ -47,6 +47,7 @@ class TestAbstractDataProductService:
         background_tasks = MagicMock()
 
         with as_user(session, UserFactory().id):
+            session.refresh(input_port, ["requests"])
             AbstractDataProductService(
                 session
             ).send_input_port_requested_emails_to_output_port_owners(
@@ -88,6 +89,7 @@ class TestAbstractDataProductService:
         background_tasks = MagicMock()
 
         with as_user(session, UserFactory().id):
+            session.refresh(input_port, ["requests"])
             AbstractDataProductService(
                 session
             ).send_input_port_requested_emails_to_output_port_owners(
@@ -100,6 +102,10 @@ class TestAbstractDataProductService:
         approvers = mock_send_email.call_args.kwargs["approvers"]
         assert {approver.id for approver in approvers} == {other_approver.id}
         assert actor.id not in {approver.id for approver in approvers}
+        assert (
+            mock_send_email.call_args.kwargs["justification"]
+            == input_port.pending_request.justification
+        )
         background_tasks.add_task.assert_called_once_with(mock_send_email.return_value)
 
     def test_get_input_ports__filters_private_for_not_owner(self, session):

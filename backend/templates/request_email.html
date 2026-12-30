@@ -1,0 +1,46 @@
+{% autoescape true %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light only">
+    <title>{{ title }}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f5f5f5;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f5f5">
+    <tr>
+        <td align="center" style="padding: 40px 16px; font-family: 'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif;">
+            <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width: 100%; max-width: 560px; border-radius: 10px; text-align: left;">
+                <tr>
+                    <td bgcolor="#080635" style="padding: 16px 32px; border-radius: 10px 10px 0 0; color: #ffffff; font-size: 15px; line-height: 24px; font-weight: 600;">{{ portal_name }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 32px;">
+                        <h1 style="margin: 0 0 24px; color: #1f1f1f; font-size: 24px; line-height: 32px; font-weight: 600;">{{ title }}</h1>
+                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 32px; border-bottom: 1px solid #e8e8e8; font-size: 15px; line-height: 24px;">
+                            {% for label, value in details.items() %}
+                            <tr>
+                                <th scope="row" align="left" valign="top" width="136" style="padding: 12px 16px 12px 0; border-top: 1px solid #e8e8e8; color: #595959; font-weight: 400;">{{ label }}</th>
+                                <td valign="top" style="padding: 12px 0; border-top: 1px solid #e8e8e8; color: #1f1f1f; white-space: pre-line;">{{ value }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td bgcolor="{{ button_color }}" style="border-radius: 10px;">
+                                    <a href="{{ url }}" target="_blank" style="display: inline-block; padding: 12px 24px; color: #ffffff; font-size: 15px; line-height: 24px; font-weight: 600; text-decoration: none;">Review request</a>
+                                </td>
+                            </tr>
+                        </table>
+                        <p style="margin: 24px 0 0; color: #595959; font-size: 13px; line-height: 20px;">Or copy this link: <a href="{{ url }}" target="_blank" style="color: #595959; word-break: break-all;">{{ url }}</a></p>
+                    </td>
+                </tr>
+            </table>
+            <p style="max-width: 560px; margin: 24px 0 0; color: #595959; font-size: 13px; line-height: 20px;">{{ reason }}{% if outro %}<br>{{ outro | safe }}{% endif %}</p>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+{% endautoescape %}

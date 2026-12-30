@@ -35,6 +35,7 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 
 - **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))
 - **[UI]**: Use a darker green for success colours so white text on it stays readable ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210))
+- **[Email]**: Request emails have a new design, show the business justification and link straight to the request. The default `EMAIL_BUTTON_COLOR` is now the Portal's purple `#543EDC`
 
 ### Bug fixes
 
