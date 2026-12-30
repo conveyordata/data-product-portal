@@ -1,7 +1,24 @@
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import rehypeCleanDocusaurus from './src/llms/rehypeCleanDocusaurus.js';
+import remarkFixIndexLinks from './src/llms/remarkFixIndexLinks.js';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
+
+const siteUrl = 'https://docs.dataproductportal.com';
+
+// What /llms.txt lists, in order: the pages directly under /docs, then the sections in sidebar order with their names.
+// Without a name a section is called after its URL segment.
+const llmsPages = ['/docs/intro', '/docs/release-notes'];
+const llmsSections: [string, string][] = [
+  ['/docs/getting-started', 'Getting started'],
+  ['/docs/concepts', 'Concepts'],
+  ['/docs/user-guide', 'User guide'],
+  ['/docs/developer-guide', 'Developer guide'],
+  ['/docs/technical-reference', 'Technical reference'],
+  ['/docs/faq', 'FAQ'],
+  ['/docs/category', 'Section overviews'],
+];
 
 const config: Config = {
   title: 'Data Product Portal',
@@ -13,7 +30,7 @@ const config: Config = {
   },
 
   // Set the production url of your site here
-  url: 'https://data-product-portal.docs.com',
+  url: siteUrl,
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   // baseUrl: '/documentation',
@@ -40,6 +57,44 @@ const config: Config = {
         apiKey: "phc_NDxOG0gXQtkPItPFJXLOAQhLmbZw7v0SbIQesSWO4gc", // gitleaks:allow
         appUrl: "https://eu.i.posthog.com", // optional, defaults to "https://us.i.posthog.com"
         enableInDevelopment: false, // optional
+      },
+    ],
+    [
+      // Writes a Markdown copy of every page of the latest release next to its HTML (/foo -> /foo.md), plus /llms.txt
+      // (an index of those copies, see https://llmstxt.org) and /llms-full.txt (all of them in one file), so LLMs and
+      // coding agents can read the docs without parsing HTML. It converts the built HTML instead of the MDX sources,
+      // so components and partials appear as readers see them.
+      '@signalwire/docusaurus-plugin-llms-txt',
+      {
+        siteDescription: 'Data Product Portal is an open-source process tool to build data products in a self-service way across an organisation, with governance by design. Data product teams request access to output ports through approval processes, and the portal integrates with data platforms such as AWS, Azure, Databricks and Snowflake to set up that access and the tooling.',
+        depth: 2,
+        includeOrder: [...llmsPages, ...llmsSections.map(([route]) => `${route}/**`)],
+        optionalLinks: [
+          {
+            title: 'OpenAPI specification',
+            url: `${siteUrl}/openapi.json`,
+            description: 'The REST API of the portal, which the API spec page renders',
+          },
+        ],
+        onRouteError: 'throw',
+        content: {
+          enableLlmsFullTxt: true,
+          relativePaths: false,
+          // Only the latest release, which is served under /docs: not the older versions nor the unreleased one.
+          includeVersionedDocs: false,
+          // The API spec page is a Redoc app, the OpenAPI specification is linked instead.
+          excludeRoutes: ['/docs/api/**'],
+          // The defaults pick the first card of a category page instead of the whole page.
+          contentSelectors: ['.theme-doc-markdown', 'main .container'],
+          beforeDefaultRehypePlugins: [rehypeCleanDocusaurus],
+          remarkPlugins: [remarkFixIndexLinks],
+          // The pages directly under /docs are listed at the top instead of each in a section of its own.
+          routeRules: [
+            {route: '/docs', categoryName: 'Documentation'},
+            ...llmsPages.map((route) => ({route, depth: 1})),
+            ...llmsSections.map(([route, categoryName]) => ({route, categoryName})),
+          ],
+        },
       },
     ],
   ],
@@ -106,8 +161,6 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: 'img/docusaurus-social-card.jpg',
     navbar: {
       title: 'Data Product Portal',
       logo: {
