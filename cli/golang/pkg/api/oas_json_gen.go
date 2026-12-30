@@ -2874,6 +2874,14 @@ func (s *BitolContractRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *BitolContractRequest) encodeFields(e *jx.Encoder) {
 	{
+		e.FieldStart("apiVersion")
+		e.Str(s.ApiVersion)
+	}
+	{
+		e.FieldStart("kind")
+		e.Str("DataContract")
+	}
+	{
 		if s.Schema != nil {
 			e.FieldStart("schema")
 			e.ArrStart()
@@ -2885,8 +2893,10 @@ func (s *BitolContractRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfBitolContractRequest = [1]string{
-	0: "schema",
+var jsonFieldsNameOfBitolContractRequest = [3]string{
+	0: "apiVersion",
+	1: "kind",
+	2: "schema",
 }
 
 // Decode decodes BitolContractRequest from json.
@@ -2894,10 +2904,35 @@ func (s *BitolContractRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode BitolContractRequest to nil")
 	}
+	var requiredBitSet [1]uint8
 	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "apiVersion":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.ApiVersion = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"apiVersion\"")
+			}
+		case "kind":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Kind = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"kind\"")
+			}
 		case "schema":
 			if err := func() error {
 				s.Schema = make([]SchemaObjectRequest, 0)
@@ -2921,6 +2956,38 @@ func (s *BitolContractRequest) Decode(d *jx.Decoder) error {
 		return nil
 	}); err != nil {
 		return errors.Wrap(err, "decode BitolContractRequest")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfBitolContractRequest) {
+					name = jsonFieldsNameOfBitolContractRequest[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
 	}
 
 	return nil

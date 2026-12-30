@@ -608,6 +608,8 @@ export type SchemaObjectRequest = {
   properties?: SchemaPropertyRequest[];
 };
 export type BitolContractRequest = {
+  apiVersion: string;
+  kind: "DataContract";
   schema?: SchemaObjectRequest[];
 };
 export type User = {

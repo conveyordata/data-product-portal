@@ -1,3 +1,4 @@
+import pytest
 import yaml
 from fastapi.encoders import jsonable_encoder
 
@@ -80,6 +81,7 @@ schema:
 """
 
 DEFAULT_PAYLOAD = jsonable_encoder(yaml.safe_load(DEFAULT_YAML_PAYLOAD))
+CONTRACT_HEADER = {"apiVersion": "v3.1.0", "kind": "DataContract"}
 
 
 def _assign_update_role(session, dataset_id):
@@ -217,13 +219,14 @@ class TestContractRouter:
         )
 
         replacement = {
+            **CONTRACT_HEADER,
             "schema": [
                 {
                     "name": "new_table",
                     "physicalType": "table",
                     "properties": [],
                 }
-            ]
+            ],
         }
         response = client.post(
             f"{ENDPOINT}/{dataset.data_product.id}/output_ports/{dataset.id}/data_contract",
@@ -240,6 +243,7 @@ class TestContractRouter:
         _assign_update_role(session, dataset.id)
 
         payload = {
+            **CONTRACT_HEADER,
             "schema": [
                 {
                     "name": "orders",
@@ -256,7 +260,7 @@ class TestContractRouter:
                         },
                     ],
                 }
-            ]
+            ],
         }
 
         response = client.post(
@@ -346,7 +350,11 @@ class TestContractRouter:
         response = client.post(
             f"{ENDPOINT}/{dataset.data_product.id}/output_ports/{dataset.id}/data_contract/upload",
             files={
-                "file": ("contract.yaml", "schema: invalid", "application/yaml"),
+                "file": (
+                    "contract.yaml",
+                    "apiVersion: v3.1.0\nkind: DataContract\nschema: invalid",
+                    "application/yaml",
+                ),
             },
         )
 
@@ -383,12 +391,57 @@ class TestContractRouter:
 
         response = client.post(
             f"{ENDPOINT}/{dataset.data_product.id}/output_ports/{dataset.id}/data_contract",
-            json={"schema": []},
+            json={**CONTRACT_HEADER, "schema": []},
         )
 
         assert response.status_code == 200
         data = response.json()
         assert len(data["schema_objects"]) == 0
+
+    @pytest.mark.parametrize("version", ["v3.0.0", "v3.2.0"])
+    def test_post_contract__supported_version(self, client, session, version):
+        dataset = OutputPortFactory()
+        _assign_update_role(session, dataset.id)
+
+        response = client.post(
+            f"{ENDPOINT}/{dataset.data_product.id}/output_ports/{dataset.id}/data_contract",
+            json={**DEFAULT_PAYLOAD, "apiVersion": version},
+        )
+
+        assert response.status_code == 200, response.text
+        assert len(response.json()["schema_objects"]) == 2
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("apiVersion", None),
+            ("apiVersion", "v2.2.2"),
+            ("apiVersion", "v30.0.0"),
+            ("kind", None),
+            ("kind", "DataProduct"),
+        ],
+    )
+    @pytest.mark.parametrize("upload", [False, True])
+    def test_post_contract__invalid_header_keeps_schema(
+        self, client, session, upload, field, value
+    ):
+        dataset = OutputPortFactory()
+        _assign_update_role(session, dataset.id)
+        url = f"{ENDPOINT}/{dataset.data_product.id}/output_ports/{dataset.id}/data_contract"
+        client.post(url, json=DEFAULT_PAYLOAD)
+        payload = {k: v for k, v in DEFAULT_PAYLOAD.items() if k != field}
+        if value is not None:
+            payload[field] = value
+
+        if upload:
+            file = ("contract.yaml", yaml.safe_dump(payload), "application/yaml")
+            response = client.post(f"{url}/upload", files={"file": file})
+        else:
+            response = client.post(url, json=payload)
+
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"][-1] == field
+        assert len(client.get(url).json()["schema_objects"]) == 2
 
     def test_delete_output_port_removes_schema(self, client, session):
         dataset = OutputPortFactory()

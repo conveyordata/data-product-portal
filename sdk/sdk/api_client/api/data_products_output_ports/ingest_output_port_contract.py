@@ -85,7 +85,8 @@ def sync_detailed(
         id (UUID):
         body (BitolContractRequest): Accepts a BitOL data contract (https://bitol-
             io.github.io/open-data-contract-standard/).
-            Only the `schema` section is extracted; all other fields are ignored.
+            Only v3 contracts are accepted. Only the `schema` section is extracted; all other fields
+            are ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -122,7 +123,8 @@ def sync(
         id (UUID):
         body (BitolContractRequest): Accepts a BitOL data contract (https://bitol-
             io.github.io/open-data-contract-standard/).
-            Only the `schema` section is extracted; all other fields are ignored.
+            Only v3 contracts are accepted. Only the `schema` section is extracted; all other fields
+            are ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -154,7 +156,8 @@ async def asyncio_detailed(
         id (UUID):
         body (BitolContractRequest): Accepts a BitOL data contract (https://bitol-
             io.github.io/open-data-contract-standard/).
-            Only the `schema` section is extracted; all other fields are ignored.
+            Only v3 contracts are accepted. Only the `schema` section is extracted; all other fields
+            are ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -189,7 +192,8 @@ async def asyncio(
         id (UUID):
         body (BitolContractRequest): Accepts a BitOL data contract (https://bitol-
             io.github.io/open-data-contract-standard/).
-            Only the `schema` section is extracted; all other fields are ignored.
+            Only v3 contracts are accepted. Only the `schema` section is extracted; all other fields
+            are ignored.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

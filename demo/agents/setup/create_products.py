@@ -222,7 +222,12 @@ def publish_data_model(dp_id: str, op_id: str, schema_objects: list[dict]):
     url = (
         f"{PORTAL_URL}/api/v2/data_products/{dp_id}/output_ports/{op_id}/data_contract"
     )
-    requests.post(url, json={"schema": schema_objects}).raise_for_status()
+    payload = {
+        "apiVersion": "v3.1.0",
+        "kind": "DataContract",
+        "schema": schema_objects,
+    }
+    requests.post(url, json=payload).raise_for_status()
     tables = ", ".join(obj["name"] for obj in schema_objects)
     print(f"  Published data model: {tables}")
 

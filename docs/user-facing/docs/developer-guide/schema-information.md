@@ -56,6 +56,12 @@ schema:
           - 2000
 ```
 
+### Supported versions
+
+Portal supports version 3 of the standard (`v3.x`).
+A contract must set `kind: DataContract` and an `apiVersion` that starts with `v3.`, such as `v3.1.0`. Any other contract is rejected with a 422, and the previously stored schema is kept.
+Portal does not validate the rest of the contract against the full standard, and it does not store the version.
+
 ## Visualizing schema information
 
 Portal shows the ingested schema on the output port page, listing each object together with its properties, their types, descriptions and examples.
@@ -66,7 +72,7 @@ This gives consumers a quick understanding of the structure of the data an outpu
 Obtain or create the Bitol ODCS data contract that describes your output port.
 A complete example contract is available [here](https://github.com/conveyordata/data-product-portal/blob/main/integrations/bitol/data-contract-example.yml)
 
-Portal accepts the full ODCS document, so you can post the contract as-is; only its `schema` section is used.
+Portal accepts the full ODCS document in a [supported version](#supported-versions), so you can post the contract as-is; only its `schema` section is used.
 You can upload a file via the front or use our API or SDK to upload the contract programmatically.
 
 Each ingestion replaces the previously stored schema for that output port, so posting an updated contract keeps the displayed schema in sync with your data.
