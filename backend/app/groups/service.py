@@ -15,12 +15,12 @@ from app.groups.schema_response import (
     GroupGet,
     GroupUpdateResponse,
 )
+from app.identities.helpers import validate_batch_create_items
 from app.identities.model import Identity
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
 )
-from app.identities.service import validate_batch_create_items
 from app.identities.type import IdentityType
 from app.users.model import User as UserModel
 from app.users.model import ensure_users_active

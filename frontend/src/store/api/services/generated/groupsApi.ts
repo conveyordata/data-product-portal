@@ -83,6 +83,22 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.groupMembersRemove,
       }),
     }),
+    getInputPortsForGroup: build.query<
+      GetInputPortsForGroupApiResponse,
+      GetInputPortsForGroupApiArg
+    >({
+      query: (queryArg) => ({ url: `/api/v2/groups/${queryArg}/input_ports` }),
+    }),
+    requestInputPortsForGroup: build.mutation<
+      RequestInputPortsForGroupApiResponse,
+      RequestInputPortsForGroupApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/groups/${queryArg.id}/input_ports`,
+        method: "POST",
+        body: queryArg.requestInputPortsForIdentityRequest,
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -126,6 +142,15 @@ export type RemoveGroupMembersApiResponse = unknown;
 export type RemoveGroupMembersApiArg = {
   id: string;
   groupMembersRemove: GroupMembersRemove;
+};
+export type GetInputPortsForGroupApiResponse =
+  /** status 200 Successful Response */ GetInputPortsForIdentityResponse;
+export type GetInputPortsForGroupApiArg = string;
+export type RequestInputPortsForGroupApiResponse =
+  /** status 200 Successful Response */ RequestInputPortsForIdentityResponse;
+export type RequestInputPortsForGroupApiArg = {
+  id: string;
+  requestInputPortsForIdentityRequest: RequestInputPortsForIdentityRequest;
 };
 export type GroupGet = {
   id: string;
@@ -198,10 +223,84 @@ export type GroupMembersReplace = {
 export type GroupMembersRemove = {
   member_identity_ids: string[];
 };
+export type User = {
+  id: string;
+  email: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  has_seen_tour: boolean;
+  deactivated_at?: string | null;
+};
+export type AccessMode = {
+  id: string;
+  name: string;
+  description: string;
+};
+export type InputPortRequestBase = {
+  id: string;
+  justification: string;
+  decision_note?: string | null;
+  valid_from?: string | null;
+  valid_until: string | null;
+  access_duration_type: AccessDurationType;
+  requested_duration_days?: number | null;
+  requested_by: User;
+  decided_by?: User | null;
+  decision: InputPortRequestDecision;
+  revoked_at?: string | null;
+  revoked_by?: User | null;
+  created_on: string;
+  requested_on: string;
+  access_mode?: AccessMode | null;
+};
+export type IdentityInputPort = {
+  id: string;
+  status: InputPortStatus;
+  current_request: InputPortRequestBase;
+  renewal_status?: RenewalStatus | null;
+  output_port_id: string;
+};
+export type GetInputPortsForIdentityResponse = {
+  input_ports: IdentityInputPort[];
+};
+export type RequestInputPortsForIdentityResponse = {
+  input_port_ids: string[];
+};
+export type RequestInputPortsForAbstractDataProductRequestItem = {
+  output_port_id: string;
+  access_mode_id?: string | null;
+};
+export type RequestInputPortsForIdentityRequest = {
+  output_ports: RequestInputPortsForAbstractDataProductRequestItem[];
+  justification: string;
+};
 export enum IdentityType {
   User = "user",
   Group = "group",
   MachineUser = "machine_user",
+}
+export enum InputPortStatus {
+  Pending = "pending",
+  Approved = "approved",
+  Denied = "denied",
+  Expired = "expired",
+  Revoked = "revoked",
+  Cancelled = "cancelled",
+}
+export enum AccessDurationType {
+  Permanent = "permanent",
+  TimeBound = "time_bound",
+}
+export enum InputPortRequestDecision {
+  Pending = "pending",
+  Approved = "approved",
+  Denied = "denied",
+  Cancelled = "cancelled",
+}
+export enum RenewalStatus {
+  Pending = "pending",
+  Denied = "denied",
 }
 export const {
   useGetGroupsQuery,
@@ -218,4 +317,7 @@ export const {
   useAddGroupMembersMutation,
   useReplaceGroupMembersMutation,
   useRemoveGroupMembersMutation,
+  useGetInputPortsForGroupQuery,
+  useLazyGetInputPortsForGroupQuery,
+  useRequestInputPortsForGroupMutation,
 } = injectedRtkApi;

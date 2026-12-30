@@ -10589,6 +10589,140 @@
         }
       }
     },
+    "/api/v2/groups/{id}/input_ports": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Get Input Ports For Group",
+        "operationId": "get_input_ports_for_group",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInputPortsForIdentityResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Group not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Required group does not exist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Request Input Ports For Group",
+        "operationId": "request_input_ports_for_group",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInputPortsForIdentityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestInputPortsForIdentityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Only the owner can grant access to an Invite only Output Port",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Only the owner can grant access to an Invite only Output Port"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Output Port not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Output Port not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This Output Port can't be consumed by users and groups",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "This Output Port can't be consumed by users and groups"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/machine-users": {
       "get": {
         "tags": [

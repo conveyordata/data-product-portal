@@ -292,7 +292,7 @@ class DataProductService(AbstractDataProductService):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Data Product not found"
             )
-        self._ensure_not_deleting(current_data_product)
+        self.ensure_not_deleting(current_data_product)
         if data_product.domain_id not in (None, current_data_product.domain_id):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -384,7 +384,7 @@ class DataProductService(AbstractDataProductService):
             with_for_update={"of": DataProductModel},
             populate_existing=True,
         )
-        self._ensure_not_deleting(current_data_product)
+        self.ensure_not_deleting(current_data_product)
         if data_product.domain_id == current_data_product.domain_id:
             return False
         DomainService(self.db).ensure_assignable(data_product.domain_id)
@@ -397,7 +397,7 @@ class DataProductService(AbstractDataProductService):
         data_product: DataProductAboutUpdate,
     ) -> DataProductModel:
         current_data_product = ensure_data_product_exists(id, self.db)
-        self._ensure_not_deleting(current_data_product)
+        self.ensure_not_deleting(current_data_product)
         current_data_product.about = data_product.about
         self.db.flush()
         self.recalculate_search(id)
@@ -409,7 +409,7 @@ class DataProductService(AbstractDataProductService):
         data_product: DataProductStatusUpdate,
     ) -> DataProductModel:
         current_data_product = ensure_data_product_exists(id, self.db)
-        self._ensure_not_deleting(current_data_product)
+        self.ensure_not_deleting(current_data_product)
         current_data_product.status = data_product.status
         self.db.flush()
         return current_data_product
@@ -420,7 +420,7 @@ class DataProductService(AbstractDataProductService):
         usage: DataProductUsageUpdate,
     ) -> DataProductModel:
         current_data_product = ensure_data_product_exists(id, self.db)
-        self._ensure_not_deleting(current_data_product)
+        self.ensure_not_deleting(current_data_product)
         current_data_product.usage = usage.usage
         self.db.flush()
         return current_data_product

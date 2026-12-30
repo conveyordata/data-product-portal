@@ -3,10 +3,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
-from app.abstract_data_product.service import (
-    INVITE_ONLY_ERROR,
-    AbstractDataProductService,
-)
 from app.configuration.allowed_consumers.service import (
     OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
 )
@@ -19,9 +15,6 @@ from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
 from app.core.errors.router_responses import process_errors_as_route_responses
 from app.database.deps import DbSession
-from app.events.enums import EventEntityType, EventType
-from app.events.schema import CreateEvent
-from app.events.service import EventService
 from app.groups.schema_response import GroupsGetResponse
 from app.identities.schema_request import (
     IdentityBatchCreateRequest,
@@ -34,6 +27,7 @@ from app.identities.schema_response import (
     IdentityInputPort,
     RequestInputPortsForIdentityResponse,
 )
+from app.identities.service import INVITE_ONLY_ERROR, IdentityService
 from app.users.model import User as UserModel
 from app.users.model import ensure_user_exists
 from app.users.schema import User
@@ -214,9 +208,7 @@ def get_input_ports_for_user(
     return GetInputPortsForIdentityResponse(
         input_ports=[
             IdentityInputPort.model_validate(input_port)
-            for input_port in AbstractDataProductService(
-                db
-            ).get_input_ports_for_identity(id)
+            for input_port in IdentityService(db).get_input_ports(id)
         ]
     )
 
@@ -240,30 +232,12 @@ def request_input_ports_for_user(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> RequestInputPortsForIdentityResponse:
-    service = AbstractDataProductService(db)
-    input_ports = service.request_input_ports_for_identity(
+    input_ports = IdentityService(db).request_input_ports(
         ensure_user_exists(id, db),
         body.output_ports,
         body.justification,
+        background_tasks,
         actor=authenticated_user,
-    )
-    EventService(db).create_events(
-        [
-            CreateEvent(
-                name=EventType.DATA_PRODUCT_DATASET_LINK_REQUESTED
-                if input_port.pending_request
-                else EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
-                subject_id=input_port.output_port_id,
-                subject_type=EventEntityType.OUTPUT_PORT,
-                target_id=input_port.consuming_identity_id,
-                target_type=EventEntityType.IDENTITY,
-                actor_id=authenticated_user.id,
-            )
-            for input_port in input_ports
-        ]
-    )
-    service.send_input_port_requested_emails_to_output_port_owners(
-        input_ports, background_tasks, authenticated_user
     )
     return RequestInputPortsForIdentityResponse(
         input_port_ids=[input_port.id for input_port in input_ports]

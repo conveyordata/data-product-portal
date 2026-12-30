@@ -29,6 +29,7 @@ import { NewExplorationForm } from '@/pages/cart/components/new-exploration-form
 import { useAppDispatch } from '@/store';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { AssignmentFilter, useGetOutputPortsQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import { useGetGroupsQuery, useGetInputPortsForGroupQuery } from '@/store/api/services/generated/groupsApi.ts';
 import { useGetInputPortsForUserQuery } from '@/store/api/services/generated/usersApi.ts';
 import {
     DataProductChoiceOptions,
@@ -72,6 +73,7 @@ function ExplorationsCart() {
     );
     const [selectedDataProductId, setSelectedDataProductId] = useState<string | undefined>(undefined);
     const [selectedExplorationId, setSelectedExplorationId] = useState<string | undefined>(undefined);
+    const [selectedIdentityId, setSelectedIdentityId] = useState<string | undefined>(undefined);
     const { setBreadcrumbs } = useBreadcrumbs();
     useEffect(() => {
         setBreadcrumbs([
@@ -142,13 +144,23 @@ function ExplorationsCart() {
     const fallbackChoice = onlyIdentities ? DataProductChoiceOptions.identity : null;
     const dataProductTypeChoice = savedChoice && !notAllowed[savedChoice] ? savedChoice : fallbackChoice;
     const isForIdentity = dataProductTypeChoice === DataProductChoiceOptions.identity;
-    const { data: { input_ports: myInputPorts = [] } = {}, isFetching: fetchingMyInputPorts } =
-        useGetInputPortsForUserQuery(currentUser?.id ?? '', {
-            skip: !isForIdentity || !currentUser,
-            refetchOnMountOrArgChange: true,
-        });
+    const identityId = selectedIdentityId ?? currentUser?.id;
+    const { data: { groups = [] } = {}, isFetching: fetchingGroups } = useGetGroupsQuery(undefined, {
+        skip: !isForIdentity,
+    });
+    const isForGroup = groups.some(({ id }) => id === identityId);
+    const userInputPorts = useGetInputPortsForUserQuery(identityId ?? '', {
+        skip: !isForIdentity || !identityId || fetchingGroups || isForGroup,
+        refetchOnMountOrArgChange: true,
+    });
+    const groupInputPorts = useGetInputPortsForGroupQuery(identityId ?? '', {
+        skip: !isForIdentity || !isForGroup,
+        refetchOnMountOrArgChange: true,
+    });
+    const { currentData: { input_ports: identityInputPorts = [] } = {}, isFetching: fetchingIdentityInputPorts } =
+        isForGroup ? groupInputPorts : userInputPorts;
     const alreadyRequestedOutputPorts = cartOutputPorts.filter(({ id }) =>
-        myInputPorts.some((inputPort) => inputPort.output_port_id === id && hasAccessOrPendingRequest(inputPort)),
+        identityInputPorts.some((inputPort) => inputPort.output_port_id === id && hasAccessOrPendingRequest(inputPort)),
     );
     const hasMissingAccessMode = cartItems.some(({ outputPortId, accessModeId }) => {
         const outputPort = outputPorts.find(({ id }) => id === outputPortId);
@@ -161,7 +173,7 @@ function ExplorationsCart() {
     const warnings = Object.fromEntries(
         (isForIdentity ? alreadyRequestedOutputPorts : []).map(({ id }) => [
             id,
-            t('You already have access, or an access request open for this Output Port'),
+            t('The selected user or group already has access, or an access request open for this Output Port'),
         ]),
     );
     const submitBlocked = fetchingOutputPorts || hasMissingAccessMode;
@@ -206,7 +218,7 @@ function ExplorationsCart() {
     const disabledReason = (reason: string | undefined) =>
         reason && `${reason} ${t('Remove them from the cart to choose this option.')}`;
     const identityOption = {
-        title: t('I want access for myself'),
+        title: t('I want access for myself or others'),
         description: t('Use it directly, for example to open a dashboard or app'),
         disabledReason: disabledReason(identitiesNotAllowed),
         icon: <UserOutlined />,
@@ -290,9 +302,10 @@ function ExplorationsCart() {
                     {form}
                     {isForIdentity && (
                         <IdentityForm
+                            setSelectedIdentityId={setSelectedIdentityId}
                             cartOutputPorts={requestedOutputPorts}
                             alreadyRequestedIds={alreadyRequestedOutputPorts.map(({ id }) => id)}
-                            submitBlocked={submitBlocked || fetchingMyInputPorts}
+                            submitBlocked={submitBlocked || fetchingIdentityInputPorts}
                         />
                     )}
                 </Flex>

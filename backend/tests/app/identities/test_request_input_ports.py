@@ -46,9 +46,11 @@ def me(session):
     return UserFactory(external_id=settings.DEFAULT_USERNAME)
 
 
-def request_access(client: TestClient, user_id, *output_ports, access_mode=None):
+def request_access(
+    client: TestClient, identity_id, *output_ports, access_mode=None, kind="users"
+):
     return client.post(
-        f"/api/v2/users/{user_id}/input_ports",
+        f"/api/v2/{kind}/{identity_id}/input_ports",
         json={
             "output_ports": [
                 {
@@ -222,17 +224,119 @@ class TestRequestInputPortsForUser:
         assert response.status_code == 409, response.text
         assert input_port_of(session, allowed, me) is None
 
-    def test_request_input_ports_for_user__for_someone_else(self, client, session, me):
+    @pytest.mark.parametrize(
+        ("factory", "kind"), [(UserFactory, "users"), (GroupFactory, "groups")]
+    )
+    def test_request_input_ports_for_user__for_someone_else(
+        self, client, session, me, factory, kind
+    ):
         output_port = OutputPortFactory(access_function=RESTRICTED)
-        colleague = UserFactory()
+        other = factory()
 
-        response = request_access(client, colleague.id, output_port)
+        response = request_access(client, other.id, output_port, kind=kind)
 
         assert response.status_code == 200, response.text
-        assert input_port_of(session, output_port, me) is None
-        input_port = input_port_of(session, output_port, colleague)
+        input_port = input_port_of(session, output_port, other)
         assert input_port.status == InputPortStatus.PENDING
         assert input_port.current_request.requested_by_id == me.id
+        assert input_port_of(session, output_port, me) is None
+
+    def test_request_input_ports_for_user__approves_for_others_when_requester_may_approve(
+        self, client, session, me
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        make_approver(output_port, me)
+        other = UserFactory()
+
+        response = request_access(client, other.id, output_port)
+
+        assert response.status_code == 200, response.text
+        input_port = input_port_of(session, output_port, other)
+        assert input_port.status == InputPortStatus.APPROVED
+        assert input_port.current_request.decided_by_id == me.id
+
+    @pytest.mark.usefixtures("me")
+    def test_request_input_ports_for_user__refuses_deactivated_user(self, client):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        deactivated = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+
+        response = request_access(client, deactivated.id, output_port)
+
+        assert response.status_code == 400, response.text
+        assert response.json()["detail"] == "User is deactivated"
+
+    @pytest.mark.usefixtures("me")
+    def test_request_input_ports_for_user__notifies_only_user_requested_for(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        make_approver(output_port, UserFactory())
+        other = UserFactory()
+
+        request_access(client, other.id, output_port)
+
+        assert session.scalars(select(Notification.user_id)).all() == [other.id]
+
+    @pytest.mark.usefixtures("me")
+    def test_request_input_ports_for_user__does_not_notify_members_of_pending_group(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=UserFactory())
+
+        response = request_access(client, group.id, output_port, kind="groups")
+
+        assert response.status_code == 200, response.text
+        assert session.scalars(select(Notification.user_id)).all() == []
+
+    @pytest.mark.usefixtures("me")
+    def test_request_input_ports_for_user__notifies_group_members_when_auto_approved(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.UNRESTRICTED
+        )
+        make_approver(output_port, UserFactory())
+        group = GroupFactory()
+        member = UserFactory()
+        GroupMembershipFactory(group=group, member=member)
+
+        request_access(client, group.id, output_port, kind="groups")
+
+        assert session.scalars(select(Notification.user_id)).all() == [member.id]
+
+    @pytest.mark.usefixtures("me")
+    @patch("app.data_products.email.send_mail")
+    def test_request_input_ports_for_user__emails_approvers_about_group(
+        self, send_mail, client
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        make_approver(output_port, UserFactory())
+        group = GroupFactory(display_name="Analysts")
+
+        request_access(client, group.id, output_port, kind="groups")
+
+        send_mail.assert_called_once()
+        assert "Analysts wants" in send_mail.call_args.kwargs["subject"]
+        assert send_mail.call_args.kwargs["action"].headers[0] == "Group"
+
+    @pytest.mark.parametrize(
+        ("factory", "kind"), [(UserFactory, "users"), (GroupFactory, "groups")]
+    )
+    def test_get_user_requests__shows_requests_for_others(
+        self, client, me, factory, kind
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        other = factory()
+        request_access(client, other.id, output_port, kind=kind)
+
+        [request] = client.get("/api/v2/users/current/my_requests").json()[
+            "my_requests"
+        ]
+
+        assert request["input_port"]["consuming_identity_id"] == str(other.id)
+        assert request["requested_by"]["id"] == str(me.id)
 
     @pytest.mark.usefixtures("me")
     def test_request_input_ports_for_user__does_not_find_a_group(self, client, session):
@@ -357,24 +461,25 @@ class TestRequestInputPortsForUser:
         )
 
 
-class TestGetInputPortsForUser:
-    def test_get_input_ports_for_user__only_their_own(self, client, me):
-        colleague = UserFactory()
+class TestGetInputPortsForIdentity:
+    def test_get_input_ports__only_their_own(self, client, me):
         output_port = OutputPortFactory(access_function=RESTRICTED)
-        for identity, status in [
-            (me, InputPortStatus.PENDING),
-            (colleague, InputPortStatus.APPROVED),
-        ]:
+        identities = [
+            ("users", me, "pending"),
+            ("users", UserFactory(), "approved"),
+            ("groups", GroupFactory(), "denied"),
+        ]
+        for _, identity, status in identities:
             InputPortFactory(
                 output_port=output_port,
                 consuming_abstract_data_product=None,
                 consuming_identity=identity,
-                status=status,
+                status=InputPortStatus(status),
             )
         InputPortFactory(output_port=output_port)
 
-        for identity, status in [(me, "pending"), (colleague, "approved")]:
-            response = client.get(f"/api/v2/users/{identity.id}/input_ports")
+        for kind, identity, status in identities:
+            response = client.get(f"/api/v2/{kind}/{identity.id}/input_ports")
 
             assert response.status_code == 200, response.text
             [input_port] = response.json()["input_ports"]
@@ -382,7 +487,7 @@ class TestGetInputPortsForUser:
             assert input_port["status"] == status
 
     @pytest.mark.usefixtures("me")
-    def test_get_input_ports_for_user__hides_invisible_output_port(self, client):
+    def test_get_input_ports__hides_invisible_output_port(self, client):
         colleague = UserFactory()
         InputPortFactory(
             output_port=OutputPortFactory(
@@ -401,5 +506,11 @@ class TestGetInputPortsForUser:
     @pytest.mark.usefixtures("me")
     def test_get_input_ports_for_user__does_not_find_a_group(self, client):
         response = client.get(f"/api/v2/users/{GroupFactory().id}/input_ports")
+
+        assert response.status_code == 404, response.text
+
+    @pytest.mark.usefixtures("me")
+    def test_get_input_ports_for_group__does_not_find_a_user(self, client):
+        response = client.get(f"/api/v2/groups/{UserFactory().id}/input_ports")
 
         assert response.status_code == 404, response.text

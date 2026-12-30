@@ -516,6 +516,12 @@ type Invoker interface {
 	//
 	// GET /api/v2/groups
 	GetGroups(ctx context.Context) (GetGroupsRes, error)
+	// GetInputPortsForGroup invokes get_input_ports_for_group operation.
+	//
+	// Get Input Ports For Group.
+	//
+	// GET /api/v2/groups/{id}/input_ports
+	GetInputPortsForGroup(ctx context.Context, params GetInputPortsForGroupParams) (GetInputPortsForGroupRes, error)
 	// GetInputPortsForOutputPort invokes get_input_ports_for_output_port operation.
 	//
 	// Get Input Ports For Output Port.
@@ -1002,6 +1008,12 @@ type Invoker interface {
 	//
 	// POST /api/v2/explorations/{id}/input_ports
 	RequestInputPortsForExploration(ctx context.Context, request *RequestInputPortsForExplorationRequest, params RequestInputPortsForExplorationParams) (RequestInputPortsForExplorationRes, error)
+	// RequestInputPortsForGroup invokes request_input_ports_for_group operation.
+	//
+	// Request Input Ports For Group.
+	//
+	// POST /api/v2/groups/{id}/input_ports
+	RequestInputPortsForGroup(ctx context.Context, request *RequestInputPortsForIdentityRequest, params RequestInputPortsForGroupParams) (RequestInputPortsForGroupRes, error)
 	// RequestInputPortsForUser invokes request_input_ports_for_user operation.
 	//
 	// Request Input Ports For User.
@@ -6041,6 +6053,68 @@ func (c *Client) sendGetGroups(ctx context.Context) (res GetGroupsRes, err error
 	}()
 
 	result, err := decodeGetGroupsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetInputPortsForGroup invokes get_input_ports_for_group operation.
+//
+// Get Input Ports For Group.
+//
+// GET /api/v2/groups/{id}/input_ports
+func (c *Client) GetInputPortsForGroup(ctx context.Context, params GetInputPortsForGroupParams) (GetInputPortsForGroupRes, error) {
+	res, err := c.sendGetInputPortsForGroup(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetInputPortsForGroup(ctx context.Context, params GetInputPortsForGroupParams) (res GetInputPortsForGroupRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/groups/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/input_ports"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeGetInputPortsForGroupResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -11781,6 +11855,71 @@ func (c *Client) sendRequestInputPortsForExploration(ctx context.Context, reques
 	}()
 
 	result, err := decodeRequestInputPortsForExplorationResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RequestInputPortsForGroup invokes request_input_ports_for_group operation.
+//
+// Request Input Ports For Group.
+//
+// POST /api/v2/groups/{id}/input_ports
+func (c *Client) RequestInputPortsForGroup(ctx context.Context, request *RequestInputPortsForIdentityRequest, params RequestInputPortsForGroupParams) (RequestInputPortsForGroupRes, error) {
+	res, err := c.sendRequestInputPortsForGroup(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendRequestInputPortsForGroup(ctx context.Context, request *RequestInputPortsForIdentityRequest, params RequestInputPortsForGroupParams) (res RequestInputPortsForGroupRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/api/v2/groups/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/input_ports"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRequestInputPortsForGroupRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeRequestInputPortsForGroupResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

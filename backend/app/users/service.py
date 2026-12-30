@@ -13,11 +13,11 @@ from app.authorization.role_assignments.data_product.service import (
 from app.data_products.output_ports.input_ports.service import InputPortService
 from app.groups.model import Group, GroupMembership
 from app.groups.schema_response import GroupGet
+from app.identities.helpers import validate_batch_create_items
 from app.identities.schema_response import (
     IdentityBatchCreateError,
     IdentityBatchCreateResponse,
 )
-from app.identities.service import validate_batch_create_items
 from app.users.model import User, ensure_user_exists, lock_user_email
 from app.users.model import User as UserModel
 from app.users.schema_request import UserCreate

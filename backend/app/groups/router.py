@@ -1,11 +1,16 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
+from app.configuration.allowed_consumers.service import (
+    OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
+)
 from app.core.auth.auth import AuthenticatedUser
 from app.core.authz import Action, Authorization
 from app.core.authz.resolvers import EmptyResolver
+from app.core.errors.router_responses import process_errors_as_route_responses
 from app.database.deps import DbSession
+from app.groups.model import ensure_group_exists
 from app.groups.schema_request import (
     GroupCreate,
     GroupMembersAdd,
@@ -24,8 +29,15 @@ from app.groups.service import GroupService
 from app.identities.schema_request import (
     IdentityBatchCreateRequest,
     IdentityBatchDeleteRequest,
+    RequestInputPortsForIdentityRequest,
 )
-from app.identities.schema_response import IdentityBatchCreateResponse
+from app.identities.schema_response import (
+    GetInputPortsForIdentityResponse,
+    IdentityBatchCreateResponse,
+    IdentityInputPort,
+    RequestInputPortsForIdentityResponse,
+)
+from app.identities.service import INVITE_ONLY_ERROR, IdentityService
 
 router = APIRouter(tags=["Groups"], prefix="/v2/groups")
 
@@ -311,4 +323,60 @@ def remove_group_members(
         group_id=id,
         member_identity_ids=request.member_identity_ids,
         actor=user,
+    )
+
+
+@router.get(
+    "/{id}/input_ports",
+    responses={
+        404: {
+            "description": "Group not found",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Required group does not exist"}
+                }
+            },
+        }
+    },
+)
+def get_input_ports_for_group(
+    id: UUID, db: DbSession
+) -> GetInputPortsForIdentityResponse:
+    ensure_group_exists(id, db)
+    return GetInputPortsForIdentityResponse(
+        input_ports=[
+            IdentityInputPort.model_validate(input_port)
+            for input_port in IdentityService(db).get_input_ports(id)
+        ]
+    )
+
+
+@router.post(
+    "/{id}/input_ports",
+    responses=process_errors_as_route_responses(
+        [
+            INVITE_ONLY_ERROR,
+            HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Output Port not found"
+            ),
+            OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
+        ]
+    ),
+)
+def request_input_ports_for_group(
+    id: UUID,
+    body: RequestInputPortsForIdentityRequest,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
+) -> RequestInputPortsForIdentityResponse:
+    input_ports = IdentityService(db).request_input_ports(
+        ensure_group_exists(id, db),
+        body.output_ports,
+        body.justification,
+        background_tasks,
+        actor=authenticated_user,
+    )
+    return RequestInputPortsForIdentityResponse(
+        input_port_ids=[input_port.id for input_port in input_ports]
     )

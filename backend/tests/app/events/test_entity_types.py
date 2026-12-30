@@ -11,8 +11,8 @@ from app.events.enums import EventEntityType
 from app.events.model import Event
 from app.events.schema_response import GetEventHistoryResponseItem
 from app.events.service import EventService
+from app.identities.helpers import get_identity_display_name
 from app.identities.schema import IdentityGet
-from app.identities.service import get_identity_display_name
 from app.users.notifications.model import Notification
 from app.users.notifications.service import NotificationService
 from app.users.schema import User

@@ -471,8 +471,17 @@ export function getNotificationDisplayName(
             );
 
         case EventType.DATA_OUTPUT_DATASET_LINK_REQUESTED:
-        case EventType.DATA_PRODUCT_DATASET_LINK_REQUESTED:
             return;
+        case EventType.DATA_PRODUCT_DATASET_LINK_REQUESTED:
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="NotificationDataProductLinkRequested"
+                    defaults="<subject>{{subject_entity}}</subject> {{subject_entity_type}} access has been requested for <target>{{target_entity}}</target>"
+                    values={{ subject_entity, subject_entity_type, target_entity }}
+                    components={{ subject, target }}
+                />
+            );
         case EventType.DATA_OUTPUT_DATASET_LINK_APPROVED:
         case EventType.DATA_PRODUCT_DATASET_LINK_APPROVED:
             return (
