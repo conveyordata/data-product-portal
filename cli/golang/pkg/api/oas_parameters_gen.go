@@ -257,6 +257,11 @@ type GetInputPortsForOutputPortParams struct {
 	OutputPortID  uuid.UUID
 }
 
+// GetInputPortsForUserParams is parameters of get_input_ports_for_user operation.
+type GetInputPortsForUserParams struct {
+	ID uuid.UUID
+}
+
 // GetJwtTokenParams is parameters of get_jwt_token operation.
 type GetJwtTokenParams struct {
 	DeviceCode string
@@ -634,6 +639,11 @@ type RequestInputPortsForDataProductParams struct {
 
 // RequestInputPortsForExplorationParams is parameters of request_input_ports_for_exploration operation.
 type RequestInputPortsForExplorationParams struct {
+	ID uuid.UUID
+}
+
+// RequestInputPortsForUserParams is parameters of request_input_ports_for_user operation.
+type RequestInputPortsForUserParams struct {
 	ID uuid.UUID
 }
 

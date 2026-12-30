@@ -32,6 +32,14 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 - The `ReconcileEventHandler` in the SDK then reconciles the producing Data Product.
 - The user or the group's members are notified when they get or lose access, and get the Output Port's announcements.
 
+#### People can request access for themselves ([#5284](https://github.com/conveyordata/data-product-portal/pull/5284))
+
+In the cart, **I want access for myself** requests permanent access for you, without a Data Product or Exploration. It's greyed out when an Output Port in the cart doesn't allow it. Through the API, use `POST /api/v2/users/{id}/input_ports`.
+
+- `GET /api/v2/users/current/pending_actions` and `GET /api/v2/users/current/my_requests` can return requests for a user, which leave the consuming Data Product fields empty. Update the SDK or CLI together with Portal.
+- `POST .../input_ports/approve` and `.../deny` take either `consuming_data_product_id` or `consuming_identity_id`.
+- `input_port.event` is also sent when access for a user is requested or denied, so your provisioner must check the status of the Input Port before it gives access.
+
 ### Features
 
 - **[UI]**: Add Output Ports to the cart from Marketplace cards and from the Data Product and Output Port pages ([#5210](https://github.com/conveyordata/data-product-portal/pull/5210), [#5264](https://github.com/conveyordata/data-product-portal/pull/5264))

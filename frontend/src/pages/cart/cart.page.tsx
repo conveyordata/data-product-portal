@@ -1,4 +1,10 @@
-import { PlusOutlined, ShopOutlined, ShoppingCartOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import {
+    PlusOutlined,
+    ShopOutlined,
+    ShoppingCartOutlined,
+    UnorderedListOutlined,
+    UserOutlined,
+} from '@ant-design/icons';
 import { Button, Col, Flex, Row } from 'antd';
 import posthog from 'posthog-js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,13 +18,19 @@ import { EmptyState } from '@/components/empty-state/empty-state.component.tsx';
 import { CustomSvgIconLoader } from '@/components/icons/custom-svg-icon-loader/custom-svg-icon-loader.component.tsx';
 import { useBreadcrumbs } from '@/components/layout/navbar/breadcrumbs/breadcrumb.context.tsx';
 import { PosthogEvents } from '@/constants/posthog.constants.ts';
+import { getCartNotAllowedText } from '@/pages/cart/cart-consumers.ts';
 import { CartOverview } from '@/pages/cart/components/cart-overview.component.tsx';
 import { ExistingDataProductForm } from '@/pages/cart/components/existing-data-product-form.tsx';
 import { ExistingExplorationForm } from '@/pages/cart/components/existing-exploration-form.tsx';
+import { FormIssues } from '@/pages/cart/components/form-item-issues.tsx';
+import { IdentityForm } from '@/pages/cart/components/identity-form.tsx';
 import { NewDataProductForm } from '@/pages/cart/components/new-data-product-form.tsx';
 import { NewExplorationForm } from '@/pages/cart/components/new-exploration-form.tsx';
 import { useAppDispatch } from '@/store';
+import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { AssignmentFilter, useGetOutputPortsQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
+import { InputPortStatus, RenewalStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
+import { useGetInputPortsForUserQuery } from '@/store/api/services/generated/usersApi.ts';
 import {
     DataProductChoiceOptions,
     ExistingOrNew,
@@ -34,7 +46,8 @@ import { ApplicationPaths } from '@/types/navigation.ts';
 function ExplorationsCart() {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
-    const dataProductTypeChoice = useSelector(selectCartDataProductTypeChoice);
+    const currentUser = useSelector(selectCurrentUser);
+    const savedChoice = useSelector(selectCartDataProductTypeChoice);
     const existingOrNewChoice = useSelector(selectCartExistingOrNewChoice);
     const clearSelectedIds = useCallback(() => {
         setSelectedDataProductId(undefined);
@@ -53,9 +66,9 @@ function ExplorationsCart() {
         (choice: ExistingOrNew | null) => {
             clearSelectedIds();
             posthog.capture(PosthogEvents.CART_EXISTING_OR_NEW_CHOICE, { choice });
-            dispatch(setCartExplorationChoices({ dataProductTypeChoice, existingOrNewChoice: choice }));
+            dispatch(setCartExplorationChoices({ dataProductTypeChoice: savedChoice, existingOrNewChoice: choice }));
         },
-        [clearSelectedIds, dispatch, dataProductTypeChoice],
+        [clearSelectedIds, dispatch, savedChoice],
     );
     const [selectedDataProductId, setSelectedDataProductId] = useState<string | undefined>(undefined);
     const [selectedExplorationId, setSelectedExplorationId] = useState<string | undefined>(undefined);
@@ -109,18 +122,6 @@ function ExplorationsCart() {
         }
         return outputPorts?.filter((outputPort) => cartOutputPortIds.includes(outputPort.id));
     }, [outputPorts, cartOutputPortIds]);
-    const hasMissingAccessMode = useMemo(
-        () =>
-            cartItems.some(({ outputPortId, accessModeId }) => {
-                const outputPort = outputPorts.find(({ id }) => id === outputPortId);
-                return (
-                    outputPort !== undefined &&
-                    outputPort.access_modes.length > 0 &&
-                    !outputPort.access_modes.some(({ id }) => id === accessModeId)
-                );
-            }),
-        [cartItems, outputPorts],
-    );
     const requestedOutputPorts = useMemo(
         () =>
             cartItems.map(({ outputPortId, accessModeId }) => {
@@ -129,14 +130,53 @@ function ExplorationsCart() {
             }),
         [cartItems, outputPorts],
     );
+    const dataProductsNotAllowed = getCartNotAllowedText(t, DataProductChoiceOptions.data_product, cartOutputPorts);
+    const explorationsNotAllowed = getCartNotAllowedText(t, DataProductChoiceOptions.exploration, cartOutputPorts);
+    const identitiesNotAllowed = getCartNotAllowedText(t, DataProductChoiceOptions.identity, cartOutputPorts);
+    const onlyIdentities = !!dataProductsNotAllowed && !identitiesNotAllowed;
+    const notAllowed = {
+        [DataProductChoiceOptions.exploration]: explorationsNotAllowed,
+        [DataProductChoiceOptions.data_product]: dataProductsNotAllowed,
+        [DataProductChoiceOptions.identity]: identitiesNotAllowed,
+    };
+    const fallbackChoice = onlyIdentities ? DataProductChoiceOptions.identity : null;
+    const dataProductTypeChoice = savedChoice && !notAllowed[savedChoice] ? savedChoice : fallbackChoice;
+    const isForIdentity = dataProductTypeChoice === DataProductChoiceOptions.identity;
+    const { data: { input_ports: myInputPorts = [] } = {}, isFetching: fetchingMyInputPorts } =
+        useGetInputPortsForUserQuery(currentUser?.id ?? '', {
+            skip: !isForIdentity || !currentUser,
+            refetchOnMountOrArgChange: true,
+        });
+    const alreadyRequestedOutputPorts = cartOutputPorts.filter(({ id }) =>
+        myInputPorts.some(
+            ({ output_port_id, status, renewal_status }) =>
+                output_port_id === id &&
+                (status === InputPortStatus.Approved ||
+                    status === InputPortStatus.Pending ||
+                    renewal_status === RenewalStatus.Pending),
+        ),
+    );
+    const hasMissingAccessMode = cartItems.some(({ outputPortId, accessModeId }) => {
+        const outputPort = outputPorts.find(({ id }) => id === outputPortId);
+        return (
+            outputPort !== undefined &&
+            outputPort.access_modes.length > 0 &&
+            !outputPort.access_modes.some(({ id }) => id === accessModeId)
+        );
+    });
+    const warnings = Object.fromEntries(
+        (isForIdentity ? alreadyRequestedOutputPorts : []).map(({ id }) => [
+            id,
+            t('You already have access, or an access request open for this Output Port'),
+        ]),
+    );
+    const submitBlocked = fetchingOutputPorts || hasMissingAccessMode;
+
     const form = useMemo(() => {
         if (!dataProductTypeChoice || !existingOrNewChoice) {
             return null;
         }
-        const submitProps = {
-            cartOutputPorts: requestedOutputPorts,
-            submitBlocked: fetchingOutputPorts || hasMissingAccessMode,
-        };
+        const submitProps = { cartOutputPorts: requestedOutputPorts, submitBlocked };
         if (dataProductTypeChoice === DataProductChoiceOptions.data_product) {
             if (existingOrNewChoice === ExistingOrNew.existing) {
                 return <ExistingDataProductForm setSelectedDataProductId={setSelectedDataProductId} {...submitProps} />;
@@ -154,7 +194,7 @@ function ExplorationsCart() {
             }
         }
         return null;
-    }, [dataProductTypeChoice, existingOrNewChoice, fetchingOutputPorts, hasMissingAccessMode, requestedOutputPorts]);
+    }, [dataProductTypeChoice, existingOrNewChoice, requestedOutputPorts, submitBlocked]);
     if (cartOutputPortIds?.length === 0) {
         return (
             <EmptyState
@@ -169,6 +209,16 @@ function ExplorationsCart() {
             />
         );
     }
+    const disabledReason = (reason: string | undefined) =>
+        reason && `${reason} ${t('Remove them from the cart to choose this option.')}`;
+    const identityOption = {
+        title: t('I want access for myself'),
+        description: t('Use it directly, for example to open a dashboard or app'),
+        disabledReason: disabledReason(identitiesNotAllowed),
+        icon: <UserOutlined />,
+        value: DataProductChoiceOptions.identity,
+        dataCy: 'checkout-identity',
+    };
     return (
         <Row gutter={16}>
             <Col span={16}>
@@ -180,6 +230,7 @@ function ExplorationsCart() {
                             {
                                 title: t('I want to explore this data'),
                                 description: t('I need a one-time answer or personal sandbox'),
+                                disabledReason: disabledReason(explorationsNotAllowed),
                                 icon: <ExplorationOutlineIcon />,
                                 value: DataProductChoiceOptions.exploration,
                                 dataCy: 'checkout-explore-data',
@@ -187,6 +238,7 @@ function ExplorationsCart() {
                             {
                                 title: t('I want to build Data Products'),
                                 description: t('I want to transform, govern and share data with others'),
+                                disabledReason: disabledReason(dataProductsNotAllowed),
                                 icon: (
                                     <CustomSvgIconLoader
                                         iconComponent={dataProductOutlineIcon}
@@ -200,9 +252,10 @@ function ExplorationsCart() {
                                 value: DataProductChoiceOptions.data_product,
                                 dataCy: 'checkout-build-data-products',
                             },
+                            identityOption,
                         ]}
                     />
-                    {dataProductTypeChoice && (
+                    {dataProductTypeChoice && !isForIdentity && (
                         <CardSelection
                             value={existingOrNewChoice}
                             onChange={setExistingOrNewChoice}
@@ -232,7 +285,22 @@ function ExplorationsCart() {
                             ]}
                         />
                     )}
+                    {dataProductsNotAllowed && identitiesNotAllowed && (
+                        <FormIssues
+                            submitFormIssues={[
+                                { key: 'dataProductsNotAllowed', value: dataProductsNotAllowed },
+                                { key: 'identitiesNotAllowed', value: identitiesNotAllowed },
+                            ]}
+                        />
+                    )}
                     {form}
+                    {isForIdentity && (
+                        <IdentityForm
+                            cartOutputPorts={requestedOutputPorts}
+                            alreadyRequestedCount={alreadyRequestedOutputPorts.length}
+                            submitBlocked={submitBlocked || fetchingMyInputPorts}
+                        />
+                    )}
                 </Flex>
             </Col>
             <Col span={8} style={{ position: 'sticky', top: 0, alignSelf: 'flex-start' }}>
@@ -242,6 +310,7 @@ function ExplorationsCart() {
                     selectedDataProductId={selectedDataProductId}
                     selectedExplorationId={selectedExplorationId}
                     dataProductTypeChoice={dataProductTypeChoice}
+                    warnings={warnings}
                 />
             </Col>
         </Row>

@@ -84,52 +84,35 @@ def grant_output_port_access(
         case GrantOutputPortAccessRequest(
             consuming_abstract_data_product_id=UUID() as consumer_id
         ):
-            _grant_to_data_product(
-                db,
-                data_product_id,
-                output_port_id,
-                consumer_id,
-                body,
-                authenticated_user,
+            input_port = AbstractDataProductService(db).grant_output_port_access(
+                consumer_id=consumer_id,
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                justification=body.justification,
+                access_mode_id=body.access_mode_id,
+                actor=authenticated_user,
             )
 
-
-def _grant_to_data_product(
-    db: DbSession,
-    data_product_id: UUID,
-    output_port_id: UUID,
-    consumer_id: UUID,
-    body: GrantOutputPortAccessRequest,
-    authenticated_user: AuthenticatedUser,
-) -> None:
-    input_port = AbstractDataProductService(db).grant_output_port_access(
-        consumer_id=consumer_id,
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
-        justification=body.justification,
-        access_mode_id=body.access_mode_id,
-        actor=authenticated_user,
-    )
-
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
-            subject_id=output_port_id,
-            subject_type=EventEntityType.OUTPUT_PORT,
-            target_id=input_port.consuming_abstract_data_product_id,
-            target_type=EventEntityType.for_consumer(
-                input_port.consuming_abstract_data_product_type
-            ),
-            actor_id=authenticated_user.id,
-        ),
-    )
-    notification_service = NotificationService(db)
-    notification_service.create_output_port_notifications(
-        output_port_id=output_port_id, event_id=event_id
-    )
-    notification_service.create_consumer_notifications(
-        consumer_id=input_port.consuming_abstract_data_product_id, event_id=event_id
-    )
+            event_id = EventService(db).create_event(
+                CreateEvent(
+                    name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                    subject_id=output_port_id,
+                    subject_type=EventEntityType.OUTPUT_PORT,
+                    target_id=input_port.consuming_abstract_data_product_id,
+                    target_type=EventEntityType.for_consumer(
+                        input_port.consuming_abstract_data_product_type
+                    ),
+                    actor_id=authenticated_user.id,
+                ),
+            )
+            notification_service = NotificationService(db)
+            notification_service.create_output_port_notifications(
+                output_port_id=output_port_id, event_id=event_id
+            )
+            notification_service.create_consumer_notifications(
+                consumer_id=input_port.consuming_abstract_data_product_id,
+                event_id=event_id,
+            )
 
 
 def _record_identity_event(
@@ -198,31 +181,54 @@ def approve_output_port_as_input_port(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
-    approved_input_port = InputPortService(db).approve_output_port_as_input_port(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
-        consuming_data_product_id=body.consuming_data_product_id,
-        actor=authenticated_user,
-        decision_note=body.decision_note,
-    )
+    match body:
+        case ApproveOutputPortAsInputPortRequest(
+            consuming_identity_id=UUID() as identity_id
+        ):
+            InputPortService(db).approve_identity_request(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_identity_id=identity_id,
+                actor=authenticated_user,
+                decision_note=body.decision_note,
+            )
+            _record_identity_event(
+                db,
+                EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                output_port_id,
+                identity_id,
+                authenticated_user.id,
+            )
+        case ApproveOutputPortAsInputPortRequest(
+            consuming_data_product_id=UUID() as consumer_id
+        ):
+            approved_input_port = InputPortService(
+                db
+            ).approve_output_port_as_input_port(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_data_product_id=consumer_id,
+                actor=authenticated_user,
+                decision_note=body.decision_note,
+            )
 
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
-            subject_id=approved_input_port.output_port_id,
-            subject_type=EventEntityType.OUTPUT_PORT,
-            target_id=approved_input_port.consuming_abstract_data_product_id,
-            target_type=EventEntityType.for_consumer(
-                approved_input_port.consuming_abstract_data_product_type
-            ),
-            actor_id=authenticated_user.id,
-        ),
-    )
-    NotificationService(db).create_output_port_notifications(
-        output_port_id=approved_input_port.output_port_id,
-        event_id=event_id,
-        extra_receiver_ids=[approved_input_port.requested_by_id],
-    )
+            event_id = EventService(db).create_event(
+                CreateEvent(
+                    name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                    subject_id=approved_input_port.output_port_id,
+                    subject_type=EventEntityType.OUTPUT_PORT,
+                    target_id=approved_input_port.consuming_abstract_data_product_id,
+                    target_type=EventEntityType.for_consumer(
+                        approved_input_port.consuming_abstract_data_product_type
+                    ),
+                    actor_id=authenticated_user.id,
+                ),
+            )
+            NotificationService(db).create_output_port_notifications(
+                output_port_id=approved_input_port.output_port_id,
+                event_id=event_id,
+                extra_receiver_ids=[approved_input_port.requested_by_id],
+            )
 
 
 @router.post(
@@ -244,31 +250,52 @@ def deny_output_port_as_input_port(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
-    input_port = InputPortService(db).deny_output_port_as_input_port(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
-        consuming_data_product_id=body.consuming_data_product_id,
-        actor=authenticated_user,
-        decision_note=body.decision_note,
-    )
+    match body:
+        case DenyOutputPortAsInputPortRequest(
+            consuming_identity_id=UUID() as identity_id
+        ):
+            InputPortService(db).deny_identity_request(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_identity_id=identity_id,
+                actor=authenticated_user,
+                decision_note=body.decision_note,
+            )
+            _record_identity_event(
+                db,
+                EventType.DATA_PRODUCT_DATASET_LINK_DENIED,
+                output_port_id,
+                identity_id,
+                authenticated_user.id,
+            )
+        case DenyOutputPortAsInputPortRequest(
+            consuming_data_product_id=UUID() as consumer_id
+        ):
+            input_port = InputPortService(db).deny_output_port_as_input_port(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_data_product_id=consumer_id,
+                actor=authenticated_user,
+                decision_note=body.decision_note,
+            )
 
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_PRODUCT_DATASET_LINK_DENIED,
-            subject_id=input_port.output_port_id,
-            subject_type=EventEntityType.OUTPUT_PORT,
-            target_id=input_port.consuming_abstract_data_product_id,
-            target_type=EventEntityType.for_consumer(
-                input_port.consuming_abstract_data_product_type
-            ),
-            actor_id=authenticated_user.id,
-        ),
-    )
-    NotificationService(db).create_output_port_notifications(
-        output_port_id=input_port.output_port_id,
-        event_id=event_id,
-        extra_receiver_ids=[input_port.requested_by_id],
-    )
+            event_id = EventService(db).create_event(
+                CreateEvent(
+                    name=EventType.DATA_PRODUCT_DATASET_LINK_DENIED,
+                    subject_id=input_port.output_port_id,
+                    subject_type=EventEntityType.OUTPUT_PORT,
+                    target_id=input_port.consuming_abstract_data_product_id,
+                    target_type=EventEntityType.for_consumer(
+                        input_port.consuming_abstract_data_product_type
+                    ),
+                    actor_id=authenticated_user.id,
+                ),
+            )
+            NotificationService(db).create_output_port_notifications(
+                output_port_id=input_port.output_port_id,
+                event_id=event_id,
+                extra_receiver_ids=[input_port.requested_by_id],
+            )
 
 
 @router.post(
@@ -356,46 +383,35 @@ def revoke_output_port_as_input_port(
         case RevokeOutputPortAsInputPortRequest(
             consuming_data_product_id=UUID() as consumer_id
         ):
-            _revoke_from_data_product(
-                db, data_product_id, output_port_id, consumer_id, authenticated_user
+            input_port = InputPortService(db).revoke_output_port_as_input_port(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_data_product_id=consumer_id,
+                actor=authenticated_user,
             )
 
-
-def _revoke_from_data_product(
-    db: DbSession,
-    data_product_id: UUID,
-    output_port_id: UUID,
-    consumer_id: UUID,
-    authenticated_user: AuthenticatedUser,
-) -> None:
-    input_port = InputPortService(db).revoke_output_port_as_input_port(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
-        consuming_data_product_id=consumer_id,
-        actor=authenticated_user,
-    )
-
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_PRODUCT_DATASET_LINK_REVOKED,
-            subject_id=input_port.output_port_id,
-            subject_type=EventEntityType.OUTPUT_PORT,
-            target_id=input_port.consuming_abstract_data_product_id,
-            target_type=EventEntityType.for_consumer(
-                input_port.consuming_abstract_data_product_type
-            ),
-            actor_id=authenticated_user.id,
-        ),
-    )
-    notification_service = NotificationService(db)
-    notification_service.create_output_port_notifications(
-        output_port_id=input_port.output_port_id,
-        event_id=event_id,
-        extra_receiver_ids=[input_port.requested_by_id],
-    )
-    notification_service.create_consumer_notifications(
-        consumer_id=input_port.consuming_abstract_data_product_id, event_id=event_id
-    )
+            event_id = EventService(db).create_event(
+                CreateEvent(
+                    name=EventType.DATA_PRODUCT_DATASET_LINK_REVOKED,
+                    subject_id=input_port.output_port_id,
+                    subject_type=EventEntityType.OUTPUT_PORT,
+                    target_id=input_port.consuming_abstract_data_product_id,
+                    target_type=EventEntityType.for_consumer(
+                        input_port.consuming_abstract_data_product_type
+                    ),
+                    actor_id=authenticated_user.id,
+                ),
+            )
+            notification_service = NotificationService(db)
+            notification_service.create_output_port_notifications(
+                output_port_id=input_port.output_port_id,
+                event_id=event_id,
+                extra_receiver_ids=[input_port.requested_by_id],
+            )
+            notification_service.create_consumer_notifications(
+                consumer_id=input_port.consuming_abstract_data_product_id,
+                event_id=event_id,
+            )
 
 
 @router.post(

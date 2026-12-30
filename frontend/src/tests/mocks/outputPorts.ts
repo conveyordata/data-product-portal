@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import {
     AccessDurationType,
+    AllowedConsumers,
     type GetOutputPortsResponseItem,
     OutputPortAccessFunction,
     OutputPortStatus,
@@ -35,6 +36,7 @@ export const mockOutputPorts: GetOutputPortsResponseItem[] = [
         access_modes: [],
         data_product_access_duration_type: AccessDurationType.Permanent,
         exploration_access_duration_type: AccessDurationType.Permanent,
+        allowed_consumers: AllowedConsumers.All,
     },
 ];
 

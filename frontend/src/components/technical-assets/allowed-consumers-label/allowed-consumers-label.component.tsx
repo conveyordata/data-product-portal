@@ -6,9 +6,10 @@ import { AllowedConsumers } from '@/store/api/services/generated/pluginsApi.ts';
 type Props = {
     allowedConsumers: AllowedConsumers | undefined;
     asField?: boolean;
+    hideName?: boolean;
 };
 
-export function AllowedConsumersLabel({ allowedConsumers, asField }: Props) {
+export function AllowedConsumersLabel({ allowedConsumers, asField, hideName }: Props) {
     const { t } = useTranslation();
 
     if (!allowedConsumers || (!asField && allowedConsumers === AllowedConsumers.All)) {
@@ -62,7 +63,9 @@ export function AllowedConsumersLabel({ allowedConsumers, asField }: Props) {
     );
 
     if (asField) {
-        return (
+        return hideName ? (
+            label
+        ) : (
             <Space>
                 <Typography.Text strong>{t('Allowed Consumers')}</Typography.Text>
                 {label}

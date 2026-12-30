@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.access_duration_type import AccessDurationType
+from ..models.allowed_consumers import AllowedConsumers
 from ..models.data_quality_status import DataQualityStatus
 from ..models.output_port_status import OutputPortStatus
 from ..types import UNSET, Unset
@@ -44,6 +45,7 @@ class GetOutputPortsResponseItem:
         abstract_data_product_count (int):
         technical_assets_count (int):
         data_product_name (str):
+        allowed_consumers (AllowedConsumers):
         data_quality_status (DataQualityStatus | None | Unset):
     """
 
@@ -64,6 +66,7 @@ class GetOutputPortsResponseItem:
     abstract_data_product_count: int
     technical_assets_count: int
     data_product_name: str
+    allowed_consumers: AllowedConsumers
     data_quality_status: DataQualityStatus | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -117,6 +120,8 @@ class GetOutputPortsResponseItem:
 
         data_product_name = self.data_product_name
 
+        allowed_consumers = self.allowed_consumers.value
+
         data_quality_status: None | str | Unset
         if isinstance(self.data_quality_status, Unset):
             data_quality_status = UNSET
@@ -146,6 +151,7 @@ class GetOutputPortsResponseItem:
                 "abstract_data_product_count": abstract_data_product_count,
                 "technical_assets_count": technical_assets_count,
                 "data_product_name": data_product_name,
+                "allowed_consumers": allowed_consumers,
             }
         )
         if data_quality_status is not UNSET:
@@ -232,6 +238,8 @@ class GetOutputPortsResponseItem:
 
         data_product_name = d.pop("data_product_name")
 
+        allowed_consumers = AllowedConsumers(d.pop("allowed_consumers"))
+
         def _parse_data_quality_status(
             data: object,
         ) -> DataQualityStatus | None | Unset:
@@ -271,6 +279,7 @@ class GetOutputPortsResponseItem:
             abstract_data_product_count=abstract_data_product_count,
             technical_assets_count=technical_assets_count,
             data_product_name=data_product_name,
+            allowed_consumers=allowed_consumers,
             data_quality_status=data_quality_status,
         )
 

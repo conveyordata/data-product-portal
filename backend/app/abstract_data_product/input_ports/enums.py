@@ -23,3 +23,9 @@ class InputPortRequestDecision(StrEnum):
     APPROVED = "approved"
     DENIED = "denied"
     CANCELLED = "cancelled"
+
+
+@verify(UNIQUE)
+class InputPortConsumerType(StrEnum):
+    IDENTITY = "identity"
+    ABSTRACT_DATA_PRODUCT = "abstract_data_product"

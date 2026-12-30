@@ -3,6 +3,9 @@ from uuid import UUID
 
 from pydantic import Field, SkipValidation, field_validator
 
+from app.abstract_data_product.schema_request import (
+    RequestInputPortsForAbstractDataProductRequestItem,
+)
 from app.settings import settings
 from app.shared.schema import ORMModel
 
@@ -36,3 +39,10 @@ class IdentityBatchDeleteRequest(ORMModel):
         if len(value) != len(set(value)):
             raise ValueError("Identity IDs must be unique.")
         return value
+
+
+class RequestInputPortsForIdentityRequest(ORMModel):
+    output_ports: list[RequestInputPortsForAbstractDataProductRequestItem] = Field(
+        min_length=1
+    )
+    justification: str

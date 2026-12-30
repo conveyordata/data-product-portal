@@ -1,5 +1,6 @@
 import type { api } from '@/store/api/services/generated/completeServiceApi.ts';
 import { STATIC_TAG_ID, TagTypes } from '@/store/api/services/tag-types.ts';
+import { requestListTags } from '@/store/api/services/tags/requestTags.ts';
 
 type EndpointDefinitions = Parameters<typeof api.enhanceEndpoints>[0]['endpoints'];
 
@@ -40,5 +41,19 @@ export const usersTags = {
     },
     getUserRequests: {
         providesTags: [{ type: TagTypes.MyRequests, id: STATIC_TAG_ID.LIST }],
+    },
+    getInputPortsForUser: {
+        providesTags: [{ type: TagTypes.MyRequests, id: STATIC_TAG_ID.LIST }],
+    },
+    requestInputPortsForUser: {
+        invalidatesTags: (_, __, { requestInputPortsForIdentityRequest: { output_ports } }) => [
+            { type: TagTypes.OutputPort, id: STATIC_TAG_ID.LIST },
+            ...output_ports.flatMap(({ output_port_id: id }) => [
+                { type: TagTypes.OutputPort, id },
+                { type: TagTypes.History, id },
+                { type: TagTypes.OutputPortInputPorts, id },
+            ]),
+            ...requestListTags,
+        ],
     },
 } satisfies EndpointDefinitions;

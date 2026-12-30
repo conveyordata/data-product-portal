@@ -403,3 +403,39 @@ class TestInputPortDecisions:
 
         with as_user(session, user.id):
             assert InputPortService(session).get_user_pending_actions(user) == []
+
+
+@pytest.mark.parametrize("consumer", ["user", "data_product"])
+@pytest.mark.parametrize("decision", ["approve", "deny"])
+def test_decide__refuses_an_already_decided_request(session, consumer, decision):
+    actor = UserFactory()
+    output_port = OutputPortFactory(access_function=OutputPortAccessFunction.RESTRICTED)
+    decided = {
+        "output_port": output_port,
+        "status": InputPortStatus.DENIED,
+        "request__decision": InputPortRequestDecision.DENIED,
+    }
+    service = InputPortService(session)
+    if consumer == "user":
+        InputPortFactory(
+            consuming_abstract_data_product=None, consuming_identity=actor, **decided
+        )
+        decide = getattr(service, f"{decision}_identity_request")
+        consumer_id = {"consuming_identity_id": actor.id}
+    else:
+        link = InputPortFactory(**decided)
+        decide = getattr(service, f"{decision}_output_port_as_input_port")
+        consumer_id = {
+            "consuming_data_product_id": link.consuming_abstract_data_product_id
+        }
+
+    with pytest.raises(HTTPException) as error:
+        decide(
+            data_product_id=output_port.data_product_id,
+            output_port_id=output_port.id,
+            actor=actor,
+            decision_note="Because",
+            **consumer_id,
+        )
+
+    assert error.value.status_code == 400
