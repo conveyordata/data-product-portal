@@ -89,8 +89,9 @@ export const ExistingExplorationForm = ({ setSelectedExplorationId, cartOutputPo
         if (overlappingOutputPortIds.length > 0) {
             submitFormIssues.push({
                 key: 'overlappingOutputPortId',
+                outputPortIds: overlappingOutputPortIds,
                 value: t(
-                    'There are currently {{count}} Output Ports in the cart, for which the selected Exploration already has access, or has an access request. Please remove them from the cart before proceeding.',
+                    'The selected Exploration already has access to these Output Ports, or an open request for them:',
                     {
                         count: overlappingOutputPortIds.length,
                     },

@@ -1,10 +1,8 @@
 import { HttpResponse, http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ConsumersTab } from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
 import {
-    ConsumersTab,
-    hasAccessOrPendingRequest,
-} from '@/pages/output-port/components/dataset-tabs/consumers-tab/consumers-tab.tsx';
-import {
+    InputPortRequestDecision,
     InputPortStatus,
     type OutputPortInputPort,
     RenewalStatus,
@@ -13,8 +11,25 @@ import { mockExpiringSoonThreshold } from '@/tests/mocks/configurationAccessDura
 import { server } from '@/tests/mocks/server.ts';
 import { mockUserPendingActions } from '@/tests/mocks/userPendingActions.ts';
 import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
+import { hasAccessOrPendingRequest } from '@/utils/input-port.helper.ts';
 
 describe('ConsumersTab', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+        ['2026-12-27', false],
+        ['2026-12-28', true],
+    ])('counts access until %s by the UTC date', (validUntil, expected) => {
+        vi.useFakeTimers({ now: new Date('2026-12-27T20:00:00-05:00') });
+
+        expect(
+            hasAccessOrPendingRequest({
+                status: InputPortStatus.Approved,
+                current_request: { decision: InputPortRequestDecision.Approved, valid_until: validUntil },
+            }),
+        ).toBe(expected);
+    });
+
     it.each([
         [true, true],
         [false, false],
@@ -47,7 +62,7 @@ describe('ConsumersTab', () => {
         const inputPort = {
             status,
             renewal_status: renewalStatus,
-            current_request: { valid_until: validUntil },
+            current_request: { decision: InputPortRequestDecision.Approved, valid_until: validUntil },
         } as OutputPortInputPort;
 
         expect(hasAccessOrPendingRequest(inputPort)).toBe(expected);

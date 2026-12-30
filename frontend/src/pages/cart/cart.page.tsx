@@ -29,7 +29,6 @@ import { NewExplorationForm } from '@/pages/cart/components/new-exploration-form
 import { useAppDispatch } from '@/store';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { AssignmentFilter, useGetOutputPortsQuery } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
-import { InputPortStatus, RenewalStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { useGetInputPortsForUserQuery } from '@/store/api/services/generated/usersApi.ts';
 import {
     DataProductChoiceOptions,
@@ -42,6 +41,7 @@ import {
     setCartExplorationChoices,
 } from '@/store/features/cart/cart-slice.ts';
 import { ApplicationPaths } from '@/types/navigation.ts';
+import { hasAccessOrPendingRequest } from '@/utils/input-port.helper.ts';
 
 function ExplorationsCart() {
     const { t } = useTranslation();
@@ -148,13 +148,7 @@ function ExplorationsCart() {
             refetchOnMountOrArgChange: true,
         });
     const alreadyRequestedOutputPorts = cartOutputPorts.filter(({ id }) =>
-        myInputPorts.some(
-            ({ output_port_id, status, renewal_status }) =>
-                output_port_id === id &&
-                (status === InputPortStatus.Approved ||
-                    status === InputPortStatus.Pending ||
-                    renewal_status === RenewalStatus.Pending),
-        ),
+        myInputPorts.some((inputPort) => inputPort.output_port_id === id && hasAccessOrPendingRequest(inputPort)),
     );
     const hasMissingAccessMode = cartItems.some(({ outputPortId, accessModeId }) => {
         const outputPort = outputPorts.find(({ id }) => id === outputPortId);
@@ -297,7 +291,7 @@ function ExplorationsCart() {
                     {isForIdentity && (
                         <IdentityForm
                             cartOutputPorts={requestedOutputPorts}
-                            alreadyRequestedCount={alreadyRequestedOutputPorts.length}
+                            alreadyRequestedIds={alreadyRequestedOutputPorts.map(({ id }) => id)}
                             submitBlocked={submitBlocked || fetchingMyInputPorts}
                         />
                     )}

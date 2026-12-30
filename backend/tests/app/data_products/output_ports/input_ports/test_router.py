@@ -404,7 +404,89 @@ class TestInputPortsRouter:
         history = self.get_data_product_history(client, data_product.id).json()
         assert len(history["events"]) == 2
 
-    def test_request_input_ports_for_data_product_already_exists(self, client):
+    @pytest.mark.parametrize(
+        "existing_status", [InputPortStatus.APPROVED, InputPortStatus.PENDING]
+    )
+    def test_request_input_ports_for_data_product__refuses_existing_access(
+        self, client, existing_status
+    ):
+        data_product = self.create_requesting_data_product()
+        existing = InputPortFactory(
+            consuming_abstract_data_product=data_product, status=existing_status
+        )
+
+        response = self.request_input_ports_for_data_product(
+            client, data_product.id, [OutputPortFactory().id, existing.output_port_id]
+        )
+
+        assert response.status_code == 400, response.text
+        assert "already has access to" in response.json()["detail"]
+        history = self.get_data_product_history(client, data_product.id).json()
+        assert history["events"] == []
+
+    def test_request_input_ports_for_data_product__again_together_with_a_new_one(
+        self, client, session
+    ):
+        data_product = self.create_requesting_data_product()
+        denied = InputPortFactory(
+            consuming_abstract_data_product=data_product,
+            output_port=OutputPortFactory(
+                access_function=OutputPortAccessFunction.RESTRICTED
+            ),
+            status=InputPortStatus.DENIED,
+        )
+
+        response = self.request_input_ports_for_data_product(
+            client, data_product.id, [denied.output_port_id, OutputPortFactory().id]
+        )
+
+        assert response.status_code == 200, response.text
+        assert len(response.json()["input_port_links"]) == 2
+        session.expire_all()
+        assert session.get(InputPort, denied.id).status == InputPortStatus.PENDING
+
+    @pytest.mark.parametrize(
+        ("existing_status", "request_kwargs"),
+        [
+            (InputPortStatus.DENIED, {}),
+            (InputPortStatus.CANCELLED, {}),
+            (InputPortStatus.REVOKED, {}),
+            (
+                InputPortStatus.EXPIRED,
+                {"request__valid_until": date.today() - timedelta(days=1)},
+            ),
+        ],
+    )
+    def test_request_input_ports_for_data_product__requests_again_without_access(
+        self, client, session, existing_status, request_kwargs
+    ):
+        data_product = self.create_requesting_data_product()
+        existing = InputPortFactory(
+            consuming_abstract_data_product=data_product,
+            output_port=OutputPortFactory(
+                access_function=OutputPortAccessFunction.RESTRICTED
+            ),
+            status=existing_status,
+            **request_kwargs,
+        )
+
+        response = self.request_input_ports_for_data_product(
+            client, data_product.id, [existing.output_port_id]
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["input_port_links"] == [str(existing.id)]
+        session.expire_all()
+        input_port = session.scalar(
+            select(InputPort)
+            .where(InputPort.id == existing.id)
+            .options(selectinload(InputPort.requests))
+        )
+        assert len(input_port.requests) == 2
+        assert input_port.pending_request is not None
+
+    @staticmethod
+    def create_requesting_data_product():
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
             scope=Scope.DATA_PRODUCT,
@@ -412,20 +494,9 @@ class TestInputPortsRouter:
         )
         data_product = DataProductFactory()
         DataProductRoleAssignmentFactory(
-            identity_id=user.id,
-            role_id=role.id,
-            data_product_id=data_product.id,
+            identity_id=user.id, role_id=role.id, data_product_id=data_product.id
         )
-        ds = OutputPortFactory()
-
-        response = self.request_input_ports_for_data_product(
-            client, data_product.id, [ds.id]
-        )
-        assert response.status_code == 200
-        response = self.request_input_ports_for_data_product(
-            client, data_product.id, [ds.id]
-        )
-        assert response.status_code == 400
+        return data_product
 
     def test_renew_input_port_for_data_product(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

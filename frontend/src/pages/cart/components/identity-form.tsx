@@ -22,11 +22,11 @@ type CartFormData = {
 
 type Props = {
     cartOutputPorts: CartOutputPort[];
-    alreadyRequestedCount: number;
+    alreadyRequestedIds: string[];
     submitBlocked: boolean;
 };
 
-export const IdentityForm = ({ cartOutputPorts, alreadyRequestedCount, submitBlocked }: Props) => {
+export const IdentityForm = ({ cartOutputPorts, alreadyRequestedIds, submitBlocked }: Props) => {
     const { t } = useTranslation();
     const dispatch = useAppDispatch();
     const posthog = usePostHog();
@@ -36,14 +36,14 @@ export const IdentityForm = ({ cartOutputPorts, alreadyRequestedCount, submitBlo
     const [requestInputPorts, { isSuccess, isLoading }] = useRequestInputPortsForUserMutation();
     const { onValuesChange, clearStorage } = useFormPersist<CartFormData>(form, 'cart-identity-form');
     const submitFormIssues =
-        alreadyRequestedCount > 0
+        alreadyRequestedIds.length > 0
             ? [
                   {
                       key: 'alreadyRequested',
-                      value: t(
-                          'There are currently {{count}} Output Ports in the cart, for which you already have access, or have an access request. Please remove them from the cart before proceeding.',
-                          { count: alreadyRequestedCount },
-                      ),
+                      outputPortIds: alreadyRequestedIds,
+                      value: t('You already have access to these Output Ports, or an open request for them:', {
+                          count: alreadyRequestedIds.length,
+                      }),
                   },
               ]
             : [];
