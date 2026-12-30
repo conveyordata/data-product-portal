@@ -81,16 +81,21 @@ class TestInputPortService:
             created_on=now - timedelta(days=60),
             decision=InputPortRequestDecision.APPROVED,
         )
-        requests_old_inactive_hidden = InputPortService(session).get_user_requests(
-            user, True
+        denied_recent = InputPortRequestFactory(
+            requested_by=user,
+            requested_on=now - timedelta(days=2),
+            created_on=now - timedelta(days=2),
+            decision=InputPortRequestDecision.DENIED,
         )
+        open_requests = InputPortService(session).get_user_requests(user, True)
         requests_all = InputPortService(session).get_user_requests(user, False)
-        assert len(requests_old_inactive_hidden) == 2
-        assert len(requests_all) == 3
-        requests_old_inactive_hidden_ids = [r.id for r in requests_old_inactive_hidden]
-        assert pending_recent.id in requests_old_inactive_hidden_ids
-        assert pending_old.id in requests_old_inactive_hidden_ids
-        assert approved_old.id not in requests_old_inactive_hidden_ids
+        assert {r.id for r in open_requests} == {pending_recent.id, pending_old.id}
+        assert {r.id for r in requests_all} == {
+            pending_recent.id,
+            pending_old.id,
+            approved_old.id,
+            denied_recent.id,
+        }
 
     def test_get_user_requests__excludes_hidden_private_output_port(self, session):
         user = UserFactory()

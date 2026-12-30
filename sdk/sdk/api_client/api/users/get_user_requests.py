@@ -68,7 +68,7 @@ def sync_detailed(
     """Get User Requests
 
     Args:
-        hide_old_inactive (bool | Unset): Filter out inactive requests older than 30 days Default:
+        hide_old_inactive (bool | Unset): Only return requests that are still pending Default:
             True.
 
     Raises:
@@ -98,7 +98,7 @@ def sync(
     """Get User Requests
 
     Args:
-        hide_old_inactive (bool | Unset): Filter out inactive requests older than 30 days Default:
+        hide_old_inactive (bool | Unset): Only return requests that are still pending Default:
             True.
 
     Raises:
@@ -123,7 +123,7 @@ async def asyncio_detailed(
     """Get User Requests
 
     Args:
-        hide_old_inactive (bool | Unset): Filter out inactive requests older than 30 days Default:
+        hide_old_inactive (bool | Unset): Only return requests that are still pending Default:
             True.
 
     Raises:
@@ -151,7 +151,7 @@ async def asyncio(
     """Get User Requests
 
     Args:
-        hide_old_inactive (bool | Unset): Filter out inactive requests older than 30 days Default:
+        hide_old_inactive (bool | Unset): Only return requests that are still pending Default:
             True.
 
     Raises:

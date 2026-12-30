@@ -1,5 +1,4 @@
 import copy
-from datetime import datetime, timedelta, timezone
 from typing import Optional, Sequence
 from uuid import UUID
 
@@ -250,12 +249,8 @@ class RoleAssignmentService:
             .order_by(asc(DataProductRoleAssignmentModel.requested_on))
         )
         if hide_old_inactive:
-            thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
             query = query.where(
-                or_(
-                    DataProductRoleAssignmentModel.decision == DecisionStatus.PENDING,
-                    DataProductRoleAssignmentModel.requested_on >= thirty_days_ago,
-                )
+                DataProductRoleAssignmentModel.decision == DecisionStatus.PENDING
             )
         actions = self.db.scalars(query).unique().all()
         return [

@@ -122,7 +122,7 @@ def get_user_requests(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
     hide_old_inactive: Annotated[
-        bool, Query(description="Filter out inactive requests older than 30 days")
+        bool, Query(description="Only return requests that are still pending")
     ] = True,
 ) -> MyRequestsResponse:
     return UserService(db).get_user_requests(authenticated_user, hide_old_inactive)

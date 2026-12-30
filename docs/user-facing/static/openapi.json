@@ -6969,11 +6969,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "Filter out inactive requests older than 30 days",
+              "description": "Only return requests that are still pending",
               "default": true,
               "title": "Hide Old Inactive"
             },
-            "description": "Filter out inactive requests older than 30 days"
+            "description": "Only return requests that are still pending"
           }
         ],
         "responses": {

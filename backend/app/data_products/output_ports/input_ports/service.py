@@ -512,13 +512,8 @@ class InputPortService:
             )
 
             if hide_old_inactive:
-                thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
                 query = query.where(
-                    or_(
-                        InputPortRequestModel.decision
-                        == InputPortRequestDecision.PENDING,
-                        InputPortRequestModel.requested_on >= thirty_days_ago,
-                    )
+                    InputPortRequestModel.decision == InputPortRequestDecision.PENDING
                 )
 
             # We skip visibility because we will redact manually

@@ -337,7 +337,9 @@ class TestGrantToIdentity:
         identity = factory()
         grant(client, output_port, {"consuming_identity_id": str(identity.id)})
 
-        response = client.get("/api/v2/users/current/my_requests")
+        response = client.get(
+            "/api/v2/users/current/my_requests", params={"hide_old_inactive": False}
+        )
 
         assert response.status_code == 200, response.text
         [request] = response.json()["my_requests"]
