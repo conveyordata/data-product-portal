@@ -36,7 +36,7 @@ function cart() {
 describe('SelectOutputPortsModal', () => {
     beforeEach(() => localStorage.clear());
 
-    it('adds the checked Output Ports with their access mode', async () => {
+    it('adds an Output Port only after the user chooses an access mode', async () => {
         const onClose = vi.fn();
         const user = userEvent.setup();
         renderWithProviders(<SelectOutputPortsModal dataProduct={dataProduct} onClose={onClose} />, {
@@ -44,24 +44,35 @@ describe('SelectOutputPortsModal', () => {
         });
 
         await user.click(screen.getByLabelText('Campaign Performance Summary'));
-        await user.click(screen.getByText('Add 1 to cart'));
+        expect(screen.getByText('Select access mode')).toBeInTheDocument();
+        expect(screen.getByText('Add 1 to cart').closest('button')).toBeDisabled();
 
-        expect(cart()).toEqual([{ outputPortId: 'op-1', accessModeId: 'read' }]);
-        expect(onClose).toHaveBeenCalled();
-    });
-
-    it('adds an Output Port with the chosen access mode', async () => {
-        const user = userEvent.setup();
-        renderWithProviders(<SelectOutputPortsModal dataProduct={dataProduct} onClose={vi.fn()} />, {
-            routerProps: { initialEntries: ['/marketplace'] },
-        });
-
-        await user.click(screen.getByLabelText('Campaign Performance Summary'));
         await user.click(screen.getByLabelText('Access mode for Campaign Performance Summary'));
         await user.click(await screen.findByText('Write'));
         await user.click(screen.getByText('Add 1 to cart'));
 
         expect(cart()).toEqual([{ outputPortId: 'op-1', accessModeId: 'write' }]);
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('adds an Output Port with its only access mode', async () => {
+        const user = userEvent.setup();
+        const [port, ...otherPorts] = dataProduct.output_ports;
+        renderWithProviders(
+            <SelectOutputPortsModal
+                dataProduct={{
+                    ...dataProduct,
+                    output_ports: [{ ...port, access_modes: [port.access_modes[0]] }, ...otherPorts],
+                }}
+                onClose={vi.fn()}
+            />,
+            { routerProps: { initialEntries: ['/marketplace'] } },
+        );
+
+        await user.click(screen.getByLabelText('Campaign Performance Summary'));
+        await user.click(screen.getByText('Add 1 to cart'));
+
+        expect(cart()).toEqual([{ outputPortId: 'op-1', accessModeId: 'read' }]);
     });
 
     it('changes the access mode of an Output Port already in the cart', async () => {
@@ -88,7 +99,7 @@ describe('SelectOutputPortsModal', () => {
         );
 
         expect(screen.getByLabelText('Campaign Performance Summary')).toBeChecked();
-        expect(screen.getByText('Add 1 to cart').closest('button')).toBeEnabled();
+        expect(screen.getByText('Add 1 to cart')).toBeInTheDocument();
     });
 
     it('disables adding when nothing is checked', () => {

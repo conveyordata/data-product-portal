@@ -35,7 +35,9 @@ export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
                     port.id,
                     {
                         checked: entry !== undefined || dataProduct.output_ports.length === 1,
-                        accessModeId: entry?.accessModeId ?? port.access_modes[0]?.id,
+                        accessModeId:
+                            entry?.accessModeId ??
+                            (port.access_modes.length === 1 ? port.access_modes[0].id : undefined),
                     },
                 ];
             }),
@@ -43,6 +45,9 @@ export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
     );
     const hasCartItems = dataProduct.output_ports.some((port) => cartEntry(port.id) !== undefined);
     const checkedCount = Object.values(selection).filter((item) => item.checked).length;
+    const isMissingAccessMode = dataProduct.output_ports.some(
+        ({ id, access_modes }) => selection[id].checked && access_modes.length > 0 && !selection[id].accessModeId,
+    );
 
     const updateSelection = (outputPortId: string, update: Partial<Selection[string]>) =>
         setSelection((current) => ({ ...current, [outputPortId]: { ...current[outputPortId], ...update } }));
@@ -77,7 +82,7 @@ export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
                 <Button
                     type="primary"
                     icon={<ShoppingCartOutlined />}
-                    disabled={checkedCount === 0 && !hasCartItems}
+                    disabled={isMissingAccessMode || (checkedCount === 0 && !hasCartItems)}
                     onClick={confirm}
                 >
                     {hasCartItems ? t('Update cart') : t('Add {{count}} to cart', { count: checkedCount })}
@@ -129,6 +134,7 @@ export function SelectOutputPortsModal({ dataProduct, onClose }: Props) {
                                 <Select
                                     aria-label={t('Access mode for {{name}}', { name: port.name })}
                                     value={accessModeId}
+                                    placeholder={t('Select access mode')}
                                     onChange={(value) => updateSelection(port.id, { accessModeId: value })}
                                     options={port.access_modes.map((mode) => ({ value: mode.id, label: mode.name }))}
                                     style={{ minWidth: 120 }}
