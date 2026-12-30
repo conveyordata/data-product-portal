@@ -59,6 +59,7 @@ In the cart, **I want access for myself** requests permanent access for you, wit
 - **[UI/Plugins]**: Make text fields and checkboxes in the Technical Asset form read-only when the plugin disables them ([#5257](https://github.com/conveyordata/data-product-portal/pull/5257))
 - **[UI]**: Only list the access modes of the Output Port in the cart ([#5215](https://github.com/conveyordata/data-product-portal/pull/5215))
 - **[API/SDK/CLI]**: Reject access durations below 1 day; check values you already stored under **Settings → Access Policy → Access Durations** ([#5200](https://github.com/conveyordata/data-product-portal/pull/5200))
+- **[API/UI]**: Email the people who can approve when access is requested or renewed for an existing Exploration ([#5287](https://github.com/conveyordata/data-product-portal/pull/5287))
 - **[API/SDK/CLI]**: Clear a field when an update sends it empty, and reject an empty `name` when updating a Data Product, Output Port or Technical Asset
 - **[API]**: Move Output Ports hidden from the user to the new default when an access duration type is removed; to repair ones already stuck on a removed type, tick **Alternative allowed** under **Settings → Access Policy → Access Durations** and untick it after a few seconds ([#5328](https://github.com/conveyordata/data-product-portal/pull/5328))
 
