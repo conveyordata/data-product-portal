@@ -15,19 +15,25 @@ from app.abstract_data_product.input_ports.enums import (
     InputPortStatus,
 )
 from app.abstract_data_product.input_ports.model import InputPort, InputPortRequest
+from app.abstract_data_product.schema_request import (
+    RequestInputPortsForAbstractDataProductRequestItem,
+)
 from app.abstract_data_product.service import AbstractDataProductService
 from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
 from app.core.authz import REDACTION_VALUE, Action, Authorization
+from app.core.errors.error_handling import ALREADY_REQUESTED_MESSAGE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.status import AbstractDataProductStatus
 from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.settings import settings
+from app.users.model import User
 from app.users.notifications.model import Notification
+from tests import session_factory
 from tests.factories import (
     AccessDurationFactory,
     AccessModeFactory,
@@ -444,6 +450,73 @@ class TestInputPortsRouter:
         assert len(response.json()["input_port_links"]) == 2
         session.expire_all()
         assert session.get(InputPort, denied.id).status == InputPortStatus.PENDING
+
+    @pytest.mark.commits
+    @pytest.mark.parametrize(
+        "previous_status", [None, InputPortStatus.DENIED], ids=["new", "denied"]
+    )
+    def test_request_input_ports_for_data_product__same_request_at_the_same_moment(
+        self, client, session, previous_status
+    ):
+        data_product = self.create_requesting_data_product()
+        output_port = OutputPortFactory(
+            access_function=OutputPortAccessFunction.RESTRICTED
+        )
+        if previous_status:
+            InputPortFactory(
+                consuming_abstract_data_product=data_product,
+                output_port=output_port,
+                status=previous_status,
+            )
+        data_product_id, output_port_id = data_product.id, output_port.id
+        actor_id = UserFactory().id
+        session.commit()  # allow-commit
+        load = AbstractDataProductService._get_adp_with_input_ports
+
+        def load_then_lose(service, id):
+            adp = load(service, id)
+            with (
+                patch.object(
+                    AbstractDataProductService, "_get_adp_with_input_ports", load
+                ),
+                session_factory() as other,
+            ):
+                AbstractDataProductService(other).request_input_ports(
+                    id,
+                    [
+                        RequestInputPortsForAbstractDataProductRequestItem(
+                            output_port_id=output_port_id
+                        )
+                    ],
+                    "first",
+                    actor=other.get_one(User, actor_id),
+                )
+                other.commit()  # allow-commit
+            return adp
+
+        with patch.object(
+            AbstractDataProductService, "_get_adp_with_input_ports", load_then_lose
+        ):
+            response = self.request_input_ports_for_data_product(
+                client, data_product_id, [output_port_id]
+            )
+
+        assert response.status_code == 400, response.text
+        assert response.json()["detail"] == ALREADY_REQUESTED_MESSAGE
+        session.expire_all()
+        input_port = session.scalars(
+            select(InputPort)
+            .where(InputPort.output_port_id == output_port_id)
+            .options(selectinload(InputPort.requests))
+        ).one()
+        assert input_port.pending_request.justification == "first"
+
+        response = self.request_input_ports_for_data_product(
+            client, data_product_id, [output_port_id]
+        )
+
+        assert response.status_code == 400, response.text
+        assert "already has access to" in response.json()["detail"]
 
     @pytest.mark.parametrize(
         ("existing_status", "request_kwargs"),

@@ -120,9 +120,16 @@ async def value_error_exception_handler(_: Request, exc: ValueError):
     return ErrorHandler().raise_bad_request_exception(exc)
 
 
+ALREADY_REQUESTED_MESSAGE = (
+    "Access to this Output Port was requested or granted at the same moment. "
+    "Please try again."
+)
 UNIQUE_CONSTRAINT_MESSAGES = {
     "uq_abstract_data_products_name": "A data product with this name already exists.",
     "uq_output_port_access_type_name": "An access type with this name already exists.",
+    "uq_input_ports_abstract_data_product_per_output_port": ALREADY_REQUESTED_MESSAGE,
+    "uq_input_ports_identity_per_output_port": ALREADY_REQUESTED_MESSAGE,
+    "uq_input_port_requests_one_pending_per_link": ALREADY_REQUESTED_MESSAGE,
 }
 
 

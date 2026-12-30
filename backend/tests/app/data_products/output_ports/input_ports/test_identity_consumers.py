@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,10 +9,12 @@ from sqlalchemy.orm import selectinload
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
+from app.abstract_data_product.service import AbstractDataProductService
 from app.authorization.roles.schema import Scope
 from app.configuration.access_durations.enums import AccessDurationType
 from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.authz import Action, Authorization
+from app.core.errors.error_handling import ALREADY_REQUESTED_MESSAGE
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.events.enums import EventEntityType, EventType
@@ -20,6 +23,7 @@ from app.mcp.search import get_consuming_products
 from app.settings import settings
 from app.users.model import User
 from app.users.notifications.model import Notification
+from tests import session_factory
 from tests.factories import (
     AdminElevationFactory,
     DataProductFactory,
@@ -211,6 +215,47 @@ class TestGrantToIdentity:
         ):
             session.flush()
         session.rollback()
+
+    @pytest.mark.commits
+    def test_grant_output_port_access__same_grant_at_the_same_moment(
+        self, client, session
+    ):
+        output_port = OutputPortFactory()
+        owner = approver(output_port)
+        group = GroupFactory()
+        session.commit()  # allow-commit
+        load = AbstractDataProductService._get_identity_input_port
+
+        def load_then_lose(service, *args):
+            existing = load(service, *args)
+            with (
+                patch.object(
+                    AbstractDataProductService, "_get_identity_input_port", load
+                ),
+                session_factory() as other,
+            ):
+                AbstractDataProductService(other).grant_output_port_access_to_identity(
+                    group.id,
+                    output_port.data_product_id,
+                    output_port.id,
+                    "first",
+                    None,
+                    actor=other.get_one(User, owner.id),
+                )
+                other.commit()  # allow-commit
+            return existing
+
+        with patch.object(
+            AbstractDataProductService, "_get_identity_input_port", load_then_lose
+        ):
+            response = grant(
+                client, output_port, {"consuming_identity_id": str(group.id)}
+            )
+
+        assert response.status_code == 400, response.text
+        assert response.json()["detail"] == ALREADY_REQUESTED_MESSAGE
+        [request] = identity_input_port(session, output_port, group.id).requests
+        assert request.justification == "first"
 
     @pytest.mark.parametrize("both", [True, False])
     def test_grant_output_port_access__requires_exactly_one_consumer(

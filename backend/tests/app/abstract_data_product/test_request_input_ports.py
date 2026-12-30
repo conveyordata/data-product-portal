@@ -1,9 +1,11 @@
+import threading
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.abstract_data_product.input_ports.enums import (
     InputPortRequestDecision,
@@ -20,6 +22,7 @@ from app.configuration.access_durations.enums import AccessDurationType
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.users.model import User
+from tests import session_factory
 from tests.factories import (
     AccessDurationFactory,
     AccessModeFactory,
@@ -840,3 +843,47 @@ class TestOutputPortLinkedToRequester:
             )
 
         assert error.value.status_code == 400
+
+
+@pytest.mark.commits
+def test_request_input_ports__opposite_cart_orders_at_the_same_moment(session):
+    consumer_id = DataProductFactory().id
+    actor_id = UserFactory().id
+    low, high = sorted(OutputPortFactory().id for _ in range(2))
+    session.commit()  # allow-commit
+    first, second = session_factory(), session_factory()
+    errors: list[Exception] = []
+
+    def request(db, *output_port_ids):
+        AbstractDataProductService(db).request_input_ports(
+            consumer_id,
+            [
+                RequestInputPortsForAbstractDataProductRequestItem(output_port_id=id)
+                for id in output_port_ids
+            ],
+            "need access",
+            actor=db.get_one(User, actor_id),
+        )
+
+    def request_second():
+        try:
+            request(second, high, low)
+        except Exception as error:
+            errors.append(error)
+        finally:
+            second.rollback()
+            second.close()
+
+    thread = threading.Thread(target=request_second)
+    try:
+        request(first, low)
+        thread.start()
+        thread.join(timeout=1)
+        assert thread.is_alive(), "second request should wait for the first to finish"
+        request(first, high)
+        first.commit()  # allow-commit
+    finally:
+        first.close()
+        thread.join(timeout=10)
+
+    assert [type(error) for error in errors] == [IntegrityError]

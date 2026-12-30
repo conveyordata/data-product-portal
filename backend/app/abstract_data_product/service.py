@@ -533,7 +533,9 @@ class AbstractDataProductService:
                 access_mode_id=requested.access_mode_id,
                 actor=actor,
             )
-            for requested in output_ports_requested
+            for requested in sorted(
+                output_ports_requested, key=lambda requested: requested.output_port_id
+            )
         ]
 
     def grant_output_port_access(

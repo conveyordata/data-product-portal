@@ -60,6 +60,7 @@ In the cart, **I want access for myself** requests permanent access for you, wit
 - **[UI]**: Only list the access modes of the Output Port in the cart ([#5215](https://github.com/conveyordata/data-product-portal/pull/5215))
 - **[API/SDK/CLI]**: Reject access durations below 1 day; check values you already stored under **Settings → Access Policy → Access Durations** ([#5200](https://github.com/conveyordata/data-product-portal/pull/5200))
 - **[API/SDK/CLI]**: Clear a field when an update sends it empty, and reject an empty `name` when updating a Data Product, Output Port or Technical Asset
+- **[API/UI]**: Fix access remaining after a revoke when a Data Product or Exploration had duplicate Input Ports for an Output Port; the upgrade merges existing duplicates and keeps the request history ([#5335](https://github.com/conveyordata/data-product-portal/pull/5335))
 
 ## 0.9.0
 
