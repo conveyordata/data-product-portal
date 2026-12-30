@@ -28,6 +28,7 @@ from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
     ExplorationFactory,
+    GroupFactory,
     InputPortFactory,
     OutputPortFactory,
     RoleFactory,
@@ -156,6 +157,13 @@ class TestDataProductSearchRouter:
         InputPortFactory(
             output_port=second, consuming_abstract_data_product=exploration
         )
+        user, group = UserFactory(), GroupFactory()
+        for output_port, identity in ((first, user), (second, user), (second, group)):
+            InputPortFactory(
+                output_port=output_port,
+                consuming_abstract_data_product=None,
+                consuming_identity_id=identity.id,
+            )
         InputPortFactory(output_port=first, status=InputPortStatus.PENDING)
 
         response = client.get(ENDPOINT)
@@ -164,7 +172,7 @@ class TestDataProductSearchRouter:
         counts = {
             dp["id"]: dp["consumer_count"] for dp in response.json()["data_products"]
         }
-        assert counts[str(data_product.id)] == 2
+        assert counts[str(data_product.id)] == 4
 
     @pytest.mark.parametrize(
         "member_of_consumer", [False, True], ids=["not_consuming", "consuming"]
