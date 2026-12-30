@@ -312,7 +312,7 @@ class TestAccessDurationsRouter:
         ],
         ids=["data_products", "explorations"],
     )
-    def test_update_cascades_to_output_ports_hidden_from_user(
+    def test_update_access_duration__cascades_to_output_ports_hidden_from_user(
         self, client, session, path, abstract_type, column, other_column
     ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
