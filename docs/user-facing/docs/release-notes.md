@@ -50,7 +50,7 @@ If an Output Port allows Users and groups, its owner can grant them permanent ac
 - **[API/SDK]**: Fix a 500 when requesting access to an Output Port whose consumers also consume from the requesting Data Product ([#5254](https://github.com/conveyordata/data-product-portal/pull/5254))
 - **[UI/Plugins]**: Make text fields and checkboxes in the Technical Asset form read-only when the plugin disables them ([#5257](https://github.com/conveyordata/data-product-portal/pull/5257))
 - **[UI]**: Only list the access modes of the Output Port in the cart ([#5215](https://github.com/conveyordata/data-product-portal/pull/5215))
-- **[UI]**: Choose the access mode yourself when adding an Output Port with several access modes to the cart, instead of the first one being preselected
+- **[UI]**: Choose the access mode yourself when adding an Output Port with several access modes to the cart, instead of the first one being preselected ([#5345](https://github.com/conveyordata/data-product-portal/pull/5345))
 - **[API/SDK/CLI]**: Reject access durations below 1 day; check values you already stored under **Settings → Access Policy → Access Durations** ([#5200](https://github.com/conveyordata/data-product-portal/pull/5200))
 - **[API/SDK/CLI]**: Clear a field when an update sends it empty, and reject an empty `name` when updating a Data Product, Output Port or Technical Asset
 
