@@ -10,6 +10,7 @@ from app.configuration.access_durations.model import (
 from app.configuration.access_durations.schema_request import AccessDurationUpdate
 from app.configuration.access_durations.schema_response import AccessDuration
 from app.data_products.output_ports.model import OutputPort as OutputPortModel
+from app.database.database import UNFILTERED
 
 
 class AccessDurationService:
@@ -133,7 +134,10 @@ class AccessDurationService:
                 )
 
         outdated_datasets = (
-            self.db.scalars(select(OutputPortModel).where(column.notin_(allowed_types)))
+            self.db.scalars(
+                select(OutputPortModel).where(column.notin_(allowed_types)),
+                execution_options=UNFILTERED,
+            )
             .unique()
             .all()
         )
