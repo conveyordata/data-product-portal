@@ -1,4 +1,4 @@
-import { CheckCircleFilled, CloseCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
 import { Flex, Tag, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useScoreColor } from '@/hooks/use-score-color.ts';
@@ -39,9 +39,10 @@ export function CheckResult({ check }: { check: GovernanceCheckResponse }) {
     }
     const percent = Math.round(check.earned_fraction * 100);
     return (
-        <Typography.Text strong style={{ color: scoreColor(percent).text }}>
-            {t('{{percent}}% passed', { percent })}
-        </Typography.Text>
+        <Flex gap="small">
+            <ExclamationCircleFilled style={{ color: scoreColor(percent).text }} />
+            <Typography.Text>{t('{{percent}}% passed', { percent })}</Typography.Text>
+        </Flex>
     );
 }
 

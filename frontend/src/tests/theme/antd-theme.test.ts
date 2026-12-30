@@ -56,4 +56,18 @@ describe('datamindedThemeConfig', () => {
         const token = designToken();
         expect(contrast(token[text], token[background])).toBeGreaterThanOrEqual(4.5);
     });
+
+    // Warnings in a table have a coloured icon with black text, and icons need less contrast than text.
+    it.each([
+        ['colorSuccess', 4.5],
+        ['colorError', 4.5],
+        ['colorInfo', 4.5],
+        ['colorLinkHover', 4.5],
+        ['colorTextDescription', 4.5],
+        ['colorWarning', 3],
+    ] as const)('keeps %s readable on a hovered table row', (name, minimum) => {
+        const rowHoverBg = datamindedThemeConfig.components?.Table?.rowHoverBg;
+        if (!rowHoverBg) throw new Error('Expected a background for hovered table rows');
+        expect(contrast(designToken()[name], rowHoverBg)).toBeGreaterThanOrEqual(minimum);
+    });
 });

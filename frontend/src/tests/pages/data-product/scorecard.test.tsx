@@ -177,6 +177,7 @@ describe('Governance scorecard', () => {
         expect(passed.querySelector('.anticon-check-circle')).toBeInTheDocument();
         expect(failed.querySelector('.anticon-close-circle')).toBeInTheDocument();
         expect(within(partial).getByText('50% passed')).toBeInTheDocument();
+        expect(partial.querySelector('.anticon-exclamation-circle')).toBeInTheDocument();
     });
 
     it('shows the About check under Discoverability, actions only on failing checks and an empty Reuse area', async () => {

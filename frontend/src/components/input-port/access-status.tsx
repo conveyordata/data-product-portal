@@ -75,7 +75,7 @@ export function IsExpiringSoonTag({ status, validUntil, renewalStatus }: IsExpir
     return (
         <Flex align="center" gap="small">
             <ExclamationCircleOutlined style={{ color: token.colorWarning }} />
-            <Typography.Text style={{ color: token.colorWarning }}>{t('Expiring soon')}</Typography.Text>
+            <Typography.Text>{t('Expiring soon')}</Typography.Text>
         </Flex>
     );
 }
