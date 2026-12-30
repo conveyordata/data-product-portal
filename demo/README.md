@@ -50,6 +50,17 @@ The following components require regular updates to remain compatible with the c
 
 See [agents/README.md — Toil & Maintenance](agents/README.md#toil--maintenance).
 
+### [Research Demo](./research/README.md)
+**Goal**: Show a research institute how an analyst finds data, asks for access and gets it once the owner approves.
+- Runs on its own, or connected to a Google Cloud project where the approval gives real access in BigQuery.
+- Uses Switch user in the Portal to show both the request and the approval.
+- Includes RStudio for the analyst, and connects the Claude app to the Portal MCP server.
+
+#### Toil & Maintenance
+
+- **Portal Seed SQL** (`portal_seed.sql`) and **Products** (`seed_products.py`): These use the database schema and the API. Update them when those change.
+- **Plugins** (`portal/demo_plugins`): These use the backend's plugin classes. Update them when those change.
+
 
 # Events documentation
 

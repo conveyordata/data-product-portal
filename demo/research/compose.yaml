@@ -1,0 +1,49 @@
+name: portal-research-demo
+
+services:
+  postgresql:
+    image: pgvector/pgvector:0.8.0-pg17
+    env_file: .env.portal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 2s
+      retries: 60
+
+  mailhog:
+    image: mailhog/mailhog
+    platform: linux/amd64
+    ports: ["127.0.0.1:8026:8025"]
+
+  portal:
+    image: portal-research-demo
+    build: portal
+    env_file: .env.portal
+    environment:
+      HOST: http://localhost:5071
+      DEFAULT_USERNAME: Julie.Janssens@example.com
+      ENABLED_PLUGINS: ${ENABLED_PLUGINS:-[]}
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+    volumes:
+      - ./portal_seed.sql:/demo/portal_seed.sql:ro
+      - ./config.js:/frontend_dist/config.js:ro
+    ports: ["127.0.0.1:5071:5050"]
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:5050/"]
+      interval: 3s
+      retries: 60
+
+  rstudio:
+    profiles: [gcp]
+    build: rstudio
+    environment:
+      DISABLE_AUTH: "true"
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+    volumes:
+      - ./rstudio/project_budget_check.R:/home/rstudio/project_budget_check.R
+      - ./rstudio/share_result.R:/home/rstudio/share_result.R
+      - ./rstudio/.Rprofile:/home/rstudio/.Rprofile:ro
+      - ./.token:/run/gcp:ro
+    ports: ["127.0.0.1:5074:8787"]

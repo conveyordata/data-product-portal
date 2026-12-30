@@ -1,0 +1,19 @@
+[project]
+name = "demo-plugins"
+version = "1.0.0"
+requires-python = ">=3.13"
+
+[project.entry-points."data_product_portal.plugins"]
+gcp = "demo_plugins:GCPPlugin"
+gcp-bigquery = "demo_plugins.bigquery:BigQueryTablePlugin"
+rstudio = "demo_plugins:RStudioPlugin"
+
+[tool.setuptools]
+packages = ["demo_plugins", "demo_plugins.bigquery", "demo_plugins.bigquery.versions"]
+
+[tool.setuptools.package-data]
+"*" = ["*.svg"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

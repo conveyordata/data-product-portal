@@ -1,0 +1,366 @@
+[
+  {
+    "namespace": "project_hours",
+    "name": "Project Hours",
+    "domain": "Finance",
+    "owner": "Kris.Maes",
+    "description": "Hours that researchers log per project.",
+    "about": "<p>Comes from the time registration system. Finance checks the hours every month and uses them for the reports to the funders.</p><p>Questions? Ask Kris Maes.</p>",
+    "ports": [
+      {
+        "name": "Logged hours",
+        "description": "Hours per researcher, project and month, and the department of each researcher. Refreshed every night.",
+        "tags": ["Personal data"],
+        "about": "<p>Use this to see how much time a project takes. One row in timesheets is one researcher on one project in one month.</p><p>Researchers can correct their hours until the tenth of the next month.</p>",
+        "announcement": {
+          "type": "info",
+          "title": "Last month can still change",
+          "message": "Researchers can correct their hours until the tenth of the next month. Wait until then for final numbers."
+        },
+        "queries": [
+          {
+            "title": "Hours per project",
+            "description": "Total hours that were logged on each project",
+            "query_text": "SELECT project_id, SUM(hours) AS hours\nFROM project_hours.timesheets\nGROUP BY project_id\nORDER BY hours DESC"
+          }
+        ],
+        "quality": "success",
+        "quality_note": "All hours belong to a known project and a known researcher.",
+        "tables": [
+          {
+            "name": "timesheets",
+            "description": "Hours worked per researcher, project and month",
+            "columns": [
+              ["month", "date", "First day of the month the hours were worked in", "2026-01-01"],
+              ["employee_id", "string", "Researcher who worked the hours", "E01"],
+              ["project_id", "string", "Project the hours were logged on, same id as in Research Grants", "P01"],
+              ["hours", "integer", "Hours worked that month", 95]
+            ]
+          },
+          {
+            "name": "researchers",
+            "description": "Researchers who log hours, with their department",
+            "key": "employee_id",
+            "columns": [
+              ["employee_id", "string", "Unique id of the researcher", "E01"],
+              ["department", "string", "Department the researcher works in", "Neuroscience"],
+              ["job_title", "string", "Job title of the researcher", "Professor"]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Hours per department",
+        "description": "Total hours per department and month, without names. Open to everyone in the institute.",
+        "access": "unrestricted",
+        "about": "<p>The same hours as in Logged hours, added up per department. It holds no personal data.</p>",
+        "quality": "success",
+        "quality_note": "The totals match the logged hours.",
+        "tables": [
+          {
+            "name": "department_hours",
+            "description": "Hours per department and month",
+            "columns": [
+              ["month", "date", "First day of the month", "2026-01-01"],
+              ["department", "string", "Department of the researchers", "Biology"],
+              ["hours", "integer", "Total hours of the department", 612]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "namespace": "research_grants",
+    "name": "Research Grants",
+    "domain": "Finance",
+    "owner": "Kris.Maes",
+    "description": "Grants won by the institute, with their funder and value.",
+    "about": "<p>All grants of the institute: from the application, to the award, to the payments. Finance keeps this up to date.</p>",
+    "ports": [
+      {
+        "name": "Awarded grants",
+        "description": "Awarded grants with the project they pay for and their value in euros, and the organisations that fund them. Refreshed every night.",
+        "about": "<p>One row is one grant for one project. The amount is the total value over the whole project, not per year.</p>",
+        "queries": [
+          {
+            "title": "Grant value per funder",
+            "description": "How much each organisation funds",
+            "query_text": "SELECT funder, SUM(amount_eur) AS amount_eur\nFROM research_grants.grants\nGROUP BY funder\nORDER BY amount_eur DESC"
+          }
+        ],
+        "quality": "success",
+        "quality_note": "Every grant has a project, a funder and an amount.",
+        "tables": [
+          {
+            "name": "grants",
+            "description": "Awarded grants with their value",
+            "key": "project_id",
+            "columns": [
+              ["project_id", "string", "Project the grant pays for, same id as in Project Hours", "P01"],
+              ["project_name", "string", "Name of the project", "Sleep and recovery"],
+              ["funder", "string", "Organisation that awarded the grant", "National Science Fund"],
+              ["amount_eur", "integer", "Total value of the grant in euros", 420000]
+            ]
+          },
+          {
+            "name": "funders",
+            "description": "Organisations that award the grants",
+            "key": "funder",
+            "columns": [
+              ["funder", "string", "Name of the organisation, same as in grants", "National Science Fund"],
+              ["funder_type", "string", "Public or private", "Public"],
+              ["report_every_months", "integer", "How often the funder wants a progress report", 12]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Grant payments",
+        "description": "Payments received per grant, with the date and the amount.",
+        "about": "<p>Use this to see how much of a grant was already paid.</p>",
+        "quality": "success",
+        "quality_note": "All payments match a grant.",
+        "tables": [
+          {
+            "name": "payments",
+            "description": "Payments received from the funders",
+            "key": "payment_id",
+            "columns": [
+              ["payment_id", "string", "Unique id of the payment", "G01"],
+              ["project_id", "string", "Project the payment is for", "P01"],
+              ["paid_on", "date", "Day the money arrived", "2026-02-15"],
+              ["amount_eur", "integer", "Amount in euros", 140000]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Grant applications",
+        "description": "Every application the institute sent, with its result.",
+        "about": "<p>Holds rejected applications too, so do not use it to add up the income of the institute.</p>",
+        "quality": "warning",
+        "quality_note": "1 of the 8 applications has been waiting for a result for more than a year.",
+        "tables": [
+          {
+            "name": "applications",
+            "description": "Applications with their result",
+            "key": "application_id",
+            "columns": [
+              ["application_id", "string", "Unique id of the application", "A01"],
+              ["funder", "string", "Organisation the application was sent to", "European Union"],
+              ["sent_on", "date", "Day the application was sent", "2025-04-01"],
+              ["requested_eur", "integer", "Requested amount in euros", 1250000],
+              ["result", "string", "Awarded, rejected or waiting", "Awarded"]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "namespace": "employees",
+    "name": "Employees",
+    "domain": "People",
+    "owner": "An.Claes",
+    "description": "Employees of the institute from the HR system. Contains personal data.",
+    "about": "<p>Comes from the HR system. It holds personal data, so HR decides about every request.</p>",
+    "ports": [
+      {
+        "name": "Salaries",
+        "description": "Gross monthly salary and contract per employee. Personal data: only HR can approve access, and only for a specific purpose.",
+        "tags": ["Personal data"],
+        "about": "<p>This is personal data. HR only approves a request with a clear purpose, and never for reports about one person.</p>",
+        "quality": "success",
+        "quality_note": "Every employee has one salary and one contract.",
+        "tables": [
+          {
+            "name": "salaries",
+            "description": "Gross monthly salary per employee",
+            "key": "employee_id",
+            "columns": [
+              ["employee_id", "string", "Unique id of the employee"],
+              ["gross_monthly_eur", "integer", "Gross monthly salary in euros"],
+              ["valid_from", "date", "Day this salary started"]
+            ]
+          },
+          {
+            "name": "contracts",
+            "description": "Employment contract per employee",
+            "key": "employee_id",
+            "columns": [
+              ["employee_id", "string", "Unique id of the employee"],
+              ["started_on", "date", "First working day"],
+              ["percentage", "integer", "Percentage of a full-time job"]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Headcount",
+        "description": "Number of employees per department, without names or salaries. Open to everyone in the institute.",
+        "access": "unrestricted",
+        "about": "<p>Use this if you only need the size of a department. You do not need access to Salaries for that.</p>",
+        "quality": "success",
+        "quality_note": "The total matches the number of contracts.",
+        "tables": [
+          {
+            "name": "headcount",
+            "description": "Employees per department",
+            "key": "department",
+            "columns": [
+              ["department", "string", "Name of the department", "Engineering"],
+              ["employees", "integer", "Number of employees", 2]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "namespace": "purchases",
+    "name": "Purchases",
+    "domain": "Finance",
+    "owner": "Kris.Maes",
+    "description": "Orders for materials, software and services from the accounting system.",
+    "about": "<p>Orders from the accounting system, linked to the project that pays for them.</p>",
+    "ports": [
+      {
+        "name": "Purchase orders",
+        "description": "One row per order, with the supplier, the amount and the project that pays for it.",
+        "about": "<p>Amounts are in euros and without VAT. Cancelled orders are left out.</p>",
+        "quality": "success",
+        "quality_note": "All amounts match the accounting system.",
+        "tables": [
+          {
+            "name": "orders",
+            "description": "Orders with their supplier and amount",
+            "key": "order_id",
+            "columns": [
+              ["order_id", "string", "Unique id of the order", "O01"],
+              ["project_id", "string", "Project that pays for the order", "P01"],
+              ["supplier", "string", "Company that delivers the order", "Sleep Sensors Ltd"],
+              ["amount_eur", "integer", "Amount in euros, without VAT", 12400]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "namespace": "publications",
+    "name": "Publications",
+    "domain": "Research",
+    "owner": "Tom.Willems",
+    "description": "Published papers of the institute and the projects they came from.",
+    "about": "<p>All papers of the institute. The library adds new papers every week.</p>",
+    "ports": [
+      {
+        "name": "Published papers",
+        "description": "One row per paper, with its project, title and publication date.",
+        "access": "unrestricted",
+        "tags": ["Open data"],
+        "about": "<p>Holds papers that are published. Papers under review are not in here.</p>",
+        "quality": "success",
+        "quality_note": "Every paper has a project and a publication date.",
+        "tables": [
+          {
+            "name": "papers",
+            "description": "Published papers",
+            "key": "doi",
+            "columns": [
+              ["doi", "string", "Unique id of the paper", "demo/001"],
+              ["project_id", "string", "Project the paper came from", "P01"],
+              ["title", "string", "Title of the paper", "Sleep after night shifts"],
+              ["published_on", "date", "Day the paper was published", "2026-03-12"]
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Citations",
+        "description": "Number of times each paper was cited, per year.",
+        "access": "unrestricted",
+        "tags": ["Open data"],
+        "about": "<p>Comes from an external citation service and is refreshed every month.</p>",
+        "quality": "warning",
+        "quality_note": "1 of the 3 papers has no citations yet. Check if it is known to the citation service.",
+        "tables": [
+          {
+            "name": "citations",
+            "description": "Citations per paper and year",
+            "columns": [
+              ["doi", "string", "Paper that was cited, same id as in papers", "demo/001"],
+              ["year", "integer", "Year of the citations", 2026],
+              ["citations", "integer", "Number of citations", 14]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "namespace": "lab_equipment",
+    "name": "Lab Equipment",
+    "domain": "Research",
+    "owner": "Tom.Willems",
+    "description": "Shared lab equipment and who booked it.",
+    "about": "<p>Bookings from the shared calendar of the labs.</p>",
+    "ports": [
+      {
+        "name": "Equipment bookings",
+        "description": "One row per booking, with the device, the project and the number of hours.",
+        "access": "unrestricted",
+        "about": "<p>Shows booked hours. A device can be used for less time than it was booked.</p>",
+        "quality": "failure",
+        "quality_note": "The booking system did not send any data last night. The numbers are one day old.",
+        "tables": [
+          {
+            "name": "bookings",
+            "description": "Bookings of lab equipment",
+            "key": "booking_id",
+            "columns": [
+              ["booking_id", "string", "Unique id of the booking", "B01"],
+              ["device", "string", "Name of the device", "Electron microscope"],
+              ["project_id", "string", "Project that uses the device", "P02"],
+              ["hours", "integer", "Number of hours booked", 6]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "namespace": "research_insights",
+    "name": "Research Insights",
+    "domain": "Research",
+    "owner": "Tom.Willems",
+    "type": "Consumer-aligned",
+    "description": "Yearly figures for the management of the institute: hours, purchases and papers per project.",
+    "about": "<p>Brings hours, purchases, papers and bookings together for the yearly report.</p>",
+    "inputs": ["Logged hours", "Purchase orders", "Published papers", "Equipment bookings"],
+    "justification": "Yearly report for management on hours, purchases and papers per project",
+    "ports": [
+      {
+        "name": "Project figures",
+        "description": "Hours, purchases and papers per project, for the yearly report.",
+        "about": "<p>Made for the management of the institute. Ask the source products for more detail.</p>",
+        "quality": "success",
+        "quality_note": "The totals match the source products.",
+        "tables": [
+          {
+            "name": "project_figures",
+            "description": "One row per project with its yearly figures",
+            "key": "project_id",
+            "columns": [
+              ["project_id", "string", "Unique id of the project", "P01"],
+              ["hours", "integer", "Hours logged this year", 3594],
+              ["purchases_eur", "integer", "Purchases this year in euros", 12400],
+              ["papers", "integer", "Papers published this year", 1]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

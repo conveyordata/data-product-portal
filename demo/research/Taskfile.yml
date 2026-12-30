@@ -1,0 +1,56 @@
+version: '3'
+
+dotenv: ['.env']
+
+vars:
+  CONSUMER: project-budget-check@{{.GCP_PROJECT_ID}}.iam.gserviceaccount.com
+
+tasks:
+  build:
+    desc: Build the Portal from this checkout, once and after every git pull
+    cmds:
+      - docker build --build-arg PLATFORM=linux/{{ARCH}} -t portal-research-demo-base ../..
+
+  reset:
+    desc: Start the demo from scratch, without GCP
+    cmds:
+      - docker compose build
+      - docker compose stop portal
+      - docker compose up -d --wait --remove-orphans postgresql mailhog
+      - docker compose run --rm --no-deps portal python -m app.db_tool init --force /demo/portal_seed.sql
+      - docker compose up -d --wait
+      - ./seed_products.py
+      - docker compose exec -T postgresql psql -q -v ON_ERROR_STOP=1 -U postgres -d portal < after_seed.sql
+      - docker compose restart portal
+      - docker compose up -d --wait
+      - curl -fsS -X DELETE http://localhost:8026/api/v1/messages
+
+  reset-gcp:
+    desc: Start the demo from scratch, with BigQuery and RStudio
+    cmds:
+      - mkdir -p .token
+      - >-
+        ENABLED_PLUGINS='["GCPPlugin","BigQueryTablePlugin","RStudioPlugin"]'
+        COMPOSE_PROFILES=gcp
+        task reset
+      - bq rm -r -f --dataset {{.GCP_PROJECT_ID}}:project_budget_check
+
+  setup-gcp:
+    desc: Create the made-up tables and the accounts of the two products that read them, once per project
+    cmds:
+      - gcloud services enable iam.googleapis.com iamcredentials.googleapis.com --project={{.GCP_PROJECT_ID}}
+      - for: [project-budget-check, research-insights]
+        cmd: gcloud iam service-accounts describe {{.ITEM}}@{{.GCP_PROJECT_ID}}.iam.gserviceaccount.com --project={{.GCP_PROJECT_ID}} >/dev/null 2>&1 || gcloud iam service-accounts create {{.ITEM}} --project={{.GCP_PROJECT_ID}}
+      - bq query --project_id={{.GCP_PROJECT_ID}} --location=EU --use_legacy_sql=false --format=none < data_sources_seed.sql
+      - gcloud projects add-iam-policy-binding {{.GCP_PROJECT_ID}} --member=serviceAccount:{{.CONSUMER}} --role=roles/bigquery.jobUser --condition=None --format=none
+      - gcloud iam service-accounts add-iam-policy-binding {{.CONSUMER}} --project={{.GCP_PROJECT_ID}} --member="user:$(gcloud config get-value account)" --role=roles/iam.serviceAccountTokenCreator --format=none
+
+  provisioner:
+    desc: Let approvals in the Portal give access in BigQuery, keep this running
+    cmds:
+      - ./provisioner.py
+
+  token:
+    desc: Let RStudio work as Julie's product for one hour
+    cmds:
+      - gcloud auth print-access-token --impersonate-service-account={{.CONSUMER}} > .token/token
