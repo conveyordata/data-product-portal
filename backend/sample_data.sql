@@ -3321,7 +3321,7 @@ SELECT
     NULL
 FROM link;
 
-INSERT INTO public.access_durations (id, abstract_data_product_type, access_duration_type, is_default, created_on)
+INSERT INTO public.access_durations (id, consumer_type, access_duration_type, is_default, created_on)
 VALUES (gen_random_uuid(), 'explorations', 'permanent', FALSE, timezone('utc'::text, current_timestamp));
 
 INSERT INTO public.data_product_environments (data_product_id, environment_id, creation_date)

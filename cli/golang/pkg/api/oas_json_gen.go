@@ -581,8 +581,8 @@ func (s *AccessDuration) encodeFields(e *jx.Encoder) {
 		json.EncodeUUID(e, s.ID)
 	}
 	{
-		e.FieldStart("abstract_data_product_type")
-		s.AbstractDataProductType.Encode(e)
+		e.FieldStart("consumer_type")
+		s.ConsumerType.Encode(e)
 	}
 	{
 		e.FieldStart("access_duration_type")
@@ -600,7 +600,7 @@ func (s *AccessDuration) encodeFields(e *jx.Encoder) {
 
 var jsonFieldsNameOfAccessDuration = [5]string{
 	0: "id",
-	1: "abstract_data_product_type",
+	1: "consumer_type",
 	2: "access_duration_type",
 	3: "days",
 	4: "is_default",
@@ -627,15 +627,15 @@ func (s *AccessDuration) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
-		case "abstract_data_product_type":
+		case "consumer_type":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.AbstractDataProductType.Decode(d); err != nil {
+				if err := s.ConsumerType.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"abstract_data_product_type\"")
+				return errors.Wrap(err, "decode field \"consumer_type\"")
 			}
 		case "access_duration_type":
 			requiredBitSet[0] |= 1 << 2
@@ -721,6 +721,48 @@ func (s *AccessDuration) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *AccessDuration) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes AccessDurationConsumerType as json.
+func (s AccessDurationConsumerType) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes AccessDurationConsumerType from json.
+func (s *AccessDurationConsumerType) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode AccessDurationConsumerType to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch AccessDurationConsumerType(v) {
+	case AccessDurationConsumerTypeDataProducts:
+		*s = AccessDurationConsumerTypeDataProducts
+	case AccessDurationConsumerTypeExplorations:
+		*s = AccessDurationConsumerTypeExplorations
+	case AccessDurationConsumerTypeIdentities:
+		*s = AccessDurationConsumerTypeIdentities
+	default:
+		*s = AccessDurationConsumerType(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s AccessDurationConsumerType) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *AccessDurationConsumerType) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -5257,6 +5299,10 @@ func (s *CreateOutputPortRequest) encodeFields(e *jx.Encoder) {
 		s.ExplorationAccessDurationType.Encode(e)
 	}
 	{
+		e.FieldStart("identity_access_duration_type")
+		s.IdentityAccessDurationType.Encode(e)
+	}
+	{
 		if s.About.Set {
 			e.FieldStart("about")
 			s.About.Encode(e)
@@ -5286,17 +5332,18 @@ func (s *CreateOutputPortRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCreateOutputPortRequest = [10]string{
-	0: "name",
-	1: "namespace",
-	2: "description",
-	3: "access_type_id",
-	4: "data_product_access_duration_type",
-	5: "exploration_access_duration_type",
-	6: "about",
-	7: "lifecycle_id",
-	8: "tag_ids",
-	9: "owners",
+var jsonFieldsNameOfCreateOutputPortRequest = [11]string{
+	0:  "name",
+	1:  "namespace",
+	2:  "description",
+	3:  "access_type_id",
+	4:  "data_product_access_duration_type",
+	5:  "exploration_access_duration_type",
+	6:  "identity_access_duration_type",
+	7:  "about",
+	8:  "lifecycle_id",
+	9:  "tag_ids",
+	10: "owners",
 }
 
 // Decode decodes CreateOutputPortRequest from json.
@@ -5374,6 +5421,16 @@ func (s *CreateOutputPortRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"exploration_access_duration_type\"")
 			}
+		case "identity_access_duration_type":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				if err := s.IdentityAccessDurationType.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"identity_access_duration_type\"")
+			}
 		case "about":
 			if err := func() error {
 				s.About.Reset()
@@ -5395,7 +5452,7 @@ func (s *CreateOutputPortRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"lifecycle_id\"")
 			}
 		case "tag_ids":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				s.TagIds = make([]uuid.UUID, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -5415,7 +5472,7 @@ func (s *CreateOutputPortRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tag_ids\"")
 			}
 		case "owners":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				s.Owners = make([]uuid.UUID, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -5444,8 +5501,8 @@ func (s *CreateOutputPortRequest) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b00111111,
-		0b00000011,
+		0b01111111,
+		0b00000110,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -18390,12 +18447,17 @@ func (s *GetOutputPortAccessDurationsResponse) encodeFields(e *jx.Encoder) {
 		e.FieldStart("exploration_access_duration")
 		s.ExplorationAccessDuration.Encode(e)
 	}
+	{
+		e.FieldStart("identity_access_duration")
+		s.IdentityAccessDuration.Encode(e)
+	}
 }
 
-var jsonFieldsNameOfGetOutputPortAccessDurationsResponse = [3]string{
+var jsonFieldsNameOfGetOutputPortAccessDurationsResponse = [4]string{
 	0: "id",
 	1: "data_product_access_duration",
 	2: "exploration_access_duration",
+	3: "identity_access_duration",
 }
 
 // Decode decodes GetOutputPortAccessDurationsResponse from json.
@@ -18439,6 +18501,16 @@ func (s *GetOutputPortAccessDurationsResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"exploration_access_duration\"")
 			}
+		case "identity_access_duration":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				if err := s.IdentityAccessDuration.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"identity_access_duration\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -18449,7 +18521,7 @@ func (s *GetOutputPortAccessDurationsResponse) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000111,
+		0b00001111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -18541,6 +18613,10 @@ func (s *GetOutputPortResponse) encodeFields(e *jx.Encoder) {
 		s.ExplorationAccessDurationType.Encode(e)
 	}
 	{
+		e.FieldStart("identity_access_duration_type")
+		s.IdentityAccessDurationType.Encode(e)
+	}
+	{
 		e.FieldStart("data_product_id")
 		json.EncodeUUID(e, s.DataProductID)
 	}
@@ -18602,7 +18678,7 @@ func (s *GetOutputPortResponse) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfGetOutputPortResponse = [19]string{
+var jsonFieldsNameOfGetOutputPortResponse = [20]string{
 	0:  "id",
 	1:  "namespace",
 	2:  "name",
@@ -18612,16 +18688,17 @@ var jsonFieldsNameOfGetOutputPortResponse = [19]string{
 	6:  "access_type",
 	7:  "data_product_access_duration_type",
 	8:  "exploration_access_duration_type",
-	9:  "data_product_id",
-	10: "tags",
-	11: "domain",
-	12: "lifecycle",
-	13: "access_modes",
-	14: "about",
-	15: "rolled_up_tags",
-	16: "data_product_settings",
-	17: "technical_asset_links",
-	18: "allowed_consumers",
+	9:  "identity_access_duration_type",
+	10: "data_product_id",
+	11: "tags",
+	12: "domain",
+	13: "lifecycle",
+	14: "access_modes",
+	15: "about",
+	16: "rolled_up_tags",
+	17: "data_product_settings",
+	18: "technical_asset_links",
+	19: "allowed_consumers",
 }
 
 // Decode decodes GetOutputPortResponse from json.
@@ -18731,8 +18808,18 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"exploration_access_duration_type\"")
 			}
-		case "data_product_id":
+		case "identity_access_duration_type":
 			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				if err := s.IdentityAccessDurationType.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"identity_access_duration_type\"")
+			}
+		case "data_product_id":
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := json.DecodeUUID(d)
 				s.DataProductID = v
@@ -18744,7 +18831,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"data_product_id\"")
 			}
 		case "tags":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				s.Tags = make([]Tag, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -18762,7 +18849,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tags\"")
 			}
 		case "domain":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				if err := s.Domain.Decode(d); err != nil {
 					return err
@@ -18772,7 +18859,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"domain\"")
 			}
 		case "lifecycle":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				if err := s.Lifecycle.Decode(d); err != nil {
 					return err
@@ -18782,7 +18869,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"lifecycle\"")
 			}
 		case "access_modes":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				s.AccessModes = make([]AccessMode, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -18800,7 +18887,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"access_modes\"")
 			}
 		case "about":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
 				if err := s.About.Decode(d); err != nil {
 					return err
@@ -18810,7 +18897,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"about\"")
 			}
 		case "rolled_up_tags":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				s.RolledUpTags = make([]Tag, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -18828,7 +18915,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"rolled_up_tags\"")
 			}
 		case "data_product_settings":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				s.DataProductSettings = make([]OutputPortSettingValue, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -18846,7 +18933,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"data_product_settings\"")
 			}
 		case "technical_asset_links":
-			requiredBitSet[2] |= 1 << 1
+			requiredBitSet[2] |= 1 << 2
 			if err := func() error {
 				s.TechnicalAssetLinks = make([]TechnicalAssetLink, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -18864,7 +18951,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"technical_asset_links\"")
 			}
 		case "allowed_consumers":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				if err := s.AllowedConsumers.Decode(d); err != nil {
 					return err
@@ -18885,7 +18972,7 @@ func (s *GetOutputPortResponse) Decode(d *jx.Decoder) error {
 	for i, mask := range [3]uint8{
 		0b11111111,
 		0b11111111,
-		0b00000111,
+		0b00001111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -19125,6 +19212,10 @@ func (s *GetOutputPortsResponseItem) encodeFields(e *jx.Encoder) {
 		s.ExplorationAccessDurationType.Encode(e)
 	}
 	{
+		e.FieldStart("identity_access_duration_type")
+		s.IdentityAccessDurationType.Encode(e)
+	}
+	{
 		e.FieldStart("data_product_id")
 		json.EncodeUUID(e, s.DataProductID)
 	}
@@ -19176,7 +19267,7 @@ func (s *GetOutputPortsResponseItem) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfGetOutputPortsResponseItem = [19]string{
+var jsonFieldsNameOfGetOutputPortsResponseItem = [20]string{
 	0:  "id",
 	1:  "namespace",
 	2:  "name",
@@ -19186,16 +19277,17 @@ var jsonFieldsNameOfGetOutputPortsResponseItem = [19]string{
 	6:  "access_type",
 	7:  "data_product_access_duration_type",
 	8:  "exploration_access_duration_type",
-	9:  "data_product_id",
-	10: "tags",
-	11: "domain",
-	12: "lifecycle",
-	13: "access_modes",
-	14: "abstract_data_product_count",
-	15: "technical_assets_count",
-	16: "data_product_name",
-	17: "data_quality_status",
-	18: "allowed_consumers",
+	9:  "identity_access_duration_type",
+	10: "data_product_id",
+	11: "tags",
+	12: "domain",
+	13: "lifecycle",
+	14: "access_modes",
+	15: "abstract_data_product_count",
+	16: "technical_assets_count",
+	17: "data_product_name",
+	18: "data_quality_status",
+	19: "allowed_consumers",
 }
 
 // Decode decodes GetOutputPortsResponseItem from json.
@@ -19305,8 +19397,18 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"exploration_access_duration_type\"")
 			}
-		case "data_product_id":
+		case "identity_access_duration_type":
 			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				if err := s.IdentityAccessDurationType.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"identity_access_duration_type\"")
+			}
+		case "data_product_id":
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := json.DecodeUUID(d)
 				s.DataProductID = v
@@ -19318,7 +19420,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"data_product_id\"")
 			}
 		case "tags":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				s.Tags = make([]Tag, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -19336,7 +19438,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tags\"")
 			}
 		case "domain":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				if err := s.Domain.Decode(d); err != nil {
 					return err
@@ -19346,7 +19448,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"domain\"")
 			}
 		case "lifecycle":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				if err := s.Lifecycle.Decode(d); err != nil {
 					return err
@@ -19356,7 +19458,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"lifecycle\"")
 			}
 		case "access_modes":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				s.AccessModes = make([]AccessMode, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -19374,7 +19476,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"access_modes\"")
 			}
 		case "abstract_data_product_count":
-			requiredBitSet[1] |= 1 << 6
+			requiredBitSet[1] |= 1 << 7
 			if err := func() error {
 				v, err := d.Int()
 				s.AbstractDataProductCount = int(v)
@@ -19386,7 +19488,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"abstract_data_product_count\"")
 			}
 		case "technical_assets_count":
-			requiredBitSet[1] |= 1 << 7
+			requiredBitSet[2] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.TechnicalAssetsCount = int(v)
@@ -19398,7 +19500,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"technical_assets_count\"")
 			}
 		case "data_product_name":
-			requiredBitSet[2] |= 1 << 0
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.DataProductName = string(v)
@@ -19420,7 +19522,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"data_quality_status\"")
 			}
 		case "allowed_consumers":
-			requiredBitSet[2] |= 1 << 2
+			requiredBitSet[2] |= 1 << 3
 			if err := func() error {
 				if err := s.AllowedConsumers.Decode(d); err != nil {
 					return err
@@ -19441,7 +19543,7 @@ func (s *GetOutputPortsResponseItem) Decode(d *jx.Decoder) error {
 	for i, mask := range [3]uint8{
 		0b11111111,
 		0b11111111,
-		0b00000101,
+		0b00001011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -35760,6 +35862,10 @@ func (s *OutputPortUpdate) encodeFields(e *jx.Encoder) {
 		s.ExplorationAccessDurationType.Encode(e)
 	}
 	{
+		e.FieldStart("identity_access_duration_type")
+		s.IdentityAccessDurationType.Encode(e)
+	}
+	{
 		if s.About.Set {
 			e.FieldStart("about")
 			s.About.Encode(e)
@@ -35781,16 +35887,17 @@ func (s *OutputPortUpdate) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfOutputPortUpdate = [9]string{
+var jsonFieldsNameOfOutputPortUpdate = [10]string{
 	0: "name",
 	1: "namespace",
 	2: "description",
 	3: "access_type_id",
 	4: "data_product_access_duration_type",
 	5: "exploration_access_duration_type",
-	6: "about",
-	7: "lifecycle_id",
-	8: "tag_ids",
+	6: "identity_access_duration_type",
+	7: "about",
+	8: "lifecycle_id",
+	9: "tag_ids",
 }
 
 // Decode decodes OutputPortUpdate from json.
@@ -35868,6 +35975,16 @@ func (s *OutputPortUpdate) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"exploration_access_duration_type\"")
 			}
+		case "identity_access_duration_type":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				if err := s.IdentityAccessDurationType.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"identity_access_duration_type\"")
+			}
 		case "about":
 			if err := func() error {
 				s.About.Reset()
@@ -35889,7 +36006,7 @@ func (s *OutputPortUpdate) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"lifecycle_id\"")
 			}
 		case "tag_ids":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				s.TagIds = make([]uuid.UUID, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -35918,8 +36035,8 @@ func (s *OutputPortUpdate) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b00111111,
-		0b00000001,
+		0b01111111,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -39290,13 +39407,22 @@ func (s *RenewOutputPortAsInputPortRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *RenewOutputPortAsInputPortRequest) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("consuming_data_product_id")
-		json.EncodeUUID(e, s.ConsumingDataProductID)
+		if s.ConsumingDataProductID.Set {
+			e.FieldStart("consuming_data_product_id")
+			s.ConsumingDataProductID.Encode(e)
+		}
+	}
+	{
+		if s.ConsumingIdentityID.Set {
+			e.FieldStart("consuming_identity_id")
+			s.ConsumingIdentityID.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfRenewOutputPortAsInputPortRequest = [1]string{
+var jsonFieldsNameOfRenewOutputPortAsInputPortRequest = [2]string{
 	0: "consuming_data_product_id",
+	1: "consuming_identity_id",
 }
 
 // Decode decodes RenewOutputPortAsInputPortRequest from json.
@@ -39304,21 +39430,28 @@ func (s *RenewOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode RenewOutputPortAsInputPortRequest to nil")
 	}
-	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "consuming_data_product_id":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ConsumingDataProductID = v
-				if err != nil {
+				s.ConsumingDataProductID.Reset()
+				if err := s.ConsumingDataProductID.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"consuming_data_product_id\"")
+			}
+		case "consuming_identity_id":
+			if err := func() error {
+				s.ConsumingIdentityID.Reset()
+				if err := s.ConsumingIdentityID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"consuming_identity_id\"")
 			}
 		default:
 			return d.Skip()
@@ -39326,38 +39459,6 @@ func (s *RenewOutputPortAsInputPortRequest) Decode(d *jx.Decoder) error {
 		return nil
 	}); err != nil {
 		return errors.Wrap(err, "decode RenewOutputPortAsInputPortRequest")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfRenewOutputPortAsInputPortRequest) {
-					name = jsonFieldsNameOfRenewOutputPortAsInputPortRequest[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
 	}
 
 	return nil

@@ -1,5 +1,4 @@
-import { Flex, Typography } from 'antd';
-import { useMemo } from 'react';
+import { Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/loading/loading-spinner/loading-spinner.tsx';
 import {
@@ -15,42 +14,31 @@ type Props = {
 };
 
 export function OutputPortAccessDuration({ outputPort, dataProductTypeChoice }: Props) {
-    const forIdentity = dataProductTypeChoice === DataProductChoiceOptions.identity;
-    const { data: accessDurations, isLoading } = useGetOutputPortAccessDurationsQuery(
-        { id: outputPort.id, dataProductId: outputPort.data_product_id },
-        { skip: forIdentity },
-    );
+    const { data: accessDurations, isLoading } = useGetOutputPortAccessDurationsQuery({
+        id: outputPort.id,
+        dataProductId: outputPort.data_product_id,
+    });
     const { t } = useTranslation();
-
-    const { label } = useMemo(() => {
-        if (forIdentity) {
-            return { label: t('Permanent access') };
-        }
-        if (!accessDurations) {
-            return { label: '', isPermanent: true };
-        }
-        const abstractTypeAccessDuration =
-            dataProductTypeChoice === DataProductChoiceOptions.data_product
-                ? accessDurations?.data_product_access_duration
-                : accessDurations?.exploration_access_duration;
-        const isPermanent = abstractTypeAccessDuration.access_duration_type === AccessDurationType.Permanent;
-        return {
-            label: isPermanent
-                ? t('Permanent access')
-                : t('Timebound access ({{count}} days)', {
-                      count: abstractTypeAccessDuration.days,
-                  }),
-            isPermanent,
-        };
-    }, [accessDurations, dataProductTypeChoice, forIdentity, t]);
 
     if (isLoading) {
         return <LoadingSpinner />;
     }
 
+    if (!accessDurations) {
+        return null;
+    }
+
+    const accessDuration = {
+        [DataProductChoiceOptions.data_product]: accessDurations.data_product_access_duration,
+        [DataProductChoiceOptions.exploration]: accessDurations.exploration_access_duration,
+        [DataProductChoiceOptions.identity]: accessDurations.identity_access_duration,
+    }[dataProductTypeChoice];
+
     return (
-        <Flex align="center" gap="small">
-            <Typography.Text type="secondary">{label}</Typography.Text>
-        </Flex>
+        <Typography.Text type="secondary">
+            {accessDuration.access_duration_type === AccessDurationType.Permanent
+                ? t('Permanent access')
+                : t('Timebound access ({{count}} days)', { count: accessDuration.days })}
+        </Typography.Text>
     );
 }

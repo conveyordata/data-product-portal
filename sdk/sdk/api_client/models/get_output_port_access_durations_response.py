@@ -21,11 +21,13 @@ class GetOutputPortAccessDurationsResponse:
         id (UUID):
         data_product_access_duration (OutputPortAccessDuration):
         exploration_access_duration (OutputPortAccessDuration):
+        identity_access_duration (OutputPortAccessDuration):
     """
 
     id: UUID
     data_product_access_duration: OutputPortAccessDuration
     exploration_access_duration: OutputPortAccessDuration
+    identity_access_duration: OutputPortAccessDuration
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -35,6 +37,8 @@ class GetOutputPortAccessDurationsResponse:
 
         exploration_access_duration = self.exploration_access_duration.to_dict()
 
+        identity_access_duration = self.identity_access_duration.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -42,6 +46,7 @@ class GetOutputPortAccessDurationsResponse:
                 "id": id,
                 "data_product_access_duration": data_product_access_duration,
                 "exploration_access_duration": exploration_access_duration,
+                "identity_access_duration": identity_access_duration,
             }
         )
 
@@ -64,10 +69,15 @@ class GetOutputPortAccessDurationsResponse:
             d.pop("exploration_access_duration")
         )
 
+        identity_access_duration = OutputPortAccessDuration.from_dict(
+            d.pop("identity_access_duration")
+        )
+
         get_output_port_access_durations_response = cls(
             id=id,
             data_product_access_duration=data_product_access_duration,
             exploration_access_duration=exploration_access_duration,
+            identity_access_duration=identity_access_duration,
         )
 
         get_output_port_access_durations_response.additional_properties = d

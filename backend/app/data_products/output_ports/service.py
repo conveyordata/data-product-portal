@@ -20,10 +20,12 @@ from app.abstract_data_product.graph_utils import (
 from app.abstract_data_product.input_ports.model import (
     InputPort as InputPortModel,
 )
-from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.sync import AuthorizationSync
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.configuration.access_durations.model import (
     AccessDuration as AccessDurationModel,
 )
@@ -109,21 +111,28 @@ class OutputPortService:
         self,
         data_product_access_duration_type: AccessDurationType,
         exploration_access_duration_type: AccessDurationType,
+        identity_access_duration_type: AccessDurationType,
     ) -> None:
         access_duration_service = AccessDurationService(self.db)
-        for adp_type, duration_type in (
-            (AbstractDataProductType.DATA_PRODUCT, data_product_access_duration_type),
-            (AbstractDataProductType.EXPLORATION, exploration_access_duration_type),
+        for consumer_type, duration_type in (
+            (
+                AccessDurationConsumerType.DATA_PRODUCT,
+                data_product_access_duration_type,
+            ),
+            (AccessDurationConsumerType.EXPLORATION, exploration_access_duration_type),
+            (AccessDurationConsumerType.IDENTITY, identity_access_duration_type),
         ):
             if (
-                access_duration_service.get_access_duration(adp_type, duration_type)
+                access_duration_service.get_access_duration(
+                    consumer_type, duration_type
+                )
                 is None
             ):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=(
                         f"{duration_type.value} is not a currently configured "
-                        f"access duration for {adp_type.value}"
+                        f"access duration for {consumer_type.value}"
                     ),
                 )
 
@@ -144,8 +153,8 @@ class OutputPortService:
 
         dataset = self.get_output_port(id, user, data_product_id)
 
-        time_bound_days: dict[AbstractDataProductType, int] = {
-            row.abstract_data_product_type: row.days
+        time_bound_days: dict[AccessDurationConsumerType, int] = {
+            row.consumer_type: row.days
             for row in self.db.scalars(
                 select(AccessDurationModel).where(
                     AccessDurationModel.access_duration_type
@@ -158,12 +167,17 @@ class OutputPortService:
             id=dataset.id,
             data_product_access_duration=self._make_access_duration(
                 dataset.data_product_access_duration_type,
-                AbstractDataProductType.DATA_PRODUCT,
+                AccessDurationConsumerType.DATA_PRODUCT,
                 time_bound_days,
             ),
             exploration_access_duration=self._make_access_duration(
                 dataset.exploration_access_duration_type,
-                AbstractDataProductType.EXPLORATION,
+                AccessDurationConsumerType.EXPLORATION,
+                time_bound_days,
+            ),
+            identity_access_duration=self._make_access_duration(
+                dataset.identity_access_duration_type,
+                AccessDurationConsumerType.IDENTITY,
                 time_bound_days,
             ),
         )
@@ -171,14 +185,14 @@ class OutputPortService:
     @staticmethod
     def _make_access_duration(
         duration_type: AccessDurationType,
-        product_type: AbstractDataProductType,
-        time_bound_days: dict[AbstractDataProductType, int],
+        consumer_type: AccessDurationConsumerType,
+        time_bound_days: dict[AccessDurationConsumerType, int],
     ) -> OutputPortAccessDuration:
         return OutputPortAccessDuration(
             access_duration_type=duration_type,
             days=-1
             if duration_type == AccessDurationType.PERMANENT
-            else time_bound_days.get(product_type, -1),
+            else time_bound_days.get(consumer_type, -1),
         )
 
     def get_output_port(
@@ -329,6 +343,7 @@ class OutputPortService:
         self._ensure_access_durations_are_configured(
             create_output_port_request.data_product_access_duration_type,
             create_output_port_request.exploration_access_duration_type,
+            create_output_port_request.identity_access_duration_type,
         )
 
         output_port_schema = create_output_port_request.parse_pydantic_schema()
@@ -373,6 +388,7 @@ class OutputPortService:
         self._ensure_access_durations_are_configured(
             output_port_update.data_product_access_duration_type,
             output_port_update.exploration_access_duration_type,
+            output_port_update.identity_access_duration_type,
         )
 
         access_function_changed = (

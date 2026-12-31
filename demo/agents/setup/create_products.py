@@ -100,11 +100,11 @@ def get_default_access_durations() -> dict[str, str]:
     response = requests.get(f"{PORTAL_URL}/api/v2/configuration/access_durations")
     response.raise_for_status()
     defaults = {
-        d["abstract_data_product_type"]: d["access_duration_type"]
+        d["consumer_type"]: d["access_duration_type"]
         for d in response.json()["access_durations"]
         if d["is_default"]
     }
-    missing = {"data_products", "explorations"} - defaults.keys()
+    missing = {"data_products", "explorations", "identities"} - defaults.keys()
     if missing:
         raise ValueError(
             f"No default access duration configured for {', '.join(sorted(missing))}"
@@ -112,6 +112,7 @@ def get_default_access_durations() -> dict[str, str]:
     return {
         "data_product_access_duration_type": defaults["data_products"],
         "exploration_access_duration_type": defaults["explorations"],
+        "identity_access_duration_type": defaults["identities"],
     }
 
 

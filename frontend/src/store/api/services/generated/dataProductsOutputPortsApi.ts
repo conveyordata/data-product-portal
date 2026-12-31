@@ -457,6 +457,7 @@ export type GetOutputPortsResponseItem = {
   access_type: OutputPortAccessType;
   data_product_access_duration_type: AccessDurationType;
   exploration_access_duration_type: AccessDurationType;
+  identity_access_duration_type: AccessDurationType;
   data_product_id: string;
   tags: Tag[];
   domain: Domain;
@@ -669,6 +670,7 @@ export type CreateOutputPortRequest = {
   access_type_id: string;
   data_product_access_duration_type: AccessDurationType;
   exploration_access_duration_type: AccessDurationType;
+  identity_access_duration_type: AccessDurationType;
   about?: string | null;
   lifecycle_id?: string | null;
   tag_ids: string[];
@@ -724,6 +726,7 @@ export type GetOutputPortResponse = {
   access_type: OutputPortAccessType;
   data_product_access_duration_type: AccessDurationType;
   exploration_access_duration_type: AccessDurationType;
+  identity_access_duration_type: AccessDurationType;
   data_product_id: string;
   tags: Tag[];
   domain: Domain;
@@ -745,6 +748,7 @@ export type OutputPortUpdate = {
   access_type_id: string;
   data_product_access_duration_type: AccessDurationType;
   exploration_access_duration_type: AccessDurationType;
+  identity_access_duration_type: AccessDurationType;
   about?: string | null;
   lifecycle_id?: string | null;
   tag_ids: string[];
@@ -869,6 +873,7 @@ export type GetOutputPortAccessDurationsResponse = {
   id: string;
   data_product_access_duration: OutputPortAccessDuration;
   exploration_access_duration: OutputPortAccessDuration;
+  identity_access_duration: OutputPortAccessDuration;
 };
 export enum OutputPortStatus {
   Pending = "pending",

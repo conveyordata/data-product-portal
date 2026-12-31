@@ -6,7 +6,7 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
-from ...models.abstract_data_product_type import AbstractDataProductType
+from ...models.access_duration_consumer_type import AccessDurationConsumerType
 from ...models.access_duration_update import AccessDurationUpdate
 from ...models.http_validation_error import HTTPValidationError
 from ...models.update_access_duration_response import UpdateAccessDurationResponse
@@ -14,7 +14,7 @@ from ...types import Response
 
 
 def _get_kwargs(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     *,
     body: AccessDurationUpdate,
 ) -> dict[str, Any]:
@@ -22,8 +22,8 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "put",
-        "url": "/api/v2/configuration/access_durations/{abstract_data_product_type}".format(
-            abstract_data_product_type=quote(str(abstract_data_product_type), safe=""),
+        "url": "/api/v2/configuration/access_durations/{consumer_type}".format(
+            consumer_type=quote(str(consumer_type), safe=""),
         ),
     }
 
@@ -66,7 +66,7 @@ def _build_response(
 
 
 def sync_detailed(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     *,
     client: AuthenticatedClient | Client,
     body: AccessDurationUpdate,
@@ -74,7 +74,7 @@ def sync_detailed(
     """Update Access Duration
 
     Args:
-        abstract_data_product_type (AbstractDataProductType):
+        consumer_type (AccessDurationConsumerType):
         body (AccessDurationUpdate):
 
     Raises:
@@ -86,7 +86,7 @@ def sync_detailed(
     """
 
     kwargs = _get_kwargs(
-        abstract_data_product_type=abstract_data_product_type,
+        consumer_type=consumer_type,
         body=body,
     )
 
@@ -98,7 +98,7 @@ def sync_detailed(
 
 
 def sync(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     *,
     client: AuthenticatedClient | Client,
     body: AccessDurationUpdate,
@@ -106,7 +106,7 @@ def sync(
     """Update Access Duration
 
     Args:
-        abstract_data_product_type (AbstractDataProductType):
+        consumer_type (AccessDurationConsumerType):
         body (AccessDurationUpdate):
 
     Raises:
@@ -118,14 +118,14 @@ def sync(
     """
 
     return sync_detailed(
-        abstract_data_product_type=abstract_data_product_type,
+        consumer_type=consumer_type,
         client=client,
         body=body,
     ).parsed
 
 
 async def asyncio_detailed(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     *,
     client: AuthenticatedClient | Client,
     body: AccessDurationUpdate,
@@ -133,7 +133,7 @@ async def asyncio_detailed(
     """Update Access Duration
 
     Args:
-        abstract_data_product_type (AbstractDataProductType):
+        consumer_type (AccessDurationConsumerType):
         body (AccessDurationUpdate):
 
     Raises:
@@ -145,7 +145,7 @@ async def asyncio_detailed(
     """
 
     kwargs = _get_kwargs(
-        abstract_data_product_type=abstract_data_product_type,
+        consumer_type=consumer_type,
         body=body,
     )
 
@@ -155,7 +155,7 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     *,
     client: AuthenticatedClient | Client,
     body: AccessDurationUpdate,
@@ -163,7 +163,7 @@ async def asyncio(
     """Update Access Duration
 
     Args:
-        abstract_data_product_type (AbstractDataProductType):
+        consumer_type (AccessDurationConsumerType):
         body (AccessDurationUpdate):
 
     Raises:
@@ -176,7 +176,7 @@ async def asyncio(
 
     return (
         await asyncio_detailed(
-            abstract_data_product_type=abstract_data_product_type,
+            consumer_type=consumer_type,
             client=client,
             body=body,
         )

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.abstract_data_product.type import AbstractDataProductType
+from app.configuration.access_durations.enums import AccessDurationConsumerType
 from app.configuration.access_durations.schema_request import AccessDurationUpdate
 from app.configuration.access_durations.schema_response import (
     AccessDuration,
@@ -31,14 +31,12 @@ def get_expiring_soon_threshold():
     return ExpiringSoonThresholdResponse(days=settings.EXPIRING_SOON_THRESHOLD_DAYS)
 
 
-@router.get("/{abstract_data_product_type}/default", response_model=AccessDuration)
+@router.get("/{consumer_type}/default", response_model=AccessDuration)
 def get_default_access_duration(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     db: DbSession,
 ):
-    return AccessDurationService(db).get_default_access_duration(
-        abstract_data_product_type
-    )
+    return AccessDurationService(db).get_default_access_duration(consumer_type)
 
 
 @router.get("")
@@ -51,7 +49,7 @@ def get_all_access_durations(
 
 
 @router.put(
-    "/{abstract_data_product_type}",
+    "/{consumer_type}",
     dependencies=[
         Depends(
             Authorization.enforce(Action.GLOBAL__UPDATE_CONFIGURATION, EmptyResolver)
@@ -59,12 +57,12 @@ def get_all_access_durations(
     ],
 )
 def update_access_duration(
-    abstract_data_product_type: AbstractDataProductType,
+    consumer_type: AccessDurationConsumerType,
     update: AccessDurationUpdate,
     db: DbSession,
 ) -> UpdateAccessDurationResponse:
     return UpdateAccessDurationResponse(
         access_durations=AccessDurationService(db).upsert_access_duration(
-            abstract_data_product_type, update
+            consumer_type, update
         )
     )

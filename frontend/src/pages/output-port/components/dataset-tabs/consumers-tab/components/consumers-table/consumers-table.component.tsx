@@ -13,6 +13,7 @@ import { useCheckAccessQuery } from '@/store/api/services/generated/authorizatio
 import { useGetExpiringSoonThresholdQuery } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import {
     type OutputPortInputPort,
+    type RenewOutputPortAsInputPortRequest,
     type RevokeOutputPortAsInputPortRequest,
     useRenewOutputPortAsInputPortMutation,
     useRevokeOutputPortAsInputPortMutation,
@@ -103,18 +104,16 @@ export function ConsumersTable({ outputPortId, dataProductId, dataProducts, show
     );
 
     const handleRenewInputPort = useCallback(
-        async (consumingDataProductName: string, consumingDataProductId: string) => {
+        async (consumerName: string, renewOutputPortAsInputPortRequest: RenewOutputPortAsInputPortRequest) => {
             try {
                 await renewOutputPortAsInputPort({
                     outputPortId: outputPortId,
                     dataProductId,
-                    renewOutputPortAsInputPortRequest: {
-                        consuming_data_product_id: consumingDataProductId,
-                    },
+                    renewOutputPortAsInputPortRequest,
                 }).unwrap();
                 dispatchMessage({
                     content: t('Access to Output Port has been renewed for {{name}}', {
-                        name: consumingDataProductName,
+                        name: consumerName,
                     }),
                     type: 'success',
                 });

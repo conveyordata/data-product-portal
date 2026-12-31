@@ -1,13 +1,13 @@
-import { InfoCircleOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, TeamOutlined } from '@ant-design/icons';
 import { Checkbox, Flex, InputNumber, Select, Space, Table, type TableColumnsType, Tooltip, Typography } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedCallback } from 'use-debounce';
-import { AbstractProductIcon } from '@/components/icons/index.tsx';
+import { DataProductOutlined, ExplorationOutlined } from '@/components/icons/index.tsx';
 import { SettingsSectionHeader } from '@/pages/settings/components/settings-tabs/components/settings-section-header/settings-section-header.component.tsx';
 import {
-    AbstractDataProductType,
     type AccessDuration,
+    AccessDurationConsumerType,
     AccessDurationType,
     useGetAllAccessDurationsQuery,
     useUpdateAccessDurationMutation,
@@ -15,7 +15,7 @@ import {
 import { dispatchMessage } from '@/utils/feedback.ts';
 
 type ConsumerPolicy = {
-    key: AbstractDataProductType;
+    key: AccessDurationConsumerType;
     durationType: AccessDurationType;
     defaultDays: number | null;
     alternativeAllowed: boolean;
@@ -24,19 +24,20 @@ type ConsumerPolicy = {
     alternativeId?: string;
 };
 
-const PRODUCT_TYPE_LABELS: Record<string, string> = {
-    [AbstractDataProductType.DataProducts]: 'Data Products',
-    [AbstractDataProductType.Explorations]: 'Explorations',
+const CONSUMER_TYPE_ICONS: Record<AccessDurationConsumerType, ReactNode> = {
+    [AccessDurationConsumerType.DataProducts]: <DataProductOutlined />,
+    [AccessDurationConsumerType.Explorations]: <ExplorationOutlined />,
+    [AccessDurationConsumerType.Identities]: <TeamOutlined />,
 };
 
 function toPolicies(durations: AccessDuration[]): ConsumerPolicy[] {
-    const byType = durations.reduce<Partial<Record<AbstractDataProductType, AccessDuration[]>>>((acc, d) => {
-        const existing = acc[d.abstract_data_product_type];
-        acc[d.abstract_data_product_type] = existing ? [...existing, d] : [d];
+    const byType = durations.reduce<Partial<Record<AccessDurationConsumerType, AccessDuration[]>>>((acc, d) => {
+        const existing = acc[d.consumer_type];
+        acc[d.consumer_type] = existing ? [...existing, d] : [d];
         return acc;
     }, {});
 
-    return (Object.entries(byType) as [AbstractDataProductType, AccessDuration[]][])
+    return (Object.entries(byType) as [AccessDurationConsumerType, AccessDuration[]][])
         .map(([type, rows]) => {
             const defaultRow = rows.find((r) => r.is_default) ?? rows[0];
             const alternativeRow = rows.find((r) => !r.is_default);
@@ -78,7 +79,7 @@ export default function AccessDurations() {
     );
     const hasChanges = policiesSignature !== savedPoliciesSignature;
 
-    const updatePolicy = (key: AbstractDataProductType, patch: Partial<ConsumerPolicy>) => {
+    const updatePolicy = (key: AccessDurationConsumerType, patch: Partial<ConsumerPolicy>) => {
         setPolicies((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
     };
 
@@ -91,7 +92,7 @@ export default function AccessDurations() {
             await Promise.all(
                 policies.map((policy) =>
                     updateAccessDuration({
-                        abstractDataProductType: policy.key,
+                        consumerType: policy.key,
                         accessDurationUpdate: {
                             access_duration_type: policy.durationType,
                             days: policy.defaultDays,
@@ -115,6 +116,12 @@ export default function AccessDurations() {
         return () => handleSave.cancel();
     }, [hasChanges, handleSave]);
 
+    const consumerTypeLabels: Record<AccessDurationConsumerType, string> = {
+        [AccessDurationConsumerType.DataProducts]: t('Data Products'),
+        [AccessDurationConsumerType.Explorations]: t('Explorations'),
+        [AccessDurationConsumerType.Identities]: t('Users and groups'),
+    };
+
     const columns: TableColumnsType<ConsumerPolicy> = [
         {
             title: t('Consumer type'),
@@ -122,8 +129,8 @@ export default function AccessDurations() {
             width: 200,
             render: (_, record) => (
                 <Flex align="center" gap="small">
-                    <AbstractProductIcon type={record.key} />
-                    <Typography.Text strong>{t(PRODUCT_TYPE_LABELS[record.key] ?? record.key)}</Typography.Text>
+                    {CONSUMER_TYPE_ICONS[record.key]}
+                    <Typography.Text strong>{consumerTypeLabels[record.key]}</Typography.Text>
                 </Flex>
             ),
         },

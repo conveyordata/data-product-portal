@@ -14,7 +14,7 @@ from app.abstract_data_product.schema_request import (
     RequestInputPortsForAbstractDataProductRequestItem,
 )
 from app.abstract_data_product.service import AbstractDataProductService
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import AccessDurationConsumerType
 from app.configuration.allowed_consumers.service import AllowedConsumersService
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.input_ports.service import InputPortService
@@ -87,6 +87,40 @@ class IdentityService:
             decision_note="Access granted directly by output port owner",
         )
         return request.input_port
+
+    def renew_output_port_access(
+        self,
+        identity_id: UUID,
+        data_product_id: UUID,
+        output_port_id: UUID,
+        *,
+        actor: User,
+    ) -> UUID:
+        input_port_service = InputPortService(self.db)
+        input_port = input_port_service.get_link(
+            data_product_id,
+            output_port_id,
+            None,
+            execution_options=UNFILTERED,
+            consuming_identity_id=identity_id,
+        )
+        self.abstract_data_products.ensure_not_deleting(
+            input_port.output_port.data_product
+        )
+        self._validate_identity(ensure_identity_exists(identity_id, self.db))
+        AllowedConsumersService(self.db).ensure_allows_identities(output_port_id)
+        self.abstract_data_products.ensure_renewable(input_port)
+        previous_request = input_port.latest_request
+        request = self._create_request(
+            input_port,
+            previous_request.justification,
+            previous_request.access_mode_id,
+            requested_by=previous_request.requested_by,
+        )
+        input_port_service.approve_request(
+            request, now=datetime.now(tz=timezone.utc), decided_by=actor
+        )
+        return previous_request.requested_by_id
 
     def request_input_ports(
         self,
@@ -206,11 +240,27 @@ class IdentityService:
         input_port = existing or InputPortModel(
             output_port=output_port, consuming_identity=identity
         )
+        return self._create_request(
+            input_port, justification, access_mode_id, requested_by=actor
+        )
+
+    def _create_request(
+        self,
+        input_port: InputPortModel,
+        justification: str,
+        access_mode_id: Optional[UUID],
+        *,
+        requested_by: User,
+    ) -> InputPortRequestModel:
+        access_duration = self.abstract_data_products.resolve_access_duration(
+            AccessDurationConsumerType.IDENTITY, input_port.output_port
+        )
         request = InputPortRequestModel(
             justification=justification,
-            requested_by=actor,
+            requested_by=requested_by,
             requested_on=datetime.now(tz=timezone.utc),
-            access_duration_type=AccessDurationType.PERMANENT,
+            access_duration_type=access_duration.access_duration_type,
+            requested_duration_days=access_duration.days,
             input_port=input_port,
             access_mode_id=access_mode_id,
         )

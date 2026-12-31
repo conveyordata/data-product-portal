@@ -187,7 +187,7 @@ type GetDataProductsParams struct {
 
 // GetDefaultAccessDurationParams is parameters of get_default_access_duration operation.
 type GetDefaultAccessDurationParams struct {
-	AbstractDataProductType AbstractDataProductType
+	ConsumerType AccessDurationConsumerType
 }
 
 // GetDeviceTokenParams is parameters of get_device_token operation.
@@ -710,7 +710,7 @@ type UnlinkOutputPortFromTechnicalAssetParams struct {
 
 // UpdateAccessDurationParams is parameters of update_access_duration operation.
 type UpdateAccessDurationParams struct {
-	AbstractDataProductType AbstractDataProductType
+	ConsumerType AccessDurationConsumerType
 }
 
 // UpdateAccessModeParams is parameters of update_access_mode operation.

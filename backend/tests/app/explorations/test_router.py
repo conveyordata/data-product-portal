@@ -4,10 +4,12 @@ from unittest.mock import patch
 
 import faker
 
-from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.configuration.domains.status import DomainStatus
 from app.core.authz import Action
 from app.data_products.output_ports.enums import OutputPortAccessFunction
@@ -287,7 +289,7 @@ class TestExplorationRouter:
             exploration_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            consumer_type=AccessDurationConsumerType.EXPLORATION,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=15,
         )
@@ -331,7 +333,7 @@ class TestExplorationRouter:
             exploration_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            consumer_type=AccessDurationConsumerType.EXPLORATION,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=15,
         )

@@ -365,10 +365,8 @@ class InputPortService:
         self, input_port: InputPortModel, system_actor_id: UUID
     ) -> bool:
         grant = input_port.active_grant
-        consumer = input_port.consuming_abstract_data_product
         if (
-            consumer is None
-            or input_port.status != InputPortStatus.APPROVED
+            input_port.status != InputPortStatus.APPROVED
             or grant is None
             or grant.valid_until is None
             or input_port.renewal_status == RenewalStatus.PENDING
@@ -377,14 +375,25 @@ class InputPortService:
             <= settings.EXPIRING_SOON_THRESHOLD_DAYS
         ):
             return False
+        identity_id = input_port.consuming_identity_id
+        consumer = input_port.consuming_abstract_data_product
+        if identity_id is not None:
+            target_id = identity_id
+            target_type = EventEntityType.IDENTITY
+        elif consumer is not None:
+            target_id = consumer.id
+            target_type = EventEntityType.for_consumer(
+                consumer.abstract_data_product_type
+            )
+        else:
+            return False
         already_notified = self.db.scalar(
             select(
                 select(EventModel.id)
                 .where(
                     EventModel.name == EventType.INPUT_PORT_EXPIRING_SOON,
                     EventModel.subject_id == input_port.output_port_id,
-                    EventModel.target_id
-                    == input_port.consuming_abstract_data_product_id,
+                    EventModel.target_id == target_id,
                     EventModel.created_on >= grant.requested_on,
                 )
                 .exists()
@@ -397,18 +406,24 @@ class InputPortService:
                 name=EventType.INPUT_PORT_EXPIRING_SOON,
                 subject_id=input_port.output_port_id,
                 subject_type=EventEntityType.OUTPUT_PORT,
-                target_id=consumer.id,
-                target_type=EventEntityType.for_consumer(
-                    consumer.abstract_data_product_type
-                ),
+                target_id=target_id,
+                target_type=target_type,
                 actor_id=system_actor_id,
             )
         )
-        NotificationService(self.db).create_consumer_notifications(
-            consumer_id=consumer.id,
-            event_id=event_id,
-            extra_receiver_ids=[grant.requested_by_id],
-        )
+        notification_service = NotificationService(self.db)
+        if identity_id is not None:
+            notification_service.notify(
+                notification_service.get_identity_user_ids([identity_id])
+                | {grant.requested_by_id},
+                event_id,
+            )
+        else:
+            notification_service.create_consumer_notifications(
+                consumer_id=target_id,
+                event_id=event_id,
+                extra_receiver_ids=[grant.requested_by_id],
+            )
         return True
 
     def get_consuming_data_products(

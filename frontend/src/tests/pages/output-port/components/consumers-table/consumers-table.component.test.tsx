@@ -72,7 +72,7 @@ function mockApi() {
 
 function renderTable(link: OutputPortInputPort) {
     mockApi();
-    renderWithProviders(
+    return renderWithProviders(
         <ConsumersTable
             dataProductId="dp-1"
             outputPortId="op-1"
@@ -241,29 +241,37 @@ describe('ConsumersTable', () => {
             { ...requester, id: 'user-2', email: 'jane@example.com', first_name: 'Jane', type: 'user' as const },
             'Jane Doe',
         ],
-    ])('lists a %s consumer and revokes it as an identity', async (_, identity, name) => {
-        let revokeBody: unknown;
+    ])('lists a %s consumer, and renews or revokes it as an identity', async (_, identity, name) => {
+        const bodies: Record<string, unknown> = {};
         server.use(
-            http.post('*/api/v2/data_products/dp-1/output_ports/op-1/input_ports/revoke', async ({ request }) => {
-                revokeBody = await request.json();
-                return HttpResponse.json(null);
-            }),
+            http.post(
+                '*/api/v2/data_products/dp-1/output_ports/op-1/input_ports/:action',
+                async ({ params, request }) => {
+                    bodies[String(params.action)] = await request.json();
+                    return HttpResponse.json(null);
+                },
+            ),
         );
-        const user = userEvent.setup();
-        const link = consumer(InputPortStatus.Approved, null, null);
+        const link = consumer(InputPortStatus.Approved, null, dateInDays(5));
         link.consumer_type = InputPortConsumerType.Identity;
         link.consuming_abstract_data_product_id = null;
         link.consuming_abstract_data_product = null;
         link.consuming_identity_id = identity.id;
         link.consuming_identity = identity;
-        link.current_request.access_duration_type = AccessDurationType.Permanent;
-        renderTable(link);
 
-        expect(await screen.findByText(name)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Renew Access' })).not.toBeInTheDocument();
-        await user.click(await screen.findByRole('button', { name: 'Revoke Access' }));
-        await user.click(await screen.findByRole('button', { name: 'Confirm' }));
-
-        await waitFor(() => expect(revokeBody).toEqual({ consuming_identity_id: identity.id }));
+        for (const [button, action] of [
+            ['Renew Access', 'renew'],
+            ['Revoke Access', 'revoke'],
+        ]) {
+            const user = userEvent.setup();
+            const { unmount } = renderTable(link);
+            expect(await screen.findByText(name)).toBeInTheDocument();
+            const actionButton = await screen.findByRole('button', { name: button });
+            await waitFor(() => expect(actionButton).toBeEnabled());
+            await user.click(actionButton);
+            await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+            await waitFor(() => expect(bodies[action]).toEqual({ consuming_identity_id: identity.id }));
+            unmount();
+        }
     });
 });

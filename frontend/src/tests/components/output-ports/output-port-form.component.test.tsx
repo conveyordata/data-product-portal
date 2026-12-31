@@ -5,12 +5,20 @@ import {
     OutputPortForm,
 } from '@/components/output-ports/output-port-form/output-port-form.component.tsx';
 import {
+    AccessDurationConsumerType,
+    AccessDurationType,
+} from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
+import {
     AbstractDataProductStatus,
     DataProductIconKey,
     DataProductVisibility,
 } from '@/store/api/services/generated/dataProductsApi.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
-import { mockAccessDurationsGet, mockTimeBoundAccessEnabled } from '@/tests/mocks/configurationAccessDurations.ts';
+import {
+    mockAccessDurations,
+    mockAccessDurationsGet,
+    mockTimeBoundAccessEnabled,
+} from '@/tests/mocks/configurationAccessDurations.ts';
 import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
 import { mockOutputPortAccessTypes } from '@/tests/mocks/configurationOutputPortAccessTypes.ts';
 import { mockDataProductHttp } from '@/tests/mocks/dataProducts.ts';
@@ -23,7 +31,7 @@ import {
 import { server } from '@/tests/mocks/server.ts';
 import { mockGetTags } from '@/tests/mocks/tags.ts';
 import { mockUsers, mockUsersHttp } from '@/tests/mocks/users.ts';
-import { renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
+import { renderWithProviders, screen, userEvent, waitFor, within } from '@/tests/test-utils.tsx';
 import { DecisionStatus, Prototype } from '@/types/roles';
 
 describe('OutputPortForm', () => {
@@ -113,6 +121,31 @@ describe('OutputPortForm', () => {
                 [...owners.querySelectorAll('.ant-select-selection-item')].map((item) => item.getAttribute('title')),
             ).toEqual(['Alice Smith (alice@example.com)']),
         );
+    });
+
+    it('lets the owner choose how long access for users and groups lasts', async () => {
+        const user = userEvent.setup();
+        mockDataProductHttp();
+        mockAccessDurationsGet([
+            ...mockAccessDurations,
+            {
+                id: '4',
+                consumer_type: AccessDurationConsumerType.Identities,
+                access_duration_type: AccessDurationType.TimeBound,
+                days: 45,
+                is_default: false,
+            },
+        ]);
+        renderWithProviders(<OutputPortForm mode="create" dataProductId="dp-1" />, { routerProps: {} });
+
+        const field = within(
+            (await screen.findByText('Users and groups Access Duration')).closest('.ant-form-item') as HTMLElement,
+        );
+        expect(field.getByRole('radio', { name: 'Permanent' })).toBeChecked();
+
+        await user.click(field.getByText('Time Bound 45 days'));
+
+        expect(field.getByRole('radio', { name: 'Time Bound 45 days' })).toBeChecked();
     });
 
     it('does not change an existing access type while access types load', async () => {

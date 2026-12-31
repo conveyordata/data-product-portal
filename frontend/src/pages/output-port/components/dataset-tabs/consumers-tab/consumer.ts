@@ -15,7 +15,7 @@ export function consumerId({ consuming_identity_id, consuming_abstract_data_prod
     return consuming_identity_id ?? consuming_abstract_data_product_id ?? '';
 }
 
-export function revokeRequestFor({
+export function consumerRequestFor({
     consumer_type,
     consuming_identity_id,
     consuming_abstract_data_product_id,

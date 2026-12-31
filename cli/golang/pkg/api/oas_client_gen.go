@@ -430,7 +430,7 @@ type Invoker interface {
 	//
 	// Get Default Access Duration.
 	//
-	// GET /api/v2/configuration/access_durations/{abstract_data_product_type}/default
+	// GET /api/v2/configuration/access_durations/{consumer_type}/default
 	GetDefaultAccessDuration(ctx context.Context, params GetDefaultAccessDurationParams) (GetDefaultAccessDurationRes, error)
 	// GetDeviceToken invokes get_device_token operation.
 	//
@@ -1090,7 +1090,7 @@ type Invoker interface {
 	//
 	// Update Access Duration.
 	//
-	// PUT /api/v2/configuration/access_durations/{abstract_data_product_type}
+	// PUT /api/v2/configuration/access_durations/{consumer_type}
 	UpdateAccessDuration(ctx context.Context, request *AccessDurationUpdate, params UpdateAccessDurationParams) (UpdateAccessDurationRes, error)
 	// UpdateAccessMode invokes update_access_mode operation.
 	//
@@ -5105,7 +5105,7 @@ func (c *Client) sendGetDataProductsTypes(ctx context.Context) (res GetDataProdu
 //
 // Get Default Access Duration.
 //
-// GET /api/v2/configuration/access_durations/{abstract_data_product_type}/default
+// GET /api/v2/configuration/access_durations/{consumer_type}/default
 func (c *Client) GetDefaultAccessDuration(ctx context.Context, params GetDefaultAccessDurationParams) (GetDefaultAccessDurationRes, error) {
 	res, err := c.sendGetDefaultAccessDuration(ctx, params)
 	return res, err
@@ -5117,14 +5117,14 @@ func (c *Client) sendGetDefaultAccessDuration(ctx context.Context, params GetDef
 	var pathParts [3]string
 	pathParts[0] = "/api/v2/configuration/access_durations/"
 	{
-		// Encode "abstract_data_product_type" parameter.
+		// Encode "consumer_type" parameter.
 		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "abstract_data_product_type",
+			Param:   "consumer_type",
 			Style:   uri.PathStyleSimple,
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.StringToString(string(params.AbstractDataProductType)))
+			return e.EncodeValue(conv.StringToString(string(params.ConsumerType)))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}
@@ -12828,7 +12828,7 @@ func (c *Client) sendUnlinkOutputPortFromTechnicalAsset(ctx context.Context, req
 //
 // Update Access Duration.
 //
-// PUT /api/v2/configuration/access_durations/{abstract_data_product_type}
+// PUT /api/v2/configuration/access_durations/{consumer_type}
 func (c *Client) UpdateAccessDuration(ctx context.Context, request *AccessDurationUpdate, params UpdateAccessDurationParams) (UpdateAccessDurationRes, error) {
 	res, err := c.sendUpdateAccessDuration(ctx, request, params)
 	return res, err
@@ -12840,14 +12840,14 @@ func (c *Client) sendUpdateAccessDuration(ctx context.Context, request *AccessDu
 	var pathParts [2]string
 	pathParts[0] = "/api/v2/configuration/access_durations/"
 	{
-		// Encode "abstract_data_product_type" parameter.
+		// Encode "consumer_type" parameter.
 		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "abstract_data_product_type",
+			Param:   "consumer_type",
 			Style:   uri.PathStyleSimple,
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.StringToString(string(params.AbstractDataProductType)))
+			return e.EncodeValue(conv.StringToString(string(params.ConsumerType)))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}

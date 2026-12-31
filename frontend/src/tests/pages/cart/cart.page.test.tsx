@@ -64,6 +64,7 @@ describe('Cart', () => {
                     id: String(params.id),
                     data_product_access_duration: permanent,
                     exploration_access_duration: permanent,
+                    identity_access_duration: permanent,
                 }),
             ),
         );

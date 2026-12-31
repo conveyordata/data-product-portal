@@ -4,8 +4,10 @@ from sqlalchemy import UUID, Integer, UniqueConstraint
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.abstract_data_product.type import AbstractDataProductType
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.database.database import Base
 from app.shared.model import BaseORM
 
@@ -16,9 +18,9 @@ class AccessDuration(Base, BaseORM):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    abstract_data_product_type: Mapped[AbstractDataProductType] = mapped_column(
+    consumer_type: Mapped[AccessDurationConsumerType] = mapped_column(
         SAEnum(
-            AbstractDataProductType,
+            AccessDurationConsumerType,
             values_callable=lambda enum: [e.value for e in enum],
             native_enum=False,
             validate_strings=True,
@@ -39,7 +41,7 @@ class AccessDuration(Base, BaseORM):
 
     __table_args__ = (
         UniqueConstraint(
-            "abstract_data_product_type",
+            "consumer_type",
             "access_duration_type",
             name="uq_access_duration_type",
         ),

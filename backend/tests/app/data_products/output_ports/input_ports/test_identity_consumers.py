@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,7 +18,9 @@ from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.mcp.search import get_consuming_products
 from app.settings import settings
+from app.shared.model import utc_today
 from app.users.notifications.model import Notification
+from tests.access_duration_util import set_identity_duration
 from tests.factories import (
     AdminElevationFactory,
     DataProductFactory,
@@ -97,6 +99,25 @@ def pending_request_for(output_port, identity, requested_by=None) -> InputPort:
     )
 
 
+def expiring_access(output_port, identity, requested_by) -> InputPort:
+    return InputPortFactory(
+        output_port=output_port,
+        consuming_abstract_data_product=None,
+        consuming_identity=identity,
+        status=InputPortStatus.APPROVED,
+        request__requested_by=requested_by,
+        request__justification="Weekly sales review",
+        request__valid_until=utc_today() + timedelta(days=5),
+    )
+
+
+def renew(client: TestClient, output_port, identity):
+    return client.post(
+        f"{ENDPOINT.format(output_port.data_product_id, output_port.id)}/renew",
+        json={"consuming_identity_id": str(identity.id)},
+    )
+
+
 def decide(client: TestClient, decision: str, output_port, user, note="Because"):
     return client.post(
         f"/api/v2/data_products/{output_port.data_product_id}/output_ports/{output_port.id}/input_ports/{decision}",
@@ -136,6 +157,21 @@ class TestGrantToIdentity:
         assert request.access_duration_type == AccessDurationType.PERMANENT
         assert request.valid_until is None
         assert_event_in_queue("input_port.event", capture_events)
+
+    def test_grant_output_port_access__uses_duration_for_users_and_groups(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        set_identity_duration(session, days=30)
+
+        response = grant(client, output_port, {"consuming_identity_id": str(lisa.id)})
+
+        assert response.status_code == 200, response.text
+        request = identity_input_port(session, output_port, lisa.id).current_request
+        assert request.access_duration_type == AccessDurationType.TIME_BOUND
+        assert request.valid_until == utc_today() + timedelta(days=30)
 
     def test_grant_output_port_access__on_output_port_of_hidden_data_product(
         self, client, session
@@ -343,6 +379,89 @@ class TestGrantToIdentity:
         [request] = response.json()["my_requests"]
         assert request["decision"] == "approved"
         assert request["input_port"]["consuming_identity_id"] == str(identity.id)
+
+
+class TestRenewForIdentity:
+    def test_renew_output_port_as_input_port__renews_group(self, client, session):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        me = approver(output_port)
+        requester, member = UserFactory.create_batch(2)
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=member)
+        expiring_access(output_port, group, requester)
+        set_identity_duration(session, days=60)
+
+        response = renew(client, output_port, group)
+
+        assert response.status_code == 200, response.text
+        input_port = identity_input_port(session, output_port, group.id)
+        assert input_port.status == InputPortStatus.APPROVED
+        request = input_port.latest_request
+        assert len(input_port.requests) == 2
+        assert request.justification == "Weekly sales review"
+        assert request.requested_by_id == requester.id
+        assert request.decided_by_id == me.id
+        assert request.valid_until == utc_today() + timedelta(days=60)
+        assert notified(session, EventType.DATA_PRODUCT_DATASET_LINK_APPROVED) == {
+            requester.id,
+            member.id,
+        }
+
+    def test_renew_output_port_as_input_port__refuses_permanent_access(self, client):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        grant(client, output_port, {"consuming_identity_id": str(lisa.id)})
+
+        response = renew(client, output_port, lisa)
+
+        assert response.status_code == 400, response.text
+        assert "permanent" in response.json()["detail"]
+
+    def test_renew_output_port_as_input_port__refuses_pending_request(self, client):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        pending_request_for(output_port, lisa)
+
+        response = renew(client, output_port, lisa)
+
+        assert response.status_code == 400, response.text
+        assert "already pending" in response.json()["detail"]
+
+    def test_renew_output_port_as_input_port__refuses_deactivated_user(
+        self, client, session
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory(deactivated_at=datetime.now(tz=timezone.utc))
+        expiring_access(output_port, lisa, lisa)
+
+        response = renew(client, output_port, lisa)
+
+        assert response.status_code == 400, response.text
+        assert len(identity_input_port(session, output_port, lisa.id).requests) == 1
+
+    def test_renew_output_port_as_input_port__refuses_when_users_no_longer_allowed(
+        self, client
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        approver(output_port)
+        lisa = UserFactory()
+        expiring_access(output_port, lisa, lisa)
+        restrict(output_port, AllowedConsumers.DATA_PRODUCTS_AND_EXPLORATIONS)
+
+        response = renew(client, output_port, lisa)
+
+        assert response.status_code == 409, response.text
+
+    def test_renew_output_port_as_input_port__requires_approver(self, client):
+        UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        lisa = UserFactory()
+        expiring_access(output_port, lisa, lisa)
+
+        assert renew(client, output_port, lisa).status_code == 403
 
 
 class TestRevokeFromIdentity:

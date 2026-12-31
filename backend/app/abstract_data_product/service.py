@@ -28,7 +28,9 @@ from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.output_port.service import (
     RoleAssignmentService as OutputPortRoleAssignmentService,
 )
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+)
 from app.configuration.access_durations.model import AccessDuration
 from app.configuration.access_durations.service import AccessDurationService
 from app.configuration.allowed_consumers.service import (
@@ -89,44 +91,28 @@ class AbstractDataProductService:
     def _ensure_allowed_for_data_products(self, output_port: OutputPortModel) -> None:
         AllowedConsumersService(self.db).ensure_allows_data_products(output_port.id)
 
-    def _resolve_access_duration(
-        self, adp: AbstractDataProduct, output_port: OutputPortModel
+    def resolve_access_duration(
+        self, consumer_type: AccessDurationConsumerType, output_port: OutputPortModel
     ) -> AccessDuration:
-        access_duration_type = self.get_access_duration_type(
-            output_port=output_port,
-            abstract_data_product_type=adp.abstract_data_product_type,
-        )
+        match consumer_type:
+            case AccessDurationConsumerType.DATA_PRODUCT:
+                access_duration_type = output_port.data_product_access_duration_type
+            case AccessDurationConsumerType.EXPLORATION:
+                access_duration_type = output_port.exploration_access_duration_type
+            case AccessDurationConsumerType.IDENTITY:
+                access_duration_type = output_port.identity_access_duration_type
         access_duration = AccessDurationService(self.db).get_access_duration(
-            adp.abstract_data_product_type, access_duration_type
+            consumer_type, access_duration_type
         )
         if access_duration is None:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=(
                     "No access duration is configured for "
-                    f"{adp.abstract_data_product_type.value} access to this output port"
+                    f"{consumer_type.value} access to this output port"
                 ),
             )
         return access_duration
-
-    def get_access_duration_type(
-        self,
-        output_port: OutputPortModel,
-        abstract_data_product_type: AbstractDataProductType,
-    ) -> AccessDurationType:
-        match abstract_data_product_type:
-            case AbstractDataProductType.DATA_PRODUCT:
-                return output_port.data_product_access_duration_type
-            case AbstractDataProductType.EXPLORATION:
-                return output_port.exploration_access_duration_type
-            case _:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=(
-                        "Unsupported abstract data product type: "
-                        f"{abstract_data_product_type}"
-                    ),
-                )
 
     def _create_request(
         self,
@@ -140,7 +126,10 @@ class AbstractDataProductService:
         actor: User,
     ) -> InputPortModel:
         self._ensure_allowed_for_data_products(output_port)
-        access_duration = self._resolve_access_duration(adp, output_port)
+        access_duration = self.resolve_access_duration(
+            AccessDurationConsumerType(adp.abstract_data_product_type.value),
+            output_port,
+        )
         request = InputPortRequestModel(
             justification=justification,
             requested_by=actor,
@@ -284,6 +273,21 @@ class AbstractDataProductService:
                 detail="The specified access mode does not exist",
             )
 
+    def ensure_renewable(self, input_port: InputPortModel) -> None:
+        if input_port.pending_request is not None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A request is already pending for this input port",
+            )
+        if (
+            input_port.active_grant is not None
+            and input_port.active_grant.valid_until is None
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This input port already has permanent access; there is nothing to renew",
+            )
+
     def _renew_single_input_port(
         self,
         adp: AbstractDataProduct,
@@ -313,19 +317,7 @@ class AbstractDataProductService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Input port connection to Output Port ({output_port_id}) not found in {adp.abstract_data_product_type} {adp.id}",
             )
-        if existing.pending_request is not None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A request is already pending for this input port",
-            )
-        if (
-            existing.active_grant is not None
-            and existing.active_grant.valid_until is None
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="This input port already has permanent access; there is nothing to renew",
-            )
+        self.ensure_renewable(existing)
 
         justification = existing.latest_request.justification
         access_mode_id = existing.latest_request.access_mode_id
@@ -429,22 +421,14 @@ class AbstractDataProductService:
         )
         self.ensure_not_deleting(current_link.consuming_abstract_data_product)
         self.ensure_not_deleting(current_link.output_port.data_product)
-        if current_link.pending_request is not None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A request is already pending for this input port",
-            )
-        active_grant = current_link.active_grant
-        if active_grant is not None and active_grant.valid_until is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="This input port already has permanent access; there is nothing to renew",
-            )
-
+        self.ensure_renewable(current_link)
         self._ensure_allowed_for_data_products(current_link.output_port)
         previous_request = current_link.latest_request
-        access_duration = self._resolve_access_duration(
-            current_link.consuming_abstract_data_product, current_link.output_port
+        access_duration = self.resolve_access_duration(
+            AccessDurationConsumerType(
+                current_link.consuming_abstract_data_product.abstract_data_product_type.value
+            ),
+            current_link.output_port,
         )
         now = datetime.now(timezone.utc)
         request = InputPortRequestModel(

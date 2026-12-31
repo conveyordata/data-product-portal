@@ -9,13 +9,14 @@ import {
     InputPortStatus,
     type OutputPortInputPort,
     RenewalStatus,
+    type RenewOutputPortAsInputPortRequest,
     type RevokeOutputPortAsInputPortRequest,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { getIdentityDisplayName } from '@/utils/identity.ts';
 import { getInputPortStatusBadgeStatus, getInputPortStatusLabel } from '@/utils/status.helper.ts';
 import { FilterSettings } from '@/utils/table-filter.helper';
 import { Sorter } from '@/utils/table-sorter.helper';
-import { consumerName, consumerType, revokeRequestFor } from '../../consumer.ts';
+import { consumerName, consumerRequestFor, consumerType } from '../../consumer.ts';
 
 type Props = {
     t: TFunction;
@@ -23,7 +24,7 @@ type Props = {
     dataProductLinks: OutputPortInputPort[];
     showAccessMode: boolean;
     onRevokeInputPort: (name: string, request: RevokeOutputPortAsInputPortRequest) => void;
-    onRenewInputPort: (name: string, consumingDataProductId: string) => void;
+    onRenewInputPort: (name: string, request: RenewOutputPortAsInputPortRequest) => void;
     isLoading?: boolean;
     expiringSoonThresholdDays: number;
     canApprove?: boolean;
@@ -139,21 +140,18 @@ export const getConsumerColumns = ({
             fixed: 'right',
             width: 1,
             render: (_, inputPort) => {
-                const {
-                    consuming_abstract_data_product_id: consuming_data_product_id,
-                    status,
-                    renewal_status,
-                    current_request,
-                    id,
-                } = inputPort;
+                const { status, renewal_status, current_request, id } = inputPort;
                 const name = consumerName(inputPort);
                 const showReview =
                     (status === InputPortStatus.Pending || renewal_status === RenewalStatus.Pending) &&
                     (canApprove || canRevoke);
                 const showRevoke = status === InputPortStatus.Approved;
-                const showRenew =
-                    !!consuming_data_product_id &&
-                    canRenewAccess(status, current_request.valid_until, renewal_status, expiringSoonThresholdDays);
+                const showRenew = canRenewAccess(
+                    status,
+                    current_request.valid_until,
+                    renewal_status,
+                    expiringSoonThresholdDays,
+                );
 
                 return (
                     <Flex gap="small" wrap>
@@ -166,9 +164,7 @@ export const getConsumerColumns = ({
                             <Popconfirm
                                 title={t('Renew Access')}
                                 description={t('Are you sure you want to renew access for {{name}}?', { name })}
-                                onConfirm={() =>
-                                    consuming_data_product_id && onRenewInputPort(name, consuming_data_product_id)
-                                }
+                                onConfirm={() => onRenewInputPort(name, consumerRequestFor(inputPort))}
                                 placement="leftTop"
                                 okText={t('Confirm')}
                                 cancelText={t('Cancel')}
@@ -184,7 +180,7 @@ export const getConsumerColumns = ({
                             <Popconfirm
                                 title={t('Revoke Access')}
                                 description={t('Are you sure you want to revoke access for {{name}}?', { name })}
-                                onConfirm={() => onRevokeInputPort(name, revokeRequestFor(inputPort))}
+                                onConfirm={() => onRevokeInputPort(name, consumerRequestFor(inputPort))}
                                 placement="leftTop"
                                 okText={t('Confirm')}
                                 cancelText={t('Cancel')}

@@ -34,6 +34,7 @@ const dataset: GetOutputPortResponse = {
     },
     data_product_access_duration_type: AccessDurationType.Permanent,
     exploration_access_duration_type: AccessDurationType.Permanent,
+    identity_access_duration_type: AccessDurationType.Permanent,
     data_product_id: 'dp-1',
     tags: [],
     domain: {

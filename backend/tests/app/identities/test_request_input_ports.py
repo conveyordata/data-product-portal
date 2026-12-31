@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -12,7 +12,10 @@ from app.abstract_data_product.input_ports.enums import (
 )
 from app.abstract_data_product.input_ports.model import InputPort
 from app.authorization.roles.schema import Scope
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.authz import Action
 from app.data_products.model import DataProductVisibility
@@ -21,8 +24,11 @@ from app.data_products.status import AbstractDataProductStatus
 from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
 from app.settings import settings
+from app.shared.model import utc_today
 from app.users.notifications.model import Notification
+from tests.access_duration_util import set_identity_duration
 from tests.factories import (
+    AccessDurationFactory,
     AccessModeFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
@@ -386,6 +392,58 @@ class TestRequestInputPortsForUser:
         assert "already has access to" in response.json()["detail"]
         assert input_port_of(session, new, me) is None
         assert len(input_port_of(session, overlapping, me).requests) == 1
+
+    @pytest.mark.parametrize(
+        "status", [InputPortStatus.PENDING, InputPortStatus.APPROVED]
+    )
+    def test_request_input_ports_for_group__refuses_overlap(
+        self, client, session, me, status
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        group = GroupFactory()
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=group,
+            status=status,
+        )
+
+        response = request_access(client, group.id, output_port, kind="groups")
+
+        assert response.status_code == 400, response.text
+        assert "already has access to" in response.json()["detail"]
+        assert len(input_port_of(session, output_port, group).requests) == 1
+
+    def test_request_input_ports_for_user__uses_duration_for_users_and_groups(
+        self, client, session, me
+    ):
+        output_port = OutputPortFactory()
+        set_identity_duration(session, days=30)
+
+        response = request_access(client, me.id, output_port)
+
+        assert response.status_code == 200, response.text
+        request = input_port_of(session, output_port, me).current_request
+        assert request.access_duration_type == AccessDurationType.TIME_BOUND
+        assert request.valid_until == utc_today() + timedelta(days=30)
+
+    def test_request_input_ports_for_user__uses_duration_chosen_on_output_port(
+        self, client, session, me
+    ):
+        output_port = OutputPortFactory()
+        AccessDurationFactory(
+            consumer_type=AccessDurationConsumerType.IDENTITY,
+            access_duration_type=AccessDurationType.TIME_BOUND,
+            days=30,
+            is_default=True,
+        )
+
+        response = request_access(client, me.id, output_port)
+
+        assert response.status_code == 200, response.text
+        request = input_port_of(session, output_port, me).current_request
+        assert request.access_duration_type == AccessDurationType.PERMANENT
+        assert request.valid_until is None
 
     def test_request_input_ports_for_user__again_after_denial(
         self, client, session, me
