@@ -1,4 +1,3 @@
-from itertools import chain
 from typing import Iterable, Sequence
 from uuid import UUID
 
@@ -98,21 +97,10 @@ class NotificationService:
         event_id: UUID,
         extra_receiver_ids: Iterable[UUID] = (),
     ) -> None:
-        assignments = self.db.scalars(
-            select(DatasetRoleAssignment).where(
-                DatasetRoleAssignment.output_port_id == output_port_id,
-                DatasetRoleAssignment.decision == DecisionStatus.APPROVED,
-            )
-        ).all()
-
-        receivers = set(
-            chain(
-                (assignment.user_id for assignment in assignments),
-                extra_receiver_ids,
-            )
+        self.notify(
+            self.get_output_port_owner_ids(output_port_id).union(extra_receiver_ids),
+            event_id,
         )
-
-        self.notify(receivers, event_id)
 
     def create_data_product_notifications(
         self,
@@ -134,7 +122,7 @@ class NotificationService:
                 select(UserModel.id).where(UserModel.id.in_(extra_receiver_ids))
             )
         )
-        receivers = self._data_product_member_ids([data_product_id]) | extra_user_ids
+        receivers = self.get_data_product_member_ids([data_product_id]) | extra_user_ids
 
         self.notify(receivers, event_id)
 
@@ -188,19 +176,12 @@ class NotificationService:
                 OutputPortModel.id == output_port_id
             )
         )
-        producing_team = self._data_product_member_ids(
+        producing_team = self.get_data_product_member_ids(
             [producing_data_product_id]
-        ) | set(
-            self.db.scalars(
-                select(DatasetRoleAssignment.user_id).where(
-                    DatasetRoleAssignment.output_port_id == output_port_id,
-                    DatasetRoleAssignment.decision == DecisionStatus.APPROVED,
-                )
-            )
-        )
+        ) | self.get_output_port_owner_ids(output_port_id)
         receivers = (
             {owner_id for _, owner_id in explorations}
-            | self._data_product_member_ids(consuming_data_product_ids)
+            | self.get_data_product_member_ids(consuming_data_product_ids)
             | self.get_identity_user_ids(identity_ids)
         )
         self.notify(receivers - producing_team, event_id)
@@ -247,7 +228,19 @@ class NotificationService:
         )
         return set(self.db.scalars(users.union(group_members)))
 
-    def _data_product_member_ids(self, data_product_ids: Iterable[UUID]) -> set[UUID]:
+    def get_output_port_owner_ids(self, output_port_id: UUID) -> set[UUID]:
+        return set(
+            self.db.scalars(
+                select(DatasetRoleAssignment.user_id).where(
+                    DatasetRoleAssignment.output_port_id == output_port_id,
+                    DatasetRoleAssignment.decision == DecisionStatus.APPROVED,
+                )
+            )
+        )
+
+    def get_data_product_member_ids(
+        self, data_product_ids: Iterable[UUID]
+    ) -> set[UUID]:
         direct_user_ids = (
             select(UserModel.id)
             .join(

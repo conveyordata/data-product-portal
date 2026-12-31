@@ -6,6 +6,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
@@ -19,6 +20,7 @@ from app.data_products.status import AbstractDataProductStatus
 from app.events.enums import EventEntityType, EventType
 from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
+from app.users.notifications.model import Notification
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
@@ -804,6 +806,38 @@ class TestDataProductsRouter:
         )
         response = self.delete_data_product(client, data_product.id)
         assert response.status_code == 200
+
+    def test_remove_data_product__notifies_members(self, client, session):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        data_product = DataProductFactory()
+        role = RoleFactory(
+            scope=Scope.DATA_PRODUCT,
+            permissions=[Action.DATA_PRODUCT__DELETE],
+        )
+        member = UserFactory()
+        group = GroupFactory()
+        group_member = UserFactory()
+        GroupMembershipFactory(group=group, member=group_member)
+        for identity_id in (user.id, member.id, group.id):
+            DataProductRoleAssignmentFactory(
+                identity_id=identity_id,
+                role_id=role.id,
+                data_product_id=data_product.id,
+            )
+        DataProductRoleAssignmentFactory(
+            identity_id=UserFactory().id,
+            role_id=role.id,
+            data_product_id=data_product.id,
+            decision=DecisionStatus.PENDING,
+        )
+
+        response = self.delete_data_product(client, data_product.id)
+
+        assert response.status_code == 200, response.text
+        assert set(session.scalars(select(Notification.user_id))) == {
+            member.id,
+            group_member.id,
+        }
 
     def test_remove_data_product__conflicting_query_id(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

@@ -256,6 +256,8 @@ def remove_output_port(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
+    notification_service = NotificationService(db)
+    receivers = notification_service.get_output_port_owner_ids(id)
     dataset = OutputPortService(db).remove_output_port(id, data_product_id)
 
     event_id = EventService(db).create_event(
@@ -269,9 +271,7 @@ def remove_output_port(
             target_type=EventEntityType.DATA_PRODUCT,
         ),
     )
-    NotificationService(db).create_output_port_notifications(
-        output_port_id=dataset.id, event_id=event_id
-    )
+    notification_service.notify(receivers, event_id)
 
 
 @router.put(
