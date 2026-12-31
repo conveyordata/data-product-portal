@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 
 from app.abstract_data_product.input_ports.background_tasks import expire_input_ports
 from app.abstract_data_product.input_ports.enums import InputPortStatus
@@ -26,6 +27,7 @@ from app.events.enums import EventEntityType
 from app.events.service import EventService
 from app.resource_names.enums import ResourceNameValidityType
 from app.settings import settings
+from app.users.notifications.model import Notification
 from tests.factories import (
     AccessDurationFactory,
     AccessModeFactory,
@@ -552,6 +554,23 @@ class TestOutputPortRouter:
 
         response = self.get_output_port(client, ds.id, ds.data_product.id)
         assert response.status_code == 403
+
+    def test_remove_output_port__notifies_owners(self, client, session):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        role = RoleFactory(
+            scope=Scope.DATASET, permissions=[AuthorizationAction.OUTPUT_PORT__DELETE]
+        )
+        ds = OutputPortFactory()
+        owner = UserFactory()
+        for user_id in (user.id, owner.id):
+            DatasetRoleAssignmentFactory(
+                user_id=user_id, role_id=role.id, output_port_id=ds.id
+            )
+
+        response = self.delete_output_port(client, ds.data_product.id, ds.id)
+
+        assert response.status_code == 200, response.text
+        assert session.scalars(select(Notification.user_id)).all() == [owner.id]
 
     def test_remove_output_port_with_data_product_role(self, client):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)

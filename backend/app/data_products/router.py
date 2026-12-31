@@ -203,6 +203,8 @@ def _do_delete_data_product(
     db: Session,
     authenticated_user: UserModel,
 ) -> None:
+    notification_service = NotificationService(db)
+    receivers = notification_service.get_data_product_member_ids([id])
     data_product = DataProductService(db).remove_data_product(id)
     event_id = EventService(db).create_event(
         CreateEvent(
@@ -213,9 +215,7 @@ def _do_delete_data_product(
             deleted_subject_identifier=data_product.name,
         ),
     )
-    NotificationService(db).create_data_product_notifications(
-        data_product_id=data_product.id, event_id=event_id
-    )
+    notification_service.notify(receivers, event_id)
 
 
 @router.post(
