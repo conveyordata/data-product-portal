@@ -1,7 +1,10 @@
 import { Button, Flex, Popconfirm } from 'antd';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 import { canRenewAccess, DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS } from '@/components/input-port/access-status.tsx';
+import { CancelRequestButton } from '@/components/input-port/cancel-request-button.tsx';
+import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useGetExpiringSoonThresholdQuery } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import { InputPortStatus, type OutputPort, RenewalStatus } from '@/store/api/services/generated/dataProductsApi.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -16,6 +19,7 @@ type Props = {
     status: InputPortStatus;
     validUntil: string | null;
     renewalStatus?: RenewalStatus | null;
+    pendingRequestedById?: string | null;
 };
 export function InputPortActionButton({
     output_port,
@@ -27,6 +31,7 @@ export function InputPortActionButton({
     status,
     validUntil,
     renewalStatus,
+    pendingRequestedById,
 }: Props) {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
@@ -34,28 +39,10 @@ export function InputPortActionButton({
     const { data } = useGetExpiringSoonThresholdQuery();
     const thresholdDays = data?.days ?? DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS;
 
-    const canRenew = canRenewAccess(status, validUntil, renewalStatus, thresholdDays);
+    const currentUser = useSelector(selectCurrentUser);
+    const isRequester = currentUser !== undefined && pendingRequestedById === currentUser.id;
 
-    const handleCancelRequest = useCallback(
-        async (outputPortId: string, name: string) => {
-            try {
-                setLoading(true);
-                await handleCancel(outputPortId);
-                dispatchMessage({
-                    content: t('Request to link Output Port {{name}} has been cancelled', { name }),
-                    type: 'success',
-                });
-            } catch {
-                dispatchMessage({
-                    content: t('Failed to cancel the request to link Output Port {{name}}', { name }),
-                    type: 'error',
-                });
-            } finally {
-                setLoading(false);
-            }
-        },
-        [handleCancel, t],
-    );
+    const canRenew = canRenewAccess(status, validUntil, renewalStatus, thresholdDays);
 
     const handleRevokeAccess = useCallback(
         async (outputPortId: string, name: string) => {
@@ -104,22 +91,12 @@ export function InputPortActionButton({
                 </Button>
             )}
             {(status === InputPortStatus.Pending || renewalStatus === RenewalStatus.Pending) && (
-                <Popconfirm
-                    title={t('Cancel Request')}
-                    description={t('Are you sure you want to cancel the request to link {{name}}?', {
-                        name: output_port.name,
-                    })}
-                    onConfirm={() => handleCancelRequest(output_port.id, output_port.name)}
-                    placement="leftTop"
-                    okText={t('Confirm')}
-                    cancelText={t('Cancel')}
-                    okButtonProps={{ loading }}
-                    autoAdjustOverflow={true}
-                >
-                    <Button loading={loading} disabled={!canRemoveAccess} type="link">
-                        {t('Cancel Request')}
-                    </Button>
-                </Popconfirm>
+                <CancelRequestButton
+                    label={t('Cancel Request')}
+                    outputPortName={output_port.name}
+                    onCancel={() => handleCancel(output_port.id)}
+                    disabled={!canRemoveAccess && !isRequester}
+                />
             )}
             {status === InputPortStatus.Approved && (
                 <Popconfirm

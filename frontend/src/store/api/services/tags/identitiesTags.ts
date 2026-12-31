@@ -8,6 +8,9 @@ export const identitiesTags = {
     getInputPortsForGroup: {
         providesTags: [{ type: TagTypes.MyRequests, id: STATIC_TAG_ID.LIST }],
     },
+    cancelInputPortForGroup: {
+        invalidatesTags: (_, __, { outputPortId }) => requestForIdentityTags([{ output_port_id: outputPortId }]),
+    },
     requestInputPortsForGroup: {
         invalidatesTags: (_, __, { requestInputPortsForIdentityRequest: { output_ports } }) =>
             requestForIdentityTags(output_ports),

@@ -24,6 +24,7 @@ from app.settings import settings
 from app.users.notifications.model import Notification
 from tests.factories import (
     AccessModeFactory,
+    DataProductFactory,
     DataProductRoleAssignmentFactory,
     DatasetRoleAssignmentFactory,
     GroupFactory,
@@ -514,3 +515,85 @@ class TestGetInputPortsForIdentity:
         response = client.get(f"/api/v2/groups/{UserFactory().id}/input_ports")
 
         assert response.status_code == 404, response.text
+
+
+def cancel_request(client: TestClient, identity_id, output_port, kind="users"):
+    return client.post(
+        f"/api/v2/{kind}/{identity_id}/input_ports/{output_port.id}/cancel"
+    )
+
+
+class TestCancelInputPortForIdentity:
+    @pytest.mark.parametrize(
+        ("kind", "identity_factory"), [("users", UserFactory), ("groups", GroupFactory)]
+    )
+    def test_cancel_input_port__requester_can_cancel_and_request_again(
+        self, client, session, me, capture_events, kind, identity_factory
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        identity = identity_factory()
+        request_access(client, identity.id, output_port, kind=kind)
+        capture_events.captured_events.clear()
+
+        response = cancel_request(client, identity.id, output_port, kind=kind)
+
+        assert response.status_code == 200, response.text
+        input_port = input_port_of(session, output_port, identity)
+        assert response.json() == {"input_port_id": str(input_port.id)}
+        assert input_port.status == InputPortStatus.CANCELLED
+        assert input_port.latest_request.decision == InputPortRequestDecision.CANCELLED
+        assert input_port.latest_request.decided_by_id == me.id
+        event = session.scalar(
+            select(Event).where(
+                Event.name == EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED
+            )
+        )
+        assert event.subject_id == output_port.id
+        assert event.target_id == identity.id
+        assert event.target_type == EventEntityType.IDENTITY
+        assert_event_in_queue("input_port.event", capture_events)
+        again = request_access(client, identity.id, output_port, kind=kind)
+        assert again.status_code == 200, again.text
+
+    def test_cancel_input_port__refuses_request_made_by_someone_else(
+        self, client, session, me
+    ):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=me,
+            status=InputPortStatus.PENDING,
+        )
+
+        response = cancel_request(client, me.id, output_port)
+
+        assert response.status_code == 403, response.text
+        assert input_port_of(session, output_port, me).status == InputPortStatus.PENDING
+
+    def test_cancel_input_port__refuses_approved_request(self, client, session, me):
+        output_port = OutputPortFactory()
+        request_access(client, me.id, output_port)
+
+        response = cancel_request(client, me.id, output_port)
+
+        assert response.status_code == 403, response.text
+        assert (
+            input_port_of(session, output_port, me).status == InputPortStatus.APPROVED
+        )
+
+    def test_cancel_input_port__on_invisible_output_port(self, client, me):
+        output_port = OutputPortFactory(
+            data_product=DataProductFactory(visibility=DataProductVisibility.HIDDEN)
+        )
+        InputPortFactory(
+            output_port=output_port,
+            consuming_abstract_data_product=None,
+            consuming_identity=me,
+            status=InputPortStatus.PENDING,
+            request__requested_by=me,
+        )
+
+        response = cancel_request(client, me.id, output_port)
+
+        assert response.status_code == 200, response.text

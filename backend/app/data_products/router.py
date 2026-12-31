@@ -10,6 +10,7 @@ from fastapi import (
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.abstract_data_product.authorization import PendingRequester
 from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.input_ports.model import InputPort
 from app.abstract_data_product.schema_response import AbstractDataProductInputPort
@@ -715,9 +716,12 @@ def get_data_product_rolled_up_tags(
     responses=_input_ports_responses,
     dependencies=[
         Depends(
-            Authorization.enforce(
-                Action.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS,
-                DataProductResolver,
+            Authorization.any_of(
+                Authorization.enforce(
+                    Action.DATA_PRODUCT__REVOKE_OUTPUT_PORT_ACCESS,
+                    DataProductResolver,
+                ),
+                PendingRequester(),
             )
         ),
     ],

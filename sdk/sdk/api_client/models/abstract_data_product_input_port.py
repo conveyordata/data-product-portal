@@ -29,6 +29,7 @@ class AbstractDataProductInputPort:
         output_port_id (UUID):
         output_port (OutputPort):
         renewal_status (None | RenewalStatus | Unset):
+        pending_requested_by_id (None | Unset | UUID):
     """
 
     id: UUID
@@ -37,6 +38,7 @@ class AbstractDataProductInputPort:
     output_port_id: UUID
     output_port: OutputPort
     renewal_status: None | RenewalStatus | Unset = UNSET
+    pending_requested_by_id: None | Unset | UUID = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -58,6 +60,14 @@ class AbstractDataProductInputPort:
         else:
             renewal_status = self.renewal_status
 
+        pending_requested_by_id: None | str | Unset
+        if isinstance(self.pending_requested_by_id, Unset):
+            pending_requested_by_id = UNSET
+        elif isinstance(self.pending_requested_by_id, UUID):
+            pending_requested_by_id = str(self.pending_requested_by_id)
+        else:
+            pending_requested_by_id = self.pending_requested_by_id
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -71,6 +81,8 @@ class AbstractDataProductInputPort:
         )
         if renewal_status is not UNSET:
             field_dict["renewal_status"] = renewal_status
+        if pending_requested_by_id is not UNSET:
+            field_dict["pending_requested_by_id"] = pending_requested_by_id
 
         return field_dict
 
@@ -109,6 +121,25 @@ class AbstractDataProductInputPort:
 
         renewal_status = _parse_renewal_status(d.pop("renewal_status", UNSET))
 
+        def _parse_pending_requested_by_id(data: object) -> None | Unset | UUID:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                pending_requested_by_id_type_0 = UUID(data)
+
+                return pending_requested_by_id_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | UUID, data)
+
+        pending_requested_by_id = _parse_pending_requested_by_id(
+            d.pop("pending_requested_by_id", UNSET)
+        )
+
         abstract_data_product_input_port = cls(
             id=id,
             status=status,
@@ -116,6 +147,7 @@ class AbstractDataProductInputPort:
             output_port_id=output_port_id,
             output_port=output_port,
             renewal_status=renewal_status,
+            pending_requested_by_id=pending_requested_by_id,
         )
 
         abstract_data_product_input_port.additional_properties = d

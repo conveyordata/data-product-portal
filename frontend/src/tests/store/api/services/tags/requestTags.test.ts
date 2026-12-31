@@ -16,6 +16,15 @@ describe('request list tags', () => {
                 ),
         ],
         [
+            'cancelling a request for a user',
+            (store) => store.dispatch(api.endpoints.cancelInputPortForUser.initiate({ id: 'u1', outputPortId: 'op1' })),
+        ],
+        [
+            'cancelling a request for a group',
+            (store) =>
+                store.dispatch(api.endpoints.cancelInputPortForGroup.initiate({ id: 'group1', outputPortId: 'op1' })),
+        ],
+        [
             'revoking an Exploration Input Port',
             (store) =>
                 store.dispatch(

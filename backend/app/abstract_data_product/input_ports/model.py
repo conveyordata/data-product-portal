@@ -170,6 +170,10 @@ class InputPort(
             None,
         )
 
+    @property
+    def pending_requested_by_id(self) -> Optional[uuid.UUID]:
+        return self.pending_request.requested_by_id if self.pending_request else None
+
     def _set_status(self, status: InputPortStatus) -> None:
         if self.status != status:
             self.status = status

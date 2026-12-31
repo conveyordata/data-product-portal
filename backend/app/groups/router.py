@@ -32,12 +32,17 @@ from app.identities.schema_request import (
     RequestInputPortsForIdentityRequest,
 )
 from app.identities.schema_response import (
+    CancelInputPortForIdentityResponse,
     GetInputPortsForIdentityResponse,
     IdentityBatchCreateResponse,
     IdentityInputPort,
     RequestInputPortsForIdentityResponse,
 )
-from app.identities.service import INVITE_ONLY_ERROR, IdentityService
+from app.identities.service import (
+    INVITE_ONLY_ERROR,
+    NOT_YOUR_PENDING_REQUEST_ERROR,
+    IdentityService,
+)
 
 router = APIRouter(tags=["Groups"], prefix="/v2/groups")
 
@@ -380,3 +385,19 @@ def request_input_ports_for_group(
     return RequestInputPortsForIdentityResponse(
         input_port_ids=[input_port.id for input_port in input_ports]
     )
+
+
+@router.post(
+    "/{id}/input_ports/{output_port_id}/cancel",
+    responses=process_errors_as_route_responses([NOT_YOUR_PENDING_REQUEST_ERROR]),
+)
+def cancel_input_port_for_group(
+    id: UUID,
+    output_port_id: UUID,
+    db: DbSession,
+    authenticated_user: AuthenticatedUser,
+) -> CancelInputPortForIdentityResponse:
+    input_port = IdentityService(db).cancel_input_port_request(
+        ensure_group_exists(id, db), output_port_id, actor=authenticated_user
+    )
+    return CancelInputPortForIdentityResponse(input_port_id=input_port.id)

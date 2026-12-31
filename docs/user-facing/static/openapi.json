@@ -7349,6 +7349,69 @@
         }
       }
     },
+    "/api/v2/users/{id}/input_ports/{output_port_id}/cancel": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Cancel Input Port For User",
+        "operationId": "cancel_input_port_for_user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "output_port_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Output Port Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelInputPortForIdentityResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You can only cancel a pending request that you made",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "You can only cancel a pending request that you made"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/authz/roles": {
       "post": {
         "tags": [
@@ -10723,6 +10786,69 @@
         }
       }
     },
+    "/api/v2/groups/{id}/input_ports/{output_port_id}/cancel": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Cancel Input Port For Group",
+        "operationId": "cancel_input_port_for_group",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "output_port_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Output Port Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelInputPortForIdentityResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You can only cancel a pending request that you made",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "You can only cancel a pending request that you made"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/machine-users": {
       "get": {
         "tags": [
@@ -11507,6 +11633,18 @@
           },
           "output_port": {
             "$ref": "#/components/schemas/OutputPort"
+          },
+          "pending_requested_by_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Requested By Id"
           }
         },
         "type": "object",
@@ -12103,6 +12241,20 @@
           "input_port_id"
         ],
         "title": "CancelInputPortForExplorationResponse"
+      },
+      "CancelInputPortForIdentityResponse": {
+        "properties": {
+          "input_port_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Input Port Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_port_id"
+        ],
+        "title": "CancelInputPortForIdentityResponse"
       },
       "CheckKey": {
         "type": "string",

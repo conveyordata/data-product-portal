@@ -4,7 +4,7 @@ from typing import Optional, Sequence
 from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from app.abstract_data_product.input_ports.enums import (
@@ -523,6 +523,32 @@ class AbstractDataProductService:
         actor: User,
     ) -> InputPortModel:
         input_port = self._get_input_port(id, output_port_id)
+        self.cancel_pending_request(input_port, actor=actor)
+        return input_port
+
+    def is_pending_requester(
+        self, consumer_id: UUID, output_port_id: UUID, user_id: UUID
+    ) -> bool:
+        return self.db.scalar(
+            select(
+                exists().where(
+                    InputPortRequestModel.input_port_id == InputPortModel.id,
+                    InputPortModel.output_port_id == output_port_id,
+                    or_(
+                        InputPortModel.consuming_abstract_data_product_id
+                        == consumer_id,
+                        InputPortModel.consuming_identity_id == consumer_id,
+                    ),
+                    InputPortRequestModel.decision == InputPortRequestDecision.PENDING,
+                    InputPortRequestModel.requested_by_id == user_id,
+                )
+            ),
+            execution_options=UNFILTERED,
+        )
+
+    def cancel_pending_request(
+        self, input_port: InputPortModel, *, actor: User
+    ) -> None:
         target = input_port.pending_request
         if target is None:
             raise HTTPException(
@@ -535,7 +561,6 @@ class AbstractDataProductService:
         target.decision = InputPortRequestDecision.CANCELLED
         input_port.recompute_status()
         self.db.flush()
-        return input_port
 
     def remove_input_port(
         self,

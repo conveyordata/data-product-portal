@@ -36,6 +36,7 @@ from tests.factories import (
     DatasetRoleAssignmentFactory,
     ExplorationFactory,
     InputPortFactory,
+    InputPortRequestFactory,
     OutputPortFactory,
     RoleFactory,
     TechnicalAssetFactory,
@@ -711,6 +712,84 @@ class TestInputPortsRouter:
             f"/input_ports/{assoc.output_port.id}/cancel"
         )
         assert response.status_code == 200
+
+    def test_cancel_input_port_for_data_product__requester_without_role(
+        self, client, session
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        input_port = InputPortFactory(
+            status=InputPortStatus.PENDING,
+            consuming_abstract_data_product=DataProductFactory(
+                visibility=DataProductVisibility.HIDDEN
+            ),
+            request__requested_by=user,
+        )
+
+        response = self.cancel_input_port(client, input_port)
+
+        assert response.status_code == 200, response.text
+        session.refresh(input_port)
+        assert input_port.status == InputPortStatus.CANCELLED
+
+    def test_cancel_input_port_for_data_product__refuses_someone_unrelated(
+        self, client, session
+    ):
+        UserFactory(external_id=settings.DEFAULT_USERNAME)
+        input_port = InputPortFactory(status=InputPortStatus.PENDING)
+
+        response = self.cancel_input_port(client, input_port)
+
+        assert response.status_code == 403, response.text
+        session.refresh(input_port)
+        assert input_port.status == InputPortStatus.PENDING
+
+    @pytest.mark.parametrize(
+        "decided_status", [InputPortStatus.APPROVED, InputPortStatus.DENIED]
+    )
+    def test_cancel_input_port_for_data_product__refuses_requester_after_decision(
+        self, client, session, decided_status
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        input_port = InputPortFactory(status=decided_status, request__requested_by=user)
+
+        response = self.cancel_input_port(client, input_port)
+
+        assert response.status_code == 403, response.text
+        session.refresh(input_port)
+        assert input_port.status == decided_status
+
+    def test_cancel_input_port_for_data_product__pending_renewal_keeps_access(
+        self, client, session
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        input_port = InputPortFactory(status=InputPortStatus.APPROVED)
+        renewal = InputPortRequestFactory(
+            input_port=input_port,
+            decision=InputPortRequestDecision.PENDING,
+            requested_by=user,
+        )
+        data_product_id = input_port.consuming_abstract_data_product_id
+        url = f"{DATA_PRODUCTS_ENDPOINT}/{data_product_id}/input_ports"
+        [shown] = client.get(url).json()["input_ports"]
+        assert shown["current_request"]["requested_by"]["id"] != str(user.id)
+        assert shown["pending_requested_by_id"] == str(user.id)
+
+        response = self.cancel_input_port(client, input_port)
+
+        assert response.status_code == 200, response.text
+        session.refresh(renewal)
+        assert renewal.decision == InputPortRequestDecision.CANCELLED
+        [shown] = client.get(url).json()["input_ports"]
+        assert shown["status"] == "approved"
+        assert shown["renewal_status"] is None
+        assert shown["pending_requested_by_id"] is None
+
+    @staticmethod
+    def cancel_input_port(client: TestClient, input_port: InputPort) -> Response:
+        return client.post(
+            f"{DATA_PRODUCTS_ENDPOINT}/{input_port.consuming_abstract_data_product_id}"
+            f"/input_ports/{input_port.output_port_id}/cancel"
+        )
 
     def test_cancel_input_port_for_data_product_blocked_when_approved(self, client):
         assoc = InputPortFactory(status=DecisionStatus.APPROVED)
