@@ -561,6 +561,7 @@ export type SchemaPropertyResponse = {
   logical_type?: string | null;
   physical_type?: string | null;
   description?: string | null;
+  tags?: string[];
   examples?: any[] | null;
   primary_key?: boolean;
   primary_key_position?: number | null;
@@ -591,6 +592,7 @@ export type SchemaPropertyRequest = {
   logicalType?: string | null;
   physicalType?: string | null;
   description?: string | null;
+  tags?: string[];
   examples?: any[] | null;
   primaryKey?: boolean;
   primaryKeyPosition?: number | null;

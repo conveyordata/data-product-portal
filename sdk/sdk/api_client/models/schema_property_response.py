@@ -23,6 +23,7 @@ class SchemaPropertyResponse:
         logical_type (None | str | Unset):
         physical_type (None | str | Unset):
         description (None | str | Unset):
+        tags (list[str] | Unset):
         examples (list[Any] | None | Unset):
         primary_key (bool | Unset):  Default: False.
         primary_key_position (int | None | Unset):
@@ -40,6 +41,7 @@ class SchemaPropertyResponse:
     logical_type: None | str | Unset = UNSET
     physical_type: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
+    tags: list[str] | Unset = UNSET
     examples: list[Any] | None | Unset = UNSET
     primary_key: bool | Unset = False
     primary_key_position: int | None | Unset = UNSET
@@ -80,6 +82,10 @@ class SchemaPropertyResponse:
             description = UNSET
         else:
             description = self.description
+
+        tags: list[str] | Unset = UNSET
+        if not isinstance(self.tags, Unset):
+            tags = self.tags
 
         examples: list[Any] | None | Unset
         if isinstance(self.examples, Unset):
@@ -139,6 +145,8 @@ class SchemaPropertyResponse:
             field_dict["physical_type"] = physical_type
         if description is not UNSET:
             field_dict["description"] = description
+        if tags is not UNSET:
+            field_dict["tags"] = tags
         if examples is not UNSET:
             field_dict["examples"] = examples
         if primary_key is not UNSET:
@@ -202,6 +210,8 @@ class SchemaPropertyResponse:
             return cast(None | str | Unset, data)
 
         description = _parse_description(d.pop("description", UNSET))
+
+        tags = cast(list[str], d.pop("tags", UNSET))
 
         def _parse_examples(data: object) -> list[Any] | None | Unset:
             if data is None:
@@ -284,6 +294,7 @@ class SchemaPropertyResponse:
             logical_type=logical_type,
             physical_type=physical_type,
             description=description,
+            tags=tags,
             examples=examples,
             primary_key=primary_key,
             primary_key_position=primary_key_position,

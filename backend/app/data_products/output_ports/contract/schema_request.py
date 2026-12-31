@@ -13,6 +13,7 @@ class SchemaPropertyRequest(BaseModel):
     logical_type: Optional[str] = Field(None, alias="logicalType")
     physical_type: Optional[str] = Field(None, alias="physicalType")
     description: Optional[str] = None
+    tags: list[str] = []
     examples: Optional[list[Any]] = None
     primary_key: bool = Field(False, alias="primaryKey")
     primary_key_position: Optional[int] = Field(None, alias="primaryKeyPosition")

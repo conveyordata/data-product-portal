@@ -1,7 +1,7 @@
 import uuid
 from typing import Optional
 
-from sqlalchemy import UUID, Boolean, ForeignKey, SmallInteger, Text
+from sqlalchemy import ARRAY, UUID, Boolean, ForeignKey, SmallInteger, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -58,5 +58,8 @@ class OutputPortSchemaProperty(Base):
     )
     physical_type: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    tags: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default="{}"
+    )
     examples: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
     position: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)

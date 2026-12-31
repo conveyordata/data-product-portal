@@ -40,6 +40,7 @@ schema:
         logicalType: string
         physicalType: varchar
         description: "Unique identifier for the clinical trial"
+        tags: ["clinical"]
         primaryKey: true
         primaryKeyPosition: 1
         required: true
@@ -64,7 +65,7 @@ Portal does not validate the rest of the contract against the full standard, and
 
 ## Visualizing schema information
 
-Portal shows the ingested schema on the output port page, listing each object together with its properties, their types, descriptions and examples.
+Portal shows the ingested schema on the output port page, listing each object together with its properties, their types, descriptions, tags and examples.
 This gives consumers a quick understanding of the structure of the data an output port exposes, including which fields are primary keys, required or used for partitioning.
 
 ## Ingesting schema data

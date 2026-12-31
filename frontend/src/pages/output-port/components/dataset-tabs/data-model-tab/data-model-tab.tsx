@@ -1,7 +1,7 @@
 import { FileTextOutlined, UploadOutlined } from '@ant-design/icons';
 import { usePostHog } from '@posthog/react';
 import type { UploadProps } from 'antd';
-import { Button, Flex, Space, Table, Tabs, Tag, Typography, Upload } from 'antd';
+import { Button, Flex, Space, Table, Tabs, Tag, Tooltip, Typography, Upload } from 'antd';
 import type { TFunction } from 'i18next';
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +26,34 @@ type Props = {
 };
 
 type UploadRequestOptions = Parameters<NonNullable<UploadProps['customRequest']>>[0];
+
+const MAX_TAG_ITEMS = 4;
+
+function ContractTags({ tags }: { tags: string[] }) {
+    const { t } = useTranslation();
+    const uniqueTags = [...new Set(tags)];
+    const visibleCount = uniqueTags.length > MAX_TAG_ITEMS ? MAX_TAG_ITEMS - 1 : MAX_TAG_ITEMS;
+    const hiddenTags = uniqueTags.slice(visibleCount);
+
+    return (
+        <Flex wrap gap="small" style={{ maxWidth: 200 }}>
+            {uniqueTags.slice(0, visibleCount).map((tag) => (
+                <Tag key={tag} style={{ maxWidth: '100%', marginInlineEnd: 0 }}>
+                    <Text ellipsis={{ tooltip: tag }} style={{ color: 'inherit', fontSize: 'inherit' }}>
+                        {tag}
+                    </Text>
+                </Tag>
+            ))}
+            {hiddenTags.length > 0 && (
+                <Tooltip title={hiddenTags.join(', ')} trigger={['hover', 'focus']}>
+                    <Tag tabIndex={0} style={{ marginInlineEnd: 0 }}>
+                        {t('+{{count}} more', { count: hiddenTags.length })}
+                    </Tag>
+                </Tooltip>
+            )}
+        </Flex>
+    );
+}
 
 function getPropertyColumns(t: TFunction) {
     return [
@@ -63,6 +91,17 @@ function getPropertyColumns(t: TFunction) {
             render: (description: string | null) => (description ? <Text>{description}</Text> : null),
         },
         {
+            title: t('Flags'),
+            key: 'flags',
+            render: (_: unknown, record: SchemaPropertyResponse) => (
+                <Space size="small">
+                    {record.primary_key && <Text className={styles['primary-key-flag']}>{t('PK')}</Text>}
+                    {record.unique && <Text className={styles['unique-flag']}>{t('Unique')}</Text>}
+                    {record.partitioned && <Text className={styles['partitioned-flag']}>{t('Partitioned')}</Text>}
+                </Space>
+            ),
+        },
+        {
             title: t('Example'),
             key: 'example',
             render: (_: unknown, record: SchemaPropertyResponse) => {
@@ -75,15 +114,9 @@ function getPropertyColumns(t: TFunction) {
             },
         },
         {
-            title: t('Flags'),
-            key: 'flags',
-            render: (_: unknown, record: SchemaPropertyResponse) => (
-                <Space size="small">
-                    {record.primary_key && <Text className={styles['primary-key-flag']}>{t('PK')}</Text>}
-                    {record.unique && <Text className={styles['unique-flag']}>{t('Unique')}</Text>}
-                    {record.partitioned && <Text className={styles['partitioned-flag']}>{t('Partitioned')}</Text>}
-                </Space>
-            ),
+            title: t('Tags'),
+            key: 'tags',
+            render: (_: unknown, record: SchemaPropertyResponse) => <ContractTags tags={record.tags ?? []} />,
         },
     ];
 }
