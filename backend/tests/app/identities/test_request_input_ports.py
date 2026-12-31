@@ -555,6 +555,21 @@ class TestCancelInputPortForIdentity:
         again = request_access(client, identity.id, output_port, kind=kind)
         assert again.status_code == 200, again.text
 
+    @pytest.mark.usefixtures("me")
+    def test_cancel_input_port__notifies_user_requested_for(self, client, session):
+        output_port = OutputPortFactory(access_function=RESTRICTED)
+        other = UserFactory()
+        request_access(client, other.id, output_port)
+
+        cancel_request(client, other.id, output_port)
+
+        cancelled = session.scalars(
+            select(Notification.user_id)
+            .join(Notification.event)
+            .where(Event.name == EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED)
+        ).all()
+        assert cancelled == [other.id]
+
     def test_cancel_input_port__refuses_request_made_by_someone_else(
         self, client, session, me
     ):

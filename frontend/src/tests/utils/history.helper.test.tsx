@@ -71,6 +71,25 @@ describe('getNotificationDisplayName', () => {
 
         expect(container).toHaveTextContent('Orders Output Port access has been requested for Jane Doe');
     });
+
+    it('tells for whom an access request was cancelled', () => {
+        const { container } = renderWithProviders(
+            <div>
+                {getNotificationDisplayName(
+                    t,
+                    EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED,
+                    EventEntityType.OutputPort,
+                    'Orders',
+                    EventEntityType.Identity,
+                    'Jane Doe',
+                    <span />,
+                    <span />,
+                )}
+            </div>,
+        );
+
+        expect(container).toHaveTextContent('Orders Output Port access request for Jane Doe has been cancelled');
+    });
 });
 
 describe('getEventTypeDisplayName', () => {

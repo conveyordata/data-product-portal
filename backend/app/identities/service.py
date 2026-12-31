@@ -176,7 +176,7 @@ class IdentityService:
         ):
             raise NOT_YOUR_PENDING_REQUEST_ERROR
         self.abstract_data_products.cancel_pending_request(input_port, actor=actor)
-        EventService(self.db).create_event(
+        event_id = EventService(self.db).create_event(
             CreateEvent(
                 name=EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED,
                 subject_id=output_port_id,
@@ -186,6 +186,7 @@ class IdentityService:
                 actor_id=actor.id,
             )
         )
+        NotificationService(self.db).notify({identity.id}, event_id)
         return input_port
 
     def _validate_identity(self, identity: Identity) -> None:
