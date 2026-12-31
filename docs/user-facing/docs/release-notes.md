@@ -41,7 +41,7 @@ In the cart, **I want access for myself or others** requests access for you, som
 - `input_port.event` is also sent when access for a user or group is requested or denied, so your provisioner must check the status of the Input Port before it gives access.
 - A user is notified when someone else requests access for them, and the members of a group once the group has access.
 
-#### Access for users and groups can expire
+#### Access for users and groups can expire ([#5351](https://github.com/conveyordata/data-product-portal/pull/5351))
 
 Under **Settings → Access Policy → Access Durations**, an admin sets how long access for users and groups lasts and whether the alternative is allowed, in which case the Output Port owner chooses per Output Port. It starts as permanent, and access given before a change keeps its end date. The user or the group's members and the requester are notified before access expires, and the Output Port owner can renew it on the Consumers tab.
 
