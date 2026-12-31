@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { CancelRequestButton } from '@/components/input-port/cancel-request-button.tsx';
 import { useCancelInputPortForDataProductMutation } from '@/store/api/services/generated/dataProductsApi.ts';
 import { AbstractDataProductType } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
@@ -11,7 +10,6 @@ type Props = {
 };
 
 export function CancelMyRequest({ inputPort }: Props) {
-    const { t } = useTranslation();
     const [cancelForDataProduct] = useCancelInputPortForDataProductMutation();
     const [cancelForExploration] = useCancelInputPortForExplorationMutation();
     const [cancelForUser] = useCancelInputPortForUserMutation();
@@ -29,7 +27,5 @@ export function CancelMyRequest({ inputPort }: Props) {
             : cancelForDataProduct(request).unwrap();
     };
 
-    return (
-        <CancelRequestButton label={t('Cancel')} outputPortName={inputPort.output_port.name} onCancel={handleCancel} />
-    );
+    return <CancelRequestButton outputPortName={inputPort.output_port.name} onCancel={handleCancel} />;
 }

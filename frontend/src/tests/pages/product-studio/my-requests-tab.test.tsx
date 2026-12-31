@@ -91,8 +91,8 @@ describe('MyRequestsTab', () => {
         );
         renderRequests([inputPortRequest(inputPort)]);
 
-        await user.click(await screen.findByRole('button', { name: 'Cancel' }));
-        await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Yes' }));
+        await user.click(await screen.findByRole('button', { name: 'Cancel Request' }));
+        await user.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Confirm' }));
 
         await waitFor(() => expect(cancelled).toEqual([expectedPath]));
         expect(await screen.findByText('Request to link Output Port Orders has been cancelled')).toBeInTheDocument();
@@ -104,6 +104,6 @@ describe('MyRequestsTab', () => {
         ]);
 
         expect(await screen.findByText(/requests read access to Orders/)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Cancel Request' })).not.toBeInTheDocument();
     });
 });

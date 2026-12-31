@@ -4,13 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
 type Props = {
-    label: string;
     outputPortName: string;
     onCancel: () => Promise<unknown>;
     disabled?: boolean;
 };
 
-export function CancelRequestButton({ label, outputPortName: name, onCancel, disabled }: Props) {
+export function CancelRequestButton({ outputPortName: name, onCancel, disabled }: Props) {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
 
@@ -38,13 +37,13 @@ export function CancelRequestButton({ label, outputPortName: name, onCancel, dis
             description={t('Are you sure you want to cancel the request to link {{name}}?', { name })}
             onConfirm={handleConfirm}
             placement="leftTop"
-            okText={t('Yes')}
-            cancelText={t('No')}
+            okText={t('Confirm')}
+            cancelText={t('Cancel')}
             okButtonProps={{ loading }}
             autoAdjustOverflow={true}
         >
             <Button loading={loading} disabled={disabled} type="link">
-                {label}
+                {t('Cancel Request')}
             </Button>
         </Popconfirm>
     );

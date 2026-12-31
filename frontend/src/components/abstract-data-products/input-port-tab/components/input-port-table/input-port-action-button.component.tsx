@@ -92,7 +92,6 @@ export function InputPortActionButton({
             )}
             {(status === InputPortStatus.Pending || renewalStatus === RenewalStatus.Pending) && (
                 <CancelRequestButton
-                    label={t('Cancel Request')}
                     outputPortName={output_port.name}
                     onCancel={() => handleCancel(output_port.id)}
                     disabled={!canRemoveAccess && !isRequester}
