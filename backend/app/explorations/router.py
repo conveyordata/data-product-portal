@@ -224,7 +224,7 @@ def remove_exploration(
     exploration_service: Annotated[ExplorationService, Depends(ExplorationService)],
     authenticated_user: AuthenticatedUser,
 ) -> None:
-    exploration_service.ensure_owner(id, authenticated_user)
+    exploration_service.ensure_can_delete(id, authenticated_user)
     can_delete = exploration_service.mark_for_deletion(id)
     if can_delete:
         exploration_service.remove_exploration(id)

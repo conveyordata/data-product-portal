@@ -15,14 +15,17 @@ import { ExplorationInputPorts } from '@/pages/exploration/components/exploratio
 import { ExplorationStart } from '@/pages/exploration/components/exploration-start.tsx';
 import { ExplorationTabKeys } from '@/pages/exploration/exploration-tab-keys.ts';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
+import { useGetAdminElevationQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import { useGetExplorationQuery } from '@/store/api/services/generated/explorationsApi.ts';
 import { ApplicationPaths, DynamicPathParams } from '@/types/navigation.ts';
+import { isElevated } from '@/utils/admin.helper.ts';
 import { getDynamicRoutePath } from '@/utils/routes.helper.ts';
 
 export function ExplorationPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const currentUser = useSelector(selectCurrentUser);
+    const { data: admin } = useGetAdminElevationQuery();
     const { explorationId = undefined } = useParams();
     const { activeTab, onTabChange } = useTabParam(ExplorationTabKeys.Start, Object.values(ExplorationTabKeys));
 
@@ -53,7 +56,8 @@ export function ExplorationPage() {
         return null;
     }
 
-    const canEdit = !!currentUser && exploration?.owner.id === currentUser.id;
+    // Deleting is the only action on the edit page, and admins can delete every Exploration
+    const canEdit = isElevated(admin) || (!!currentUser && exploration?.owner.id === currentUser.id);
 
     return (
         <DetailPageLayout
