@@ -1,10 +1,8 @@
 import { Button, Flex, Popconfirm } from 'antd';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
 import { canRenewAccess, DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS } from '@/components/input-port/access-status.tsx';
 import { CancelRequestButton } from '@/components/input-port/cancel-request-button.tsx';
-import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import { useGetExpiringSoonThresholdQuery } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import { InputPortStatus, type OutputPort, RenewalStatus } from '@/store/api/services/generated/dataProductsApi.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
@@ -19,7 +17,6 @@ type Props = {
     status: InputPortStatus;
     validUntil: string | null;
     renewalStatus?: RenewalStatus | null;
-    pendingRequestedById?: string | null;
 };
 export function InputPortActionButton({
     output_port,
@@ -31,16 +28,12 @@ export function InputPortActionButton({
     status,
     validUntil,
     renewalStatus,
-    pendingRequestedById,
 }: Props) {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
     const [renewing, setRenewing] = useState(false);
     const { data } = useGetExpiringSoonThresholdQuery();
     const thresholdDays = data?.days ?? DEFAULT_EXPIRING_SOON_THRESHOLD_DAYS;
-
-    const currentUser = useSelector(selectCurrentUser);
-    const isRequester = currentUser !== undefined && pendingRequestedById === currentUser.id;
 
     const canRenew = canRenewAccess(status, validUntil, renewalStatus, thresholdDays);
 
@@ -94,7 +87,7 @@ export function InputPortActionButton({
                 <CancelRequestButton
                     outputPortName={output_port.name}
                     onCancel={() => handleCancel(output_port.id)}
-                    disabled={!canRemoveAccess && !isRequester}
+                    disabled={!canRemoveAccess}
                 />
             )}
             {status === InputPortStatus.Approved && (

@@ -49,4 +49,3 @@ class GetAbstractDataProductResponse(ORMModel):
 class AbstractDataProductInputPort(InputPortBase):
     output_port_id: UUID
     output_port: OutputPort
-    pending_requested_by_id: Optional[UUID] = None

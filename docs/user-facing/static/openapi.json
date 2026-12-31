@@ -11633,18 +11633,6 @@
           },
           "output_port": {
             "$ref": "#/components/schemas/OutputPort"
-          },
-          "pending_requested_by_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pending Requested By Id"
           }
         },
         "type": "object",

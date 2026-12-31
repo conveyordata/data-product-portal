@@ -7,7 +7,6 @@ import {
     OutputPortStatus,
     RenewalStatus,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { mockUsers } from '@/tests/mocks/users.ts';
 import { renderWithProviders, screen } from '@/tests/test-utils.tsx';
 
 const outputPort: OutputPort = {
@@ -135,29 +134,5 @@ describe('InputPortActionButton', () => {
     ])('%s', (_description, status, renewalStatus, validUntil, expected) => {
         renderButton(status, renewalStatus, validUntil);
         expect(visibleButtons()).toEqual(expected);
-    });
-
-    it.each([
-        ['the person who made the request', mockUsers[0].id, true],
-        ['someone else', mockUsers[1].id, false],
-    ])('lets %s cancel without the right to remove access: %#', (_, requesterId, allowed) => {
-        renderWithProviders(
-            <InputPortActionButton
-                output_port={outputPort}
-                canRemoveAccess={false}
-                canRequestAccess={false}
-                handleCancel={vi.fn()}
-                handleRevoke={vi.fn()}
-                handleRenew={vi.fn()}
-                status={InputPortStatus.Approved}
-                validUntil={FAR_FUTURE}
-                renewalStatus={RenewalStatus.Pending}
-                pendingRequestedById={requesterId}
-            />,
-            { currentUser: mockUsers[0] },
-        );
-
-        expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel Request' }).disabled).toBe(!allowed);
-        expect(screen.getByRole('button', { name: 'Cancel Access' })).toBeDisabled();
     });
 });

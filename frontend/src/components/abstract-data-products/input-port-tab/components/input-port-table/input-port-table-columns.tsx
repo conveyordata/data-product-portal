@@ -124,7 +124,7 @@ export const getDataProductDatasetsColumns = ({
         {
             title: t('Actions'),
             key: 'action',
-            render: (_, { output_port, status, current_request, renewal_status, pending_requested_by_id }) => {
+            render: (_, { output_port, status, current_request, renewal_status }) => {
                 return (
                     <InputPortActionButton
                         output_port={output_port}
@@ -136,7 +136,6 @@ export const getDataProductDatasetsColumns = ({
                         status={status}
                         validUntil={current_request.valid_until}
                         renewalStatus={renewal_status}
-                        pendingRequestedById={pending_requested_by_id}
                     />
                 );
             },

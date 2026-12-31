@@ -341,22 +341,15 @@ func (s *AbstractDataProductInputPort) encodeFields(e *jx.Encoder) {
 		e.FieldStart("output_port")
 		s.OutputPort.Encode(e)
 	}
-	{
-		if s.PendingRequestedByID.Set {
-			e.FieldStart("pending_requested_by_id")
-			s.PendingRequestedByID.Encode(e)
-		}
-	}
 }
 
-var jsonFieldsNameOfAbstractDataProductInputPort = [7]string{
+var jsonFieldsNameOfAbstractDataProductInputPort = [6]string{
 	0: "id",
 	1: "status",
 	2: "current_request",
 	3: "renewal_status",
 	4: "output_port_id",
 	5: "output_port",
-	6: "pending_requested_by_id",
 }
 
 // Decode decodes AbstractDataProductInputPort from json.
@@ -431,16 +424,6 @@ func (s *AbstractDataProductInputPort) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"output_port\"")
-			}
-		case "pending_requested_by_id":
-			if err := func() error {
-				s.PendingRequestedByID.Reset()
-				if err := s.PendingRequestedByID.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"pending_requested_by_id\"")
 			}
 		default:
 			return d.Skip()

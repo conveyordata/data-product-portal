@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 import faker
 
-from app.abstract_data_product.input_ports.enums import InputPortStatus
 from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
@@ -394,25 +393,6 @@ class TestExplorationRouter:
             f"{ROUTE}/{exploration.id}/input_ports/{input_port.output_port.id}/cancel",
         )
         assert response.status_code == 200, response.text
-
-    def test_cancel_input_port_for_exploration__requester_who_is_not_owner(
-        self, client, session
-    ):
-        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
-        input_port = InputPortFactory(
-            consuming_abstract_data_product=ExplorationFactory(),
-            status=DecisionStatus.PENDING,
-            request__requested_by=user,
-        )
-
-        response = client.post(
-            f"{ROUTE}/{input_port.consuming_abstract_data_product_id}"
-            f"/input_ports/{input_port.output_port_id}/cancel",
-        )
-
-        assert response.status_code == 200, response.text
-        session.refresh(input_port)
-        assert input_port.status == InputPortStatus.CANCELLED
 
     def test_cancel_input_port_for_exploration__not_owner(self, client):
         exploration = ExplorationFactory()

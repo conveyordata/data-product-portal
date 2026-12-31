@@ -579,7 +579,6 @@ export type AbstractDataProductInputPort = {
   renewal_status?: RenewalStatus | null;
   output_port_id: string;
   output_port: OutputPort;
-  pending_requested_by_id?: string | null;
 };
 export type GetDataProductInputPortsResponse = {
   input_ports: AbstractDataProductInputPort[];

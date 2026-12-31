@@ -186,10 +186,7 @@ def cancel_input_port_for_exploration(
     exploration_service: Annotated[ExplorationService, Depends(ExplorationService)],
     authenticated_user: AuthenticatedUser,
 ) -> CancelInputPortForExplorationResponse:
-    if not exploration_service.is_pending_requester(
-        id, output_port_id, authenticated_user.id
-    ):
-        exploration_service.ensure_owner(id, authenticated_user)
+    exploration_service.ensure_owner(id, authenticated_user)
     input_port = exploration_service.cancel_input_port_request(
         id, output_port_id, actor=authenticated_user
     )

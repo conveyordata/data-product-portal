@@ -169,8 +169,10 @@ class IdentityService:
         self, identity: Identity, output_port_id: UUID, *, actor: User
     ) -> InputPortModel:
         input_port = self._get_input_port(output_port_id, identity)
-        if input_port is None or not self.abstract_data_products.is_pending_requester(
-            identity.id, output_port_id, actor.id
+        if (
+            input_port is None
+            or input_port.pending_request is None
+            or input_port.pending_request.requested_by_id != actor.id
         ):
             raise NOT_YOUR_PENDING_REQUEST_ERROR
         self.abstract_data_products.cancel_pending_request(input_port, actor=actor)

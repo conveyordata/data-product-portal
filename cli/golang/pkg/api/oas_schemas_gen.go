@@ -111,13 +111,12 @@ func (s *AbstractDataProductInfo) SetIsRedacted(val bool) {
 
 // Ref: #/components/schemas/AbstractDataProductInputPort
 type AbstractDataProductInputPort struct {
-	ID                   uuid.UUID            `json:"id"`
-	Status               InputPortStatus      `json:"status"`
-	CurrentRequest       InputPortRequestBase `json:"current_request"`
-	RenewalStatus        OptNilRenewalStatus  `json:"renewal_status"`
-	OutputPortID         uuid.UUID            `json:"output_port_id"`
-	OutputPort           OutputPort           `json:"output_port"`
-	PendingRequestedByID OptNilUUID           `json:"pending_requested_by_id"`
+	ID             uuid.UUID            `json:"id"`
+	Status         InputPortStatus      `json:"status"`
+	CurrentRequest InputPortRequestBase `json:"current_request"`
+	RenewalStatus  OptNilRenewalStatus  `json:"renewal_status"`
+	OutputPortID   uuid.UUID            `json:"output_port_id"`
+	OutputPort     OutputPort           `json:"output_port"`
 }
 
 // GetID returns the value of ID.
@@ -150,11 +149,6 @@ func (s *AbstractDataProductInputPort) GetOutputPort() OutputPort {
 	return s.OutputPort
 }
 
-// GetPendingRequestedByID returns the value of PendingRequestedByID.
-func (s *AbstractDataProductInputPort) GetPendingRequestedByID() OptNilUUID {
-	return s.PendingRequestedByID
-}
-
 // SetID sets the value of ID.
 func (s *AbstractDataProductInputPort) SetID(val uuid.UUID) {
 	s.ID = val
@@ -183,11 +177,6 @@ func (s *AbstractDataProductInputPort) SetOutputPortID(val uuid.UUID) {
 // SetOutputPort sets the value of OutputPort.
 func (s *AbstractDataProductInputPort) SetOutputPort(val OutputPort) {
 	s.OutputPort = val
-}
-
-// SetPendingRequestedByID sets the value of PendingRequestedByID.
-func (s *AbstractDataProductInputPort) SetPendingRequestedByID(val OptNilUUID) {
-	s.PendingRequestedByID = val
 }
 
 // Ref: #/components/schemas/AbstractDataProductStatus
