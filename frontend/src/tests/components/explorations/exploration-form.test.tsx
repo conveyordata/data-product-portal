@@ -36,10 +36,10 @@ describe('ExplorationForm', () => {
             currentUser,
         });
 
-        const deleteButton = await screen.findByRole('button', { name: 'Delete' });
+        const deleteButton = (await screen.findByText('Delete')).closest('button');
         await waitFor(() => {
             expect(elevationRequested).toBe(true);
-            expect((deleteButton as HTMLButtonElement).disabled).toBe(!enabled);
+            expect(deleteButton?.disabled).toBe(!enabled);
         });
     });
 });
