@@ -1,5 +1,5 @@
 import { CarryOutOutlined } from '@ant-design/icons';
-import { Flex, Input, Radio } from 'antd';
+import { Button, Flex, Input, Radio } from 'antd';
 import { parseAsBoolean, parseAsString, useQueryState } from 'nuqs';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,13 +49,24 @@ export function MyRequestsTab() {
                 dataSource={tableData}
                 columns={columns}
                 subject={t('requests')}
-                emptyState={{
-                    icon: <CarryOutOutlined />,
-                    title: t('No requests yet'),
-                    description: t(
-                        'Access you request to Output Ports appears here, together with the decision on it.',
-                    ),
-                }}
+                emptyState={
+                    openRequestsOnly
+                        ? {
+                              icon: <CarryOutOutlined />,
+                              title: t('No open requests'),
+                              description: t('Access you request appears here until someone decides on it.'),
+                              action: (
+                                  <Button onClick={() => setOpenRequestsOnly(false)}>{t('Show all requests')}</Button>
+                              ),
+                          }
+                        : {
+                              icon: <CarryOutOutlined />,
+                              title: t('No requests yet'),
+                              description: t(
+                                  'Access you request to Output Ports appears here, together with the decision on it.',
+                              ),
+                          }
+                }
                 filter={searchFilter(searchTerm, setSearchTerm)}
                 size="small"
                 pagination={{

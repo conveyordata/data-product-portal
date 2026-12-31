@@ -90,7 +90,7 @@ export const IdentityForm = ({ setSelectedIdentityId, cartOutputPorts, alreadyRe
         if (isSuccess) {
             dispatch(clearCart());
             dispatchMessage({ content: t('Your requests have successfully been created.'), type: 'success' });
-            navigate(`${ApplicationPaths.Studio}?tab=${TabKeys.MyRequests}`);
+            navigate(`${ApplicationPaths.Studio}?tab=${TabKeys.MyRequests}&openRequestsOnly=false`);
         }
     }, [isSuccess, dispatch, navigate, t]);
 
