@@ -130,13 +130,13 @@ func (s *AccessDuration) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := s.AbstractDataProductType.Validate(); err != nil {
+		if err := s.ConsumerType.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "abstract_data_product_type",
+			Name:  "consumer_type",
 			Error: err,
 		})
 	}
@@ -155,6 +155,19 @@ func (s *AccessDuration) Validate() error {
 		return &validate.Error{Fields: failures}
 	}
 	return nil
+}
+
+func (s AccessDurationConsumerType) Validate() error {
+	switch s {
+	case "data_products":
+		return nil
+	case "explorations":
+		return nil
+	case "identities":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
 }
 
 func (s AccessDurationType) Validate() error {
@@ -862,6 +875,17 @@ func (s *CreateOutputPortRequest) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "exploration_access_duration_type",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.IdentityAccessDurationType.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity_access_duration_type",
 			Error: err,
 		})
 	}
@@ -3233,6 +3257,17 @@ func (s *GetOutputPortAccessDurationsResponse) Validate() error {
 			Error: err,
 		})
 	}
+	if err := func() error {
+		if err := s.IdentityAccessDuration.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity_access_duration",
+			Error: err,
+		})
+	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}
 	}
@@ -3286,6 +3321,17 @@ func (s *GetOutputPortResponse) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "exploration_access_duration_type",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.IdentityAccessDurationType.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity_access_duration_type",
 			Error: err,
 		})
 	}
@@ -3493,6 +3539,17 @@ func (s *GetOutputPortsResponseItem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "exploration_access_duration_type",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.IdentityAccessDurationType.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity_access_duration_type",
 			Error: err,
 		})
 	}
@@ -6400,6 +6457,17 @@ func (s *OutputPortUpdate) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "exploration_access_duration_type",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.IdentityAccessDurationType.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "identity_access_duration_type",
 			Error: err,
 		})
 	}

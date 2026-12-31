@@ -28,7 +28,7 @@ A direct grant also restores access for consumers whose earlier access was denie
 The consumer's team and the other Output Port owners are notified when access is granted.
 The owner of the data always stays in control, and can **revoke** a consumer's access at any time.
 
-An Output Port owner can also grant a user or group access, when every Technical Asset of the Output Port allows Users and groups. An admin sets this per Technical Asset type under **Settings → Access Policy → Consumer Access**. Such a grant is permanent, and the Output Port's team is notified. Machine users can't be granted access this way; they consume through a Data Product. Deleting a group removes its access.
+An Output Port owner can also grant a user or group access, when every Technical Asset of the Output Port allows Users and groups. An admin sets this per Technical Asset type under **Settings → Access Policy → Consumer Access**. The Output Port's team is notified. Machine users can't be granted access this way; they consume through a Data Product. Deleting a group removes its access.
 
 Access can be granted **permanently** or **time-bound** (valid for a limited number of days), depending on the portal's [Access Duration Policy](./output-ports#access-duration-policy) for the consuming type and what the requester asked for.
 A time-bound grant goes through a lifecycle: requested, then approved or denied, and — once approved — either renewed before it lapses, revoked, or left to expire.

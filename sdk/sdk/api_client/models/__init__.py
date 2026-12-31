@@ -5,6 +5,7 @@ from .abstract_data_product_input_port import AbstractDataProductInputPort
 from .abstract_data_product_status import AbstractDataProductStatus
 from .abstract_data_product_type import AbstractDataProductType
 from .access_duration import AccessDuration
+from .access_duration_consumer_type import AccessDurationConsumerType
 from .access_duration_type import AccessDurationType
 from .access_duration_update import AccessDurationUpdate
 from .access_mode import AccessMode
@@ -504,6 +505,7 @@ __all__ = (
     "AbstractDataProductStatus",
     "AbstractDataProductType",
     "AccessDuration",
+    "AccessDurationConsumerType",
     "AccessDurationType",
     "AccessDurationUpdate",
     "AccessMode",

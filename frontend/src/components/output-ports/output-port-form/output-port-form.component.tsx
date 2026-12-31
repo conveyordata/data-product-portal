@@ -27,8 +27,8 @@ import { FORM_GRID_WRAPPER_COLS, MAX_DESCRIPTION_INPUT_LENGTH } from '@/constant
 import { TabKeys } from '@/pages/data-product/components/data-product-tabs/data-product-tabkeys';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
-    AbstractDataProductType,
     type AccessDuration,
+    AccessDurationConsumerType,
     AccessDurationType,
     useGetAllAccessDurationsQuery,
     useIsTimeBoundAccessEnabledQuery,
@@ -68,25 +68,28 @@ import { isUserIdentity } from '@/utils/identity.ts';
 import styles from './output-port-form.module.scss';
 
 const PRODUCT_TYPE_LABELS: Record<string, string> = {
-    [AbstractDataProductType.DataProducts]: 'Data Products',
-    [AbstractDataProductType.Explorations]: 'Explorations',
+    [AccessDurationConsumerType.DataProducts]: 'Data Products',
+    [AccessDurationConsumerType.Explorations]: 'Explorations',
+    [AccessDurationConsumerType.Identities]: 'Users and groups',
 };
 
-const FIELD_NAMES: Partial<
-    Record<AbstractDataProductType, 'data_product_access_duration_type' | 'exploration_access_duration_type'>
+const FIELD_NAMES: Record<
+    AccessDurationConsumerType,
+    'data_product_access_duration_type' | 'exploration_access_duration_type' | 'identity_access_duration_type'
 > = {
-    [AbstractDataProductType.DataProducts]: 'data_product_access_duration_type',
-    [AbstractDataProductType.Explorations]: 'exploration_access_duration_type',
+    [AccessDurationConsumerType.DataProducts]: 'data_product_access_duration_type',
+    [AccessDurationConsumerType.Explorations]: 'exploration_access_duration_type',
+    [AccessDurationConsumerType.Identities]: 'identity_access_duration_type',
 };
 
 export function AccessDurationSection({
-    abstractDataProductType,
+    consumerType,
     accessDurations,
     value,
     onChange,
     block = true,
 }: {
-    abstractDataProductType: AbstractDataProductType;
+    consumerType: AccessDurationConsumerType;
     accessDurations: AccessDuration[];
     value?: AccessDurationType;
     onChange?: (value: AccessDurationType) => void;
@@ -131,7 +134,7 @@ export function AccessDurationSection({
             optionType="button"
             block={block}
             onChange={(e) => onChange?.(e.target.value)}
-            key={`${abstractDataProductType}-access-duration`}
+            key={`${consumerType}-access-duration`}
         />
     );
 }
@@ -142,16 +145,14 @@ function AccessDurationInfo({ mode }: { mode: 'create' | 'edit' }) {
     const { data: enabledState } = useIsTimeBoundAccessEnabledQuery();
     const enabled = enabledState?.enabled ?? true;
 
-    const productTypes = [AbstractDataProductType.DataProducts, AbstractDataProductType.Explorations] as const;
+    const consumerTypes = Object.values(AccessDurationConsumerType);
 
-    const sections = productTypes
-        .map((abstractDataProductType) => {
-            const accessDurations = allDurations.filter(
-                (d) => d.abstract_data_product_type === abstractDataProductType,
-            );
+    const sections = consumerTypes
+        .map((consumerType) => {
+            const accessDurations = allDurations.filter((d) => d.consumer_type === consumerType);
             const defaultRow = accessDurations.find((r) => r.is_default);
             return {
-                abstractDataProductType,
+                consumerType,
                 accessDurations,
                 initialValue: defaultRow?.access_duration_type ?? AccessDurationType.Permanent,
             };
@@ -172,21 +173,18 @@ function AccessDurationInfo({ mode }: { mode: 'create' | 'edit' }) {
 
     return (
         <>
-            {sections.map(({ abstractDataProductType, accessDurations, initialValue }) => (
+            {sections.map(({ consumerType, accessDurations, initialValue }) => (
                 <Form.Item
-                    key={abstractDataProductType}
-                    name={FIELD_NAMES[abstractDataProductType as keyof typeof FIELD_NAMES]}
+                    key={consumerType}
+                    name={FIELD_NAMES[consumerType]}
                     initialValue={initialValue}
                     required
-                    label={t('{{type}} Access Duration', { type: PRODUCT_TYPE_LABELS[abstractDataProductType] })}
+                    label={t('{{type}} Access Duration', { type: t(PRODUCT_TYPE_LABELS[consumerType]) })}
                     tooltip={t(
                         'Access duration policy configured by the administrator. This applies when someone requests access to this Output Port.',
                     )}
                 >
-                    <AccessDurationSection
-                        abstractDataProductType={abstractDataProductType}
-                        accessDurations={accessDurations}
-                    />
+                    <AccessDurationSection consumerType={consumerType} accessDurations={accessDurations} />
                 </Form.Item>
             ))}
             {mode === 'edit' && (
@@ -396,6 +394,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
                     access_type_id: values.access_type_id,
                     data_product_access_duration_type: values.data_product_access_duration_type,
                     exploration_access_duration_type: values.exploration_access_duration_type,
+                    identity_access_duration_type: values.identity_access_duration_type,
                 };
                 const response = await createDataset({
                     dataProductId: dataProduct.id,
@@ -425,6 +424,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
                     access_type_id: values.access_type_id,
                     data_product_access_duration_type: values.data_product_access_duration_type,
                     exploration_access_duration_type: values.exploration_access_duration_type,
+                    identity_access_duration_type: values.identity_access_duration_type,
                 };
 
                 const response = await updateDataset({
@@ -530,6 +530,7 @@ export function OutputPortForm({ mode, modalCallbackOnSubmit, formRef, outputPor
         owners: ownerIds,
         data_product_access_duration_type: currentOutputPort?.data_product_access_duration_type,
         exploration_access_duration_type: currentOutputPort?.exploration_access_duration_type,
+        identity_access_duration_type: currentOutputPort?.identity_access_duration_type,
     };
 
     return (

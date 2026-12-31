@@ -16,7 +16,7 @@ import {
 import { DESCRIPTIONS_LABEL_WIDTH } from '@/constants/form.constants.ts';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
-    AbstractDataProductType,
+    AccessDurationConsumerType,
     useGetAllAccessDurationsQuery,
 } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import { DataProductVisibility, useGetDataProductQuery } from '@/store/api/services/generated/dataProductsApi.ts';
@@ -65,6 +65,7 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
     const [accessTypeId, setAccessTypeId] = useState(outputPort?.access_type.id);
     const [dataProductDuration, setDataProductDuration] = useState(outputPort?.data_product_access_duration_type);
     const [explorationDuration, setExplorationDuration] = useState(outputPort?.exploration_access_duration_type);
+    const [identityDuration, setIdentityDuration] = useState(outputPort?.identity_access_duration_type);
 
     useEffect(() => setAccessTypeId(outputPort?.access_type.id), [outputPort?.access_type.id]);
     useEffect(
@@ -74,6 +75,10 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
     useEffect(
         () => setExplorationDuration(outputPort?.exploration_access_duration_type),
         [outputPort?.exploration_access_duration_type],
+    );
+    useEffect(
+        () => setIdentityDuration(outputPort?.identity_access_duration_type),
+        [outputPort?.identity_access_duration_type],
     );
 
     if (isLoading) {
@@ -88,7 +93,10 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
         partial: Partial<
             Pick<
                 OutputPortUpdate,
-                'access_type_id' | 'data_product_access_duration_type' | 'exploration_access_duration_type'
+                | 'access_type_id'
+                | 'data_product_access_duration_type'
+                | 'exploration_access_duration_type'
+                | 'identity_access_duration_type'
             >
         >,
         revert: () => void,
@@ -107,6 +115,7 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
                     access_type_id: outputPort.access_type.id,
                     data_product_access_duration_type: outputPort.data_product_access_duration_type,
                     exploration_access_duration_type: outputPort.exploration_access_duration_type,
+                    identity_access_duration_type: outputPort.identity_access_duration_type,
                     ...partial,
                 },
             }).unwrap();
@@ -117,8 +126,8 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
         }
     }
 
-    const durationsFor = (abstractDataProductType: AbstractDataProductType) =>
-        allDurations.filter((d) => d.abstract_data_product_type === abstractDataProductType);
+    const durationsFor = (consumerType: AccessDurationConsumerType) =>
+        allDurations.filter((d) => d.consumer_type === consumerType);
 
     const labelWithTooltip = (label: string, tooltip: string) => (
         <Flex align="center" gap="small">
@@ -163,8 +172,8 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
                       span: 2,
                       children: canEditAccess ? (
                           <AccessDurationSection
-                              abstractDataProductType={AbstractDataProductType.DataProducts}
-                              accessDurations={durationsFor(AbstractDataProductType.DataProducts)}
+                              consumerType={AccessDurationConsumerType.DataProducts}
+                              accessDurations={durationsFor(AccessDurationConsumerType.DataProducts)}
                               value={dataProductDuration}
                               onChange={(value) => {
                                   const previous = dataProductDuration;
@@ -186,8 +195,8 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
                       span: 2,
                       children: canEditAccess ? (
                           <AccessDurationSection
-                              abstractDataProductType={AbstractDataProductType.Explorations}
-                              accessDurations={durationsFor(AbstractDataProductType.Explorations)}
+                              consumerType={AccessDurationConsumerType.Explorations}
+                              accessDurations={durationsFor(AccessDurationConsumerType.Explorations)}
                               value={explorationDuration}
                               onChange={(value) => {
                                   const previous = explorationDuration;
@@ -200,6 +209,29 @@ export function SettingsTab({ outputPortId, dataProductId }: Props) {
                       ) : (
                           <Typography.Text>
                               {formatAccessDuration(accessDurations.exploration_access_duration, t)}
+                          </Typography.Text>
+                      ),
+                  },
+                  {
+                      key: 'access-duration-identities',
+                      label: labelWithTooltip(t('Users and groups Access Duration'), durationTooltip),
+                      span: 2,
+                      children: canEditAccess ? (
+                          <AccessDurationSection
+                              consumerType={AccessDurationConsumerType.Identities}
+                              accessDurations={durationsFor(AccessDurationConsumerType.Identities)}
+                              value={identityDuration}
+                              onChange={(value) => {
+                                  const previous = identityDuration;
+                                  setIdentityDuration(value);
+                                  saveAccessField({ identity_access_duration_type: value }, () =>
+                                      setIdentityDuration(previous),
+                                  );
+                              }}
+                          />
+                      ) : (
+                          <Typography.Text>
+                              {formatAccessDuration(accessDurations.identity_access_duration, t)}
                           </Typography.Text>
                       ),
                   },

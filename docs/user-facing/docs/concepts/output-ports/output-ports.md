@@ -29,7 +29,9 @@ An Output Port might contain:
 
 ### Access Duration Policy
 
-Portal admins configure the default access duration per consumer type (Data Products vs. Explorations) under **Settings → Access Policy → Access Durations**: whether access defaults to permanent or time-bound, the default number of days, and whether requesters are allowed to ask for the alternative duration type instead.
+Portal admins configure the default access duration per consumer type (Data Products, Explorations, and Users and groups) under **Settings → Access Policy → Access Durations**: whether access defaults to permanent or time-bound, the default number of days, and whether requesters are allowed to ask for the alternative duration type instead.
+
+Access for users and groups starts as permanent. Changing its duration applies to new requests, grants and renewals; existing access keeps its end date. When access of a user or group expires soon, the user or the group's members and the person who requested it are notified, and the Output Port owner can renew it on the **Consumers** tab.
 
 The "expiring soon" warning shown to consumers before a time-bound grant lapses defaults to 14 days out, and can be changed via the `EXPIRING_SOON_THRESHOLD_DAYS` environment variable.
 

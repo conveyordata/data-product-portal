@@ -2809,8 +2809,8 @@ INNER JOIN (
     ON o.output_port_id = '{{ feature_usage_metrics_weekly }}'::uuid AND o.name = p.schema_name;
 
 -- PRODUCER view: new John-owned output port on DEI Insights Dashboard
-INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, lifecycle_id, deleted_at)
-VALUES ('22222222-2222-4222-8222-222222222222', 'timebound_access_duration', '{{ dei_insights_dashboard }}'::uuid, 'Timebound access example', 'Example dataset showing time-limited access to an output port', 'Output port showcasing all access renewal states from the producer side.', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, '{{ data_product_lifecycle_id }}'::uuid, NULL);
+INSERT INTO public.datasets (id, namespace, data_product_id, name, description, about, status, access_function, access_type_id, created_on, updated_on, lifecycle_id, deleted_at, identity_access_duration_type)
+VALUES ('22222222-2222-4222-8222-222222222222', 'timebound_access_duration', '{{ dei_insights_dashboard }}'::uuid, 'Timebound access example', 'Example dataset showing time-limited access to an output port', 'Output port showcasing all access renewal states from the producer side.', 'ACTIVE', 'RESTRICTED', '{{ restricted_access_type_id }}'::uuid, timezone('utc'::text, current_timestamp), NULL, '{{ data_product_lifecycle_id }}'::uuid, NULL, 'time_bound');
 
 -- John owns the output port so he can approve/revoke consumer requests on it
 INSERT INTO public.role_assignments_dataset (id, dataset_id, data_product_id, user_id, role_id, decision, requested_by_id, requested_on, decided_by_id, decided_on, created_on, updated_on, deleted_at)
@@ -3057,6 +3057,45 @@ SELECT
     timezone('utc'::text, current_timestamp),
     NULL
 FROM link;
+
+-- Producer view, users and groups: pending, approved, expiring soon and expired
+WITH cases (identity_id, status, decision, justification, requested_by_id, valid_from, valid_until) AS (
+    VALUES
+    ('{{ bob_id }}'::uuid, 'PENDING', 'PENDING', 'User: initial request pending', '{{ bob_id }}'::uuid, NULL::date, NULL::date),
+    ('{{ alice_id }}'::uuid, 'APPROVED', 'APPROVED', 'User: approved, active grant', '{{ alice_id }}'::uuid, current_date, current_date + 30),
+    ('{{ data_engineering_group_id }}'::uuid, 'APPROVED', 'APPROVED', 'Group: approved, active grant expiring soon', '{{ alice_id }}'::uuid, current_date - 23, current_date + 7),
+    ('{{ jane_id }}'::uuid, 'EXPIRED', 'APPROVED', 'User: grant expired, no renewal requested', '{{ jane_id }}'::uuid, current_date - 60, current_date - 30)
+),
+
+links AS (
+    INSERT INTO public.input_ports (id, consuming_identity_id, dataset_id, status, created_on)
+    SELECT
+        gen_random_uuid(),
+        cases.identity_id,
+        '22222222-2222-4222-8222-222222222222'::uuid,
+        cases.status,
+        timezone('utc'::text, current_timestamp)
+    FROM cases
+    RETURNING id, consuming_identity_id
+)
+
+INSERT INTO public.input_port_requests (id, input_port_id, decision, justification, access_duration_type, requested_duration_days, requested_by_id, requested_on, decided_by_id, decided_on, valid_from, valid_until, created_on)
+SELECT
+    gen_random_uuid(),
+    links.id,
+    cases.decision,
+    cases.justification,
+    'TIME_BOUND',
+    30,
+    cases.requested_by_id,
+    coalesce(cases.valid_from, timezone('utc'::text, current_timestamp)),
+    CASE WHEN cases.decision = 'APPROVED' THEN '{{ john_id }}'::uuid END,
+    cases.valid_from AS decided_on,
+    cases.valid_from,
+    cases.valid_until,
+    timezone('utc'::text, current_timestamp)
+FROM links
+INNER JOIN cases ON links.consuming_identity_id = cases.identity_id;
 
 -- CONSUMER view: DEI Insights Dashboard consumes 8 existing output ports (requested by John)
 -- Consumer case 1 - Pending - output port: Revenue Dashboard Summary
@@ -3321,8 +3360,11 @@ SELECT
     NULL
 FROM link;
 
-INSERT INTO public.access_durations (id, abstract_data_product_type, access_duration_type, is_default, created_on)
+INSERT INTO public.access_durations (id, consumer_type, access_duration_type, is_default, created_on)
 VALUES (gen_random_uuid(), 'explorations', 'permanent', FALSE, timezone('utc'::text, current_timestamp));
+
+INSERT INTO public.access_durations (id, consumer_type, access_duration_type, days, is_default, created_on)
+VALUES (gen_random_uuid(), 'identities', 'time_bound', 30, FALSE, timezone('utc'::text, current_timestamp));
 
 INSERT INTO public.data_product_environments (data_product_id, environment_id, creation_date)
 VALUES ('{{ demo_product_environments_dp_id }}'::uuid, '{{ returned_environment_id_dev }}'::uuid, timezone('utc'::text, current_timestamp));

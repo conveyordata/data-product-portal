@@ -23,6 +23,7 @@ class CreateOutputPortRequest:
         access_type_id (UUID):
         data_product_access_duration_type (AccessDurationType):
         exploration_access_duration_type (AccessDurationType):
+        identity_access_duration_type (AccessDurationType):
         tag_ids (list[UUID]):
         owners (list[UUID]):
         about (None | str | Unset):
@@ -35,6 +36,7 @@ class CreateOutputPortRequest:
     access_type_id: UUID
     data_product_access_duration_type: AccessDurationType
     exploration_access_duration_type: AccessDurationType
+    identity_access_duration_type: AccessDurationType
     tag_ids: list[UUID]
     owners: list[UUID]
     about: None | str | Unset = UNSET
@@ -53,6 +55,8 @@ class CreateOutputPortRequest:
         data_product_access_duration_type = self.data_product_access_duration_type.value
 
         exploration_access_duration_type = self.exploration_access_duration_type.value
+
+        identity_access_duration_type = self.identity_access_duration_type.value
 
         tag_ids = []
         for tag_ids_item_data in self.tag_ids:
@@ -88,6 +92,7 @@ class CreateOutputPortRequest:
                 "access_type_id": access_type_id,
                 "data_product_access_duration_type": data_product_access_duration_type,
                 "exploration_access_duration_type": exploration_access_duration_type,
+                "identity_access_duration_type": identity_access_duration_type,
                 "tag_ids": tag_ids,
                 "owners": owners,
             }
@@ -116,6 +121,10 @@ class CreateOutputPortRequest:
 
         exploration_access_duration_type = AccessDurationType(
             d.pop("exploration_access_duration_type")
+        )
+
+        identity_access_duration_type = AccessDurationType(
+            d.pop("identity_access_duration_type")
         )
 
         tag_ids = []
@@ -165,6 +174,7 @@ class CreateOutputPortRequest:
             access_type_id=access_type_id,
             data_product_access_duration_type=data_product_access_duration_type,
             exploration_access_duration_type=exploration_access_duration_type,
+            identity_access_duration_type=identity_access_duration_type,
             tag_ids=tag_ids,
             owners=owners,
             about=about,

@@ -4517,11 +4517,20 @@
             }
           },
           "409": {
-            "description": "This Output Port can't be consumed by Data Products and Explorations",
+            "description": "Possible errors",
             "content": {
               "application/json": {
-                "example": {
-                  "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                "examples": {
+                  "this_output_port_can_t_be_consumed_by_data_products_and_explorations": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by Data Products and Explorations"
+                    }
+                  },
+                  "this_output_port_can_t_be_consumed_by_users_and_groups": {
+                    "value": {
+                      "detail": "This Output Port can't be consumed by users and groups"
+                    }
+                  }
                 }
               }
             }
@@ -9910,7 +9919,7 @@
         }
       }
     },
-    "/api/v2/configuration/access_durations/{abstract_data_product_type}/default": {
+    "/api/v2/configuration/access_durations/{consumer_type}/default": {
       "get": {
         "tags": [
           "Configuration - Access Durations"
@@ -9919,11 +9928,11 @@
         "operationId": "get_default_access_duration",
         "parameters": [
           {
-            "name": "abstract_data_product_type",
+            "name": "consumer_type",
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/AbstractDataProductType"
+              "$ref": "#/components/schemas/AccessDurationConsumerType"
             }
           }
         ],
@@ -9982,7 +9991,7 @@
         }
       }
     },
-    "/api/v2/configuration/access_durations/{abstract_data_product_type}": {
+    "/api/v2/configuration/access_durations/{consumer_type}": {
       "put": {
         "tags": [
           "Configuration - Access Durations"
@@ -9991,11 +10000,11 @@
         "operationId": "update_access_duration",
         "parameters": [
           {
-            "name": "abstract_data_product_type",
+            "name": "consumer_type",
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/AbstractDataProductType"
+              "$ref": "#/components/schemas/AccessDurationConsumerType"
             }
           }
         ],
@@ -11545,8 +11554,8 @@
             "format": "uuid",
             "title": "Id"
           },
-          "abstract_data_product_type": {
-            "$ref": "#/components/schemas/AbstractDataProductType"
+          "consumer_type": {
+            "$ref": "#/components/schemas/AccessDurationConsumerType"
           },
           "access_duration_type": {
             "$ref": "#/components/schemas/AccessDurationType"
@@ -11570,12 +11579,21 @@
         "type": "object",
         "required": [
           "id",
-          "abstract_data_product_type",
+          "consumer_type",
           "access_duration_type",
           "days",
           "is_default"
         ],
         "title": "AccessDuration"
+      },
+      "AccessDurationConsumerType": {
+        "type": "string",
+        "enum": [
+          "data_products",
+          "explorations",
+          "identities"
+        ],
+        "title": "AccessDurationConsumerType"
       },
       "AccessDurationType": {
         "type": "string",
@@ -12947,6 +12965,9 @@
           "exploration_access_duration_type": {
             "$ref": "#/components/schemas/AccessDurationType"
           },
+          "identity_access_duration_type": {
+            "$ref": "#/components/schemas/AccessDurationType"
+          },
           "about": {
             "anyOf": [
               {
@@ -12996,6 +13017,7 @@
           "access_type_id",
           "data_product_access_duration_type",
           "exploration_access_duration_type",
+          "identity_access_duration_type",
           "tag_ids",
           "owners"
         ],
@@ -16108,13 +16130,17 @@
           },
           "exploration_access_duration": {
             "$ref": "#/components/schemas/OutputPortAccessDuration"
+          },
+          "identity_access_duration": {
+            "$ref": "#/components/schemas/OutputPortAccessDuration"
           }
         },
         "type": "object",
         "required": [
           "id",
           "data_product_access_duration",
-          "exploration_access_duration"
+          "exploration_access_duration",
+          "identity_access_duration"
         ],
         "title": "GetOutputPortAccessDurationsResponse"
       },
@@ -16158,6 +16184,9 @@
             "$ref": "#/components/schemas/AccessDurationType"
           },
           "exploration_access_duration_type": {
+            "$ref": "#/components/schemas/AccessDurationType"
+          },
+          "identity_access_duration_type": {
             "$ref": "#/components/schemas/AccessDurationType"
           },
           "data_product_id": {
@@ -16240,6 +16269,7 @@
           "access_type",
           "data_product_access_duration_type",
           "exploration_access_duration_type",
+          "identity_access_duration_type",
           "data_product_id",
           "tags",
           "domain",
@@ -16311,6 +16341,9 @@
           "exploration_access_duration_type": {
             "$ref": "#/components/schemas/AccessDurationType"
           },
+          "identity_access_duration_type": {
+            "$ref": "#/components/schemas/AccessDurationType"
+          },
           "data_product_id": {
             "type": "string",
             "format": "uuid",
@@ -16380,6 +16413,7 @@
           "access_type",
           "data_product_access_duration_type",
           "exploration_access_duration_type",
+          "identity_access_duration_type",
           "data_product_id",
           "tags",
           "domain",
@@ -19551,6 +19585,9 @@
           "exploration_access_duration_type": {
             "$ref": "#/components/schemas/AccessDurationType"
           },
+          "identity_access_duration_type": {
+            "$ref": "#/components/schemas/AccessDurationType"
+          },
           "about": {
             "anyOf": [
               {
@@ -19591,6 +19628,7 @@
           "access_type_id",
           "data_product_access_duration_type",
           "exploration_access_duration_type",
+          "identity_access_duration_type",
           "tag_ids"
         ],
         "title": "OutputPortUpdate"
@@ -19979,15 +20017,31 @@
       "RenewOutputPortAsInputPortRequest": {
         "properties": {
           "consuming_data_product_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Consuming Data Product Id"
+          },
+          "consuming_identity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consuming Identity Id"
           }
         },
         "type": "object",
-        "required": [
-          "consuming_data_product_id"
-        ],
         "title": "RenewOutputPortAsInputPortRequest"
       },
       "RenewalStatus": {

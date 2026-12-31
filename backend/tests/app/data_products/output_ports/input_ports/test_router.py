@@ -19,7 +19,10 @@ from app.abstract_data_product.service import AbstractDataProductService
 from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import DecisionStatus
 from app.authorization.roles.schema import Scope
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.core.authz import REDACTION_VALUE, Action, Authorization
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
@@ -509,7 +512,7 @@ class TestInputPortsRouter:
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )
@@ -546,7 +549,7 @@ class TestInputPortsRouter:
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )
@@ -1107,7 +1110,7 @@ class TestInputPortsRouter:
 
     def test_renew_output_port_as_input_port__time_bound_gets_new_period(self, client):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )

@@ -1,7 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import {
-    AbstractDataProductType,
     type AccessDuration,
+    AccessDurationConsumerType,
     AccessDurationType,
 } from '@/store/api/services/generated/configurationAccessDurationsApi.ts';
 import { server } from '@/tests/mocks/server.ts';
@@ -9,16 +9,23 @@ import { server } from '@/tests/mocks/server.ts';
 export const mockAccessDurations: AccessDuration[] = [
     {
         id: '1',
-        abstract_data_product_type: AbstractDataProductType.DataProducts,
+        consumer_type: AccessDurationConsumerType.DataProducts,
         access_duration_type: AccessDurationType.Permanent,
         days: null,
         is_default: true,
     },
     {
         id: '2',
-        abstract_data_product_type: AbstractDataProductType.Explorations,
+        consumer_type: AccessDurationConsumerType.Explorations,
         access_duration_type: AccessDurationType.TimeBound,
         days: 30,
+        is_default: true,
+    },
+    {
+        id: '3',
+        consumer_type: AccessDurationConsumerType.Identities,
+        access_duration_type: AccessDurationType.Permanent,
+        days: null,
         is_default: true,
     },
 ];
@@ -38,7 +45,7 @@ export const mockExpiringSoonThreshold = (days = 14) => {
 
 export const mockUpdateAccessDuration = (savedAccessDurations: AccessDuration[] = mockAccessDurations) => {
     server.use(
-        http.put('*/api/v2/configuration/access_durations/:abstractDataProductType', () => {
+        http.put('*/api/v2/configuration/access_durations/:consumerType', () => {
             return HttpResponse.json(savedAccessDurations);
         }),
     );

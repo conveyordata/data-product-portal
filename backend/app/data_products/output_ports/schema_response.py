@@ -41,6 +41,7 @@ class GetOutputPortAccessDurationsResponse(ORMModel):
     id: UUID
     data_product_access_duration: OutputPortAccessDuration
     exploration_access_duration: OutputPortAccessDuration
+    identity_access_duration: OutputPortAccessDuration
 
 
 class BaseOutputPortGet(ORMModel):
@@ -55,6 +56,7 @@ class BaseOutputPortGet(ORMModel):
     access_type: OutputPortAccessType
     data_product_access_duration_type: AccessDurationType
     exploration_access_duration_type: AccessDurationType
+    identity_access_duration_type: AccessDurationType
     data_product_id: UUID
 
     tags: list[Tag]

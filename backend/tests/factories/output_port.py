@@ -1,8 +1,10 @@
 import factory
 from faker import Faker
 
-from app.abstract_data_product.type import AbstractDataProductType
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
 from app.data_products.output_ports.status import OutputPortStatus
@@ -36,6 +38,7 @@ class OutputPortFactory(AuthorizationSyncedFactory, ModelFactory[OutputPort]):
     data_product = factory.SubFactory(DataProductFactory)
     data_product_access_duration_type = AccessDurationType.PERMANENT.value
     exploration_access_duration_type = AccessDurationType.PERMANENT.value
+    identity_access_duration_type = AccessDurationType.PERMANENT.value
 
     @factory.post_generation
     def tags(self, create, extracted, **kwargs):
@@ -57,19 +60,20 @@ class OutputPortFactory(AuthorizationSyncedFactory, ModelFactory[OutputPort]):
         if not create:
             return
 
-        for abstract_type, duration_type in (
+        for consumer_type, duration_type in (
             (
-                AbstractDataProductType.DATA_PRODUCT,
+                AccessDurationConsumerType.DATA_PRODUCT,
                 self.data_product_access_duration_type,
             ),
             (
-                AbstractDataProductType.EXPLORATION,
+                AccessDurationConsumerType.EXPLORATION,
                 self.exploration_access_duration_type,
             ),
+            (AccessDurationConsumerType.IDENTITY, self.identity_access_duration_type),
         ):
             if duration_type == AccessDurationType.PERMANENT:
                 AccessDurationFactory(
-                    abstract_data_product_type=abstract_type,
+                    consumer_type=consumer_type,
                     access_duration_type=AccessDurationType.PERMANENT,
                     days=None,
                 )

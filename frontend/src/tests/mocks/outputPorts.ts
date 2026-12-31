@@ -36,6 +36,7 @@ export const mockOutputPorts: GetOutputPortsResponseItem[] = [
         access_modes: [],
         data_product_access_duration_type: AccessDurationType.Permanent,
         exploration_access_duration_type: AccessDurationType.Permanent,
+        identity_access_duration_type: AccessDurationType.Permanent,
         allowed_consumers: AllowedConsumers.All,
     },
 ];

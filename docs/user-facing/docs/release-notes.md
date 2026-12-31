@@ -24,22 +24,23 @@ Under **Settings → Access Policy → Consumer Access**, an admin sets each typ
 - The upgrade sets Parameter Store to None and every other type to All. If your own plugin set `shareable=False`, set its type to None after upgrading. See [Adding integrations](./developer-guide/adding-integrations.md).
 - `GET /api/v2/plugins` returns `allowed_consumers` instead of `shareable`.
 
-#### Output Port owners can grant users and groups access ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269), [#5270](https://github.com/conveyordata/data-product-portal/pull/5270), [#5274](https://github.com/conveyordata/data-product-portal/pull/5274))
+#### Users and groups can consume Output Ports ([#5269](https://github.com/conveyordata/data-product-portal/pull/5269), [#5270](https://github.com/conveyordata/data-product-portal/pull/5270), [#5274](https://github.com/conveyordata/data-product-portal/pull/5274), [#5284](https://github.com/conveyordata/data-product-portal/pull/5284), [#5327](https://github.com/conveyordata/data-product-portal/pull/5327), [#5351](https://github.com/conveyordata/data-product-portal/pull/5351))
 
-If an Output Port allows Users and groups, its owner can grant them permanent access with **Add consumer** on the Consumers tab, or through the API or SDK by passing `consuming_identity_id` to the `grant` and `revoke` endpoints. Before anyone does this, update the SDK or CLI, as older clients expect every consumer to be a Data Product, and make sure your provisioner gives users and groups access.
+People no longer need a Data Product or Exploration to get access. This works for every Output Port that allows Users and groups.
 
-- `GET .../input_ports` on an Output Port and `input_port.event` leave the consuming Data Product fields empty for a user or group.
-- The `ReconcileEventHandler` in the SDK then reconciles the producing Data Product.
-- The user or the group's members are notified when they get or lose access, and get the Output Port's announcements.
+- **Request**: in the cart, **I want access for myself or others** requests access for you, someone else or a group.
+- **Grant**: Output Port owners give access with **Add consumer** on the Consumers tab.
+- **Duration**: access is permanent, unless an admin sets another default or allows an alternative under **Settings → Access Policy → Access Durations**. Owners choose between the allowed durations per Output Port and can renew access on the Consumers tab.
+- **Notifications**: the user or the group's members hear when they get or lose access and when it expires soon, and get the Output Port's announcements.
 
-#### People can request access for themselves, other people and groups ([#5284](https://github.com/conveyordata/data-product-portal/pull/5284), [#5327](https://github.com/conveyordata/data-product-portal/pull/5327))
+When you upgrade:
 
-In the cart, **I want access for myself or others** requests permanent access for you, someone else or a group, without a Data Product or Exploration. It's greyed out when an Output Port in the cart doesn't allow it. Through the API, use `POST /api/v2/users/{id}/input_ports` or `POST /api/v2/groups/{id}/input_ports`.
+- Update the SDK or CLI together with Portal. Older clients expect every consumer to be a Data Product, while Input Ports, `my_requests` and `pending_actions` now leave the consuming Data Product fields empty for a user or group.
+- Make sure your provisioner gives users and groups access. `input_port.event` also leaves those fields empty, and is also sent when such access is requested or denied, so check the status of the Input Port first. The `ReconcileEventHandler` in the SDK reconciles the producing Data Product.
+- Send `identity_access_duration_type` (`permanent` or `time_bound`) when you create or update an Output Port through the API.
+- In `/api/v2/configuration/access_durations`, read `consumer_type` instead of `abstract_data_product_type`. It can also be `identities`.
 
-- `GET /api/v2/users/current/pending_actions` and `GET /api/v2/users/current/my_requests` can return requests for a user or group, which leave the consuming Data Product fields empty. Update the SDK or CLI together with Portal.
-- `POST .../input_ports/approve` and `.../deny` take either `consuming_data_product_id` or `consuming_identity_id`.
-- `input_port.event` is also sent when access for a user or group is requested or denied, so your provisioner must check the status of the Input Port before it gives access.
-- A user is notified when someone else requests access for them, and the members of a group once the group has access.
+In the API, request access with `POST /api/v2/users/{id}/input_ports` or `POST /api/v2/groups/{id}/input_ports`. The `grant`, `approve`, `deny`, `renew` and `revoke` endpoints of an Output Port's Input Ports accept `consuming_identity_id` instead of the id of a Data Product.
 
 ### Features
 

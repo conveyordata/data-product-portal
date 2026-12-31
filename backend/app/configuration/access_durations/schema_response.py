@@ -1,13 +1,15 @@
 from uuid import UUID
 
-from app.abstract_data_product.type import AbstractDataProductType
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.shared.schema import ORMModel
 
 
 class AccessDuration(ORMModel):
     id: UUID
-    abstract_data_product_type: AbstractDataProductType
+    consumer_type: AccessDurationConsumerType
     access_duration_type: AccessDurationType
     days: int | None
     is_default: bool

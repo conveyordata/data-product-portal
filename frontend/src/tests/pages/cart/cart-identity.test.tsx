@@ -2,8 +2,11 @@ import { delay, HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cart from '@/pages/cart/cart.page.tsx';
 import {
+    AccessDurationType,
     AllowedConsumers,
+    type GetOutputPortAccessDurationsResponse,
     type GetOutputPortsResponseItem,
+    type OutputPortAccessDuration,
     OutputPortAccessFunction,
 } from '@/store/api/services/generated/dataProductsOutputPortsApi.ts';
 import { InputPortStatus } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
@@ -89,6 +92,20 @@ const pick = async (user: ReturnType<typeof userEvent.setup>, search: string, na
     await user.click(await screen.findByText(name, { selector: '.ant-select-item-option .ant-typography' }));
 };
 const submitButton = async () => (await screen.findByText(SUBMIT)).closest('button');
+
+const permanent = { access_duration_type: AccessDurationType.Permanent, days: -1 };
+
+const mockIdentityDuration = (identityDuration: OutputPortAccessDuration) =>
+    server.use(
+        http.get('*/api/v2/data_products/:dataProductId/output_ports/:id/access_durations', ({ params }) =>
+            HttpResponse.json<GetOutputPortAccessDurationsResponse>({
+                id: String(params.id),
+                data_product_access_duration: permanent,
+                exploration_access_duration: permanent,
+                identity_access_duration: identityDuration,
+            }),
+        ),
+    );
 
 describe('Cart for yourself or others', () => {
     beforeEach(() => localStorage.clear());
@@ -227,8 +244,19 @@ describe('Cart for yourself or others', () => {
         expect(await screen.findByText('Port a')).toBeInTheDocument();
     });
 
+    it('shows how long access for users and groups lasts in the summary', async () => {
+        const user = userEvent.setup();
+        mockIdentityDuration({ access_duration_type: AccessDurationType.TimeBound, days: 45 });
+        renderCart([{ id: 'a' }]);
+
+        await user.click(await screen.findByText(FOR_IDENTITIES));
+
+        expect(await screen.findByText('Timebound access (45 days)')).toBeInTheDocument();
+    });
+
     it('shows permanent access in the summary and no second row of tiles', async () => {
         const user = userEvent.setup();
+        mockIdentityDuration(permanent);
         renderCart([{ id: 'a' }]);
 
         await user.click(await screen.findByText(FOR_IDENTITIES));

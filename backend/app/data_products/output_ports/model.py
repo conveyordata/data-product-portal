@@ -225,6 +225,16 @@ class OutputPort(Base, BaseORM, EventTrackedMixin):
         nullable=False,
     )
 
+    identity_access_duration_type: Mapped[AccessDurationType] = mapped_column(
+        Enum(
+            AccessDurationType,
+            values_callable=lambda enum: [e.value for e in enum],
+            native_enum=False,
+            validate_strings=True,
+        ),
+        nullable=False,
+    )
+
     def to_event(self) -> OutputPortEvent:
         return OutputPortEvent(
             id=self.id,

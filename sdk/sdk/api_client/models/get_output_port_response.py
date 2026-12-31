@@ -37,6 +37,7 @@ class GetOutputPortResponse:
         access_type (OutputPortAccessType):
         data_product_access_duration_type (AccessDurationType):
         exploration_access_duration_type (AccessDurationType):
+        identity_access_duration_type (AccessDurationType):
         data_product_id (UUID):
         tags (list[Tag]):
         domain (Domain):
@@ -58,6 +59,7 @@ class GetOutputPortResponse:
     access_type: OutputPortAccessType
     data_product_access_duration_type: AccessDurationType
     exploration_access_duration_type: AccessDurationType
+    identity_access_duration_type: AccessDurationType
     data_product_id: UUID
     tags: list[Tag]
     domain: Domain
@@ -93,6 +95,8 @@ class GetOutputPortResponse:
         data_product_access_duration_type = self.data_product_access_duration_type.value
 
         exploration_access_duration_type = self.exploration_access_duration_type.value
+
+        identity_access_duration_type = self.identity_access_duration_type.value
 
         data_product_id = str(self.data_product_id)
 
@@ -147,6 +151,7 @@ class GetOutputPortResponse:
                 "access_type": access_type,
                 "data_product_access_duration_type": data_product_access_duration_type,
                 "exploration_access_duration_type": exploration_access_duration_type,
+                "identity_access_duration_type": identity_access_duration_type,
                 "data_product_id": data_product_id,
                 "tags": tags,
                 "domain": domain,
@@ -204,6 +209,10 @@ class GetOutputPortResponse:
 
         exploration_access_duration_type = AccessDurationType(
             d.pop("exploration_access_duration_type")
+        )
+
+        identity_access_duration_type = AccessDurationType(
+            d.pop("identity_access_duration_type")
         )
 
         data_product_id = UUID(d.pop("data_product_id"))
@@ -283,6 +292,7 @@ class GetOutputPortResponse:
             access_type=access_type,
             data_product_access_duration_type=data_product_access_duration_type,
             exploration_access_duration_type=exploration_access_duration_type,
+            identity_access_duration_type=identity_access_duration_type,
             data_product_id=data_product_id,
             tags=tags,
             domain=domain,

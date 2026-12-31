@@ -34,7 +34,7 @@ const injectedRtkApi = api.injectEndpoints({
       UpdateAccessDurationApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/v2/configuration/access_durations/${queryArg.abstractDataProductType}`,
+        url: `/api/v2/configuration/access_durations/${queryArg.consumerType}`,
         method: "PUT",
         body: queryArg.accessDurationUpdate,
       }),
@@ -51,14 +51,14 @@ export type GetExpiringSoonThresholdApiResponse =
 export type GetExpiringSoonThresholdApiArg = void;
 export type GetDefaultAccessDurationApiResponse =
   /** status 200 Successful Response */ AccessDuration;
-export type GetDefaultAccessDurationApiArg = AbstractDataProductType;
+export type GetDefaultAccessDurationApiArg = AccessDurationConsumerType;
 export type GetAllAccessDurationsApiResponse =
   /** status 200 Successful Response */ GetAccessDurationResponse;
 export type GetAllAccessDurationsApiArg = void;
 export type UpdateAccessDurationApiResponse =
   /** status 200 Successful Response */ UpdateAccessDurationResponse;
 export type UpdateAccessDurationApiArg = {
-  abstractDataProductType: AbstractDataProductType;
+  consumerType: AccessDurationConsumerType;
   accessDurationUpdate: AccessDurationUpdate;
 };
 export type TimeBoundAccessEnabledResponse = {
@@ -69,7 +69,7 @@ export type ExpiringSoonThresholdResponse = {
 };
 export type AccessDuration = {
   id: string;
-  abstract_data_product_type: AbstractDataProductType;
+  consumer_type: AccessDurationConsumerType;
   access_duration_type: AccessDurationType;
   days: number | null;
   is_default: boolean;
@@ -96,10 +96,10 @@ export type AccessDurationUpdate = {
   alternative_allowed: boolean;
   alternative_days?: number | null;
 };
-export enum AbstractDataProductType {
-  Unknown = "unknown",
+export enum AccessDurationConsumerType {
   DataProducts = "data_products",
   Explorations = "explorations",
+  Identities = "identities",
 }
 export enum AccessDurationType {
   Permanent = "permanent",

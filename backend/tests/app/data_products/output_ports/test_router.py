@@ -8,13 +8,15 @@ import pytest
 
 from app.abstract_data_product.input_ports.background_tasks import expire_input_ports
 from app.abstract_data_product.input_ports.enums import InputPortStatus
-from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.casbin.rules import ResourceRole
 from app.authorization.casbin.sources import OUTPUT_PORT_READER_ROLE
 from app.authorization.role_assignments.enums import AssignmentFilter, DecisionStatus
 from app.authorization.roles.schema import Scope
 from app.authorization.sync import AuthorizationSync
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.configuration.allowed_consumers.enums import AllowedConsumers
 from app.core.authz.actions import AuthorizationAction
 from app.data_products.model import DataProductVisibility
@@ -71,12 +73,13 @@ def data_product_with_user_allowed_to_add_output_port(**kwargs):
 
 @pytest.fixture
 def seed_time_bound_access_durations() -> None:
-    for adp_type in (
-        AbstractDataProductType.DATA_PRODUCT,
-        AbstractDataProductType.EXPLORATION,
+    for consumer_type in (
+        AccessDurationConsumerType.DATA_PRODUCT,
+        AccessDurationConsumerType.EXPLORATION,
+        AccessDurationConsumerType.IDENTITY,
     ):
         AccessDurationFactory(
-            abstract_data_product_type=adp_type,
+            consumer_type=consumer_type,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
             is_default=False,
@@ -96,6 +99,7 @@ def output_port_payload(seed_time_bound_access_durations):
         ],
         "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
         "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+        "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
     }
 
@@ -149,13 +153,14 @@ class TestOutputPortRouter:
         assert output_port.access_function == OutputPortAccessFunction.PRIVATE
         assert output_port.access_type_id == access_type.id
 
+    @pytest.mark.parametrize(
+        "field", ["exploration_access_duration_type", "identity_access_duration_type"]
+    )
     def test_create_output_port__unconfigured_access_duration_type(
-        self, output_port_payload, client
+        self, output_port_payload, client, field
     ):
         data_product = data_product_with_user_allowed_to_add_output_port()
-        output_port_payload["exploration_access_duration_type"] = (
-            AccessDurationType.PERMANENT.value
-        )
+        output_port_payload[field] = AccessDurationType.PERMANENT.value
         created_output_port = self.create_output_port(
             client, data_product.id, output_port_payload
         )
@@ -329,6 +334,7 @@ class TestOutputPortRouter:
             "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
         updated_dataset = self.update_output_port(
@@ -361,6 +367,7 @@ class TestOutputPortRouter:
             "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "about": None,
             "lifecycle_id": None,
         }
@@ -399,6 +406,7 @@ class TestOutputPortRouter:
             "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
             field: "",
         }
 
@@ -432,6 +440,7 @@ class TestOutputPortRouter:
             "access_type_id": str(access_type.id),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
         response = self.update_output_port(
@@ -464,6 +473,7 @@ class TestOutputPortRouter:
             "access_type_id": access_type_id(OutputPortAccessFunction.RESTRICTED),
             "data_product_access_duration_type": AccessDurationType.PERMANENT.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
         updated_output_port = self.update_output_port(
@@ -503,6 +513,7 @@ class TestOutputPortRouter:
             "tag_ids": [],
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
         for access_function, expected_status in HIDDEN_DATA_PRODUCT_ACCESS_STATUSES:
@@ -1092,6 +1103,7 @@ class TestOutputPortRouter:
             "access_type_id": access_type_id(OutputPortAccessFunction.UNRESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
         response = self.update_output_port(
@@ -1152,6 +1164,7 @@ class TestOutputPortRouter:
             "access_type_id": access_type_id(OutputPortAccessFunction.UNRESTRICTED),
             "data_product_access_duration_type": AccessDurationType.TIME_BOUND.value,
             "exploration_access_duration_type": AccessDurationType.TIME_BOUND.value,
+            "identity_access_duration_type": AccessDurationType.TIME_BOUND.value,
         }
 
         updated_dataset = self.update_output_port(
@@ -1316,18 +1329,24 @@ class TestOutputPortRouter:
     def test_time_bound_returns_configured_days(self, client):
         UserFactory(external_id=settings.DEFAULT_USERNAME)
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            consumer_type=AccessDurationConsumerType.EXPLORATION,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=14,
+        )
+        AccessDurationFactory(
+            consumer_type=AccessDurationConsumerType.IDENTITY,
+            access_duration_type=AccessDurationType.TIME_BOUND,
+            days=7,
         )
         ds = OutputPortFactory(
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
             exploration_access_duration_type=AccessDurationType.TIME_BOUND,
+            identity_access_duration_type=AccessDurationType.TIME_BOUND,
         )
 
         response = self.get_access_durations(client, ds.data_product_id, ds.id)
@@ -1341,6 +1360,10 @@ class TestOutputPortRouter:
         assert body["exploration_access_duration"] == {
             "access_duration_type": "time_bound",
             "days": 14,
+        }
+        assert body["identity_access_duration"] == {
+            "access_duration_type": "time_bound",
+            "days": 7,
         }
 
     def test_private_dataset_forbidden_for_non_member(self, client):

@@ -286,11 +286,11 @@ func (s *AbstractDataProductType) UnmarshalText(data []byte) error {
 
 // Ref: #/components/schemas/AccessDuration
 type AccessDuration struct {
-	ID                      uuid.UUID               `json:"id"`
-	AbstractDataProductType AbstractDataProductType `json:"abstract_data_product_type"`
-	AccessDurationType      AccessDurationType      `json:"access_duration_type"`
-	Days                    NilInt                  `json:"days"`
-	IsDefault               bool                    `json:"is_default"`
+	ID                 uuid.UUID                  `json:"id"`
+	ConsumerType       AccessDurationConsumerType `json:"consumer_type"`
+	AccessDurationType AccessDurationType         `json:"access_duration_type"`
+	Days               NilInt                     `json:"days"`
+	IsDefault          bool                       `json:"is_default"`
 }
 
 // GetID returns the value of ID.
@@ -298,9 +298,9 @@ func (s *AccessDuration) GetID() uuid.UUID {
 	return s.ID
 }
 
-// GetAbstractDataProductType returns the value of AbstractDataProductType.
-func (s *AccessDuration) GetAbstractDataProductType() AbstractDataProductType {
-	return s.AbstractDataProductType
+// GetConsumerType returns the value of ConsumerType.
+func (s *AccessDuration) GetConsumerType() AccessDurationConsumerType {
+	return s.ConsumerType
 }
 
 // GetAccessDurationType returns the value of AccessDurationType.
@@ -323,9 +323,9 @@ func (s *AccessDuration) SetID(val uuid.UUID) {
 	s.ID = val
 }
 
-// SetAbstractDataProductType sets the value of AbstractDataProductType.
-func (s *AccessDuration) SetAbstractDataProductType(val AbstractDataProductType) {
-	s.AbstractDataProductType = val
+// SetConsumerType sets the value of ConsumerType.
+func (s *AccessDuration) SetConsumerType(val AccessDurationConsumerType) {
+	s.ConsumerType = val
 }
 
 // SetAccessDurationType sets the value of AccessDurationType.
@@ -344,6 +344,55 @@ func (s *AccessDuration) SetIsDefault(val bool) {
 }
 
 func (*AccessDuration) getDefaultAccessDurationRes() {}
+
+// Ref: #/components/schemas/AccessDurationConsumerType
+type AccessDurationConsumerType string
+
+const (
+	AccessDurationConsumerTypeDataProducts AccessDurationConsumerType = "data_products"
+	AccessDurationConsumerTypeExplorations AccessDurationConsumerType = "explorations"
+	AccessDurationConsumerTypeIdentities   AccessDurationConsumerType = "identities"
+)
+
+// AllValues returns all AccessDurationConsumerType values.
+func (AccessDurationConsumerType) AllValues() []AccessDurationConsumerType {
+	return []AccessDurationConsumerType{
+		AccessDurationConsumerTypeDataProducts,
+		AccessDurationConsumerTypeExplorations,
+		AccessDurationConsumerTypeIdentities,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AccessDurationConsumerType) MarshalText() ([]byte, error) {
+	switch s {
+	case AccessDurationConsumerTypeDataProducts:
+		return []byte(s), nil
+	case AccessDurationConsumerTypeExplorations:
+		return []byte(s), nil
+	case AccessDurationConsumerTypeIdentities:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AccessDurationConsumerType) UnmarshalText(data []byte) error {
+	switch AccessDurationConsumerType(data) {
+	case AccessDurationConsumerTypeDataProducts:
+		*s = AccessDurationConsumerTypeDataProducts
+		return nil
+	case AccessDurationConsumerTypeExplorations:
+		*s = AccessDurationConsumerTypeExplorations
+		return nil
+	case AccessDurationConsumerTypeIdentities:
+		*s = AccessDurationConsumerTypeIdentities
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 // Ref: #/components/schemas/AccessDurationType
 type AccessDurationType string
@@ -1745,6 +1794,7 @@ type CreateOutputPortRequest struct {
 	AccessTypeID                  uuid.UUID                   `json:"access_type_id"`
 	DataProductAccessDurationType AccessDurationType          `json:"data_product_access_duration_type"`
 	ExplorationAccessDurationType AccessDurationType          `json:"exploration_access_duration_type"`
+	IdentityAccessDurationType    AccessDurationType          `json:"identity_access_duration_type"`
 	About                         OptNilString                `json:"about"`
 	LifecycleID                   OptNilUUID                  `json:"lifecycle_id"`
 	TagIds                        []uuid.UUID                 `json:"tag_ids"`
@@ -1779,6 +1829,11 @@ func (s *CreateOutputPortRequest) GetDataProductAccessDurationType() AccessDurat
 // GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
 func (s *CreateOutputPortRequest) GetExplorationAccessDurationType() AccessDurationType {
 	return s.ExplorationAccessDurationType
+}
+
+// GetIdentityAccessDurationType returns the value of IdentityAccessDurationType.
+func (s *CreateOutputPortRequest) GetIdentityAccessDurationType() AccessDurationType {
+	return s.IdentityAccessDurationType
 }
 
 // GetAbout returns the value of About.
@@ -1829,6 +1884,11 @@ func (s *CreateOutputPortRequest) SetDataProductAccessDurationType(val AccessDur
 // SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
 func (s *CreateOutputPortRequest) SetExplorationAccessDurationType(val AccessDurationType) {
 	s.ExplorationAccessDurationType = val
+}
+
+// SetIdentityAccessDurationType sets the value of IdentityAccessDurationType.
+func (s *CreateOutputPortRequest) SetIdentityAccessDurationType(val AccessDurationType) {
+	s.IdentityAccessDurationType = val
 }
 
 // SetAbout sets the value of About.
@@ -6262,6 +6322,7 @@ type GetOutputPortAccessDurationsResponse struct {
 	ID                        uuid.UUID                `json:"id"`
 	DataProductAccessDuration OutputPortAccessDuration `json:"data_product_access_duration"`
 	ExplorationAccessDuration OutputPortAccessDuration `json:"exploration_access_duration"`
+	IdentityAccessDuration    OutputPortAccessDuration `json:"identity_access_duration"`
 }
 
 // GetID returns the value of ID.
@@ -6279,6 +6340,11 @@ func (s *GetOutputPortAccessDurationsResponse) GetExplorationAccessDuration() Ou
 	return s.ExplorationAccessDuration
 }
 
+// GetIdentityAccessDuration returns the value of IdentityAccessDuration.
+func (s *GetOutputPortAccessDurationsResponse) GetIdentityAccessDuration() OutputPortAccessDuration {
+	return s.IdentityAccessDuration
+}
+
 // SetID sets the value of ID.
 func (s *GetOutputPortAccessDurationsResponse) SetID(val uuid.UUID) {
 	s.ID = val
@@ -6294,6 +6360,11 @@ func (s *GetOutputPortAccessDurationsResponse) SetExplorationAccessDuration(val 
 	s.ExplorationAccessDuration = val
 }
 
+// SetIdentityAccessDuration sets the value of IdentityAccessDuration.
+func (s *GetOutputPortAccessDurationsResponse) SetIdentityAccessDuration(val OutputPortAccessDuration) {
+	s.IdentityAccessDuration = val
+}
+
 func (*GetOutputPortAccessDurationsResponse) getOutputPortAccessDurationsRes() {}
 
 // Ref: #/components/schemas/GetOutputPortResponse
@@ -6307,6 +6378,7 @@ type GetOutputPortResponse struct {
 	AccessType                    OutputPortAccessType     `json:"access_type"`
 	DataProductAccessDurationType AccessDurationType       `json:"data_product_access_duration_type"`
 	ExplorationAccessDurationType AccessDurationType       `json:"exploration_access_duration_type"`
+	IdentityAccessDurationType    AccessDurationType       `json:"identity_access_duration_type"`
 	DataProductID                 uuid.UUID                `json:"data_product_id"`
 	Tags                          []Tag                    `json:"tags"`
 	Domain                        Domain                   `json:"domain"`
@@ -6362,6 +6434,11 @@ func (s *GetOutputPortResponse) GetDataProductAccessDurationType() AccessDuratio
 // GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
 func (s *GetOutputPortResponse) GetExplorationAccessDurationType() AccessDurationType {
 	return s.ExplorationAccessDurationType
+}
+
+// GetIdentityAccessDurationType returns the value of IdentityAccessDurationType.
+func (s *GetOutputPortResponse) GetIdentityAccessDurationType() AccessDurationType {
+	return s.IdentityAccessDurationType
 }
 
 // GetDataProductID returns the value of DataProductID.
@@ -6459,6 +6536,11 @@ func (s *GetOutputPortResponse) SetExplorationAccessDurationType(val AccessDurat
 	s.ExplorationAccessDurationType = val
 }
 
+// SetIdentityAccessDurationType sets the value of IdentityAccessDurationType.
+func (s *GetOutputPortResponse) SetIdentityAccessDurationType(val AccessDurationType) {
+	s.IdentityAccessDurationType = val
+}
+
 // SetDataProductID sets the value of DataProductID.
 func (s *GetOutputPortResponse) SetDataProductID(val uuid.UUID) {
 	s.DataProductID = val
@@ -6543,6 +6625,7 @@ type GetOutputPortsResponseItem struct {
 	AccessType                    OutputPortAccessType    `json:"access_type"`
 	DataProductAccessDurationType AccessDurationType      `json:"data_product_access_duration_type"`
 	ExplorationAccessDurationType AccessDurationType      `json:"exploration_access_duration_type"`
+	IdentityAccessDurationType    AccessDurationType      `json:"identity_access_duration_type"`
 	DataProductID                 uuid.UUID               `json:"data_product_id"`
 	Tags                          []Tag                   `json:"tags"`
 	Domain                        Domain                  `json:"domain"`
@@ -6598,6 +6681,11 @@ func (s *GetOutputPortsResponseItem) GetDataProductAccessDurationType() AccessDu
 // GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
 func (s *GetOutputPortsResponseItem) GetExplorationAccessDurationType() AccessDurationType {
 	return s.ExplorationAccessDurationType
+}
+
+// GetIdentityAccessDurationType returns the value of IdentityAccessDurationType.
+func (s *GetOutputPortsResponseItem) GetIdentityAccessDurationType() AccessDurationType {
+	return s.IdentityAccessDurationType
 }
 
 // GetDataProductID returns the value of DataProductID.
@@ -6693,6 +6781,11 @@ func (s *GetOutputPortsResponseItem) SetDataProductAccessDurationType(val Access
 // SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
 func (s *GetOutputPortsResponseItem) SetExplorationAccessDurationType(val AccessDurationType) {
 	s.ExplorationAccessDurationType = val
+}
+
+// SetIdentityAccessDurationType sets the value of IdentityAccessDurationType.
+func (s *GetOutputPortsResponseItem) SetIdentityAccessDurationType(val AccessDurationType) {
+	s.IdentityAccessDurationType = val
 }
 
 // SetDataProductID sets the value of DataProductID.
@@ -14688,6 +14781,7 @@ type OutputPortUpdate struct {
 	AccessTypeID                  uuid.UUID                   `json:"access_type_id"`
 	DataProductAccessDurationType AccessDurationType          `json:"data_product_access_duration_type"`
 	ExplorationAccessDurationType AccessDurationType          `json:"exploration_access_duration_type"`
+	IdentityAccessDurationType    AccessDurationType          `json:"identity_access_duration_type"`
 	About                         OptNilString                `json:"about"`
 	LifecycleID                   OptNilUUID                  `json:"lifecycle_id"`
 	TagIds                        []uuid.UUID                 `json:"tag_ids"`
@@ -14721,6 +14815,11 @@ func (s *OutputPortUpdate) GetDataProductAccessDurationType() AccessDurationType
 // GetExplorationAccessDurationType returns the value of ExplorationAccessDurationType.
 func (s *OutputPortUpdate) GetExplorationAccessDurationType() AccessDurationType {
 	return s.ExplorationAccessDurationType
+}
+
+// GetIdentityAccessDurationType returns the value of IdentityAccessDurationType.
+func (s *OutputPortUpdate) GetIdentityAccessDurationType() AccessDurationType {
+	return s.IdentityAccessDurationType
 }
 
 // GetAbout returns the value of About.
@@ -14766,6 +14865,11 @@ func (s *OutputPortUpdate) SetDataProductAccessDurationType(val AccessDurationTy
 // SetExplorationAccessDurationType sets the value of ExplorationAccessDurationType.
 func (s *OutputPortUpdate) SetExplorationAccessDurationType(val AccessDurationType) {
 	s.ExplorationAccessDurationType = val
+}
+
+// SetIdentityAccessDurationType sets the value of IdentityAccessDurationType.
+func (s *OutputPortUpdate) SetIdentityAccessDurationType(val AccessDurationType) {
+	s.IdentityAccessDurationType = val
 }
 
 // SetAbout sets the value of About.
@@ -15479,17 +15583,28 @@ func (*RenewOutputPortAsInputPortOKApplicationJSON) renewOutputPortAsInputPortRe
 
 // Ref: #/components/schemas/RenewOutputPortAsInputPortRequest
 type RenewOutputPortAsInputPortRequest struct {
-	ConsumingDataProductID uuid.UUID `json:"consuming_data_product_id"`
+	ConsumingDataProductID OptNilUUID `json:"consuming_data_product_id"`
+	ConsumingIdentityID    OptNilUUID `json:"consuming_identity_id"`
 }
 
 // GetConsumingDataProductID returns the value of ConsumingDataProductID.
-func (s *RenewOutputPortAsInputPortRequest) GetConsumingDataProductID() uuid.UUID {
+func (s *RenewOutputPortAsInputPortRequest) GetConsumingDataProductID() OptNilUUID {
 	return s.ConsumingDataProductID
 }
 
+// GetConsumingIdentityID returns the value of ConsumingIdentityID.
+func (s *RenewOutputPortAsInputPortRequest) GetConsumingIdentityID() OptNilUUID {
+	return s.ConsumingIdentityID
+}
+
 // SetConsumingDataProductID sets the value of ConsumingDataProductID.
-func (s *RenewOutputPortAsInputPortRequest) SetConsumingDataProductID(val uuid.UUID) {
+func (s *RenewOutputPortAsInputPortRequest) SetConsumingDataProductID(val OptNilUUID) {
 	s.ConsumingDataProductID = val
+}
+
+// SetConsumingIdentityID sets the value of ConsumingIdentityID.
+func (s *RenewOutputPortAsInputPortRequest) SetConsumingIdentityID(val OptNilUUID) {
+	s.ConsumingIdentityID = val
 }
 
 // Ref: #/components/schemas/RenewalStatus

@@ -312,7 +312,10 @@ def deny_output_port_as_input_port(
 @router.post(
     "/renew",
     responses=process_errors_as_route_responses(
-        [OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR]
+        [
+            OUTPUT_PORT_NOT_ALLOWED_FOR_DATA_PRODUCTS_ERROR,
+            OUTPUT_PORT_NOT_ALLOWED_FOR_IDENTITIES_ERROR,
+        ]
     ),
     dependencies=[
         Depends(
@@ -331,28 +334,52 @@ def renew_output_port_as_input_port(
     db: DbSession,
     authenticated_user: AuthenticatedUser,
 ) -> None:
-    input_port = AbstractDataProductService(db).renew_output_port_as_input_port(
-        data_product_id=data_product_id,
-        output_port_id=output_port_id,
-        consuming_data_product_id=body.consuming_data_product_id,
-        actor=authenticated_user,
-    )
+    match body:
+        case RenewOutputPortAsInputPortRequest(
+            consuming_identity_id=UUID() as identity_id
+        ):
+            requested_by_id = IdentityService(db).renew_output_port_access(
+                identity_id=identity_id,
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                actor=authenticated_user,
+            )
+            _record_identity_event(
+                db,
+                EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                output_port_id,
+                identity_id,
+                authenticated_user.id,
+                [
+                    requested_by_id,
+                    *NotificationService(db).get_identity_user_ids([identity_id]),
+                ],
+            )
+        case RenewOutputPortAsInputPortRequest(
+            consuming_data_product_id=UUID() as consumer_id
+        ):
+            input_port = AbstractDataProductService(db).renew_output_port_as_input_port(
+                data_product_id=data_product_id,
+                output_port_id=output_port_id,
+                consuming_data_product_id=consumer_id,
+                actor=authenticated_user,
+            )
 
-    event_id = EventService(db).create_event(
-        CreateEvent(
-            name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
-            subject_id=input_port.output_port_id,
-            subject_type=EventEntityType.OUTPUT_PORT,
-            target_id=input_port.consuming_abstract_data_product_id,
-            target_type=EventEntityType.DATA_PRODUCT,
-            actor_id=authenticated_user.id,
-        ),
-    )
-    NotificationService(db).create_output_port_notifications(
-        output_port_id=input_port.output_port_id,
-        event_id=event_id,
-        extra_receiver_ids=[input_port.requested_by_id],
-    )
+            event_id = EventService(db).create_event(
+                CreateEvent(
+                    name=EventType.DATA_PRODUCT_DATASET_LINK_APPROVED,
+                    subject_id=input_port.output_port_id,
+                    subject_type=EventEntityType.OUTPUT_PORT,
+                    target_id=input_port.consuming_abstract_data_product_id,
+                    target_type=EventEntityType.DATA_PRODUCT,
+                    actor_id=authenticated_user.id,
+                ),
+            )
+            NotificationService(db).create_output_port_notifications(
+                output_port_id=input_port.output_port_id,
+                event_id=event_id,
+                extra_receiver_ids=[input_port.requested_by_id],
+            )
 
 
 @router.post(

@@ -231,7 +231,8 @@ export type DenyOutputPortAsInputPortRequest = {
   decision_note: string;
 };
 export type RenewOutputPortAsInputPortRequest = {
-  consuming_data_product_id: string;
+  consuming_data_product_id?: string | null;
+  consuming_identity_id?: string | null;
 };
 export type RevokeOutputPortAsInputPortRequest = {
   consuming_data_product_id?: string | null;

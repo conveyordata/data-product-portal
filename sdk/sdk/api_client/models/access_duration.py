@@ -7,7 +7,7 @@ from uuid import UUID
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.abstract_data_product_type import AbstractDataProductType
+from ..models.access_duration_consumer_type import AccessDurationConsumerType
 from ..models.access_duration_type import AccessDurationType
 
 T = TypeVar("T", bound="AccessDuration")
@@ -18,14 +18,14 @@ class AccessDuration:
     """
     Attributes:
         id (UUID):
-        abstract_data_product_type (AbstractDataProductType):
+        consumer_type (AccessDurationConsumerType):
         access_duration_type (AccessDurationType):
         days (int | None):
         is_default (bool):
     """
 
     id: UUID
-    abstract_data_product_type: AbstractDataProductType
+    consumer_type: AccessDurationConsumerType
     access_duration_type: AccessDurationType
     days: int | None
     is_default: bool
@@ -34,7 +34,7 @@ class AccessDuration:
     def to_dict(self) -> dict[str, Any]:
         id = str(self.id)
 
-        abstract_data_product_type = self.abstract_data_product_type.value
+        consumer_type = self.consumer_type.value
 
         access_duration_type = self.access_duration_type.value
 
@@ -48,7 +48,7 @@ class AccessDuration:
         field_dict.update(
             {
                 "id": id,
-                "abstract_data_product_type": abstract_data_product_type,
+                "consumer_type": consumer_type,
                 "access_duration_type": access_duration_type,
                 "days": days,
                 "is_default": is_default,
@@ -62,9 +62,7 @@ class AccessDuration:
         d = dict(src_dict)
         id = UUID(d.pop("id"))
 
-        abstract_data_product_type = AbstractDataProductType(
-            d.pop("abstract_data_product_type")
-        )
+        consumer_type = AccessDurationConsumerType(d.pop("consumer_type"))
 
         access_duration_type = AccessDurationType(d.pop("access_duration_type"))
 
@@ -79,7 +77,7 @@ class AccessDuration:
 
         access_duration = cls(
             id=id,
-            abstract_data_product_type=abstract_data_product_type,
+            consumer_type=consumer_type,
             access_duration_type=access_duration_type,
             days=days,
             is_default=is_default,

@@ -14,9 +14,11 @@ from app.abstract_data_product.schema_request import (
     RequestInputPortsForAbstractDataProductRequestItem,
 )
 from app.abstract_data_product.service import AbstractDataProductService
-from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.role_assignments.enums import DecisionStatus
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.users.model import User
@@ -61,7 +63,7 @@ class TestRequestInputPortsDuration:
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )
@@ -136,7 +138,7 @@ class TestRequestInputPortsDuration:
             exploration_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            consumer_type=AccessDurationConsumerType.EXPLORATION,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=15,
         )
@@ -321,7 +323,7 @@ class TestRequestInputPortsDuration:
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )
@@ -367,7 +369,7 @@ class TestRequestInputPortsDuration:
             data_product_access_duration_type=AccessDurationType.TIME_BOUND,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
         )

@@ -9,6 +9,7 @@ from app.abstract_data_product.input_ports.background_tasks import (
     expire_input_ports,
 )
 from app.abstract_data_product.input_ports.enums import InputPortStatus
+from app.authorization.roles.schema import Scope
 from app.core.auth.auth import SYSTEM_ACCOUNT_BOT_EXTERNAL_ID
 from app.events.enums import EventEntityType, EventType
 from app.events.model import Event
@@ -16,7 +17,10 @@ from app.users.notifications.model import Notification
 from tests import engine
 from tests.factories import (
     DataProductRoleAssignmentFactory,
+    DatasetRoleAssignmentFactory,
     ExplorationFactory,
+    GroupFactory,
+    GroupMembershipFactory,
     InputPortFactory,
     RoleFactory,
     UserFactory,
@@ -168,25 +172,53 @@ class TestExpireInputPorts:
         )
         assert event.target_type == EventEntityType.EXPLORATION
 
-    def test_expire_input_ports__expiring_soon_grant_to_identity_is_skipped(
+    def test_expire_input_ports__expiring_soon_notifies_group_members_and_requester(
         self, session
     ):
         UserFactory(external_id=SYSTEM_ACCOUNT_BOT_EXTERNAL_ID)
-        InputPortFactory(
+        member, requester, output_port_owner = UserFactory.create_batch(3)
+        group = GroupFactory()
+        GroupMembershipFactory(group=group, member=member)
+        link = InputPortFactory(
             status=InputPortStatus.APPROVED,
             consuming_abstract_data_product=None,
-            consuming_identity=UserFactory(),
+            consuming_identity=group,
+            request__requested_by=requester,
             request__valid_until=TODAY + timedelta(days=10),
             request__decided_by=None,
+        )
+        DatasetRoleAssignmentFactory(
+            output_port_id=link.output_port_id,
+            user_id=output_port_owner.id,
+            role_id=RoleFactory(scope=Scope.DATASET).id,
         )
 
         with _mock_emit():
             asyncio.run(expire_input_ports(session))
+            asyncio.run(expire_input_ports(session))
 
-        assert session.scalars(select(Notification)).all() == []
-        assert (
-            session.scalar(
-                select(Event).where(Event.name == EventType.INPUT_PORT_EXPIRING_SOON)
-            )
-            is None
+        assert sorted(session.scalars(select(Notification.user_id))) == sorted(
+            [member.id, requester.id]
         )
+        event = session.scalar(
+            select(Event).where(Event.name == EventType.INPUT_PORT_EXPIRING_SOON)
+        )
+        assert event.target_id == group.id
+        assert event.target_type == EventEntityType.IDENTITY
+
+    def test_expire_input_ports__ends_access_of_user(self, session):
+        link = InputPortFactory(
+            status=InputPortStatus.APPROVED,
+            consuming_abstract_data_product=None,
+            consuming_identity=UserFactory(),
+            request__valid_until=TODAY - timedelta(days=1),
+            request__decided_by=None,
+        )
+
+        with _mock_emit() as mock_emit:
+            asyncio.run(expire_input_ports(session))
+
+        session.refresh(link)
+        assert link.status == InputPortStatus.EXPIRED
+        (events,) = mock_emit.call_args.args
+        assert [event.id for event in events] == [link.id]

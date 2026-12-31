@@ -2,8 +2,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.abstract_data_product.type import AbstractDataProductType
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.configuration.access_durations.model import (
     AccessDuration as AccessDurationModel,
 )
@@ -18,13 +20,12 @@ class AccessDurationService:
         self.db = db
 
     def get_default_access_duration(
-        self, abstract_data_product_type: AbstractDataProductType
+        self, consumer_type: AccessDurationConsumerType
     ) -> AccessDuration:
         access_duration = (
             self.db.query(AccessDurationModel)
             .filter(
-                AccessDurationModel.abstract_data_product_type
-                == abstract_data_product_type,
+                AccessDurationModel.consumer_type == consumer_type,
                 AccessDurationModel.is_default,
             )
             .first()
@@ -32,32 +33,30 @@ class AccessDurationService:
         if access_duration is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="No default access duration found for the given abstract data product type.",
+                detail="No default access duration found for the given consumer type.",
             )
         return access_duration
 
     def get_access_durations_by_type(
-        self, abstract_data_product_type: AbstractDataProductType
+        self, consumer_type: AccessDurationConsumerType
     ) -> list[AccessDuration]:
         return (
             self.db.query(AccessDurationModel)
             .filter(
-                AccessDurationModel.abstract_data_product_type
-                == abstract_data_product_type,
+                AccessDurationModel.consumer_type == consumer_type,
             )
             .all()
         )
 
     def get_access_duration(
         self,
-        abstract_data_product_type: AbstractDataProductType,
+        consumer_type: AccessDurationConsumerType,
         access_duration_type: AccessDurationType,
     ) -> AccessDuration | None:
         return (
             self.db.query(AccessDurationModel)
             .filter(
-                AccessDurationModel.abstract_data_product_type
-                == abstract_data_product_type,
+                AccessDurationModel.consumer_type == consumer_type,
                 AccessDurationModel.access_duration_type == access_duration_type,
             )
             .first()
@@ -74,16 +73,16 @@ class AccessDurationService:
 
     def upsert_access_duration(
         self,
-        abstract_data_product_type: AbstractDataProductType,
+        consumer_type: AccessDurationConsumerType,
         update: AccessDurationUpdate,
     ) -> list[AccessDurationModel]:
         self.db.query(AccessDurationModel).filter(
-            AccessDurationModel.abstract_data_product_type == abstract_data_product_type
+            AccessDurationModel.consumer_type == consumer_type
         ).delete()
 
         self.db.add(
             AccessDurationModel(
-                abstract_data_product_type=abstract_data_product_type,
+                consumer_type=consumer_type,
                 access_duration_type=update.access_duration_type,
                 days=update.days,
                 is_default=True,
@@ -100,7 +99,7 @@ class AccessDurationService:
             )
             self.db.add(
                 AccessDurationModel(
-                    abstract_data_product_type=abstract_data_product_type,
+                    consumer_type=consumer_type,
                     access_duration_type=alternative_type,
                     days=update.alternative_days,
                     is_default=False,
@@ -109,29 +108,26 @@ class AccessDurationService:
             allowed_types.add(alternative_type)
 
         self._cascade_output_ports(
-            abstract_data_product_type, allowed_types, update.access_duration_type
+            consumer_type, allowed_types, update.access_duration_type
         )
 
         self.db.flush()
-        return self.get_access_durations_by_type(abstract_data_product_type)
+        return self.get_access_durations_by_type(consumer_type)
 
     def _cascade_output_ports(
         self,
-        abstract_data_product_type: AbstractDataProductType,
+        consumer_type: AccessDurationConsumerType,
         allowed_types: set[AccessDurationType],
         new_default_type: AccessDurationType,
     ) -> None:
         """Move output ports off an access duration type no longer offered."""
-        match abstract_data_product_type:
-            case AbstractDataProductType.DATA_PRODUCT:
+        match consumer_type:
+            case AccessDurationConsumerType.DATA_PRODUCT:
                 column = OutputPortModel.data_product_access_duration_type
-            case AbstractDataProductType.EXPLORATION:
+            case AccessDurationConsumerType.EXPLORATION:
                 column = OutputPortModel.exploration_access_duration_type
-            case _:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"Invalid abstract data product type: {abstract_data_product_type}",
-                )
+            case AccessDurationConsumerType.IDENTITY:
+                column = OutputPortModel.identity_access_duration_type
 
         outdated_datasets = (
             self.db.scalars(
@@ -143,7 +139,4 @@ class AccessDurationService:
         )
 
         for dataset in outdated_datasets:
-            if abstract_data_product_type == AbstractDataProductType.DATA_PRODUCT:
-                dataset.data_product_access_duration_type = new_default_type
-            else:
-                dataset.exploration_access_duration_type = new_default_type
+            setattr(dataset, column.key, new_default_type)

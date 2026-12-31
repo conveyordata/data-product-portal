@@ -48,13 +48,13 @@ async def expire_input_ports(db: Session) -> None:
             ):
                 logger.info(
                     f"[InputPort Expiry] Sent expiring soon notification for input port {input_port.id} "
-                    f"for consuming data product {input_port.consuming_abstract_data_product_id}"
+                    f"for consumer {input_port.consuming_identity_id or input_port.consuming_abstract_data_product_id}"
                 )
             input_port.recompute_status()
             if input_port.status == InputPortStatus.EXPIRED:
                 logger.info(
                     f"[InputPort Expiry] Expired input port {input_port.id} "
-                    f"for consuming data product {input_port.consuming_abstract_data_product_id}"
+                    f"for consumer {input_port.consuming_identity_id or input_port.consuming_abstract_data_product_id}"
                 )
         db.commit()
         events = pop_events()

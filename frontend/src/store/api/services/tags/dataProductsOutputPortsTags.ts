@@ -111,6 +111,9 @@ export const dataProductOutputPortTags = {
             },
         ],
     },
+    getOutputPortAccessDurations: {
+        providesTags: (_, __, { id }) => [{ type: TagTypes.OutputPort, id }],
+    },
     removeOutputPort: {
         invalidatesTags: invalidateDeletedOutputPort,
     },

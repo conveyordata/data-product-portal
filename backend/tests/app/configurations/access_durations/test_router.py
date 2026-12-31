@@ -1,8 +1,10 @@
 import pytest
 
-from app.abstract_data_product.type import AbstractDataProductType
 from app.authorization.roles.schema import Scope
-from app.configuration.access_durations.enums import AccessDurationType
+from app.configuration.access_durations.enums import (
+    AccessDurationConsumerType,
+    AccessDurationType,
+)
 from app.core.authz import Action
 from app.data_products.output_ports.enums import OutputPortAccessFunction
 from app.data_products.output_ports.model import OutputPort
@@ -36,12 +38,12 @@ TIME_BOUND_PAYLOAD = {
 class TestAccessDurationsRouter:
     def test_get_all_returns_all_durations(self, client):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.PERMANENT,
             is_default=True,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            consumer_type=AccessDurationConsumerType.EXPLORATION,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
             is_default=True,
@@ -52,7 +54,7 @@ class TestAccessDurationsRouter:
 
     def test_get_default_returns_default_row(self, client):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=14,
             is_default=True,
@@ -176,13 +178,13 @@ class TestAccessDurationsRouter:
     def test_update_removing_alternative_leaves_one_row(self, client):
         # Seed with two rows
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
             is_default=True,
         )
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.PERMANENT,
             days=None,
             is_default=False,
@@ -194,7 +196,7 @@ class TestAccessDurationsRouter:
     @pytest.mark.usefixtures("admin")
     def test_update_only_affects_given_product_type(self, client):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.EXPLORATION,
+            consumer_type=AccessDurationConsumerType.EXPLORATION,
             access_duration_type=AccessDurationType.PERMANENT,
             is_default=True,
         )
@@ -225,7 +227,7 @@ class TestAccessDurationsRouter:
         session,
     ):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
             is_default=True,
@@ -249,7 +251,7 @@ class TestAccessDurationsRouter:
         session,
     ):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.PERMANENT,
             is_default=True,
         )
@@ -277,7 +279,7 @@ class TestAccessDurationsRouter:
         session,
     ):
         AccessDurationFactory(
-            abstract_data_product_type=AbstractDataProductType.DATA_PRODUCT,
+            consumer_type=AccessDurationConsumerType.DATA_PRODUCT,
             access_duration_type=AccessDurationType.TIME_BOUND,
             days=30,
             is_default=True,
@@ -295,17 +297,17 @@ class TestAccessDurationsRouter:
         assert ds.exploration_access_duration_type == AccessDurationType.TIME_BOUND
 
     @pytest.mark.parametrize(
-        ("path", "abstract_type", "column", "other_column"),
+        ("path", "consumer_type", "column", "other_column"),
         [
             (
                 "data_products",
-                AbstractDataProductType.DATA_PRODUCT,
+                AccessDurationConsumerType.DATA_PRODUCT,
                 "data_product_access_duration_type",
                 "exploration_access_duration_type",
             ),
             (
                 "explorations",
-                AbstractDataProductType.EXPLORATION,
+                AccessDurationConsumerType.EXPLORATION,
                 "exploration_access_duration_type",
                 "data_product_access_duration_type",
             ),
@@ -313,7 +315,7 @@ class TestAccessDurationsRouter:
         ids=["data_products", "explorations"],
     )
     def test_update_access_duration__cascades_to_output_ports_hidden_from_user(
-        self, client, session, path, abstract_type, column, other_column
+        self, client, session, path, consumer_type, column, other_column
     ):
         user = UserFactory(external_id=settings.DEFAULT_USERNAME)
         role = RoleFactory(
@@ -321,7 +323,7 @@ class TestAccessDurationsRouter:
         )
         GlobalRoleAssignmentFactory(identity_id=user.id, role_id=role.id)
         AccessDurationFactory(
-            abstract_data_product_type=abstract_type,
+            consumer_type=consumer_type,
             access_duration_type=AccessDurationType.PERMANENT,
             is_default=True,
         )
@@ -340,3 +342,39 @@ class TestAccessDurationsRouter:
         )
         assert getattr(output_port, column) == AccessDurationType.TIME_BOUND
         assert getattr(output_port, other_column) == AccessDurationType.PERMANENT
+
+    @pytest.mark.usefixtures("admin")
+    def test_update_access_duration__for_users_and_groups(self, client, session):
+        AccessDurationFactory(consumer_type=AccessDurationConsumerType.IDENTITY)
+        output_port = OutputPortFactory()
+
+        response = client.put(f"{ENDPOINT}/identities", json=TIME_BOUND_PAYLOAD)
+
+        assert response.status_code == 200, response.text
+        default = client.get(f"{ENDPOINT}/identities/default").json()
+        assert default["consumer_type"] == "identities"
+        assert default["access_duration_type"] == "time_bound"
+        assert default["days"] == 30
+        session.refresh(output_port)
+        assert (
+            output_port.data_product_access_duration_type
+            == AccessDurationType.PERMANENT
+        )
+        assert (
+            output_port.identity_access_duration_type == AccessDurationType.TIME_BOUND
+        )
+
+    @pytest.mark.usefixtures("admin")
+    def test_update_access_duration__keeps_allowed_type_for_users_and_groups(
+        self, client, session
+    ):
+        output_port = OutputPortFactory()
+
+        response = client.put(
+            f"{ENDPOINT}/identities",
+            json={**TIME_BOUND_PAYLOAD, "alternative_allowed": True},
+        )
+
+        assert response.status_code == 200, response.text
+        session.refresh(output_port)
+        assert output_port.identity_access_duration_type == AccessDurationType.PERMANENT
