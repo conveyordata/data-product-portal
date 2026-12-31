@@ -118,17 +118,24 @@ class TestDataProductRoleAssignmentsService:
             data_product_id=DataProductFactory().id,
             role_id=role.id,
         )
+        denied_recent = DataProductRoleAssignmentFactory(
+            identity_id=user.id,
+            requested_by=user,
+            requested_on=datetime.now(timezone.utc) - timedelta(days=2),
+            decision=DecisionStatus.DENIED,
+            data_product_id=DataProductFactory().id,
+            role_id=role.id,
+        )
         with as_user(session, user.id):
-            requests_old_inactive_hidden = RoleAssignmentService(
-                session
-            ).get_user_requests(user, True)
+            open_requests = RoleAssignmentService(session).get_user_requests(user, True)
             requests_all = RoleAssignmentService(session).get_user_requests(user, False)
-            assert len(requests_old_inactive_hidden) == 2
-            assert len(requests_all) == 3
-            requests_ids = [r.id for r in requests_old_inactive_hidden]
-            assert pending_recent.id in requests_ids
-            assert pending_old.id in requests_ids
-            assert approved_old.id not in requests_ids
+            assert {r.id for r in open_requests} == {pending_recent.id, pending_old.id}
+            assert {r.id for r in requests_all} == {
+                pending_recent.id,
+                pending_old.id,
+                approved_old.id,
+                denied_recent.id,
+            }
 
     @pytest.mark.parametrize(
         "identity_factory", [UserFactory, GroupFactory, MachineUserFactory]

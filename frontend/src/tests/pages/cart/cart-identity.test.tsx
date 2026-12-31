@@ -1,4 +1,5 @@
 import { delay, HttpResponse, http } from 'msw';
+import { useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cart from '@/pages/cart/cart.page.tsx';
 import {
@@ -88,6 +89,11 @@ const pick = async (user: ReturnType<typeof userEvent.setup>, search: string, na
     await user.type(screen.getByLabelText('Who needs access?'), search);
     await user.click(await screen.findByText(name, { selector: '.ant-select-item-option .ant-typography' }));
 };
+function Location() {
+    const location = useLocation();
+    return <div>{location.pathname + location.search}</div>;
+}
+
 const submitButton = async () => (await screen.findByText(SUBMIT)).closest('button');
 
 describe('Cart for yourself or others', () => {
@@ -110,6 +116,24 @@ describe('Cart for yourself or others', () => {
             }),
         );
         expect(await screen.findByText(/Your cart is empty/)).toBeInTheDocument();
+    });
+
+    it('opens all your requests afterwards, so requests approved at once are listed too', async () => {
+        const user = userEvent.setup();
+        const { rerender } = renderCart([{ id: 'a' }]);
+        rerender(
+            <>
+                <Cart />
+                <Location />
+            </>,
+        );
+
+        await user.click(await screen.findByText(FOR_IDENTITIES));
+        await user.type(await screen.findByPlaceholderText(JUSTIFICATION), 'Quarterly forecast');
+        await waitFor(async () => expect(await submitButton()).toBeEnabled());
+        await user.click(await screen.findByText(SUBMIT));
+
+        expect(await screen.findByText('/studio?tab=my-requests&openRequestsOnly=false')).toBeInTheDocument();
     });
 
     it.each([

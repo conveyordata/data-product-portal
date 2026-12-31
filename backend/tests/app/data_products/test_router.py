@@ -1757,7 +1757,9 @@ class TestDataProductsRouter:
     ):
         _, output_port, _, _ = self.setup_consumer_of_private_output_port(session)
 
-        response = client.get("/api/v2/users/current/my_requests")
+        response = client.get(
+            "/api/v2/users/current/my_requests", params={"hide_old_inactive": False}
+        )
 
         assert response.status_code == 200, response.text
         assert str(output_port.id) in response.text

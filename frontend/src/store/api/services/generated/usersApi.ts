@@ -130,7 +130,7 @@ export type GetCurrentUserGroupsApiArg = void;
 export type GetUserRequestsApiResponse =
   /** status 200 Successful Response */ MyRequestsResponse;
 export type GetUserRequestsApiArg =
-  /** Filter out inactive requests older than 30 days */ boolean | undefined;
+  /** Only return requests that are still pending */ boolean | undefined;
 export type GetUserPendingActionsApiResponse =
   /** status 200 Successful Response */ PendingActionResponse;
 export type GetUserPendingActionsApiArg = void;
