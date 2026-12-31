@@ -179,7 +179,7 @@ function AccessDurationInfo({ mode }: { mode: 'create' | 'edit' }) {
                     name={FIELD_NAMES[consumerType]}
                     initialValue={initialValue}
                     required
-                    label={t('{{type}} Access Duration', { type: PRODUCT_TYPE_LABELS[consumerType] })}
+                    label={t('{{type}} Access Duration', { type: t(PRODUCT_TYPE_LABELS[consumerType]) })}
                     tooltip={t(
                         'Access duration policy configured by the administrator. This applies when someone requests access to this Output Port.',
                     )}
