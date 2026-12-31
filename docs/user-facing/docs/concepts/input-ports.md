@@ -32,6 +32,7 @@ An Output Port owner can also grant a user or group access, when every Technical
 
 Access can be granted **permanently** or **time-bound** (valid for a limited number of days), depending on the portal's [Access Duration Policy](./output-ports#access-duration-policy) for the consuming type and what the requester asked for.
 A time-bound grant goes through a lifecycle: requested, then approved or denied, and — once approved — either renewed before it lapses, revoked, or left to expire.
-Every request, renewal, approval, denial and revocation is kept as history on the Input Port, so nothing is silently overwritten.
+As long as a request is pending, you can cancel it under **Product Studio → My Requests**. For a Data Product that takes a role that may revoke Output Port access, and for an Exploration you have to be its owner; both can also be cancelled on the **Input Ports** tab. A request for a user or group can only be cancelled by the person who made it. Cancelling a pending renewal keeps the current access.
+Every request, renewal, approval, denial, cancellation and revocation is kept as history on the Input Port, so nothing is silently overwritten.
 
 ---

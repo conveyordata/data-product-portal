@@ -45,6 +45,9 @@ export const usersTags = {
     getInputPortsForUser: {
         providesTags: [{ type: TagTypes.MyRequests, id: STATIC_TAG_ID.LIST }],
     },
+    cancelInputPortForUser: {
+        invalidatesTags: (_, __, { outputPortId }) => requestForIdentityTags([{ output_port_id: outputPortId }]),
+    },
     requestInputPortsForUser: {
         invalidatesTags: (_, __, { requestInputPortsForIdentityRequest: { output_ports } }) =>
             requestForIdentityTags(output_ports),

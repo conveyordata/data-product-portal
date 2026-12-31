@@ -526,7 +526,15 @@ export function getNotificationDisplayName(
                 />
             );
         case EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED:
-            return;
+            return (
+                <Trans
+                    t={t}
+                    i18nKey="NotificationDataProductLinkCancelled"
+                    defaults="<subject>{{subject_entity}}</subject> {{subject_entity_type}} access request for <target>{{target_entity}}</target> has been cancelled"
+                    values={{ subject_entity, subject_entity_type, target_entity }}
+                    components={{ subject, target }}
+                />
+            );
         case EventType.INPUT_PORT_EXPIRING_SOON:
             return (
                 <Trans

@@ -709,6 +709,7 @@
     "NotificationDataOutputLinkRemoved": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} has been unlinked from the <target>{{target_entity}}</target> {{target_entity_type}}",
     "NotificationDataOutputRemoved": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} has been removed from the <target>{{target_entity}}</target> {{target_entity_type}}",
     "NotificationDataProductCreated": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} has been created",
+    "NotificationDataProductLinkCancelled": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} access request for <target>{{target_entity}}</target> has been cancelled",
     "NotificationDataProductLinkRequested": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} access has been requested for <target>{{target_entity}}</target>",
     "NotificationDataProductLinkRevoked": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} access has been revoked for the <target>{{target_entity}}</target> {{target_entity_type}}",
     "NotificationDataProductRemoved": "<subject>{{subject_entity}}</subject> {{subject_entity_type}} has been removed",

@@ -105,6 +105,15 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.requestInputPortsForIdentityRequest,
       }),
     }),
+    cancelInputPortForUser: build.mutation<
+      CancelInputPortForUserApiResponse,
+      CancelInputPortForUserApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/v2/users/${queryArg.id}/input_ports/${queryArg.outputPortId}/cancel`,
+        method: "POST",
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -153,6 +162,12 @@ export type RequestInputPortsForUserApiResponse =
 export type RequestInputPortsForUserApiArg = {
   id: string;
   requestInputPortsForIdentityRequest: RequestInputPortsForIdentityRequest;
+};
+export type CancelInputPortForUserApiResponse =
+  /** status 200 Successful Response */ CancelInputPortForIdentityResponse;
+export type CancelInputPortForUserApiArg = {
+  id: string;
+  outputPortId: string;
 };
 export type GroupIdentity = {
   id: string;
@@ -481,6 +496,9 @@ export type RequestInputPortsForIdentityRequest = {
   output_ports: RequestInputPortsForAbstractDataProductRequestItem[];
   justification: string;
 };
+export type CancelInputPortForIdentityResponse = {
+  input_port_id: string;
+};
 export const {
   useGetUsersQuery,
   useLazyGetUsersQuery,
@@ -503,4 +521,5 @@ export const {
   useGetInputPortsForUserQuery,
   useLazyGetInputPortsForUserQuery,
   useRequestInputPortsForUserMutation,
+  useCancelInputPortForUserMutation,
 } = injectedRtkApi;

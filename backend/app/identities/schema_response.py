@@ -19,6 +19,10 @@ class RequestInputPortsForIdentityResponse(ORMModel):
     input_port_ids: list[UUID]
 
 
+class CancelInputPortForIdentityResponse(ORMModel):
+    input_port_id: UUID
+
+
 class IdentityInputPort(InputPortBase):
     output_port_id: UUID
 

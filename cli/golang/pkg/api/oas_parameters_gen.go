@@ -50,6 +50,18 @@ type CancelInputPortForExplorationParams struct {
 	OutputPortID uuid.UUID
 }
 
+// CancelInputPortForGroupParams is parameters of cancel_input_port_for_group operation.
+type CancelInputPortForGroupParams struct {
+	ID           uuid.UUID
+	OutputPortID uuid.UUID
+}
+
+// CancelInputPortForUserParams is parameters of cancel_input_port_for_user operation.
+type CancelInputPortForUserParams struct {
+	ID           uuid.UUID
+	OutputPortID uuid.UUID
+}
+
 // CheckAccessParams is parameters of check_access operation.
 type CheckAccessParams struct {
 	Action   AuthorizationAction

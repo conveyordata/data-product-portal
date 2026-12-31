@@ -523,6 +523,12 @@ class AbstractDataProductService:
         actor: User,
     ) -> InputPortModel:
         input_port = self._get_input_port(id, output_port_id)
+        self.cancel_pending_request(input_port, actor=actor)
+        return input_port
+
+    def cancel_pending_request(
+        self, input_port: InputPortModel, *, actor: User
+    ) -> None:
         target = input_port.pending_request
         if target is None:
             raise HTTPException(
@@ -535,7 +541,6 @@ class AbstractDataProductService:
         target.decision = InputPortRequestDecision.CANCELLED
         input_port.recompute_status()
         self.db.flush()
-        return input_port
 
     def remove_input_port(
         self,

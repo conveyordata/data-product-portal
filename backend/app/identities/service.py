@@ -34,6 +34,11 @@ INVITE_ONLY_ERROR = HTTPException(
     detail="Only the owner can grant access to an Invite only Output Port",
 )
 
+NOT_YOUR_PENDING_REQUEST_ERROR = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail="You can only cancel a pending request that you made",
+)
+
 
 class IdentityService:
     def __init__(self, db: Session):
@@ -160,6 +165,30 @@ class IdentityService:
         self.abstract_data_products.auto_approve_if_allowed(request, actor)
         return request.input_port
 
+    def cancel_input_port_request(
+        self, identity: Identity, output_port_id: UUID, *, actor: User
+    ) -> InputPortModel:
+        input_port = self._get_input_port(output_port_id, identity)
+        if (
+            input_port is None
+            or input_port.pending_request is None
+            or input_port.pending_request.requested_by_id != actor.id
+        ):
+            raise NOT_YOUR_PENDING_REQUEST_ERROR
+        self.abstract_data_products.cancel_pending_request(input_port, actor=actor)
+        event_id = EventService(self.db).create_event(
+            CreateEvent(
+                name=EventType.DATA_PRODUCT_DATASET_LINK_CANCELLED,
+                subject_id=output_port_id,
+                subject_type=EventEntityType.OUTPUT_PORT,
+                target_id=identity.id,
+                target_type=EventEntityType.IDENTITY,
+                actor_id=actor.id,
+            )
+        )
+        NotificationService(self.db).notify({identity.id}, event_id)
+        return input_port
+
     def _validate_identity(self, identity: Identity) -> None:
         if identity.type == IdentityType.MACHINE_USER:
             raise HTTPException(
@@ -170,16 +199,16 @@ class IdentityService:
             ensure_user_active(identity.id, self.db)
 
     def _get_input_port(
-        self, output_port: OutputPortModel, identity: Identity
+        self, output_port_id: UUID, identity: Identity
     ) -> Optional[InputPortModel]:
         return self.db.scalar(
             select(InputPortModel)
             .where(
-                InputPortModel.output_port_id == output_port.id,
+                InputPortModel.output_port_id == output_port_id,
                 InputPortModel.consuming_identity_id == identity.id,
             )
             .options(selectinload(InputPortModel.requests))
-            .execution_options(populate_existing=True)
+            .execution_options(populate_existing=True, **UNFILTERED)
         )
 
     def _add_request(
@@ -194,7 +223,7 @@ class IdentityService:
         self.abstract_data_products.ensure_not_deleting(output_port.data_product)
         self._validate_identity(identity)
         AllowedConsumersService(self.db).ensure_allows_identities(output_port.id)
-        existing = self._get_input_port(output_port, identity)
+        existing = self._get_input_port(output_port.id, identity)
         if existing and (existing.active_grant or existing.pending_request):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

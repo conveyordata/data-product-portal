@@ -39,6 +39,7 @@ from .cancel_input_port_for_data_product_response import (
 from .cancel_input_port_for_exploration_response import (
     CancelInputPortForExplorationResponse,
 )
+from .cancel_input_port_for_identity_response import CancelInputPortForIdentityResponse
 from .check_key import CheckKey
 from .check_reason import CheckReason
 from .cloud_event_data_product_environment_added_event import (
@@ -530,6 +531,7 @@ __all__ = (
     "BitolContractRequest",
     "CancelInputPortForDataProductResponse",
     "CancelInputPortForExplorationResponse",
+    "CancelInputPortForIdentityResponse",
     "CheckKey",
     "CheckReason",
     "CloudEventDataProductEnvironmentAddedEvent",

@@ -37,6 +37,14 @@ type CancelInputPortForExplorationRes interface {
 	cancelInputPortForExplorationRes()
 }
 
+type CancelInputPortForGroupRes interface {
+	cancelInputPortForGroupRes()
+}
+
+type CancelInputPortForUserRes interface {
+	cancelInputPortForUserRes()
+}
+
 type CheckAccessRes interface {
 	checkAccessRes()
 }

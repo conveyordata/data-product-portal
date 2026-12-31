@@ -15,6 +15,8 @@ const (
 	BecomeAdminOperation                                       OperationName = "BecomeAdmin"
 	CancelInputPortForDataProductOperation                     OperationName = "CancelInputPortForDataProduct"
 	CancelInputPortForExplorationOperation                     OperationName = "CancelInputPortForExploration"
+	CancelInputPortForGroupOperation                           OperationName = "CancelInputPortForGroup"
+	CancelInputPortForUserOperation                            OperationName = "CancelInputPortForUser"
 	CheckAccessOperation                                       OperationName = "CheckAccess"
 	CreateAccessModeOperation                                  OperationName = "CreateAccessMode"
 	CreateDataProductOperation                                 OperationName = "CreateDataProduct"

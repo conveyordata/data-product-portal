@@ -1216,6 +1216,32 @@ func (s *CancelInputPortForExplorationResponse) SetInputPortID(val uuid.UUID) {
 
 func (*CancelInputPortForExplorationResponse) cancelInputPortForExplorationRes() {}
 
+type CancelInputPortForGroupForbiddenApplicationJSON jx.Raw
+
+func (*CancelInputPortForGroupForbiddenApplicationJSON) cancelInputPortForGroupRes() {}
+
+// Ref: #/components/schemas/CancelInputPortForIdentityResponse
+type CancelInputPortForIdentityResponse struct {
+	InputPortID uuid.UUID `json:"input_port_id"`
+}
+
+// GetInputPortID returns the value of InputPortID.
+func (s *CancelInputPortForIdentityResponse) GetInputPortID() uuid.UUID {
+	return s.InputPortID
+}
+
+// SetInputPortID sets the value of InputPortID.
+func (s *CancelInputPortForIdentityResponse) SetInputPortID(val uuid.UUID) {
+	s.InputPortID = val
+}
+
+func (*CancelInputPortForIdentityResponse) cancelInputPortForGroupRes() {}
+func (*CancelInputPortForIdentityResponse) cancelInputPortForUserRes()  {}
+
+type CancelInputPortForUserForbiddenApplicationJSON jx.Raw
+
+func (*CancelInputPortForUserForbiddenApplicationJSON) cancelInputPortForUserRes() {}
+
 // Ref: #/components/schemas/CheckKey
 type CheckKey string
 
@@ -8213,6 +8239,8 @@ func (*HTTPValidationError) approveOutputPortAsInputPortRes()                   
 func (*HTTPValidationError) becomeAdminRes()                                       {}
 func (*HTTPValidationError) cancelInputPortForDataProductRes()                     {}
 func (*HTTPValidationError) cancelInputPortForExplorationRes()                     {}
+func (*HTTPValidationError) cancelInputPortForGroupRes()                           {}
+func (*HTTPValidationError) cancelInputPortForUserRes()                            {}
 func (*HTTPValidationError) checkAccessRes()                                       {}
 func (*HTTPValidationError) createAccessModeRes()                                  {}
 func (*HTTPValidationError) createDataProductLifecycleRes()                        {}

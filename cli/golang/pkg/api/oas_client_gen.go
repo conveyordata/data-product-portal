@@ -77,6 +77,18 @@ type Invoker interface {
 	//
 	// POST /api/v2/explorations/{id}/input_ports/{output_port_id}/cancel
 	CancelInputPortForExploration(ctx context.Context, params CancelInputPortForExplorationParams) (CancelInputPortForExplorationRes, error)
+	// CancelInputPortForGroup invokes cancel_input_port_for_group operation.
+	//
+	// Cancel Input Port For Group.
+	//
+	// POST /api/v2/groups/{id}/input_ports/{output_port_id}/cancel
+	CancelInputPortForGroup(ctx context.Context, params CancelInputPortForGroupParams) (CancelInputPortForGroupRes, error)
+	// CancelInputPortForUser invokes cancel_input_port_for_user operation.
+	//
+	// Cancel Input Port For User.
+	//
+	// POST /api/v2/users/{id}/input_ports/{output_port_id}/cancel
+	CancelInputPortForUser(ctx context.Context, params CancelInputPortForUserParams) (CancelInputPortForUserRes, error)
 	// CheckAccess invokes check_access operation.
 	//
 	// Allows the requesting user to check whether an access check will fail or succeed. Useful to
@@ -1935,6 +1947,168 @@ func (c *Client) sendCancelInputPortForExploration(ctx context.Context, params C
 	}()
 
 	result, err := decodeCancelInputPortForExplorationResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// CancelInputPortForGroup invokes cancel_input_port_for_group operation.
+//
+// Cancel Input Port For Group.
+//
+// POST /api/v2/groups/{id}/input_ports/{output_port_id}/cancel
+func (c *Client) CancelInputPortForGroup(ctx context.Context, params CancelInputPortForGroupParams) (CancelInputPortForGroupRes, error) {
+	res, err := c.sendCancelInputPortForGroup(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendCancelInputPortForGroup(ctx context.Context, params CancelInputPortForGroupParams) (res CancelInputPortForGroupRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [5]string
+	pathParts[0] = "/api/v2/groups/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/input_ports/"
+	{
+		// Encode "output_port_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "output_port_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.OutputPortID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	pathParts[4] = "/cancel"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeCancelInputPortForGroupResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// CancelInputPortForUser invokes cancel_input_port_for_user operation.
+//
+// Cancel Input Port For User.
+//
+// POST /api/v2/users/{id}/input_ports/{output_port_id}/cancel
+func (c *Client) CancelInputPortForUser(ctx context.Context, params CancelInputPortForUserParams) (CancelInputPortForUserRes, error) {
+	res, err := c.sendCancelInputPortForUser(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendCancelInputPortForUser(ctx context.Context, params CancelInputPortForUserParams) (res CancelInputPortForUserRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [5]string
+	pathParts[0] = "/api/v2/users/"
+	{
+		// Encode "id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/input_ports/"
+	{
+		// Encode "output_port_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "output_port_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.OutputPortID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	pathParts[4] = "/cancel"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	result, err := decodeCancelInputPortForUserResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
