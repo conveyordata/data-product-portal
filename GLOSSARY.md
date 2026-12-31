@@ -40,6 +40,10 @@ A stage, such as development or production, that a Data Product's infrastructure
 **Environment Settings**:
 The settings of one Technical Asset that can differ per Environment, declared by its Technical Asset Type with a default per Environment.
 
+**Target**:
+The name of a spot in the organisation's infrastructure where Technical Assets of one Technical Asset Type live. It can sit at any level, such as an account, server, bucket, folder, database or schema, and can be a different one in each Environment.
+_Avoid_: identifier, location, connection
+
 **Consuming Data Product**:
 A Data Product that has an approved Input Port on a given Output Port.
 _Avoid_: Consumer (when the Data Product is meant, not a user)
