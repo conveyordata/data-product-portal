@@ -48,7 +48,7 @@ In the cart, **I want access for myself or others** requests permanent access fo
 - **[UI]**: Use darker colours for warnings, errors, secondary text and placeholders so they are easier to read ([#5336](https://github.com/conveyordata/data-product-portal/pull/5336), [#5344](https://github.com/conveyordata/data-product-portal/pull/5344))
 - **[API/SDK/UI]**: Request access again for a Data Product or Exploration after it was denied, cancelled, revoked or has expired, and remove Output Ports it already has access to from the cart in one click ([#5325](https://github.com/conveyordata/data-product-portal/pull/5325))
 - **[API/UI]**: Approve your own access request or renewal at once when your role lets you approve requests for the Output Port ([#5285](https://github.com/conveyordata/data-product-portal/pull/5285))
-- **[API/SDK/UI]**: Cancel your own pending Output Port requests on My Requests, including those for users and groups, or on the Input Ports tab without needing a role that can revoke access. In the API, use `POST /api/v2/users/{id}/input_ports/{output_port_id}/cancel`, or the same path under `groups`
+- **[API/SDK/UI]**: Cancel your own pending Output Port requests on My Requests, including those for users and groups, or on the Input Ports tab without needing a role that can revoke access. In the API, use `POST /api/v2/users/{id}/input_ports/{output_port_id}/cancel`, or the same path under `groups` ([#5352](https://github.com/conveyordata/data-product-portal/pull/5352))
 - **[Docs]**: Read the documentation as Markdown in AI assistants through `https://docs.dataproductportal.com/llms.txt`, see [using the documentation with AI assistants](intro.md#-using-the-documentation-with-ai-assistants)
 
 ### Bug fixes
