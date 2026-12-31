@@ -42,6 +42,7 @@ from app.configuration.output_port_access_types.model import (
 )
 from app.configuration.tags.model import Tag as TagModel
 from app.configuration.tags.model import ensure_tag_exists
+from app.core.authz import REDACTION_VALUE
 from app.data_products.model import (
     DataProduct as DataProductModel,
 )
@@ -76,6 +77,7 @@ from app.data_products.technical_assets.model import (
 from app.database.database import SKIP_DATA_PRODUCT_VISIBILITY_FILTER, UNFILTERED
 from app.database.visibility import (
     output_port_visible_ignoring_consumption,
+    visible_ids,
 )
 from app.graph.edge import Edge
 from app.graph.graph import Graph
@@ -240,12 +242,26 @@ class OutputPortService:
             undefer(OutputPortModel.abstract_data_product_count),
             undefer(OutputPortModel.technical_assets_count),
         )
-        output_ports = self.db.scalars(stmt).unique().all()
+        output_ports = (
+            self.db.scalars(
+                stmt, execution_options={SKIP_DATA_PRODUCT_VISIBILITY_FILTER: True}
+            )
+            .unique()
+            .all()
+        )
         allowed_consumers = AllowedConsumersService(
             self.db
         ).get_allowed_consumers_by_output_port([port.id for port in output_ports])
+        visible_data_product_ids = visible_ids(
+            self.db, [output_port.data_product_id for output_port in output_ports]
+        )
         for output_port in output_ports:
             output_port.allowed_consumers = allowed_consumers[output_port.id]
+            output_port.data_product_name_override = (
+                ""
+                if output_port.data_product_id in visible_data_product_ids
+                else REDACTION_VALUE
+            )
         return output_ports
 
     def _fetch_tags(self, tag_ids: Iterable[UUID] = ()) -> list[TagModel]:
