@@ -48,7 +48,7 @@
         "@tiptap/react": "^3.35.3",
         "@tiptap/starter-kit": "^3.35.3",
         "@xyflow/react": "^13.1.0",
-        "antd": "^6.7.4",
+        "antd": "^6.7.5",
         "axios": "^1.23.0",
         "clsx": "^2.1.1",
         "cypress": "^16.7.0",
