@@ -4,8 +4,8 @@ github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.20 h1:JWfVaQJCDZT9FalMj
 github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.20/go.mod h1:ke9FesQYHHiT0GbpeCktUyBLIdZpWBOhGGoAarKHEXc=
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.20 h1:6w1/IgCQ1c1Z6MqCd87SFdBrnM23rZtTMa0l5WLarNk=
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.20/go.mod h1:A1jumYEo8ceKoQlC9WXX4lBGSJHrjEUthYGZDhDSOeg=
-github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3 h1:T0WM94hnzsmlZhAzKvm34mbHcOELsvnE1TijfOZX4OQ=
-github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3/go.mod h1:2+dcUFif+RXMGS3u7fT2Bf/jBmyw6nKomk8pKQCwYu4=
+github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0 h1:nPL9MPQJqT4ZatQ6qz3YbHZMZnifSkE7zI/w+rmoD1U=
+github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0/go.mod h1:2+dcUFif+RXMGS3u7fT2Bf/jBmyw6nKomk8pKQCwYu4=
 github.com/aws/smithy-go v1.32.0 h1:5NA31XJg0zfhyeKUWhP+oaLjXOI+B1VbDdej8dVGiFw=
 github.com/aws/smithy-go v1.32.0/go.mod h1:ETKfyR6YQKD5kMM7NCLBFaL1TuQ+X9hLTHdy8IM7JTg=
 github.com/briandowns/spinner v1.23.2 h1:Zc6ecUnI+YzLmJniCfDNaMbW0Wid1d5+qcTq4L2FW8w=
