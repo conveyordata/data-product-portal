@@ -221,15 +221,21 @@ class GraphService:
                 .mappings()
                 .all()
             )
+            animated_by_pair: dict[tuple, bool] = {}
+            for link in abstract_data_product_links:
+                pair = (link["producer_id"], link["consumer_id"])
+                animated_by_pair[pair] = animated_by_pair.get(pair, False) or (
+                    link["status"] == InputPortStatus.APPROVED
+                )
             edges.extend(
                 [
                     Edge(
-                        id=f"{link['producer_id']}-{link['consumer_id']}",
-                        source=link["producer_id"],
-                        target=link["consumer_id"],
-                        animated=link["status"] == InputPortStatus.APPROVED,
+                        id=f"{producer_id}-{consumer_id}",
+                        source=producer_id,
+                        target=consumer_id,
+                        animated=animated,
                     )
-                    for link in abstract_data_product_links
+                    for (producer_id, consumer_id), animated in animated_by_pair.items()
                 ]
             )
 

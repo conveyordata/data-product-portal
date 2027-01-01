@@ -121,6 +121,29 @@ class TestGraphServiceProducerConsumerEdges:
 
         assert [edge.animated for edge in graph_data.edges] == [True]
 
+    def test_get_graph_data__one_edge_per_producer_consumer_pair_animated_if_any_approved(
+        self, session
+    ):
+        producer = DataProductFactory()
+        approved_output_port = OutputPortFactory(data_product=producer)
+        denied_output_port = OutputPortFactory(data_product=producer)
+        consumer = DataProductFactory()
+        InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=approved_output_port,
+            status=InputPortStatus.APPROVED,
+        )
+        InputPortFactory(
+            consuming_abstract_data_product=consumer,
+            output_port=denied_output_port,
+            status=InputPortStatus.DENIED,
+        )
+
+        with as_user(session, UserFactory().id):
+            graph_data = GraphService(session).get_graph_data()
+
+        assert [edge.animated for edge in graph_data.edges] == [True]
+
     def test_get_graph_data__pending_input_port_edge_is_not_animated(self, session):
         producer = DataProductFactory()
         output_port = OutputPortFactory(data_product=producer)
