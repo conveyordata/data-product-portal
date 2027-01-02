@@ -24,6 +24,8 @@ type CartState = {
 
 const OUTPUT_PORT_IDS_KEY = 'CartOutputPortIds';
 const EXPLORATION_CHOICES_KEY = 'CartExplorationChoices';
+export const EXISTING_DATA_PRODUCT_FORM_STORAGE_KEY = 'cart-existing-data-product-form';
+export const EXISTING_EXPLORATION_FORM_STORAGE_KEY = 'cart-existing-exploration-form';
 
 const saveOutputPortIds = (outputPorts: CartOutputPort[]): void => {
     localStorage.setItem(OUTPUT_PORT_IDS_KEY, JSON.stringify(outputPorts));
@@ -144,6 +146,24 @@ const cartSlice = createSlice({
             state.existingOrNewChoice = existingOrNewChoice;
             saveExplorationChoices(dataProductTypeChoice, existingOrNewChoice);
         },
+        selectExistingDataProductForCart: (state, { payload: dataProductId }: PayloadAction<string>) => {
+            if (!dataProductId) {
+                return;
+            }
+            state.dataProductTypeChoice = DataProductChoiceOptions.data_product;
+            state.existingOrNewChoice = ExistingOrNew.existing;
+            saveExplorationChoices(state.dataProductTypeChoice, state.existingOrNewChoice);
+            localStorage.setItem(EXISTING_DATA_PRODUCT_FORM_STORAGE_KEY, JSON.stringify({ dataProductId }));
+        },
+        selectExistingExplorationForCart: (state, { payload: explorationId }: PayloadAction<string>) => {
+            if (!explorationId) {
+                return;
+            }
+            state.dataProductTypeChoice = DataProductChoiceOptions.exploration;
+            state.existingOrNewChoice = ExistingOrNew.existing;
+            saveExplorationChoices(state.dataProductTypeChoice, state.existingOrNewChoice);
+            localStorage.setItem(EXISTING_EXPLORATION_FORM_STORAGE_KEY, JSON.stringify({ explorationId }));
+        },
     },
     selectors: {
         selectCartOutputPorts: (state) => state.outputPortIds,
@@ -158,6 +178,8 @@ export const {
     selectAccessModeForOutputPortInCart,
     clearCart,
     setCartExplorationChoices,
+    selectExistingDataProductForCart,
+    selectExistingExplorationForCart,
 } = cartSlice.actions;
 
 export default cartSlice.reducer;

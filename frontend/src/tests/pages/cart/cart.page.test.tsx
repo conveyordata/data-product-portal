@@ -2,6 +2,8 @@ import { HttpResponse, http } from 'msw';
 import { Link, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Cart from '@/pages/cart/cart.page.tsx';
+import { DataProductInputPorts } from '@/pages/data-product/components/data-product-tabs/input-ports/input-port-tab.tsx';
+import { ExplorationInputPorts } from '@/pages/exploration/components/exploration-input-ports.tsx';
 import { useAppDispatch } from '@/store';
 import {
     AccessDurationType,
@@ -13,8 +15,9 @@ import {
     RenewalStatus,
 } from '@/store/api/services/generated/dataProductsOutputPortsInputPortsApi.ts';
 import { ResourceNameValidityType } from '@/store/api/services/generated/resourceNamesApi.ts';
-import { selectAccessModeForOutputPortInCart } from '@/store/features/cart/cart-slice.ts';
+import { addOutputPortToCart, selectAccessModeForOutputPortInCart } from '@/store/features/cart/cart-slice.ts';
 import { allowAllAuth } from '@/tests/mocks/auth.ts';
+import { mockExpiringSoonThreshold } from '@/tests/mocks/configurationAccessDurations.ts';
 import { mockAccessModes, mockAccessModesHttp } from '@/tests/mocks/configurationAccessModes.ts';
 import { mockDataProductLifecycles } from '@/tests/mocks/configurationDataProductLifecycles.ts';
 import { mockGetDataProductTypes } from '@/tests/mocks/configurationDataProductTypes.ts';
@@ -33,6 +36,7 @@ import { server } from '@/tests/mocks/server.ts';
 import { mockGetTags } from '@/tests/mocks/tags.ts';
 import { mockUsers, mockUsersHttp } from '@/tests/mocks/users.ts';
 import { act, renderWithProviders, screen, userEvent, waitFor } from '@/tests/test-utils.tsx';
+import { ApplicationPaths } from '@/types/navigation.ts';
 
 afterEach(() => {
     localStorage.clear();
@@ -51,6 +55,15 @@ const PickAccessMode = ({ accessModeId }: { accessModeId: string }) => {
             onClick={() => dispatch(selectAccessModeForOutputPortInCart({ outputPortId: 'op-1', accessModeId }))}
         >
             Pick access mode
+        </Link>
+    );
+};
+
+const MarketplaceStub = ({ outputPortId }: { outputPortId: string }) => {
+    const dispatch = useAppDispatch();
+    return (
+        <Link to={ApplicationPaths.MarketplaceCart} onClick={() => dispatch(addOutputPortToCart({ outputPortId }))}>
+            Add and go to cart
         </Link>
     );
 };
@@ -1022,6 +1035,165 @@ describe('Cart', () => {
             expect(submitHandler.mock.calls[0][0].output_ports).toEqual([
                 { output_port_id: 'op-1', ...(submitted && { access_mode_id: submitted }) },
             ]);
+        });
+    });
+
+    describe('Shop for new data from Input Ports preselects the consumer in Cart', () => {
+        it('preselects the Data Product when shopping from its Input Ports tab', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            mockExpiringSoonThreshold();
+            mockGetOutputPorts();
+            mockDataProductsHttp();
+            mockDataProductInputPorts(mockDataProducts[1].id, []);
+            mockDataProductOutputPorts(mockDataProducts[1].id, []);
+
+            const submitHandler = vi.fn(() => HttpResponse.json({}));
+            server.use(http.post(`*/api/v2/data_products/${mockDataProducts[1].id}/input_ports`, submitHandler));
+
+            renderWithProviders(
+                <Routes>
+                    <Route path="/dp" element={<DataProductInputPorts dataProductId={mockDataProducts[1].id} />} />
+                    <Route path={ApplicationPaths.Marketplace} element={<MarketplaceStub outputPortId="op-1" />} />
+                    <Route path={ApplicationPaths.MarketplaceCart} element={<Cart />} />
+                </Routes>,
+                {
+                    routerProps: { initialEntries: ['/dp'] },
+                    currentUser: mockUsers[0],
+                },
+            );
+
+            const shopButton = await screen.findByText('Shop for new data');
+            await waitFor(() => expect(shopButton.closest('button')).toBeEnabled());
+            await user.click(shopButton);
+
+            await user.click(await screen.findByText('Add and go to cart'));
+
+            expect(await screen.findByTitle(mockDataProducts[1].name)).toBeInTheDocument();
+            expect(screen.queryByText(mockDataProducts[0].name)).not.toBeInTheDocument();
+
+            const justificationTextArea = await screen.findByPlaceholderText(
+                'Explain why you need access to these Output Ports',
+            );
+            await user.type(justificationTextArea, 'Need this Output Port for Customer Insights.');
+            await user.click(screen.getByText('Submit access requests'));
+
+            await waitFor(() => {
+                expect(submitHandler).toHaveBeenCalled();
+            });
+        });
+
+        it('replaces a previously saved Data Product and justification when shopping from another Data Product', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            mockExpiringSoonThreshold();
+            mockGetOutputPorts();
+            mockDataProductsHttp();
+            mockDataProductInputPorts(mockDataProducts[1].id, []);
+            mockDataProductOutputPorts(mockDataProducts[1].id, []);
+            localStorage.setItem(
+                'cart-existing-data-product-form',
+                JSON.stringify({ dataProductId: mockDataProducts[0].id, justification: 'Stale justification' }),
+            );
+
+            renderWithProviders(
+                <Routes>
+                    <Route path="/dp" element={<DataProductInputPorts dataProductId={mockDataProducts[1].id} />} />
+                    <Route path={ApplicationPaths.Marketplace} element={<MarketplaceStub outputPortId="op-1" />} />
+                    <Route path={ApplicationPaths.MarketplaceCart} element={<Cart />} />
+                </Routes>,
+                {
+                    routerProps: { initialEntries: ['/dp'] },
+                    currentUser: mockUsers[0],
+                },
+            );
+
+            const shopButton = await screen.findByText('Shop for new data');
+            await waitFor(() => expect(shopButton.closest('button')).toBeEnabled());
+            await user.click(shopButton);
+
+            await user.click(await screen.findByText('Add and go to cart'));
+
+            expect(await screen.findByTitle(mockDataProducts[1].name)).toBeInTheDocument();
+            expect(screen.queryByText(mockDataProducts[0].name)).not.toBeInTheDocument();
+            expect(screen.getByPlaceholderText('Explain why you need access to these Output Ports')).toHaveValue('');
+        });
+
+        it('preselects the Exploration when shopping from its Input Ports tab', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            mockExpiringSoonThreshold();
+            mockGetOutputPorts();
+            mockExplorationsHttp();
+            mockExplorationInputPorts(mockExplorations[1].id, []);
+            server.use(
+                http.get(`*/api/v2/explorations/${mockExplorations[1].id}`, () =>
+                    HttpResponse.json({ ...mockExplorations[1], owner: mockUsers[0] }),
+                ),
+            );
+
+            const submitHandler = vi.fn(() => HttpResponse.json({}));
+            server.use(http.post(`*/api/v2/explorations/${mockExplorations[1].id}/input_ports`, submitHandler));
+
+            renderWithProviders(
+                <Routes>
+                    <Route path="/exp" element={<ExplorationInputPorts explorationId={mockExplorations[1].id} />} />
+                    <Route path={ApplicationPaths.Marketplace} element={<MarketplaceStub outputPortId="op-1" />} />
+                    <Route path={ApplicationPaths.MarketplaceCart} element={<Cart />} />
+                </Routes>,
+                {
+                    routerProps: { initialEntries: ['/exp'] },
+                    currentUser: mockUsers[0],
+                },
+            );
+
+            const shopButton = await screen.findByText('Shop for new data');
+            await waitFor(() => expect(shopButton.closest('button')).toBeEnabled());
+            await user.click(shopButton);
+
+            await user.click(await screen.findByText('Add and go to cart'));
+
+            expect(await screen.findByTitle(mockExplorations[1].name)).toBeInTheDocument();
+            await waitFor(() => {
+                expect(screen.getByPlaceholderText('Explain why you need access to these Output Ports')).toHaveValue(
+                    mockExplorations[1].description,
+                );
+            });
+
+            await user.click(screen.getByText('Submit access requests'));
+
+            await waitFor(() => {
+                expect(submitHandler).toHaveBeenCalled();
+            });
+        });
+
+        it('leaves cart choices unset when shopping from an empty Data Product ID', async () => {
+            const user = userEvent.setup();
+            allowAllAuth();
+            mockExpiringSoonThreshold();
+            mockGetOutputPorts();
+            mockDataProductsHttp();
+            mockDataProductInputPorts('', []);
+
+            renderWithProviders(
+                <Routes>
+                    <Route path="/dp" element={<DataProductInputPorts dataProductId="" />} />
+                    <Route path={ApplicationPaths.Marketplace} element={<MarketplaceStub outputPortId="op-1" />} />
+                    <Route path={ApplicationPaths.MarketplaceCart} element={<Cart />} />
+                </Routes>,
+                {
+                    routerProps: { initialEntries: ['/dp'] },
+                    currentUser: mockUsers[0],
+                },
+            );
+
+            const shopButton = await screen.findByText('Shop for new data');
+            expect(shopButton.closest('button')).toBeDisabled();
+            expect(localStorage.getItem('CartExplorationChoices')).toBeNull();
+            expect(localStorage.getItem('cart-existing-data-product-form')).toBeNull();
+
+            await user.click(shopButton);
+            expect(screen.queryByText('Add and go to cart')).not.toBeInTheDocument();
         });
     });
 });

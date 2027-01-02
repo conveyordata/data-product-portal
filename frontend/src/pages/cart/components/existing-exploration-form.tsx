@@ -16,7 +16,11 @@ import {
     useGetExplorationsQuery,
     useRequestInputPortsForExplorationMutation,
 } from '@/store/api/services/generated/explorationsApi.ts';
-import { type CartOutputPort, clearCart } from '@/store/features/cart/cart-slice.ts';
+import {
+    type CartOutputPort,
+    clearCart,
+    EXISTING_EXPLORATION_FORM_STORAGE_KEY,
+} from '@/store/features/cart/cart-slice.ts';
 import { createExplorationIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
@@ -69,7 +73,7 @@ export const ExistingExplorationForm = ({ setSelectedExplorationId, cartOutputPo
     }, [selectedExplorationId, userExplorations, form, justification]);
     const { onValuesChange, clearStorage, isRestored } = useFormPersist<CartFormData>(
         form,
-        'cart-existing-exploration-form',
+        EXISTING_EXPLORATION_FORM_STORAGE_KEY,
     );
 
     const { overlappingOutputPortIds } = useCartOverlapCheck({
