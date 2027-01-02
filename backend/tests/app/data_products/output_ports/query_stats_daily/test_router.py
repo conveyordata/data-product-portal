@@ -3,11 +3,14 @@ from datetime import date, timedelta
 import pytest
 
 from app.authorization.roles.schema import Scope
+from app.core.authz import REDACTION_VALUE
 from app.core.authz.actions import AuthorizationAction
+from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.query_stats.model import (
     OutputPortQueryStatsDaily,
 )
 from app.settings import settings
+from app.shared.model import utc_today
 from tests.factories import (
     DataProductFactory,
     DataProductRoleAssignmentFactory,
@@ -247,6 +250,100 @@ class TestDatasetQueryStatsDailyRouter:
         )
 
         assert response.status_code == 422, response.text
+
+    def test_get_output_port_query_stats__redacts_hidden_consumer_consistently(
+        self, client
+    ):
+        output_port = OutputPortFactory()
+        hidden = DataProductFactory(
+            name="Hidden Consumer", visibility=DataProductVisibility.HIDDEN
+        )
+        visible = DataProductFactory(
+            name="Visible Consumer", visibility=DataProductVisibility.DISCOVERABLE
+        )
+        day = utc_today() - timedelta(days=1)
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden.id,
+            query_count=100,
+        )
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=visible.id,
+            query_count=10,
+        )
+
+        expected = [
+            (str(hidden.id), REDACTION_VALUE, 100),
+            (str(visible.id), "Visible Consumer", 10),
+        ]
+        for granularity in ("day", "week", "month"):
+            response = client.get(
+                f"{DATA_PRODUCT_ENDPOINT}/{output_port.data_product.id}/output_ports/{output_port.id}/query_stats",
+                params={"granularity": granularity, "day_range": 40},
+            )
+            assert response.status_code == 200, response.text
+            stats = response.json()["output_port_query_stats_responses"]
+            actual = [
+                (
+                    stat["consumer_data_product_id"],
+                    stat["consumer_data_product_name"],
+                    stat["query_count"],
+                )
+                for stat in stats
+                if stat["query_count"] > 0
+            ]
+            assert actual == expected
+            hidden_entries = [
+                stat
+                for stat in stats
+                if stat["consumer_data_product_id"] == str(hidden.id)
+            ]
+            assert all(
+                stat["consumer_data_product_name"] == REDACTION_VALUE
+                for stat in hidden_entries
+            )
+
+    def test_get_output_port_query_stats__member_sees_hidden_consumer_name(
+        self, client
+    ):
+        user = UserFactory(external_id=settings.DEFAULT_USERNAME)
+        output_port = OutputPortFactory()
+        hidden = DataProductFactory(
+            name="Hidden Member Consumer", visibility=DataProductVisibility.HIDDEN
+        )
+        DataProductRoleAssignmentFactory(
+            data_product_id=hidden.id,
+            identity_id=user.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        day = utc_today() - timedelta(days=1)
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden.id,
+            query_count=100,
+        )
+
+        for granularity in ("day", "week", "month"):
+            response = client.get(
+                f"{DATA_PRODUCT_ENDPOINT}/{output_port.data_product.id}/output_ports/{output_port.id}/query_stats",
+                params={"granularity": granularity, "day_range": 40},
+            )
+            assert response.status_code == 200, response.text
+            stats = response.json()["output_port_query_stats_responses"]
+            actual = [
+                (
+                    stat["consumer_data_product_id"],
+                    stat["consumer_data_product_name"],
+                    stat["query_count"],
+                )
+                for stat in stats
+                if stat["query_count"] > 0
+            ]
+            assert actual == [(str(hidden.id), "Hidden Member Consumer", 100)]
 
     def test_delete_data_product_cascades_query_stats_daily(self, client, session):
         """Regression test: Verify that deleting a data product via API cascade deletes query stats."""

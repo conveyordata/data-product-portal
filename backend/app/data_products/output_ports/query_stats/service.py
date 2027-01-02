@@ -8,6 +8,7 @@ from sqlalchemy import Date, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.authz import REDACTION_VALUE
 from app.data_products.model import DataProduct
 from app.data_products.output_ports.query_stats.model import (
     OutputPortQueryStatsDaily,
@@ -110,7 +111,7 @@ class OutputPortStatsService:
                     ),
                     DataProduct.name.label("consumer_data_product_name"),
                 )
-                .join(
+                .outerjoin(
                     DataProduct,
                     DataProduct.id
                     == OutputPortQueryStatsDaily.consumer_data_product_id,
@@ -135,6 +136,10 @@ class OutputPortStatsService:
             response_stats = [
                 OutputPortQueryStatsResponse.model_validate(row) for row in results
             ]
+
+        for stat in response_stats:
+            if stat.consumer_data_product_name is None:
+                stat.consumer_data_product_name = REDACTION_VALUE
 
         response_stats = self._group_low_volume_consumers(response_stats)
         response_stats = self._fill_missing_buckets(
