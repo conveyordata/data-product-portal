@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { InputPortTab } from '@/components/abstract-data-products/input-port-tab/input-port-tab.tsx';
+import { useAppDispatch } from '@/store';
 import { selectCurrentUser } from '@/store/api/services/auth-slice.ts';
 import {
     useCancelInputPortForExplorationMutation,
@@ -9,11 +10,13 @@ import {
     useRenewInputPortForExplorationMutation,
     useRevokeInputPortForExplorationMutation,
 } from '@/store/api/services/generated/explorationsApi.ts';
+import { selectExistingExplorationForCart } from '@/store/features/cart/cart-slice.ts';
 
 type Props = {
     explorationId: string;
 };
 export const ExplorationInputPorts = ({ explorationId }: Props) => {
+    const dispatch = useAppDispatch();
     const inputPortsQuery = useGetExplorationInputPortsQuery(explorationId);
     const { data: { input_ports: inputPorts = [] } = {} } = inputPortsQuery;
     const currentUser = useSelector(selectCurrentUser);
@@ -49,6 +52,10 @@ export const ExplorationInputPorts = ({ explorationId }: Props) => {
         currentUser !== undefined &&
         exploration?.owner?.id === currentUser?.id;
 
+    const handleShopForNewData = useCallback(() => {
+        dispatch(selectExistingExplorationForCart(explorationId));
+    }, [dispatch, explorationId]);
+
     return (
         <InputPortTab
             query={inputPortsQuery}
@@ -58,6 +65,7 @@ export const ExplorationInputPorts = ({ explorationId }: Props) => {
             handleCancel={handleCancel}
             handleRevoke={handleRevoke}
             handleRenew={handleRenew}
+            onShopForNewData={handleShopForNewData}
         />
     );
 };

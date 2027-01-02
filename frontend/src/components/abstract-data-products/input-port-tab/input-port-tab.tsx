@@ -14,6 +14,7 @@ type Props = {
     handleCancel: (outputPortId: string) => Promise<void>;
     handleRevoke: (outputPortId: string) => Promise<void>;
     handleRenew: (outputPortId: string) => Promise<void>;
+    onShopForNewData?: () => void;
     inputPorts: InputPort[];
 };
 
@@ -34,6 +35,7 @@ export function InputPortTab({
     handleCancel,
     handleRevoke,
     handleRenew,
+    onShopForNewData,
     canRemoveAccess,
 }: Props) {
     const { t } = useTranslation();
@@ -51,7 +53,16 @@ export function InputPortTab({
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
-                <Link to={ApplicationPaths.Marketplace}>
+                <Link
+                    to={ApplicationPaths.Marketplace}
+                    onClick={(event) => {
+                        if (!canRequestAccess) {
+                            event.preventDefault();
+                            return;
+                        }
+                        onShopForNewData?.();
+                    }}
+                >
                     <Button disabled={!canRequestAccess} type="primary">
                         {t('Shop for new data')}
                     </Button>

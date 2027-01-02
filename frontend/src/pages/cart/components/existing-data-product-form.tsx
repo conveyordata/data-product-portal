@@ -17,7 +17,11 @@ import {
     useGetDataProductsQuery,
     useRequestInputPortsForDataProductMutation,
 } from '@/store/api/services/generated/dataProductsApi.ts';
-import { type CartOutputPort, clearCart } from '@/store/features/cart/cart-slice.ts';
+import {
+    type CartOutputPort,
+    clearCart,
+    EXISTING_DATA_PRODUCT_FORM_STORAGE_KEY,
+} from '@/store/features/cart/cart-slice.ts';
 import { createDataProductIdPath } from '@/types/navigation.ts';
 import { dispatchMessage } from '@/utils/feedback.ts';
 
@@ -49,7 +53,7 @@ export const ExistingDataProductForm = ({ setSelectedDataProductId, cartOutputPo
     }, [selectedDataProductId, setSelectedDataProductId]);
     const { onValuesChange, clearStorage, isRestored } = useFormPersist<CartFormData>(
         form,
-        'cart-existing-data-product-form',
+        EXISTING_DATA_PRODUCT_FORM_STORAGE_KEY,
     );
 
     const { overlappingOutputPortIds, selectedProductOutputPortsInCartIds } = useCartOverlapCheck({

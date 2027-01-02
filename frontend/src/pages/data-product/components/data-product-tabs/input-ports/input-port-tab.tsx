@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { InputPortTab } from '@/components/abstract-data-products/input-port-tab/input-port-tab.tsx';
+import { useAppDispatch } from '@/store';
 import { useCheckAccessQuery } from '@/store/api/services/generated/authorizationApi.ts';
 import {
     useCancelInputPortForDataProductMutation,
@@ -7,12 +8,14 @@ import {
     useRenewInputPortForDataProductMutation,
     useRevokeInputPortForDataProductMutation,
 } from '@/store/api/services/generated/dataProductsApi.ts';
+import { selectExistingDataProductForCart } from '@/store/features/cart/cart-slice.ts';
 import { AuthorizationAction } from '@/types/authorization/rbac-actions.ts';
 
 type Props = {
     dataProductId: string;
 };
 export const DataProductInputPorts = ({ dataProductId }: Props) => {
+    const dispatch = useAppDispatch();
     const inputPortsQuery = useGetDataProductInputPortsQuery(dataProductId);
     const { data: { input_ports: inputPorts = [] } = {} } = inputPortsQuery;
     const { data: canRequestAccess } = useCheckAccessQuery(
@@ -55,6 +58,10 @@ export const DataProductInputPorts = ({ dataProductId }: Props) => {
         [renewInputPortForDataProduct, dataProductId],
     );
 
+    const handleShopForNewData = useCallback(() => {
+        dispatch(selectExistingDataProductForCart(dataProductId));
+    }, [dispatch, dataProductId]);
+
     return (
         <InputPortTab
             query={inputPortsQuery}
@@ -64,6 +71,7 @@ export const DataProductInputPorts = ({ dataProductId }: Props) => {
             handleCancel={handleCancel}
             handleRevoke={handleRevoke}
             handleRenew={handleRenew}
+            onShopForNewData={handleShopForNewData}
         />
     );
 };
