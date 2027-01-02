@@ -4,6 +4,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.orm import Session
 
+from app.core.authz import REDACTION_VALUE
+from app.data_products.model import DataProductVisibility
 from app.data_products.output_ports.query_stats.model import (
     OutputPortQueryStatsDaily,
 )
@@ -20,10 +22,14 @@ from app.data_products.output_ports.query_stats.service import (
     OutputPortStatsService,
     QueryStatsGranularity,
 )
+from app.shared.model import utc_today
 from tests.factories import (
+    AdminElevationFactory,
     DataProductFactory,
+    DataProductRoleAssignmentFactory,
     OutputPortFactory,
     OutputPortQueryStatsFactory,
+    RoleFactory,
     UserFactory,
 )
 from tests.session_util import as_user
@@ -344,6 +350,197 @@ class TestOutputPortQueryStatsDailyService:
 
         assert deleted_row is None
         assert remaining_row.consumer_data_product_id == consumer2.id
+
+    @pytest.mark.parametrize("granularity", list(QueryStatsGranularity))
+    def test_get_query_stats__redacts_hidden_consumer_across_granularities(
+        self, session: Session, granularity: QueryStatsGranularity
+    ):
+        output_port = OutputPortFactory()
+        hidden = DataProductFactory(
+            name="Secret Consumer", visibility=DataProductVisibility.HIDDEN
+        )
+        visible = DataProductFactory(
+            name="Visible Consumer", visibility=DataProductVisibility.DISCOVERABLE
+        )
+        day = utc_today() - timedelta(days=1)
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden.id,
+            query_count=100,
+        )
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=visible.id,
+            query_count=10,
+        )
+        user = UserFactory()
+        output_port_id, hidden_id, visible_id, user_id = (
+            output_port.id,
+            hidden.id,
+            visible.id,
+            user.id,
+        )
+        session.flush()
+        session.expire_all()
+
+        with as_user(session, user_id):
+            response = OutputPortStatsService(session).get_query_stats(
+                output_port_id, granularity=granularity, day_range=40
+            )
+
+        stats = response.output_port_query_stats_responses
+        actual = [
+            (s.consumer_data_product_id, s.consumer_data_product_name, s.query_count)
+            for s in stats
+            if s.query_count > 0
+        ]
+        assert actual == [
+            (hidden_id, REDACTION_VALUE, 100),
+            (visible_id, "Visible Consumer", 10),
+        ]
+        hidden_entries = [s for s in stats if s.consumer_data_product_id == hidden_id]
+        assert hidden_entries
+        assert all(
+            s.consumer_data_product_name == REDACTION_VALUE for s in hidden_entries
+        )
+
+    @pytest.mark.parametrize("granularity", list(QueryStatsGranularity))
+    def test_get_query_stats__multiple_hidden_consumers_preserved(
+        self, session: Session, granularity: QueryStatsGranularity
+    ):
+        output_port = OutputPortFactory()
+        hidden_high = DataProductFactory(
+            name="Secret High", visibility=DataProductVisibility.HIDDEN
+        )
+        hidden_low = DataProductFactory(
+            name="Secret Low", visibility=DataProductVisibility.HIDDEN
+        )
+        day = utc_today() - timedelta(days=1)
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden_high.id,
+            query_count=100,
+        )
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden_low.id,
+            query_count=40,
+        )
+        user = UserFactory()
+        output_port_id, hidden_high_id, hidden_low_id, user_id = (
+            output_port.id,
+            hidden_high.id,
+            hidden_low.id,
+            user.id,
+        )
+        session.flush()
+        session.expire_all()
+
+        with as_user(session, user_id):
+            response = OutputPortStatsService(session).get_query_stats(
+                output_port_id, granularity=granularity, day_range=40
+            )
+
+        actual = [
+            (s.consumer_data_product_id, s.consumer_data_product_name, s.query_count)
+            for s in response.output_port_query_stats_responses
+            if s.query_count > 0
+        ]
+        assert actual == [
+            (hidden_high_id, REDACTION_VALUE, 100),
+            (hidden_low_id, REDACTION_VALUE, 40),
+        ]
+
+    @pytest.mark.parametrize("granularity", list(QueryStatsGranularity))
+    def test_get_query_stats__member_sees_hidden_consumer_name(
+        self, session: Session, granularity: QueryStatsGranularity
+    ):
+        output_port = OutputPortFactory()
+        hidden = DataProductFactory(
+            name="Secret Member Consumer", visibility=DataProductVisibility.HIDDEN
+        )
+        day = utc_today() - timedelta(days=1)
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden.id,
+            query_count=100,
+        )
+        user = UserFactory()
+        DataProductRoleAssignmentFactory(
+            data_product_id=hidden.id,
+            identity_id=user.id,
+            role_id=RoleFactory.data_product_owner().id,
+        )
+        output_port_id, hidden_id, user_id = output_port.id, hidden.id, user.id
+        session.flush()
+        session.expire_all()
+
+        with as_user(session, user_id):
+            response = OutputPortStatsService(session).get_query_stats(
+                output_port_id, granularity=granularity, day_range=40
+            )
+
+        actual = [
+            (s.consumer_data_product_id, s.consumer_data_product_name, s.query_count)
+            for s in response.output_port_query_stats_responses
+            if s.query_count > 0
+        ]
+        assert actual == [(hidden_id, "Secret Member Consumer", 100)]
+
+    @pytest.mark.parametrize("granularity", list(QueryStatsGranularity))
+    def test_get_query_stats__admin_sees_hidden_consumer_name(
+        self, session: Session, granularity: QueryStatsGranularity
+    ):
+        output_port = OutputPortFactory()
+        hidden = DataProductFactory(
+            name="Secret Admin Consumer", visibility=DataProductVisibility.HIDDEN
+        )
+        day = utc_today() - timedelta(days=1)
+        OutputPortQueryStatsFactory(
+            date=day,
+            output_port_id=output_port.id,
+            consumer_data_product_id=hidden.id,
+            query_count=100,
+        )
+        user = UserFactory()
+        AdminElevationFactory(user_id=user.id)
+        output_port_id, hidden_id, user_id = output_port.id, hidden.id, user.id
+        session.flush()
+        session.expire_all()
+
+        with as_user(session, user_id):
+            response = OutputPortStatsService(session).get_query_stats(
+                output_port_id, granularity=granularity, day_range=40
+            )
+
+        actual = [
+            (s.consumer_data_product_id, s.consumer_data_product_name, s.query_count)
+            for s in response.output_port_query_stats_responses
+            if s.query_count > 0
+        ]
+        assert actual == [(hidden_id, "Secret Admin Consumer", 100)]
+
+    @pytest.mark.parametrize("granularity", list(QueryStatsGranularity))
+    def test_get_query_stats__empty_stats(
+        self, session: Session, granularity: QueryStatsGranularity
+    ):
+        output_port = OutputPortFactory()
+        user = UserFactory()
+        output_port_id, user_id = output_port.id, user.id
+        session.flush()
+        session.expire_all()
+
+        with as_user(session, user_id):
+            response = OutputPortStatsService(session).get_query_stats(
+                output_port_id, granularity=granularity, day_range=40
+            )
+
+        assert response.output_port_query_stats_responses == []
 
 
 class TestDatasetQueryStatsDailyServicePrivateMethods:
